@@ -1,0 +1,28 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0011",
+  "title": "Five-desk launch gates and evidence labels",
+  "verified_at_utc": "2026-11-28T15:23:27Z",
+  "verification_commit": "7894cde9029c9ed92f00c385b93c141c13f717b4",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_launch_gates.py tests/test_product_charter.py tests/test_evidence_labels.py -q",
+      "exit_code": 0,
+      "result": "21 passed"
+    },
+    {
+      "command": "python scripts/validate_launch_gates.py --check",
+      "exit_code": 0,
+      "result": "passed"
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/launch-gates.v1.json": "ec481de4945312145eb06406999d300e74b6571d1e474fde9b0bd0e786778eb8",
+    "docs/edge-program/launch-gate-contract.md": "9e9664572fa83bb5fd46c50a9e56c877e5da63f5354092858835a7161e02f481",
+    "scripts/validate_launch_gates.py": "371fe2229a5437f46df7c5c489f4ceafce8e1536a612334b534b590725355ab2",
+    "tests/test_launch_gates.py": "e0f351b6d719fdb6938769f4755f8fca45400a050d1251c4d08beacde6e6f0b1",
+    "tests/test_product_charter.py": "4a9453a4d775bdf73d7bff6e310549737fb7db6c3a8cb2329107f67badbe4526",
+    "tests/test_evidence_labels.py": "c300e213777100cde4a20768e2da400ea75e729c68a2b4845b30922420974769"
+  },
+  "acceptance": "Launch tiers and desk preflights are versioned; unknown/failed gates block promotion, data rights are required for LOCAL_PAPER, attested-forward evidence is separately gated, and BROKER_APPROVED does not enable physical orders."
+}

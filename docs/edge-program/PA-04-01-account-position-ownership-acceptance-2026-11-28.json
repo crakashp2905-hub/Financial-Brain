@@ -1,0 +1,30 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-04-01",
+  "title": "Paper OMS and book account/position ownership inventory",
+  "verified_at_utc": "2026-11-28T21:08:27Z",
+  "verification_commit": "c6cef426ed5db067735afc2809187a2da231d92d",
+  "verification": [
+    {
+      "command": "python scripts/validate_paper_account_position_ownership.py",
+      "exit_code": 0,
+      "result": "Paper-account ownership contract validated; all 9 system owners and supporting paths resolve."
+    },
+    {
+      "command": "python -m pytest tests/test_paper_account_position_ownership.py -q --basetemp .pytest-pa0401-contract",
+      "exit_code": 0,
+      "result": "3 passed; canonical-owner duplication, missing sources, implicit fills, and execution authority violations are rejected."
+    },
+    {
+      "command": "python -m ruff check scripts/validate_paper_account_position_ownership.py tests/test_paper_account_position_ownership.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/paper-account-position-ownership.v1.json": "9eec694973d84ffe85f79706762604ec14df0824fecfcd2de591da352109c873",
+    "scripts/validate_paper_account_position_ownership.py": "2baaaf05023859aa3e06453a9ab1101206a0639ecfc6e7db88bdf3bc9e30f33d",
+    "tests/test_paper_account_position_ownership.py": "9f91254c58a1cf4889ebe783cec96c5ebba51bf4caec52a1901a986359c570ff"
+  },
+  "acceptance": "The versioned contract inventories the broker OMS, intraday and swing legacy books, decision book, MF subledgers, prospective session runner, options subledger, kernel journal, and canonical paper portfolio. It identifies one consolidated paper positions owner, keeps actual broker holdings distinct, forbids synthetic fills/exits, and makes unconnected adapters and external reconciliation explicit unresolved scope. This satisfies the inventory and ownership-contract requirement only; it does not claim every book is integrated."
+}

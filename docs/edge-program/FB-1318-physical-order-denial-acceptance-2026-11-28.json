@@ -1,0 +1,29 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-1318",
+  "title": "All legacy and forward broker endpoints remain denied",
+  "verified_at_utc": "2026-11-28T17:00:14Z",
+  "verification_commit": "f53674b6470f330e9bcf105fced84814e2b45b93",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_mf_scheme_master.py::test_plan_option_and_isin_are_all_part_of_the_canonical_identity tests/test_mf_return_accounting.py tests/test_product_charter.py tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open tests/test_forward_edge_session_runner.py::test_forward_paper_intent_cannot_reach_broker_with_forged_live_flags tests/test_phase5_intraday_runner.py::test_live_paper_and_replay_never_call_physical_broker_even_with_forged_flags -q --basetemp .pytest-fb1308-1314-1318",
+      "exit_code": 0,
+      "result": "8 passed in 16.58s",
+      "covers": [
+        "shared physical-order lock blocks legacy writes",
+        "forged forward/intraday flags never reach broker methods or HTTP transport",
+        "paper-only policy remains visible"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/broker-isolation-and-order-transport-contract.md": "c54bbe7db3ceef1cc1fc9f2ae66b786d9aaaa07103eb0fa41bf5f1e18adc5352",
+    "src/financial_brain/execution/order_policy.py": "7549772205539aaf711d832a2c307b9bf2fc5d063d1910f5aaa839f483d002ea",
+    "src/financial_brain/execution/oms/kite_broker.py": "38c97d99eb4c690829f4ea90891da7cf6b5293ff584d24e72546efe9d0bd592d",
+    "tests/test_product_charter.py": "4a9453a4d775bdf73d7bff6e310549737fb7db6c3a8cb2329107f67badbe4526",
+    "tests/test_oms.py": "c5c0227bf06f34bd60804dfe1b2ca97bd7d8d11879faf74c1a99030a023d38d6",
+    "tests/test_forward_edge_session_runner.py": "dacc4ee7e2bb1006e5a2ebea781d86d76b327198135f111e4849baa7f6c214de",
+    "tests/test_phase5_intraday_runner.py": "e527cb2f8dfc5f1763df7825b56afd16ba505eae83f129e1e1f9fc7f1019f8aa"
+  },
+  "acceptance": "Focused repository tests pass. MF identity/accounting behavior remains paper/research scope and physical broker execution remains denied; no external provider or live-account readiness is claimed."
+}

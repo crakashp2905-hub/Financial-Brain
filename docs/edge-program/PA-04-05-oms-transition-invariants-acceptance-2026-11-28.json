@@ -1,0 +1,27 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-04-05",
+  "title": "Validate every transition before mutation; reject negative reserved cash, oversold quantity, ghost lots, inverted option legs and duplicate fill identifiers.",
+  "verified_at_utc": "2026-11-28T17:34:12Z",
+  "verification_commit": "a5fe1819594d077a94850fd5f5fe3e9e73b73704",
+  "verification": [
+    {
+      "command": "python -m pytest -q --basetemp .pytest-pa0405-invariant tests/test_oms.py tests/test_forward_edge_order_journal.py tests/test_portfolio_durable_reservations.py",
+      "exit_code": 0,
+      "result": "63 passed in 36.21s; Ruff clean; scoped mypy reports no issues for src/financial_brain/execution/oms/model.py.",
+      "covers": [
+        "tests/test_oms.py",
+        "tests/test_forward_edge_order_journal.py",
+        "tests/test_portfolio_durable_reservations.py"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/oms-order-transition-invariants.md": "00d34b0cb1392f594a6339697017f34ff94d5805e9c4610e32dbdeae0b9435d8",
+    "src/financial_brain/execution/oms/model.py": "d2f9a2ae308815283747f92f0619ce1be0947b4c3af47e71042d9ebcfb659082",
+    "tests/test_oms.py": "c16c79ce2480cce9e819437d367fa1e1505c1d1dbafc4e2759cf18489f69e6ea",
+    "tests/test_forward_edge_order_journal.py": "cc5efb2b5323b56c0f5b2de8be2d3b5f9b8706bdc3a0a652c1728f5c080d44d4",
+    "tests/test_portfolio_durable_reservations.py": "973955fcfb51fc265efecd8042c7377cb5153bc72889efb2f12b1514c69e8118"
+  },
+  "acceptance": "The state-machine boundary rejects invalid state/fill/price values and prevents mutation of frozen order terms. OMS/model coverage does not establish whole-portfolio position, options-leg, or all-desk accounting integration; checklist status remains PARTIAL."
+}

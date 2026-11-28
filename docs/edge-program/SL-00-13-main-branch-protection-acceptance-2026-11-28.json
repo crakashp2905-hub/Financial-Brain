@@ -1,0 +1,39 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-00-13",
+  "title": "Strict mandatory checks and owner-approved zero-review policy",
+  "verified_at_utc": "2026-11-28T17:03:11Z",
+  "verification_commit": "534adfa6b86fdcacbff8389e94b3357bb3c91472",
+  "verification": [
+    {
+      "command": "gh api repos/crakashp2905-hub/Financial-Brain/branches/main/protection --jq '{required_status_checks:{strict:.required_status_checks.strict,contexts:.required_status_checks.contexts},required_pull_request_reviews:{required_approving_review_count:.required_pull_request_reviews.required_approving_review_count,dismiss_stale_reviews:.required_pull_request_reviews.dismiss_stale_reviews,require_code_owner_reviews:.required_pull_request_reviews.require_code_owner_reviews},enforce_admins:.enforce_admins.enabled}'",
+      "exit_code": 0,
+      "result": "strict=true; four required Ubuntu/Windows test and reproducibility checks; required approving reviews=0; administrator enforcement=true",
+      "covers": [
+        "actual GitHub REST branch-protection state"
+      ]
+    },
+    {
+      "command": "python -m pytest tests/test_main_branch_protection_snapshot.py -q --basetemp .pytest-branch-protection-readback2",
+      "exit_code": 0,
+      "result": "1 passed in 0.80s",
+      "covers": [
+        "timestamped snapshot schema, strict required checks, zero approvals, and admin enforcement"
+      ]
+    },
+    {
+      "command": "python -m ruff check tests/test_main_branch_protection_snapshot.py",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "snapshot verifier lint"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/main-branch-protection.v1.md": "d46643f91709c13861448b66dd4de595e31f019f6f9962ba11b391ea5dd4f2d4",
+    "docs/edge-program/main-branch-protection.v1.json": "e105e693f503b1230c6068fbe7ed0de46a48a1a2e48e3b6f556c535eb07a9adf",
+    "tests/test_main_branch_protection_snapshot.py": "f8226a604adf72921380a1b022215d34ffe7c5d2132e40347797d30846123223"
+  },
+  "acceptance": "The current main branch API read-back matches owner instruction for zero required approvals and retains strict Ubuntu/Windows checks with admin enforcement. The JSON snapshot is timestamp-bounded and must be refreshed after policy changes."
+}

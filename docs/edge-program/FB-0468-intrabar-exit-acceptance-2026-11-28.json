@@ -1,0 +1,42 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0468",
+  "title": "Conservative adverse-first bar intrabar resolution",
+  "verified_at_utc": "2026-11-28T16:48:23Z",
+  "verification_commit": "1a3a72d4e55a15502332d16191dc31811d5f5488",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_gap_exit.py tests/test_algo_structure_exec.py -q --basetemp .pytest-fb0468-acceptance",
+      "exit_code": 0,
+      "result": "25 passed in 2.14s",
+      "covers": [
+        "both stop and target touched resolves to adverse stop",
+        "long/short single-touch resolution",
+        "no hindsight-selected favorable ordering"
+      ]
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/strategies/execution_rules.py src/financial_brain/paper/options_plan.py src/financial_brain/paper/options_spread.py src/financial_brain/forward_edge/options_spread.py src/financial_brain/forward_edge/options_risk.py tests/test_gap_exit.py tests/test_algo_structure_exec.py tests/test_trader_exit_acceptance_matrix.py tests/test_kernel_fills.py tests/test_four_node_edges.py tests/test_paper_options_plan.py tests/test_paper_options.py tests/test_paper_options_spread.py tests/test_paper_options_runner.py tests/test_paper_options_forward.py tests/test_forward_edge_options_risk.py tests/test_forward_edge_options_spread.py tests/test_four_node_options.py tests/test_oms.py",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "exit/options implementation and test lint"
+      ]
+    },
+    {
+      "command": "python -m mypy src/financial_brain/strategies/execution_rules.py src/financial_brain/paper/options_plan.py src/financial_brain/paper/options_spread.py src/financial_brain/forward_edge/options_spread.py src/financial_brain/forward_edge/options_risk.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "Success: no issues found in 5 source files",
+      "covers": [
+        "exit/options static typing"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/exit-semantics-and-cross-asset-acceptance-contract.md": "ffce6112bd0b3a2c63f16ae7495f2a07cdd0b3571a9975ddd16fd109e7c9f608",
+    "src/financial_brain/strategies/execution_rules.py": "057485fd172ae3c449e2410d73fca96f1cfa3957de1db589a6be74fe165e756e",
+    "tests/test_gap_exit.py": "024f09199d6ac2b5aebe73bde8efb0cf3e52b37340baac1e7ac60770ee7bc20d",
+    "tests/test_algo_structure_exec.py": "c63bf512ab4cf5091fc8676b7a57350f52aff651a0aad951d563d5dfcdb97fa9"
+  },
+  "acceptance": "All named repository tests and static checks pass for the specified contract. These results do not establish profitable performance or external execution/settlement readiness."
+}

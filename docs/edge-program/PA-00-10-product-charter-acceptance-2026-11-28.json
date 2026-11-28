@@ -1,0 +1,36 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-00-10",
+  "title": "Prospective after-cost business objective",
+  "verified_at_utc": "2026-11-28T15:09:16Z",
+  "verification_commit": "7894cde9029c9ed92f00c385b93c141c13f717b4",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_product_charter.py -q --basetemp .pytest-pa00-09-10-acceptance",
+      "exit_code": 0,
+      "result": "1 passed",
+      "scope": "asserts five distinct desk identifiers, defined-risk options and mutual-fund NAV mechanics; validator checks the prospective after-cost objective and success invariants"
+    },
+    {
+      "command": "python scripts/validate_product_charter.py --check",
+      "exit_code": 0,
+      "result": "five-desk product charter is valid"
+    },
+    {
+      "command": "python -m ruff check scripts/validate_product_charter.py tests/test_product_charter.py",
+      "exit_code": 0,
+      "result": "passed"
+    },
+    {
+      "command": "python -m mypy scripts/validate_product_charter.py tests/test_product_charter.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "passed"
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/product-charter.v1.json": "875f85afa897f6445e3a4f0e4d1eeac97c8ed31708a7aed3105dce11a28e7a57",
+    "scripts/validate_product_charter.py": "789c9c4dc5d4c69d957a777017d432c8dfaa33634ef7fd01ed866cb0458a3def",
+    "tests/test_product_charter.py": "4a9453a4d775bdf73d7bff6e310549737fb7db6c3a8cb2329107f67badbe4526"
+  },
+  "acceptance": "The charter requires positive expected and realized prospective risk-adjusted net value after applicable costs, defines evaluation requirements and non-objectives, and does not report profitability as achieved."
+}

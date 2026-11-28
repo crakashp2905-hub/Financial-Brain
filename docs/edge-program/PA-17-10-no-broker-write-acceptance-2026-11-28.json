@@ -1,0 +1,32 @@
+{
+  "acceptance": [
+    "Forward paper BUY/SELL intents remain local even with forged live flags.",
+    "Kite place/cancel/request and HTTP network transport are intercepted and are not called.",
+    "Legacy write paths remain denied when rollout locks are open."
+  ],
+  "requirement_id": "PA-17-10",
+  "schema": "fb.acceptance.checklist_item.v1",
+  "source_sha256": {
+    "docs/edge-program/physical-order-lock-acceptance.md": "f1052af6eb1ec4880a4e8b611d21a5dfaed7f036fa2c99beb3c86e65533b28b0",
+    "src/financial_brain/execution/oms/kite_broker.py": "5aa40765648f4dd687c817aaaa75aa67a5e59b42279aa8a73a9e335615766a00",
+    "src/financial_brain/execution/order_policy.py": "4be2953f079e4831bba3f61a69006863f36535de0dddd748dbf55540dec6ca1b",
+    "src/financial_brain/forward_edge/modes.py": "7ecfdf8718b189ed0fc3a867c598d9e0b7fdf68371d1e161f7ac7ffe923e2422",
+    "tests/test_forward_edge_session_runner.py": "d20730c997a3ed55b7650f7c0ac815ba6677cd4bf54aa6d9dde28a1810dacf49",
+    "tests/test_oms.py": "c16c79ce2480cce9e819437d367fa1e1505c1d1dbafc4e2759cf18489f69e6ea"
+  },
+  "title": "No physical broker or network writes from paper order paths",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_forward_edge_session_runner.py::test_forward_paper_intent_cannot_reach_broker_with_forged_live_flags tests/test_forward_edge_session_runner.py::test_intended_forward_paper_trades_never_write_to_kite_or_open_network tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open -q --basetemp .pytest-pa1710-acceptance",
+      "exit_code": 0,
+      "result": "3 passed in 6.96s; broker methods, request transport and urlopen were intercepted."
+    },
+    {
+      "command": "python -m ruff check tests/test_forward_edge_session_runner.py tests/test_oms.py",
+      "exit_code": 0,
+      "result": "All checks passed"
+    }
+  ],
+  "verification_commit": "6c60dcb2",
+  "verified_at_utc": "2026-11-28T19:30:35Z"
+}

@@ -1,0 +1,45 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-1406",
+  "title": "Fail-closed live broker and exchange deployment boundary",
+  "verified_at_utc": "2026-11-28T16:05:58Z",
+  "verification_commit": "089c311040e3dd621cc60906bc58c32056b68d2b",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_product_charter.py tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open tests/test_forward_edge_session_runner.py::test_forward_paper_intent_cannot_reach_broker_with_forged_live_flags tests/test_phase5_intraday_runner.py::test_live_paper_and_replay_never_call_physical_broker_even_with_forged_flags -q --basetemp .pytest-fb1405-06-focused",
+      "exit_code": 0,
+      "result": "4 passed in 25.19s",
+      "covers": [
+        "physical orders remain disabled in product scope",
+        "legacy write bypass denied before transport",
+        "forward paper cannot call broker with forged flags",
+        "intraday live-paper and replay cannot call physical broker with forged flags"
+      ]
+    },
+    {
+      "command": "python -m pytest tests/test_forward_edge_pipeline_compat.py tests/test_forward_edge_checkpoints.py tests/test_product_charter.py tests/test_forward_edge_backup_restore.py tests/test_edge_asset_backup.py tests/test_capability_matrix.py -q --basetemp .pytest-fb1405-06-acceptance",
+      "exit_code": 0,
+      "result": "29 passed in 632.48s",
+      "covers": [
+        "paper-only product scope and physical-order prohibition",
+        "forward pipeline and session checkpoint behavior",
+        "backup/restore paths",
+        "capability matrix readiness gates"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/product-charter.v1.json": "875f85afa897f6445e3a4f0e4d1eeac97c8ed31708a7aed3105dce11a28e7a57",
+    "src/financial_brain/execution/order_policy.py": "7549772205539aaf711d832a2c307b9bf2fc5d063d1910f5aaa839f483d002ea",
+    "tests/test_product_charter.py": "4a9453a4d775bdf73d7bff6e310549737fb7db6c3a8cb2329107f67badbe4526",
+    "tests/test_oms.py": "c5c0227bf06f34bd60804dfe1b2ca97bd7d8d11879faf74c1a99030a023d38d6",
+    "tests/test_forward_edge_session_runner.py": "dacc4ee7e2bb1006e5a2ebea781d86d76b327198135f111e4849baa7f6c214de",
+    "tests/test_phase5_intraday_runner.py": "e527cb2f8dfc5f1763df7825b56afd16ba505eae83f129e1e1f9fc7f1019f8aa",
+    "tests/test_forward_edge_pipeline_compat.py": "0804dcdbf2caefe1919c27b5481a19a70314141c01314ee855bebb487f6c8092",
+    "tests/test_forward_edge_checkpoints.py": "d9f6dd12c37b9b738194d28206d192a9f7101fe0f59848c131aa1035d9055471",
+    "tests/test_forward_edge_backup_restore.py": "48e9da1691a5b6c24750729a60b78705dc25bc342a85e4025c5df46f812c5322",
+    "tests/test_edge_asset_backup.py": "3410931b71fbe40dc0ce74cc38602a0950ddcf58f0b74626c6dace306c017528",
+    "tests/test_capability_matrix.py": "99f5c6b34bc51f00ca5e5bc2d4cb47a62d3959bf2e307105f3bff79362c7eada"
+  },
+  "acceptance": "The shipping repository denies physical orders across legacy, forward-paper, intraday paper and replay paths even when legacy or runtime flags are forged. This is evidence for the current disabled deployment boundary; it does not claim separate-account approval, compliance, or live-capital rehearsal."
+}

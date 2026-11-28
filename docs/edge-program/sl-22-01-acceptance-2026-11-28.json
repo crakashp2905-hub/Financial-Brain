@@ -1,0 +1,31 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-22-01",
+  "title": "Implement long-only/short-enabled feasible weight projection with desk-specific limits and signed exposure accounting.",
+  "verified_at_utc": "2026-11-28T17:34:12Z",
+  "verification_commit": "06dd4dd1",
+  "verification": [
+    {
+      "command": "python -m pytest -q --basetemp .pytest-evidence-learning-package tests/test_portfolio_constraints.py tests/test_phase5_risk_controls.py tests/test_capital_allocator.py tests/test_forward_edge_capital_allocation.py tests/test_portfolio_stress.py",
+      "exit_code": 0,
+      "result": "Combined focused acceptance run: 252 passed in 267.27s. Ruff passed for all listed learning, portfolio, forecasting and release files. Scoped mypy passed for 14 source modules.",
+      "covers": [
+        "tests/test_portfolio_constraints.py",
+        "tests/test_phase5_risk_controls.py",
+        "tests/test_capital_allocator.py",
+        "tests/test_forward_edge_capital_allocation.py",
+        "tests/test_portfolio_stress.py"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/portfolio-and-strategy-reference-controls.md": "ae338ebe877a2beac0a2e03c564caaa94e3ce2b841134d77a3407eef32436589",
+    "src/financial_brain/portfolio/constraints.py": "2bd3ecf0659b1ac69d5053b3a822cc181e3c44b48915611660bae4853a62bdf5",
+    "tests/test_portfolio_constraints.py": "bf23381692306156b510816f9672a6b9778b23f870e0f82e96b53beae4021474",
+    "tests/test_phase5_risk_controls.py": "7b0146b22b23ec1bf470708a5a53a87f9635e658ebe2416f2668b975ea54636e",
+    "tests/test_capital_allocator.py": "d76c44994bd6e3183adb09add726dfe99ec6504aeba01d18ca2b2d5bbb298af6",
+    "tests/test_forward_edge_capital_allocation.py": "8d37e75ef5051c555b0e65b28be34f3bf9dd298ee48e75c15628026c85ddd5fa",
+    "tests/test_portfolio_stress.py": "d91cb0554f3ea30dbabbf7cb66859ba4bb1540690d913653fccf580626ef8856"
+  },
+  "acceptance": "Repository behavior verified for the listed source and test files. This does not establish out-of-sample profitability, provider completeness, independent custody, or live trading readiness."
+}

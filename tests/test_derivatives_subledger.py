@@ -241,6 +241,18 @@ def test_fill_replay_is_idempotent_but_conflict_and_overfill_are_rejected(tmp_pa
     db.close()
 
 
+def test_option_fill_rejects_stale_quote_even_when_quote_precedes_fill(tmp_path):
+    db = DerivativesSubledger(tmp_path / "stale-option-quote.sqlite3")
+    _open(db, quantity=50)
+    with pytest.raises(DerivativesLedgerError, match="stale quote"):
+        db.record_fill(package_id="spread", event_id="stale-fill", leg_id="long", side="BUY",
+                       quantity=50, price=Decimal("10"), occurred_at=NOW,
+                       quote_event_id="stale-quote", quote_observed_at=NOW - timedelta(minutes=1),
+                       quote_available_at=NOW - timedelta(seconds=1), quote_evidence_sha256=HASH)
+    assert db.snapshot("spread")["leg_filled_quantities"] == {"long": 0, "short": 0}
+    db.close()
+
+
 def test_expiry_settlement_requires_publication_and_cannot_be_revised(tmp_path):
     db = DerivativesSubledger(tmp_path / "settlement.sqlite3")
     _open(db, quantity=50)

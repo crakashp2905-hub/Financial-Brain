@@ -1,0 +1,52 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-2501",
+  "title": "Frozen original XAU rules and checksum",
+  "verified_at_utc": "2026-11-28T16:57:24Z",
+  "verification_commit": "4636e437ba3523eefbcd7433640aff94f9fdc51b",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_four_node_s25.py tests/test_four_node_backtest.py tests/test_four_node_edges.py tests/test_four_node_eligibility.py tests/test_four_node_grid.py tests/test_four_node_options.py tests/test_four_node_replay.py tests/test_four_node_stream.py tests/test_four_node_durable_stream.py tests/test_forward_edge_venue_calendar.py tests/test_four_node_reuse_map.py -q --basetemp .pytest-four-node-acceptance2",
+      "exit_code": 0,
+      "result": "76 passed in 14.23s",
+      "covers": [
+        "verbatim source bytes and pinned checksums"
+      ]
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/strategies/four_node tests/test_four_node_s25.py tests/test_four_node_backtest.py tests/test_four_node_edges.py tests/test_four_node_eligibility.py tests/test_four_node_grid.py tests/test_four_node_options.py tests/test_four_node_replay.py tests/test_four_node_stream.py tests/test_four_node_durable_stream.py tests/test_four_node_reuse_map.py tests/test_forward_edge_venue_calendar.py",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "Four-Node package and focused tests lint"
+      ]
+    },
+    {
+      "command": "python -m mypy src/financial_brain/strategies/four_node --follow-imports=silent",
+      "exit_code": 0,
+      "result": "Success: no issues found in 11 source files",
+      "covers": [
+        "Four-Node package static typing"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/strategies/four_node/implementation-and-validation-contract.md": "3d04fbdcd34d8a31d72c67d0454414c9cff9a9b399afae37d9308d848e27cb8c",
+    "src/financial_brain/strategies/four_node/spec.py": "ee43ed73cee97be14bfa4ac51a8786e07d458b208d4895f5612e6da4784ae29a",
+    "tests/test_four_node_s25.py": "ac7e039412ac940b0ff5180cb4059ff301eec2e750f5fa9a714e09eb8ac91969",
+    "docs/strategies/four_node/README.md": "705523def418689d20d072d596b9a68ba75a3d9ff4aee2657153a0d83bbd622c",
+    "docs/strategies/four_node/source/original_rules_2025-08-22.txt": "c5e8b1ccdd40b9dd13e6386c1689b23909a1ab7aae42da82466dd62225b8bc15",
+    "docs/strategies/four_node/source/SHA256SUMS": "cb175c9fdde36fa7b8da982507e67fa4e1d10c3ecc0b35d2720e686605dd4ed6",
+    "docs/strategies/four_node/source/xauusd_4node_reference.pine": "f316a055468c7607596e23fbd18acfb4d038592e6d51f1052cf194b94d17c4e7",
+    "tests/test_four_node_backtest.py": "9e2b5b2f8a201c5166f344de1657f718500a84036526fdcd4420d95348c5b575",
+    "tests/test_four_node_edges.py": "d6361bdcb1427a51f78f5b74c6d588c8354fbf6b88f8ce6fa501eca4bc482f24",
+    "tests/test_four_node_eligibility.py": "6bc29fded8fad9a81a5642e296f781f667f2ed6103086d481dab687c387bc33d",
+    "tests/test_four_node_grid.py": "624d3ee4287721a985c768299bb58791c5d948569537bfbe70fdfdae895472fd",
+    "tests/test_four_node_options.py": "418faaafebbf5a5eabcda42a0d010baf90ef52fea57508a4c838eb5000c33066",
+    "tests/test_four_node_replay.py": "4825e147d467f919733905d33741cc3cc705d837ff845809e86420c9acebb254",
+    "tests/test_four_node_stream.py": "0406036d1d331c527f590233b35c7d8e129818d5a11c43385b021b9ff1d08cf3",
+    "tests/test_four_node_durable_stream.py": "dd802baaa65260dcf6e6ea9d9dd46810c12e49025d5c2614ecb99fc2b086ec87",
+    "tests/test_forward_edge_venue_calendar.py": "af2ab2fdfeaf4a391174d6973fd47ee1fb6899d00279fb970c03cf1b320e12a3"
+  },
+  "acceptance": "Repository tests and static checks pass. Current research grid is exploratory and no profitable edge, XAU validation, or live-market deployment is claimed."
+}

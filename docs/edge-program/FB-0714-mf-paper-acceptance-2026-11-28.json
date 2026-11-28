@@ -1,0 +1,36 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0714",
+  "title": "As-of NAV valuation with stale and unavailable states",
+  "verified_at_utc": "2026-11-28T16:44:03Z",
+  "verification_commit": "82ec7189610f3f240b2366be7bff62c705992135",
+  "verification": [
+    {
+      "command": "$mfTests = @(rg --files tests | Where-Object { $_ -match 'test_mf|test_kernel_mf|test_migrations|test_kernel_fund_transactions' }); python -m pytest @mfTests -q --basetemp .pytest-mf-family-acceptance",
+      "exit_code": 0,
+      "result": "205 passed in 1094.97s",
+      "covers": [
+        "NAV published after cutoff excluded",
+        "last-known mark carries STALE",
+        "missing NAV carries NAV_UNAVAILABLE"
+      ]
+    },
+    {
+      "command": "$mfSource = @(rg --files src/financial_brain | Where-Object { $_ -match 'mf_' }); $mfTests = @(rg --files tests | Where-Object { $_ -match 'test_mf|test_kernel_mf|test_migrations|test_kernel_fund_transactions' }); python -m ruff check @mfSource @mfTests",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "MF source and regression test lint"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/mutual-fund-paper-book-contract.md": "5ba54f534694594f12798fc2be67315fa6a66864f2793f794abdd60610e83e87",
+    "src/financial_brain/paper/mf_lot_book.py": "3b5e429d5e8ec041024d6f7ed28ea8d2d20a60f342389030b8d5e5cb031bd607",
+    "src/financial_brain/paper/terminal.py": "225e48bdeecd418fffe9935fb907dbfa35e40f187c30e5f2e21ed0b77d563a74",
+    "tests/test_mf_lot_book.py": "3be2391a2e78ee4cb94a50f9db82ac4c4c9cb03241f87ea5f4db4771cb2ed754",
+    "tests/test_mfnav_revisions.py": "4602e0fd0f75792e293358b9fde280581f0a8ba3bcb35f4dfd05d4da48ce234b",
+    "tests/test_mf_periodic_review.py": "5c6cc44d0c8c2f56a5bd1a38f940986195412251b7c3e537c93851b2fab8e741"
+  },
+  "acceptance": "The current repository MF regression family passes for this paper-book contract. Actual fund-provider acceptance, NAV delivery, bank settlement, external source rights, and investment performance are not claimed."
+}

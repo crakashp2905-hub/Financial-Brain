@@ -40,6 +40,10 @@ from financial_brain.forward_edge.data_distribution import DistributionThreshold
 from financial_brain.forward_edge.instrument_rules import InstrumentRuleBook, InstrumentRuleError
 from financial_brain.forward_edge.clock import ClockProvider, SystemClock, capture_local_time
 from financial_brain.forward_edge.intent_timing import create_timed_intent
+from financial_brain.forward_edge.incident_lifecycle import (
+    IncidentLifecycleError,
+    IncidentLifecycleLedger,
+)
 from financial_brain.forward_edge.market_data import executable_quote
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 from financial_brain.forward_edge.order_journal import OrderEvent, OrderJournal, OrderJournalError
@@ -333,9 +337,9 @@ class ForwardSessionRunner:
         self._con.execute("PRAGMA journal_mode=WAL")
         self._con.execute("PRAGMA synchronous=FULL")
         from .persistent_killswitch import PersistentKillSwitch
-
         self.paper_kill_switch = PersistentKillSwitch(
             self.journal_path, switch_id="forward-paper-entry", connection=self._con)
+        self.incident_lifecycle = IncidentLifecycleLedger(self._con)
         self._con.execute("""CREATE TABLE IF NOT EXISTS runner_events (
             session_id TEXT NOT NULL, event_id TEXT NOT NULL, kind TEXT NOT NULL,
             available_at TEXT NOT NULL, ingested_at TEXT, ingest_clock_source TEXT,
@@ -630,6 +634,10 @@ class ForwardSessionRunner:
     def begin(self, session_id: str, config: ForwardRunConfig, *, now: datetime | None = None,
               preflight: dict[str, bool]) -> SessionState:
         """Create or resume a session, recording every preflight check before opening it."""
+        try:
+            self.incident_lifecycle.require_strategy_enabled(config.strategy_sha256)
+        except IncidentLifecycleError as exc:
+            raise ForwardSessionRunnerError(f"paper strategy blocked by incident policy: {exc}") from exc
         if config.mode == "LIVE_PAPER":
             _validate_live_paper_freeze(config)
         try:
@@ -1554,6 +1562,17 @@ class ForwardSessionRunner:
             reasons = ",".join(self.paper_kill_switch.active_reasons)
             raise ForwardSessionRunnerError(f"paper kill switch is active: {reasons}")
 
+    def _require_resolved_paper_oco(self, session_id: str) -> None:
+        """Block new paper exposure while any OCO sibling cancel/race is unresolved."""
+        prefix = f"oco:{session_id}::"
+        unresolved = [order_id for order_id in self.order_journal.order_ids()
+                      if order_id.startswith(prefix)
+                      and (history := self.order_journal.replay(order_id))
+                      and history[-1]["state"] in {"CANCEL_PENDING", "UNKNOWN"}]
+        if unresolved:
+            raise ForwardSessionRunnerError(
+                "new paper exposure is blocked by unresolved OCO groups: " + ",".join(sorted(unresolved)))
+
     def record_decision_manifest(self, *, session_id: str, decision_id: str,
                                  manifest: dict[str, Any]) -> str:
         """Bind a strict canonical decision manifest to its journaled source events."""
@@ -2312,6 +2331,7 @@ class ForwardSessionRunner:
         """
         if self.state_store.state(session_id) is not SessionState.OPEN:
             raise ForwardSessionRunnerError("paper execution is allowed only in an OPEN session")
+        self._require_resolved_paper_oco(session_id)
         if not all(value.strip() for value in (order_id, decision_id, event_id)):
             raise ForwardSessionRunnerError("paper order and source decision identities are required")
         simulated_at = simulated_at or capture_local_time(self.clock, label="simulated execution timestamp")
@@ -2382,6 +2402,21 @@ class ForwardSessionRunner:
         decision_payload = decision.get("payload", {})
         candidate_intent = decision_payload.get("candidate_intent") if isinstance(decision_payload, dict) else None
         config = self.state_store.config(session_id)
+        try:
+            self.incident_lifecycle.require_strategy_enabled(config.strategy_sha256)
+        except IncidentLifecycleError as exc:
+            raise ForwardSessionRunnerError(f"paper strategy blocked by incident policy: {exc}") from exc
+        configured_max_wait_ms = config.constraints.get("max_order_wait_ms")
+        if configured_max_wait_ms is not None and (
+                type(configured_max_wait_ms) is not int or configured_max_wait_ms < 0):
+            raise ForwardSessionRunnerError("frozen max_order_wait_ms must be a non-negative integer")
+        if max_wait_ms is None:
+            if configured_max_wait_ms is None:
+                raise ForwardSessionRunnerError(
+                    "paper order requires an explicit bounded max_wait_ms or frozen max_order_wait_ms")
+            max_wait_ms = configured_max_wait_ms
+        elif configured_max_wait_ms is not None and max_wait_ms > configured_max_wait_ms:
+            raise ForwardSessionRunnerError("paper order max_wait_ms exceeds the frozen order-wait limit")
         forecast = decision_payload.get("expected_value_forecast") if isinstance(decision_payload, dict) else None
         if config.mode == "LIVE_PAPER":
             if not isinstance(forecast, dict):
@@ -2594,7 +2629,8 @@ class ForwardSessionRunner:
         def persist_simulation() -> None:
             deadline = (timed.earliest_fill_time + timedelta(milliseconds=max_wait_ms)
                         if max_wait_ms is not None else None)
-            if deadline is not None and event.available_at > deadline:
+            if deadline is not None and (
+                    event.available_at > deadline or simulated_at.astimezone(timezone.utc) > deadline):
                 scenario = ScenarioFill("MISSED", quantity, 0, 0, None, (),
                                         "FIRST_QUOTE_AFTER_MAX_WAIT", slippage)
             elif passive_trade_event_ids:

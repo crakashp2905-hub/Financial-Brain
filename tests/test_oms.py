@@ -57,6 +57,44 @@ def test_illegal_transitions_and_falling_fills_are_refused():
         M.Order("c", "s", "d", "ABC", "NSE", M.BUY, 10, 0.0)       # limit orders only
 
 
+@pytest.mark.parametrize("kwargs", [
+    {"qty": True},
+    {"filled_qty": True},
+    {"limit_price": float("inf")},
+    {"limit_price": float("nan")},
+    {"limit_price": 10**1000},
+    {"avg_price": float("inf")},
+    {"state": M.PARTIAL, "filled_qty": 0},
+    {"state": M.FILLED, "filled_qty": 9},
+])
+def test_order_rejects_malformed_quantity_price_and_fill_state(kwargs):
+    values = {"client_id": "c", "strategy": "s", "day": "d", "symbol": "ABC",
+              "exchange": "NSE", "side": M.BUY, "qty": 10, "limit_price": 100.0}
+    values.update(kwargs)
+    with pytest.raises(M.OrderError):
+        M.Order(**values)
+
+
+def test_transition_rejects_fill_outside_quantity_and_mutated_order_terms():
+    order = M.Order("c", "s", "d", "ABC", "NSE", M.BUY, 10, 100.0)
+    open_order = M.advance(M.advance(order, M.APPROVED), M.SUBMITTED, broker_id="b-1")
+
+    for quantity in (-1, 11, True, 1.5):
+        with pytest.raises(M.OrderError):
+            M.advance(open_order, M.OPEN, filled_qty=quantity)
+    with pytest.raises(M.OrderError, match="order terms cannot change"):
+        M.advance(open_order, M.OPEN, limit_price=1.0)
+    with pytest.raises(M.OrderError, match="average fill price"):
+        M.advance(open_order, M.PARTIAL, filled_qty=2, avg_price=float("nan"))
+
+
+def test_filled_transition_defaults_to_full_quantity():
+    order = M.Order("c", "s", "d", "ABC", "NSE", M.BUY, 10, 100.0)
+    submitted = M.advance(M.advance(order, M.APPROVED), M.SUBMITTED, broker_id="b-1")
+    filled = M.advance(submitted, M.FILLED)
+    assert filled.filled_qty == 10
+
+
 def test_the_same_intent_is_the_same_order(env):
     oms, j, b, _ = env
     a = _submit(oms)

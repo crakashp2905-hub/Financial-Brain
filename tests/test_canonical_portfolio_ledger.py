@@ -78,6 +78,18 @@ def test_valuation_mark_cannot_carry_sell_semantics_or_realize_pnl(tmp_path):
     assert position["unrealized_pnl"] == Decimal("-100")
 
 
+@pytest.mark.parametrize("metadata", [
+    {"valuation_only": True},
+    {"execution_evidence": "STALE_LAST_GOOD"},
+])
+def test_canonical_ledger_rejects_valuation_estimate_encoded_as_fill(tmp_path, metadata):
+    ledger = CanonicalPortfolioLedger(tmp_path / "valuation-fill.sqlite")
+    with pytest.raises(CanonicalLedgerError, match="valuation-only or stale"):
+        ledger.append(event("forged-fill", EventKind.FILL, asset_class=AssetClass.EQUITY,
+                            instrument_id="NSE:INFY", side="SELL", quantity="1", price="90",
+                            metadata=metadata))
+
+
 def test_futures_notional_is_not_booked_as_cash_and_variation_margin_is(tmp_path):
     ledger = CanonicalPortfolioLedger(tmp_path / "futures.sqlite")
     ledger.import_events([event(
