@@ -13017,24 +13017,30 @@
       "id": "PA-17-17",
       "text": "Maintain an incident classification and fix-or-disable policy; a new unresolved monetary invariant blocks release regardless of green strategy metrics.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/forward_edge/forward_evidence_gate.py now requires an explicitly audited monetary-invariant incident register; missing state fails closed, and any identified unresolved ledger/cash invariant makes release RED even when all session/custody/benchmark checks pass.",
-        "tests/test_forward_evidence_gate.py::test_unresolved_monetary_invariant_blocks_even_positive_strategy_and_benchmark_metrics; ::test_missing_or_malformed_monetary_incident_register_fails_closed.",
-        "Existing incident evidence categories and harm-stop rules cover quote/signal/risk/execution/ledger evidence, daily loss, drawdown, ledger mismatch and critical incident stop.",
-        "scripts/forward_evidence_gate.py and scripts/profit_readiness.py consume the new versioned release-gate input field."
+        "docs/edge-program/incident-lifecycle-contract.md defines the incident lifecycle, categories, severity, ownership, containment, independent repair verification, permanent disable, and strategy-level runtime enforcement.",
+        "src/financial_brain/forward_edge/incident_lifecycle.py implements the append-only hash-chained ledger; src/financial_brain/forward_edge/session_runner.py blocks scoped strategies before session creation and before paper-intent persistence; accounting incidents feed the monetary release gate.",
+        "docs/edge-program/PA-17-17-incident-lifecycle-acceptance-2026-11-28.json records targeted acceptance, lint, typing, source inventory, capability ownership, dependency graph checks and source hashes."
       ],
-      "blocker": "Partial: unresolved monetary invariant release blocking is implemented. Complete severity taxonomy, accountable owner, containment/disable action, fix verification and incident closure workflow are not yet unified across incident categories and runtime strategy controls.",
-      "last_audited_at_utc": "2026-11-27T14:15:00Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:57:19Z",
+      "commit": "72d8ab1376d20f506145e3dbd2ad0dfabf90b626",
       "test_evidence": [
-        "python -m pytest tests/test_forward_evidence_gate.py tests/test_launch_gates.py tests/test_profit_readiness.py -q --basetemp .pytest-pa1717-after-gate: 17 passed.",
-        "python -m ruff check src/financial_brain/forward_edge/forward_evidence_gate.py scripts/forward_evidence_gate.py scripts/profit_readiness.py tests/test_forward_evidence_gate.py: passed.",
-        "python scripts/validate_launch_gates.py --check: passed.",
-        "python scripts/forward_evidence_gate.py --check: passed (RED; unassessed monetary incident register blocks release).",
-        "git diff --check: passed."
+        "python -m pytest tests/test_incident_lifecycle.py tests/test_forward_edge_session_runner.py::test_active_strategy_incident_blocks_session_before_session_creation tests/test_forward_edge_session_runner.py::test_incident_opened_during_session_blocks_order_before_intent_persistence tests/test_forward_evidence_gate.py -q --basetemp .pytest-pa1717-final-acceptance: 14 passed in 6.07s.",
+        "python -m ruff check src/financial_brain/forward_edge/incident_lifecycle.py src/financial_brain/forward_edge/session_runner.py src/financial_brain/forward_edge/forward_evidence_gate.py tests/test_incident_lifecycle.py tests/test_forward_edge_session_runner.py tests/test_forward_evidence_gate.py: All checks passed.",
+        "python -m mypy src/financial_brain/forward_edge/incident_lifecycle.py src/financial_brain/forward_edge/session_runner.py --follow-imports=silent: Success, no issues in 2 source files.",
+        "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check: 823 Python files; current.",
+        "python scripts/capability_ownership.py --check: 25 capability contracts, 581 modules; current.",
+        "python scripts/forward_engine_graph.py --check: current."
       ],
-      "test_result": "The central release evidence gate now requires explicit incident-register audit state and blocks release for any unresolved monetary invariant irrespective of positive return/benchmark metrics. The release report remains RED because the current register is unassessed; end-to-end incident severity, owner, fix/disable and closure controls remain incomplete."
+      "test_result": "Incident records are append-only and hash chained; persisted containment and independent repair verification or permanent disable are enforced. Unresolved incidents block new exposure before session creation and before intent persistence, while unresolved accounting invariants keep the release gate RED. Existing positions are not automatically liquidated and continue to rely on exit/reconciliation controls.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-17-incident-lifecycle-acceptance-2026-11-28.json",
+          "sha256": "5e1f9a5aba01a665ade8220296db97aa03965ae80faeed16465eb000b6f7903e"
+        }
+      ]
     },
     {
       "id": "PA-17-18",
@@ -22722,7 +22728,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-28T17:49:59Z",
+    "as_of_utc": "2026-11-28T19:57:19Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23851,13 +23857,13 @@
     ],
     "audited_count": 1124,
     "status_counts": {
-      "COMPLETE": 105,
+      "COMPLETE": 106,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 995,
+      "PARTIAL": 994,
       "UNASSESSED": 254
     },
-    "verified_complete_count": 105,
+    "verified_complete_count": 106,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24012,13 +24018,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12 and PA-17-01 through PA-17-13 have item-specific acceptance records; remaining requirements retain evidence-derived statuses."
+    "evidence_update": "PA-04-12 and PA-17-01 through PA-17-13 and PA-17-17 have item-specific acceptance records; remaining requirements retain evidence-derived statuses."
   },
   "counts_by_status": {
-    "COMPLETE": 105,
+    "COMPLETE": 106,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 995,
+    "PARTIAL": 994,
     "UNASSESSED": 254
   }
 }
