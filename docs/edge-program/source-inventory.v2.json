@@ -11928,7 +11928,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/aggregate_risk_budget.py",
-      "source_sha256": "bc2b9e5d1b32e7097011a6afe66afc72c9a70ffbfffd9d49d95502f90427e3a9",
+      "source_sha256": "e274219d958ca2ff7aeca422b12311884861f3f8e9e8fda6cc5c950fc5a9ce29",
       "test_paths": []
     },
     {
