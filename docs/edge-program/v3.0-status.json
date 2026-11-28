@@ -8818,7 +8818,7 @@
         "`tests/test_oms_stops.py tests/test_oms_oco.py`: 18 passed, covering gap-through, bid/ask triggers, partial depth, stop-limit non-fill and later fill, no liquidity, latency, availability clocks, stale quotes, out-of-order/naive timestamps, and OCO lifecycle regressions. Ruff and targeted mypy passed."
       ],
       "blocker": "Partial: deterministic stop trigger/path semantics now cover later quotes and latency, but this evaluator is not wired into legacy/forward runner order lifecycles. Exchange-specific trigger rules, live queue priority, and prospective fill/slippage calibration remain unproven.",
-      "last_audited_at_utc": "2026-11-28T19:05:07Z",
+      "last_audited_at_utc": "2026-11-28T19:09:15Z",
       "commit": "pending",
       "test_evidence": [
         "`python -m pytest tests/test_oms_stops.py tests/test_oms_oco.py -q --basetemp .pytest-pa0409-quote-time`: 18 passed.",
@@ -8836,18 +8836,20 @@
         "`src/financial_brain/execution/oms/oco.py` binds two existing durable child orders under one SHA-256-evidenced group; arming and transitions are hash-chained and deterministic.",
         "After an exact durable child fill event, the OCO state records a cancel request and keeps the sibling live until its durable cancel confirmation. A late sibling fill is surfaced as `SIBLING_FILL_RACE`/`UNKNOWN` and requires exposure reconciliation; identical retries are idempotent.",
         "`ForwardSessionRunner.arm_paper_oco` and `resolve_paper_oco_fill` now scope OCO group and child IDs to the session, persist transitions in the shared order journal, and write append-only audit receipts. Session records include OCO lifecycle events; complete close refuses cancel-pending or unknown OCO groups.",
-        "`tests/test_oms_oco.py tests/test_forward_edge_session_runner.py -k oco`: 6 passed, covering cancel request/confirmation, late sibling fill, idempotent replay, and close refusal while unresolved. Ruff and targeted mypy passed for the runner."
+        "`ForwardSessionRunner.execute_paper_intent` rejects new exposure before writing an intent whenever an OCO control order is `CANCEL_PENDING` or `UNKNOWN`; healthy armed groups do not block entries.",
+        "`docs/edge-program/PA-04-10-oco-entry-risk-guard-contract.md` records the guard behavior and remaining position-reconciliation scope.",
+        "`tests/test_oms_stops.py tests/test_oms_oco.py tests/test_forward_edge_session_runner.py -q -k 'oco or stop'`: 27 passed, covering cancel request/confirmation, late sibling fill, idempotent replay, close refusal, new-entry block, stop availability, and stale quote controls. Ruff and scoped mypy passed."
       ],
       "blocker": "Partial: the runner now persists OCO events and blocks close on unresolved groups, but entry-to-exit OCO pairing is still caller-driven rather than universal; actual broker cancel dispatch is out of scope for paper mode, and post-race position reconciliation/flatten policy still needs account-risk integration.",
-      "last_audited_at_utc": "2026-11-27T02:25:18Z",
+      "last_audited_at_utc": "2026-11-28T19:09:15Z",
       "commit": "pending",
       "test_evidence": [
-        "`python -m pytest tests/test_oms_oco.py tests/test_forward_edge_session_runner.py -q -k oco`: 6 passed.",
+        "`python -m pytest tests/test_oms_stops.py tests/test_oms_oco.py tests/test_forward_edge_session_runner.py -q -k 'oco or stop' --basetemp .pytest-pa0409-0410-protection`: 27 passed.",
         "`python -m pytest tests/test_forward_edge_session_runner.py -q`: 91 passed after runner OCO integration and close guard.",
         "`ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py`: passed.",
         "`mypy src/financial_brain/forward_edge/session_runner.py`: passed."
       ],
-      "test_result": "OCO engine and runner integration: 6 OCO-focused tests passed and full forward runner suite passed (91 tests); Ruff and targeted mypy passed. PA-04-10 remains PARTIAL pending universal position pairing and post-race accounting reconciliation."
+      "test_result": "Twenty-seven combined stop/OCO/runner tests pass; the runner now blocks new entries during unresolved sibling cancellation or race states. OCO pairing remains caller-driven and post-race position reconciliation remains open."
     },
     {
       "id": "PA-04-11",

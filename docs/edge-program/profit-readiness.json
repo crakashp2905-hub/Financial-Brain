@@ -4,8 +4,8 @@
   "as_of_utc": "2026-11-28T17:49:59Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "dd489bf605dbf5ac1949d3b0316afbc1b31324d642dbc56319271ea613370c2d",
-  "audit_export_sha256": "b7e5cec263ab2d921aabbdacffb057286b4a0886ea09b1cc09c3ddd9067f618c",
+  "status_ledger_sha256": "0e28e060d78aa19c5ed61ed7f737f48e93c7a3065c33ca4b9b770e74bbe4ca43",
+  "audit_export_sha256": "272a760209398e61c505a6b71a5461cf87d6eab9c948fc3218ac27f6181ac0f5",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 91,
@@ -1563,10 +1563,12 @@
             "`src/financial_brain/execution/oms/oco.py` binds two existing durable child orders under one SHA-256-evidenced group; arming and transitions are hash-chained and deterministic.",
             "After an exact durable child fill event, the OCO state records a cancel request and keeps the sibling live until its durable cancel confirmation. A late sibling fill is surfaced as `SIBLING_FILL_RACE`/`UNKNOWN` and requires exposure reconciliation; identical retries are idempotent.",
             "`ForwardSessionRunner.arm_paper_oco` and `resolve_paper_oco_fill` now scope OCO group and child IDs to the session, persist transitions in the shared order journal, and write append-only audit receipts. Session records include OCO lifecycle events; complete close refuses cancel-pending or unknown OCO groups.",
-            "`tests/test_oms_oco.py tests/test_forward_edge_session_runner.py -k oco`: 6 passed, covering cancel request/confirmation, late sibling fill, idempotent replay, and close refusal while unresolved. Ruff and targeted mypy passed for the runner."
+            "`ForwardSessionRunner.execute_paper_intent` rejects new exposure before writing an intent whenever an OCO control order is `CANCEL_PENDING` or `UNKNOWN`; healthy armed groups do not block entries.",
+            "`docs/edge-program/PA-04-10-oco-entry-risk-guard-contract.md` records the guard behavior and remaining position-reconciliation scope.",
+            "`tests/test_oms_stops.py tests/test_oms_oco.py tests/test_forward_edge_session_runner.py -q -k 'oco or stop'`: 27 passed, covering cancel request/confirmation, late sibling fill, idempotent replay, close refusal, new-entry block, stop availability, and stale quote controls. Ruff and scoped mypy passed."
           ],
           "tests": [
-            "`python -m pytest tests/test_oms_oco.py tests/test_forward_edge_session_runner.py -q -k oco`: 6 passed.",
+            "`python -m pytest tests/test_oms_stops.py tests/test_oms_oco.py tests/test_forward_edge_session_runner.py -q -k 'oco or stop' --basetemp .pytest-pa0409-0410-protection`: 27 passed.",
             "`python -m pytest tests/test_forward_edge_session_runner.py -q`: 91 passed after runner OCO integration and close guard.",
             "`ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py`: passed.",
             "`mypy src/financial_brain/forward_edge/session_runner.py`: passed."
@@ -3647,5 +3649,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "9aa52847954029b8198573ba48c19d77d30dc9ba44d59640ad131dae62b55db0"
+  "report_sha256": "312911a1dac0ae852168b1df1864c0b48bd7be7be19c32f5ba0745af64786512"
 }

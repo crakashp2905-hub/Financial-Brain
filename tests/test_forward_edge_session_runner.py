@@ -1582,6 +1582,31 @@ def test_runner_paper_oco_late_sibling_fill_race_blocks_session_close(tmp_path):
     runner.close()
 
 
+def test_unresolved_oco_cancel_blocks_new_paper_exposure_before_intent_write(tmp_path):
+    runner, event, decided = trade_setup(tmp_path)
+    for order_id in ("risk-stop", "risk-target"):
+        runner._append_paper_order_event(
+            session_id="s", order_id=order_id, state="CREATED", occurred_at=NOW,
+            quantity=2, filled_quantity=0)
+        runner._append_paper_order_event(
+            session_id="s", order_id=order_id, state="SUBMITTED", occurred_at=NOW,
+            quantity=2, filled_quantity=0)
+    runner.arm_paper_oco(session_id="s", group_id="position-risk", stop_order_id="risk-stop",
+                         target_order_id="risk-target", occurred_at=NOW, evidence_id="a" * 64)
+    runner._append_paper_order_event(
+        session_id="s", order_id="risk-stop", state="FILLED", occurred_at=NOW + timedelta(seconds=1),
+        quantity=2, filled_quantity=2, price="99.00", fill_evidence_id="b" * 64)
+    runner.resolve_paper_oco_fill(
+        session_id="s", group_id="position-risk", triggered_order_id="risk-stop",
+        fill_event_id=runner.order_journal.replay("s::risk-stop")[-1]["event_id"],
+        occurred_at=NOW + timedelta(seconds=2), reconciliation_evidence_id="c" * 64)
+
+    with pytest.raises(ForwardSessionRunnerError, match="unresolved OCO groups"):
+        execute(runner, event, decided, order_id="blocked-by-oco")
+    assert runner.records("s")["intents"] == []
+    runner.close()
+
+
 def test_frozen_account_reservation_rejects_over_budget_without_paper_order(tmp_path):
     policy = {"version": "paper-risk-v1", "frozen_at": (NOW - timedelta(seconds=1)).isoformat(),
               "source_sha256": "b" * 64,

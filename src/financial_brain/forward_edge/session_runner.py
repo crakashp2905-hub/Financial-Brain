@@ -1554,6 +1554,17 @@ class ForwardSessionRunner:
             reasons = ",".join(self.paper_kill_switch.active_reasons)
             raise ForwardSessionRunnerError(f"paper kill switch is active: {reasons}")
 
+    def _require_resolved_paper_oco(self, session_id: str) -> None:
+        """Block new paper exposure while any OCO sibling cancel/race is unresolved."""
+        prefix = f"oco:{session_id}::"
+        unresolved = [order_id for order_id in self.order_journal.order_ids()
+                      if order_id.startswith(prefix)
+                      and (history := self.order_journal.replay(order_id))
+                      and history[-1]["state"] in {"CANCEL_PENDING", "UNKNOWN"}]
+        if unresolved:
+            raise ForwardSessionRunnerError(
+                "new paper exposure is blocked by unresolved OCO groups: " + ",".join(sorted(unresolved)))
+
     def record_decision_manifest(self, *, session_id: str, decision_id: str,
                                  manifest: dict[str, Any]) -> str:
         """Bind a strict canonical decision manifest to its journaled source events."""
@@ -2312,6 +2323,7 @@ class ForwardSessionRunner:
         """
         if self.state_store.state(session_id) is not SessionState.OPEN:
             raise ForwardSessionRunnerError("paper execution is allowed only in an OPEN session")
+        self._require_resolved_paper_oco(session_id)
         if not all(value.strip() for value in (order_id, decision_id, event_id)):
             raise ForwardSessionRunnerError("paper order and source decision identities are required")
         simulated_at = simulated_at or capture_local_time(self.clock, label="simulated execution timestamp")
