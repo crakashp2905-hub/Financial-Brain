@@ -226,21 +226,26 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        ".github/workflows/ci.yml (Ubuntu/Windows test matrix; locked Ubuntu/Windows reproducibility matrix; Ruff, type checks, migrations, full tests, JUnit artifacts, critical-module coverage report, chart-pattern coverage floor, coverage XML artifacts, and dependency audit)",
-        "requirements-lock.txt and scripts/verify_reproducibility.py (pinned environment validation)",
-        "GitHub Actions run 44901944665 on current head 11e3797249b75cef6a001e69f7b64313b28e0c29: all four required Linux/Windows test and reproducibility jobs passed",
-        "Artifacts: JUnit Ubuntu 14706477507, JUnit Windows 14707050755, coverage Ubuntu 14706552268, coverage Windows 14707060773"
+        ".github/workflows/ci.yml defines the Linux/Windows test and reproducibility matrix, lint/type/migration checks, full test suite, per-module coverage/JUnit artifacts and dependency audit.",
+        "docs/edge-program/V3.0_PROGRESS.md records this current-head result and the retained artifact IDs; requirements-lock.txt is validated from a clean Python 3.13.5 install.",
+        "docs/edge-program/FB-0009-cross-platform-ci-acceptance-2026-11-28.json records item-specific acceptance, run URL, coverage results, dependency audit result, and retained JUnit/coverage artifact IDs and digests.",
+        "Executable CI contract tests: tests/test_ci_check_matrix.py and tests/test_audit_reproducible_install.py; the full cross-platform test runs are retained in the item acceptance artifact."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T12:20:44+00:00",
-      "commit": "11e37972",
+      "last_audited_at_utc": "2026-11-28T20:44:43Z",
+      "commit": "6330877e",
       "test_evidence": [
-        "Run 44901944665: all four required jobs passed on the current PR head.",
-        "Ubuntu and Windows each report 3,742 passed, 3 skipped, 0 failures/errors.",
-        "Critical-module coverage report generated; selected critical files aggregate to 82%; chart-pattern package is 94% and passes its 85% floor.",
-        "JUnit and coverage XML artifacts uploaded for both OSes; pip-audit reports no known vulnerabilities."
+        "GitHub Actions run 46185781366 on 6330877e56ee01680aaf11bb1b7751dd6e9b3dc6: Ubuntu and Windows each 5,335 passed, 3 skipped, 0 failures/errors; both reproducibility jobs succeeded.",
+        "Critical-module coverage report: 84% aggregate; chart-pattern package: 94% against its 85% floor. JUnit/coverage artifact IDs and digests are in the item acceptance record.",
+        "pip-audit completed with no known vulnerabilities."
       ],
-      "test_result": "GitHub Actions run 44901944665 on current PR head 11e3797249b75cef6a001e69f7b64313b28e0c29: test (ubuntu-24.04), test (windows-latest), reproducibility (ubuntu-24.04), and reproducibility (windows-2022) all completed successfully. Both OS test jobs reported 3,742 passed, 3 skipped, 0 failures and 0 errors; critical-module coverage report generated (82% aggregate across selected critical files), chart-pattern package coverage was 94% against the 85% floor, coverage XML and JUnit artifacts uploaded, and pip-audit reported no known vulnerabilities."
+      "test_result": "Clean cross-platform test and reproducibility CI passed on the current candidate head with retained per-OS test and coverage artifacts. Coverage is reported per module; the reported critical-module aggregate is 84% and the pattern package is 94% against its floor.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0009-cross-platform-ci-acceptance-2026-11-28.json",
+          "sha256": "8ec22340753783e2fca4b444984566312bddb5d13de2465cc3711e47a78006c6"
+        }
+      ]
     },
     {
       "id": "FB-0010",
@@ -13046,22 +13051,28 @@
       "id": "PA-17-18",
       "text": "Require tests, docs and an executable acceptance artifact per checklist item; no checkbox may be marked DONE solely because a module exists.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "scripts/checklist_completion_gate.py audits every COMPLETE row for an existing documentation reference, recorded test evidence, an existing executable test file, and a SHA-256 verified acceptance artifact.",
-        "docs/edge-program/checklist-completion-evidence-policy.md defines the evidence contract; .github/workflows/ci.yml runs the report and rejects changed/new COMPLETE rows without those artifacts.",
-        "docs/edge-program/completion-evidence-gaps.v1.json currently reports exactly two historical gaps: FB-0009 and SL-00-12; the other 104 COMPLETE rows satisfy the gate. Those two CI rows remain PARTIAL until a current green Windows/Ubuntu run and item-linked CI artifact records are committed.",
-        "scripts/build_checklist_evidence_bundle.py packages the reproducible checklist source snapshot and current local verification tools; its committed zip and SHA-256 checksum are regenerated and verified by CI."
+        "docs/edge-program/checklist-completion-evidence-policy.md defines the required documentation, test, and SHA-256 acceptance-artifact evidence for every COMPLETE row.",
+        "scripts/checklist_completion_gate.py audits all completion rows and CI rejects unsupported changed/new COMPLETE claims.",
+        "docs/edge-program/completion-evidence-gaps.v1.json reports zero gaps across 108 COMPLETE items after adding current-head item-specific acceptance records for FB-0009 and SL-00-12.",
+        "docs/edge-program/PA-17-18-completion-evidence-policy-acceptance-2026-11-28.json records the strict audit, changed-claim gate, test files and source hashes."
       ],
-      "blocker": "PARTIAL: the evidence gate works and 104/106 COMPLETE rows satisfy it; FB-0009 and SL-00-12 still need current successful cross-platform CI evidence and item-specific hashed acceptance records.",
-      "last_audited_at_utc": "2026-11-28T20:03:50Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T20:46:59Z",
+      "commit": "6330877e",
       "test_evidence": [
-        "python -m pytest tests/test_checklist_completion_gate.py tests/test_checklist_audit_export.py tests/test_checklist_evidence_bundle.py -q: focused evidence-gate and archive tests; see the current-head CI run for full cross-platform results.",
-        "python scripts/checklist_completion_gate.py --check: current two-item gap report verified.",
-        "python scripts/build_checklist_evidence_bundle.py --check: deterministic archive and checksum reproduced."
+        "python -m pytest tests/test_checklist_completion_gate.py tests/test_checklist_audit_export.py -q: passed within GitHub Actions run 46185781366 on Ubuntu and Windows.",
+        "python scripts/checklist_completion_gate.py --strict: zero gaps across all 108 COMPLETE rows after item-specific documentation/test/acceptance references were added.",
+        "python scripts/checklist_completion_gate.py --base-commit 6330877e56ee01680aaf11bb1b7751dd6e9b3dc6: changed completion claims pass the evidence policy."
       ],
-      "test_result": "The gate rejects unsupported changed/new COMPLETE claims and the generated archive is deterministic. Current residual evidence gaps are explicitly identified as FB-0009 and SL-00-12; this item remains PARTIAL until both receive item-linked current CI acceptance artifacts."
+      "test_result": "Every COMPLETE checklist row is backed by existing documentation, test evidence with an existing test file, and a current hashed acceptance artifact; the strict completion audit reports zero gaps. This verifies evidence completeness, not profitability or deployment readiness.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-18-completion-evidence-policy-acceptance-2026-11-28.json",
+          "sha256": "9a5e459e873aa4f2c5d3a23d585e3ef29e634905d32c70cd3ea4fe9e0304f2f1"
+        }
+      ]
     },
     {
       "id": "PA-18-01",
@@ -13718,19 +13729,26 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        ".github/workflows/ci.yml (both OS matrices include lint, type, migration, complete test suite, property/adversarial regressions, critical-module coverage and reports)",
-        "GitHub Actions run 44901944665 on current PR head 11e3797249b75cef6a001e69f7b64313b28e0c29: test (ubuntu-24.04), test (windows-latest), reproducibility (ubuntu-24.04), and reproducibility (windows-2022) all completed successfully.",
-        "Both OS test jobs reported 3,742 passed, 3 skipped, 0 failures and 0 errors; critical-module coverage report generated (82% aggregate across selected critical files), chart-pattern package coverage was 94% against the 85% floor, coverage XML and JUnit artifacts uploaded, and pip-audit reported no known vulnerabilities.",
-        "JUnit and coverage artifacts for Ubuntu and Windows are retained by the run; artifact IDs are recorded under FB-0009."
+        ".github/workflows/ci.yml defines the Linux/Windows test and reproducibility matrix, lint/type/migration checks, full test suite, per-module coverage/JUnit artifacts and dependency audit.",
+        "docs/edge-program/V3.0_PROGRESS.md records this current-head result and the retained artifact IDs; requirements-lock.txt is validated from a clean Python 3.13.5 install.",
+        "docs/edge-program/SL-00-12-cross-platform-ci-acceptance-2026-11-28.json records item-specific acceptance, run URL, coverage results, dependency audit result, and retained JUnit/coverage artifact IDs and digests.",
+        "Executable CI contract tests: tests/test_ci_check_matrix.py and tests/test_audit_reproducible_install.py; the full cross-platform test runs are retained in the item acceptance artifact."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T12:20:44+00:00",
-      "commit": "11e37972",
+      "last_audited_at_utc": "2026-11-28T20:44:43Z",
+      "commit": "6330877e",
       "test_evidence": [
-        "Run 44901944665: Ubuntu and Windows test jobs plus both reproducibility jobs succeeded on the current PR head.",
-        "3,742 passed / 3 skipped / 0 failed / 0 errors on each OS; coverage reports and test artifacts uploaded."
+        "GitHub Actions run 46185781366 on 6330877e56ee01680aaf11bb1b7751dd6e9b3dc6: Ubuntu and Windows each 5,335 passed, 3 skipped, 0 failures/errors; both reproducibility jobs succeeded.",
+        "Critical-module coverage report: 84% aggregate; chart-pattern package: 94% against its 85% floor. JUnit/coverage artifact IDs and digests are in the item acceptance record.",
+        "pip-audit completed with no known vulnerabilities."
       ],
-      "test_result": "Required current-head CI passed on Windows and Ubuntu. Coverage is reported for critical modules; chart-pattern package floor passed at 94%. The workflow runs full unit, integration and adversarial/property suites."
+      "test_result": "Clean cross-platform test and reproducibility CI passed on the current candidate head with retained per-OS test and coverage artifacts. Coverage is reported per module; the reported critical-module aggregate is 84% and the pattern package is 94% against its floor.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-00-12-cross-platform-ci-acceptance-2026-11-28.json",
+          "sha256": "09df9780d7f16ae93edb6fcf81e134f6fc4add93f93f45686c50cd82a16fb305"
+        }
+      ]
     },
     {
       "id": "SL-00-13",
@@ -22741,7 +22759,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-28T20:15:46Z",
+    "as_of_utc": "2026-11-28T20:46:59Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23871,13 +23889,13 @@
     ],
     "audited_count": 1125,
     "status_counts": {
-      "COMPLETE": 107,
+      "COMPLETE": 108,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 994,
+      "PARTIAL": 993,
       "UNASSESSED": 253
     },
-    "verified_complete_count": 107,
+    "verified_complete_count": 108,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24032,13 +24050,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, and PA-18-06 have item-specific acceptance records; remaining requirements retain evidence-derived statuses."
+    "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses."
   },
   "counts_by_status": {
-    "COMPLETE": 107,
+    "COMPLETE": 108,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 994,
+    "PARTIAL": 993,
     "UNASSESSED": 253
   }
 }
