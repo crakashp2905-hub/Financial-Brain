@@ -377,6 +377,39 @@ def opened(runner, session_id="s", config=None):
                                    "risk_policy_loaded": True})
 
 
+def test_active_strategy_incident_blocks_session_before_session_creation(tmp_path):
+    runner = make_runner(tmp_path)
+    config = make_config()
+    runner.incident_lifecycle.open_incident(
+        incident_id="ledger-break", category="ACCOUNTING", severity="CRITICAL",
+        owner_id="portfolio-owner", strategy_sha256=config.strategy_sha256,
+        summary="Paper cash and event ledger disagree", evidence_sha256="b" * 64,
+        occurred_at=NOW, event_id="ledger-break-open",
+    )
+
+    with pytest.raises(ForwardSessionRunnerError, match="blocked by incident policy"):
+        opened(runner, config=config)
+    with pytest.raises(SessionStateError, match="unknown forward session"):
+        runner.state_store.state("s")
+    runner.close()
+
+
+def test_incident_opened_during_session_blocks_order_before_intent_persistence(tmp_path):
+    runner, event, decided = trade_setup(tmp_path)
+    config = runner.state_store.config("s")
+    runner.incident_lifecycle.open_incident(
+        incident_id="execution-break", category="EXECUTION", severity="HIGH",
+        owner_id="ops-owner", strategy_sha256=config.strategy_sha256,
+        summary="Unresolved execution integrity incident", evidence_sha256="c" * 64,
+        occurred_at=decided, event_id="execution-break-open",
+    )
+
+    with pytest.raises(ForwardSessionRunnerError, match="blocked by incident policy"):
+        execute(runner, event, decided)
+    assert runner.records("s")["intents"] == []
+    runner.close()
+
+
 def test_fixture_and_kite_adapters_enter_the_same_normalized_runner(tmp_path):
     runner = make_runner(tmp_path)
     assert opened(runner, "fixture-session") is SessionState.OPEN

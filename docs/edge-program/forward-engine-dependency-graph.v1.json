@@ -13,6 +13,7 @@
       "financial_brain.forward_edge.durable",
       "financial_brain.forward_edge.execution_scenario",
       "financial_brain.forward_edge.heartbeats",
+      "financial_brain.forward_edge.incident_lifecycle",
       "financial_brain.forward_edge.instrument_rules",
       "financial_brain.forward_edge.intent_timing",
       "financial_brain.forward_edge.market_data",
@@ -211,6 +212,10 @@
     {
       "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.forward_edge.heartbeats"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.forward_edge.incident_lifecycle"
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
@@ -470,6 +475,6 @@
     "financial_brain.forward_edge.quote_archive",
     "financial_brain.kernel.units"
   ],
-  "source_count": 822,
-  "source_tree_sha256": "846438304b9c815351d62ffaedd9f95b5871d13cb44ddf171ce9ce86a1bfe637"
+  "source_count": 823,
+  "source_tree_sha256": "e5ac0e92335c14a2c35085ebea6578d2d9f77b1d71e4761d0676d0339c6485fc"
 }

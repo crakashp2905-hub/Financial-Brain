@@ -40,6 +40,10 @@ from financial_brain.forward_edge.data_distribution import DistributionThreshold
 from financial_brain.forward_edge.instrument_rules import InstrumentRuleBook, InstrumentRuleError
 from financial_brain.forward_edge.clock import ClockProvider, SystemClock, capture_local_time
 from financial_brain.forward_edge.intent_timing import create_timed_intent
+from financial_brain.forward_edge.incident_lifecycle import (
+    IncidentLifecycleError,
+    IncidentLifecycleLedger,
+)
 from financial_brain.forward_edge.market_data import executable_quote
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 from financial_brain.forward_edge.order_journal import OrderEvent, OrderJournal, OrderJournalError
@@ -333,9 +337,9 @@ class ForwardSessionRunner:
         self._con.execute("PRAGMA journal_mode=WAL")
         self._con.execute("PRAGMA synchronous=FULL")
         from .persistent_killswitch import PersistentKillSwitch
-
         self.paper_kill_switch = PersistentKillSwitch(
             self.journal_path, switch_id="forward-paper-entry", connection=self._con)
+        self.incident_lifecycle = IncidentLifecycleLedger(self._con)
         self._con.execute("""CREATE TABLE IF NOT EXISTS runner_events (
             session_id TEXT NOT NULL, event_id TEXT NOT NULL, kind TEXT NOT NULL,
             available_at TEXT NOT NULL, ingested_at TEXT, ingest_clock_source TEXT,
@@ -630,6 +634,10 @@ class ForwardSessionRunner:
     def begin(self, session_id: str, config: ForwardRunConfig, *, now: datetime | None = None,
               preflight: dict[str, bool]) -> SessionState:
         """Create or resume a session, recording every preflight check before opening it."""
+        try:
+            self.incident_lifecycle.require_strategy_enabled(config.strategy_sha256)
+        except IncidentLifecycleError as exc:
+            raise ForwardSessionRunnerError(f"paper strategy blocked by incident policy: {exc}") from exc
         if config.mode == "LIVE_PAPER":
             _validate_live_paper_freeze(config)
         try:
@@ -2394,6 +2402,10 @@ class ForwardSessionRunner:
         decision_payload = decision.get("payload", {})
         candidate_intent = decision_payload.get("candidate_intent") if isinstance(decision_payload, dict) else None
         config = self.state_store.config(session_id)
+        try:
+            self.incident_lifecycle.require_strategy_enabled(config.strategy_sha256)
+        except IncidentLifecycleError as exc:
+            raise ForwardSessionRunnerError(f"paper strategy blocked by incident policy: {exc}") from exc
         configured_max_wait_ms = config.constraints.get("max_order_wait_ms")
         if configured_max_wait_ms is not None and (
                 type(configured_max_wait_ms) is not int or configured_max_wait_ms < 0):

@@ -1864,6 +1864,12 @@
       "module_owner": "src/financial_brain/forward_edge/incident_evidence.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/incident_lifecycle.py",
+      "path": "src/financial_brain/forward_edge/incident_lifecycle.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/incident_lifecycle.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/instrument_rules.py",
       "path": "src/financial_brain/forward_edge/instrument_rules.py",
       "module_role": "forward_trading_contract_or_support",

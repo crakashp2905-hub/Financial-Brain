@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 822,
+  "source_count": 823,
   "sources": [
     {
       "capability_ids": [],
@@ -5114,6 +5114,26 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "datetime",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "threading",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/forward_edge/incident_lifecycle.py",
+      "source_sha256": "1166099ab9a6fef6a261e8bac617e89aae2ba875c56f50bbf9d009cbf26d2363",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
         "dataclasses",
         "datetime",
         "decimal",
@@ -6223,6 +6243,7 @@
         "financial_brain.forward_edge.durable",
         "financial_brain.forward_edge.execution_scenario",
         "financial_brain.forward_edge.heartbeats",
+        "financial_brain.forward_edge.incident_lifecycle",
         "financial_brain.forward_edge.instrument_rules",
         "financial_brain.forward_edge.intent_timing",
         "financial_brain.forward_edge.market_data",
@@ -6255,7 +6276,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/session_runner.py",
-      "source_sha256": "f23ff82a759e68f2680fe39e55199b3c0d435c734b6a1d4b4249ca453da41146",
+      "source_sha256": "c29e8eb42a22da7222af6f05fdfcb9df2940ef6447a01745d9c0c4e493c99d76",
       "test_paths": [
         "tests/test_forward_edge_f00.py",
         "tests/test_forward_edge_session_runner.py"
@@ -14909,6 +14930,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 792,
-  "unassigned_role_count": 484
+  "unassessed_count": 793,
+  "unassigned_role_count": 485
 }
