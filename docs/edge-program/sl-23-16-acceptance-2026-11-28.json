@@ -2,7 +2,7 @@
   "schema": "fb.acceptance.checklist_item.v1",
   "requirement_id": "SL-23-16",
   "title": "Keep `REGIME_UNKNOWN` a valid state that leads to fallback policy or abstention.",
-  "verified_at_utc": "2026-11-28T17:35:00Z",
+  "verified_at_utc": "2026-11-28T17:34:12Z",
   "verification_commit": "06dd4dd1",
   "verification": [
     {
@@ -16,7 +16,7 @@
     }
   ],
   "source_sha256": {
-    "docs/edge-program/learning-evaluation-and-policy-governance.md": "f8b7b5647301466cef3d40e733f3fcc0456dc26cbaaeb58d55c1fbdbfe9eb8ee",
+    "docs/edge-program/learning-evaluation-and-policy-governance.md": "bd9a1c41805593033bd7ad8af25225991de2935a7e71d94a7c63b236846169a9",
     "src/financial_brain/regime/brain.py": "0323c9a281af84ff34ceba1c1db20e641dce260391dee7c6bfb8300ce0a30ef8",
     "src/financial_brain/forward_edge/risk_throttle.py": "6778220c0e899f60f72df7cd40b191d980ecc097556b3e111d3b758122d2523b",
     "tests/test_phase1_regime.py": "9ec2e79131f5e9c17d6763e160b53806ccb81a139620e10bffea7184207bc610",

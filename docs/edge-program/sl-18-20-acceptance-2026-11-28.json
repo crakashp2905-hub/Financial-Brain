@@ -2,7 +2,7 @@
   "schema": "fb.acceptance.checklist_item.v1",
   "requirement_id": "SL-18-20",
   "title": "No real-money promotion until independent forward periods satisfy predeclared evidence standard and owner/broker gates.",
-  "verified_at_utc": "2026-11-28T17:35:00Z",
+  "verified_at_utc": "2026-11-28T17:34:12Z",
   "verification_commit": "06dd4dd1",
   "verification": [
     {
@@ -15,7 +15,7 @@
     }
   ],
   "source_sha256": {
-    "docs/edge-program/portfolio-and-strategy-reference-controls.md": "0e15d68844a123bd662c221deb9d0c80ed0387bc61f696b6e63588ff68f2cbf0",
+    "docs/edge-program/portfolio-and-strategy-reference-controls.md": "ae338ebe877a2beac0a2e03c564caaa94e3ce2b841134d77a3407eef32436589",
     "src/financial_brain/forward_edge/release.py": "24d0ca27d1ff3e8c037b173f52f8843ad2a6db44f57c8401d11a1c337157181f",
     "tests/test_forward_edge_integrity_gates.py": "5f4f385e29ed1b3699dcdb327dd0950ffa325d01c9a1bce30bf631b8429fa6c3"
   },

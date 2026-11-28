@@ -5660,7 +5660,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "0f2467b5",
       "test_evidence": [
         "python -m pytest -q tests/test_evaluation_identity.py tests/test_forward_edge_f00.py tests/test_trial_preservation_audit.py: 71 passed in 6.54s after protected-scope enforcement.",
@@ -5672,7 +5672,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/fb-2201-acceptance-2026-11-28.json",
-          "sha256": "e99874c8aad786274d71503733aa6fdd8c19f624b2f48f862f7ecdfdfce2bf64"
+          "sha256": "c89c2ec1ce3adec010442deabd2035e4660cae9ffb8957eacc430034e394493a"
         }
       ]
     },
@@ -8678,19 +8678,27 @@
         "The safety controls remain spread across subsystems; no shared transaction validates all order, lot, reservation, option and inventory transitions before every mutation.",
         "`CanonicalPortfolioLedger.append` and `import_events` now run state-dependent explicit position-action validation against the candidate account history inside the write transaction; invalid SELL/SELL_SHORT/BUY_TO_COVER transitions and currency/multiplier changes roll back before persistence. Legacy rows without `position_action` retain documented v1 compatibility semantics.",
         "Regression tests prove invalid single-event append persists no row and invalid multi-event batches persist none: `tests/test_canonical_portfolio_ledger.py::test_explicit_long_close_cannot_open_or_cross_into_a_short` and `::test_short_actions_cannot_cross_existing_long_or_cover_more_than_short_inventory`.",
-        "Broker receipt fills are also validated before commit: `BROKER_EXECUTION_RECEIPT` requires matching non-empty `broker_trade_id`/source event ID and non-empty `broker_order_id`; account-scoped duplicate broker trade IDs are rejected even if re-ingested under a different source-system label. `tests/test_canonical_portfolio_ledger.py::test_same_broker_trade_receipt_cannot_be_booked_under_two_source_systems` covers rollback."
+        "Broker receipt fills are also validated before commit: `BROKER_EXECUTION_RECEIPT` requires matching non-empty `broker_trade_id`/source event ID and non-empty `broker_order_id`; account-scoped duplicate broker trade IDs are rejected even if re-ingested under a different source-system label. `tests/test_canonical_portfolio_ledger.py::test_same_broker_trade_receipt_cannot_be_booked_under_two_source_systems` covers rollback.",
+        "`src/financial_brain/execution/oms/model.py` now rejects malformed state/fill combinations, boolean or out-of-range fill quantities, non-finite prices, and mutation of frozen order terms through `advance`; see `docs/edge-program/oms-order-transition-invariants.md`."
       ],
       "blocker": "Partial: option debit vertical orientation and several local transition invariants now fail closed, but no common mutation boundary covers every desk/OMS/book path. Cross-path oversell/ghost-lot checks and atomic reservation-to-position reconciliation remain incomplete.",
-      "last_audited_at_utc": "2026-11-27T00:00:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "d1b31a9a",
       "test_evidence": [
         "Focused options, daily-budget, canonical-portfolio-ledger, and exit-protection suites: 33 passed.",
         "OMS state-machine suite: 21 passed.",
         "Ruff and targeted mypy passed for the options risk module and tests.",
         "`python -m pytest tests/test_canonical_portfolio_ledger.py tests/test_portfolio_aggregate_risk_budget.py tests/test_legacy_exit_adjudication.py -q --basetemp=.pytest-pa0405-transition-final`: 25 passed; targeted Ruff and mypy passed.",
-        "`python -m pytest tests/test_canonical_portfolio_ledger.py tests/test_portfolio_aggregate_risk_budget.py tests/test_legacy_exit_adjudication.py -q --basetemp=.pytest-pa0405-broker-id`: 26 passed; targeted Ruff and mypy passed."
+        "`python -m pytest tests/test_canonical_portfolio_ledger.py tests/test_portfolio_aggregate_risk_budget.py tests/test_legacy_exit_adjudication.py -q --basetemp=.pytest-pa0405-broker-id`: 26 passed; targeted Ruff and mypy passed.",
+        "`python -m pytest -q --basetemp .pytest-pa0405-invariant-final2 tests/test_oms.py tests/test_forward_edge_order_journal.py tests/test_portfolio_durable_reservations.py`: 63 passed in 36.21s; Ruff and mypy passed for the changed state-machine module."
       ],
-      "test_result": "Explicit canonical position transitions validate before commit; duplicate broker trade IDs across source-system labels, invalid single-event transitions and invalid multi-event batches roll back atomically. Twenty-six affected tests, Ruff and targeted mypy pass. Cross-system reservation, option-leg, and universal OMS/book mutation integration remain open."
+      "test_result": "OMS state, journal, and reservation-focused acceptance: 63 passed in 36.21s; Ruff and scoped mypy passed. Portfolio inventory and options-leg integration remain open.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-04-05-oms-transition-invariants-acceptance-2026-11-28.json",
+          "sha256": "3f31fc097fb853760f98dd885ee6e3e3f059115675da8fa154b584c0cdb1349a"
+        }
+      ]
     },
     {
       "id": "PA-04-06",
@@ -17317,7 +17325,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "0b489da3",
       "test_evidence": [
         "tests/test_phase5_forecasting.py; tests/test_phase5_walkforward.py; current focused run: 68 passed.",
@@ -17327,7 +17335,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-15-06-acceptance-2026-11-28.json",
-          "sha256": "52b4c3abc7b103715db13e6c54603a2be8da61ebeac5e71b28dc9f9fde6eb41c"
+          "sha256": "0ca73b8965f8b05d484521a3295b1f176b347df87f698e578630873a430ddd82"
         }
       ]
     },
@@ -17617,7 +17625,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "07c28a82",
       "test_evidence": [
         "tests/test_learning_hierarchy.py::test_safe_actions_are_available_without_any_alpha_candidates",
@@ -17630,7 +17638,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-16-06-acceptance-2026-11-28.json",
-          "sha256": "05ef9e20bd8212ff258fae3cb502caf6dfd4021d411fb78414524871ca9bd35e"
+          "sha256": "c9ea31605f0da50721f2d8d85bbaff1e56348c80fa4fb48aa99ae2f6029def13"
         }
       ]
     },
@@ -17900,7 +17908,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "5840e6b1",
       "test_evidence": [
         "tests/test_learning_prequential.py::test_update_requires_settled_outcomes_and_shadow_only_mode",
@@ -17911,7 +17919,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-17-05-acceptance-2026-11-28.json",
-          "sha256": "06507b227dafb0b9e7bf4501c0e9c4dc339cd6441fa34d399d60cacf7fad857e"
+          "sha256": "7c9187633f621a89cd778906af42c974a60f22f551c16dce29b52291fc4d3a34"
         }
       ]
     },
@@ -18069,7 +18077,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "5840e6b1",
       "test_evidence": [
         "tests/test_learning_prequential.py::test_prequential_order_prediction_then_realized_outcome_then_shadow_update",
@@ -18082,7 +18090,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-17-15-acceptance-2026-11-28.json",
-          "sha256": "688792a18fb502a08eebb89f724a76e22cc4f6197c65b69c42a6e0ec8803ec34"
+          "sha256": "c69d9cf338d067dc4f63a4b7961188187f1fa9de8ec8b80f3138e46b388e507a"
         }
       ]
     },
@@ -18242,7 +18250,7 @@
         "docs/edge-program/portfolio-and-strategy-reference-controls.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "57529d79",
       "test_evidence": [
         "tests/test_zoo_h_targets.py::test_h003_and_h005_pick_twenty_equal_weighted_names",
@@ -18254,7 +18262,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-18-07-acceptance-2026-11-28.json",
-          "sha256": "81b5464a1b9dd1a18a18ada378508b813d9ac328acf7eee57f0ccf8bfca3baf1"
+          "sha256": "44f00b7bd74d8e5990db60d9849c9a505efd49fec4fdc4d284da26a410b7b306"
         }
       ]
     },
@@ -18461,7 +18469,7 @@
         "docs/edge-program/portfolio-and-strategy-reference-controls.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of forward_edge/release.py; release label tests in tests/test_forward_edge*.py.",
@@ -18472,7 +18480,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-18-20-acceptance-2026-11-28.json",
-          "sha256": "6ba4bd6933d60d08f0da15aac136b2fd33c249821f4978b26c3bc1600f6a0c84"
+          "sha256": "d73f9cb3f7e518a82916c4e83c9cdbaf977f9e852a20e86024588eb8bb2489c2"
         }
       ]
     },
@@ -19387,7 +19395,7 @@
         "docs/edge-program/portfolio-and-strategy-reference-controls.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "013b0640",
       "test_evidence": [
         "Portfolio allocation verification: 33 passed across tests/test_portfolio_constraints.py, test_phase5_risk_controls.py, test_capital_allocator.py, test_forward_edge_capital_allocation.py and test_portfolio_stress.py; Ruff and mypy passed for portfolio/constraints.py.",
@@ -19397,7 +19405,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-22-01-acceptance-2026-11-28.json",
-          "sha256": "a0c5f7f0947abc27d91bc17bd1137181cd1dd5e94104969b6449a5adc82089ca"
+          "sha256": "21c561b7c7cd233accb5d46f154117f72bdb10f6d81203c60cbf56420b13683f"
         }
       ]
     },
@@ -19978,7 +19986,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "56b0fe8f",
       "test_evidence": [
         "Regime/guard verification: 13 passed in tests/test_phase1_regime.py and tests/test_forward_edge_risk_throttle.py; after pinning the test to the explicit REGIME_UNKNOWN state, the targeted unknown-regime throttle test passed (1 passed). Ruff and mypy passed for regime/brain.py.",
@@ -19988,7 +19996,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-23-16-acceptance-2026-11-28.json",
-          "sha256": "d537ba698a3ad45aba7b1fff556175245a38ed4f0d18b6616284d979123cb3d6"
+          "sha256": "99f8a5157d18df2ca8f5bbf4d0ce1401c157c5fdb1e31c2adaaaddbd110a15e2"
         }
       ]
     },
@@ -20074,7 +20082,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "16899e7f",
       "test_evidence": [
         "OPE/learning verification: 24 passed across tests/test_learning_off_policy.py, test_learning_trajectory.py, test_family_validation.py, test_forward_edge_champion_challenger.py and test_phase2_replay.py; Ruff and mypy passed for learning/off_policy.py.",
@@ -20084,7 +20092,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-24-03-acceptance-2026-11-28.json",
-          "sha256": "fb3521b6c32fa1334fb3a1da0746fc70a04c5602c7100dee1f52789f7941249b"
+          "sha256": "3f216d43425c78bf8ebc12f630f63cd54c514e49e31181a5b99140093a7f5ea4"
         }
       ]
     },
@@ -20162,7 +20170,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "16899e7f",
       "test_evidence": [
         "OPE/learning verification: 24 passed across tests/test_learning_off_policy.py, test_learning_trajectory.py, test_family_validation.py, test_forward_edge_champion_challenger.py and test_phase2_replay.py; Ruff and mypy passed for learning/off_policy.py.",
@@ -20172,7 +20180,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-24-08-acceptance-2026-11-28.json",
-          "sha256": "0e86a60526a86aef430457d696543f435af251f78c7410afc4c8677d68d7d9d6"
+          "sha256": "d9c62add6c2cfd617955555e8baa5df78d43bbccdc41c4a680e36b35c42d7e65"
         }
       ]
     },
@@ -20298,7 +20306,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "16899e7f",
       "test_evidence": [
         "OPE/learning verification: 24 passed across tests/test_learning_off_policy.py, test_learning_trajectory.py, test_family_validation.py, test_forward_edge_champion_challenger.py and test_phase2_replay.py; Ruff and mypy passed for learning/off_policy.py.",
@@ -20308,7 +20316,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-24-16-acceptance-2026-11-28.json",
-          "sha256": "c6f6e4b42459fce5ab4d55d3b1546697205c55fdf6e478f11480a9e49d8d2f00"
+          "sha256": "8f1241d236669bebb89d6b63e1abcb44b2008b04f6869d5715b3f186049e8465"
         }
       ]
     },
@@ -20386,7 +20394,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "5e649584",
       "test_evidence": [
         "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry.",
@@ -20396,7 +20404,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-25-01-acceptance-2026-11-28.json",
-          "sha256": "59d5d85edb4f50ffc3ac3af255ca91d648a3509806d0548c54277546a3ff4b5c"
+          "sha256": "529b845308887e1bebfce94aa41792d8f7734cea0c61145efbfab6fd8df954c3"
         }
       ]
     },
@@ -20410,7 +20418,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "5e649584",
       "test_evidence": [
         "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry.",
@@ -20420,7 +20428,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-25-02-acceptance-2026-11-28.json",
-          "sha256": "8ada98a862580a0d07988b886a8c83ac59f8f901a4d99f4a71b33ddc3caa3154"
+          "sha256": "73609dc1c0928d2a18e7679ef066586c34efd9fb7c7f4c6bba2204714d435d76"
         }
       ]
     },
@@ -20546,7 +20554,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "5e649584",
       "test_evidence": [
         "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry.",
@@ -20556,7 +20564,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-25-10-acceptance-2026-11-28.json",
-          "sha256": "f211f58e53f997319ed88724cbb480e6fa696f0614e566710e4c6b04d4de073a"
+          "sha256": "89b471fc8b9c88f4db495024217e0baf57f4b687d254c0bb76485e76d4218496"
         }
       ]
     },
@@ -20650,7 +20658,7 @@
         "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T17:35:00Z",
+      "last_audited_at_utc": "2026-11-28T17:34:12Z",
       "commit": "5e649584",
       "test_evidence": [
         "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry.",
@@ -20660,7 +20668,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/sl-25-16-acceptance-2026-11-28.json",
-          "sha256": "ad8dba5214eece6a303f58ab0dfccfaafb8ef3c8b5f6f1aae6a55bf799eabe53"
+          "sha256": "64336ee72157308309b91272a4bf8a5eb4ec97bf89f98b9d1d528f0755c338f7"
         }
       ]
     },

@@ -30,4 +30,3 @@ verified-session threshold are present. Live release additionally requires
 broker rehearsal, compliance, and owner approval. Missing evidence cannot be
 replaced by an in-sample result. See `tests/test_forward_edge_integrity_gates.py`
 and related `tests/test_forward_edge_*` gate suites.
-

@@ -2,7 +2,7 @@
   "schema": "fb.acceptance.checklist_item.v1",
   "requirement_id": "SL-22-01",
   "title": "Implement long-only/short-enabled feasible weight projection with desk-specific limits and signed exposure accounting.",
-  "verified_at_utc": "2026-11-28T17:35:00Z",
+  "verified_at_utc": "2026-11-28T17:34:12Z",
   "verification_commit": "06dd4dd1",
   "verification": [
     {
@@ -19,7 +19,7 @@
     }
   ],
   "source_sha256": {
-    "docs/edge-program/portfolio-and-strategy-reference-controls.md": "0e15d68844a123bd662c221deb9d0c80ed0387bc61f696b6e63588ff68f2cbf0",
+    "docs/edge-program/portfolio-and-strategy-reference-controls.md": "ae338ebe877a2beac0a2e03c564caaa94e3ce2b841134d77a3407eef32436589",
     "src/financial_brain/portfolio/constraints.py": "2bd3ecf0659b1ac69d5053b3a822cc181e3c44b48915611660bae4853a62bdf5",
     "tests/test_portfolio_constraints.py": "bf23381692306156b510816f9672a6b9778b23f870e0f82e96b53beae4021474",
     "tests/test_phase5_risk_controls.py": "7b0146b22b23ec1bf470708a5a53a87f9635e658ebe2416f2668b975ea54636e",

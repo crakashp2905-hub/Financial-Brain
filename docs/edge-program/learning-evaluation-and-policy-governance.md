@@ -66,4 +66,3 @@ or changed preregistration. See `docs/edge-program/evaluation-identity-contract.
 Missing or non-finite required regime inputs produce `REGIME_UNKNOWN`; the
 risk-throttle fallback can abstain with zero risk. See
 `tests/test_phase1_regime.py` and `tests/test_forward_edge_risk_throttle.py`.
-

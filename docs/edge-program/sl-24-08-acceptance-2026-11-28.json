@@ -2,7 +2,7 @@
   "schema": "fb.acceptance.checklist_item.v1",
   "requirement_id": "SL-24-08",
   "title": "Distinguish replay-derived counterfactual fills from actual observed fills, preserving simulator fidelity.",
-  "verified_at_utc": "2026-11-28T17:35:00Z",
+  "verified_at_utc": "2026-11-28T17:34:12Z",
   "verification_commit": "06dd4dd1",
   "verification": [
     {
@@ -19,7 +19,7 @@
     }
   ],
   "source_sha256": {
-    "docs/edge-program/learning-evaluation-and-policy-governance.md": "f8b7b5647301466cef3d40e733f3fcc0456dc26cbaaeb58d55c1fbdbfe9eb8ee",
+    "docs/edge-program/learning-evaluation-and-policy-governance.md": "bd9a1c41805593033bd7ad8af25225991de2935a7e71d94a7c63b236846169a9",
     "src/financial_brain/learning/trajectory.py": "e4cee9ef780edf33e66f77a369e1a7017cea419ef76a01c2baa1602834339d1c",
     "tests/test_learning_trajectory.py": "d0e9638d6eba36d1b684e89a553435e2c59c2627da0525e0c807e149429ddd18",
     "tests/test_learning_off_policy.py": "262417c27b31bbf8f9cd68037ad5b9dfcb0c0178c8c560a0031bf44bed293410",

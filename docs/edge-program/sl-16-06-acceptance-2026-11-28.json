@@ -2,7 +2,7 @@
   "schema": "fb.acceptance.checklist_item.v1",
   "requirement_id": "SL-16-06",
   "title": "Include `CASH`, `WAIT`, `CLOSE` as globally available actions independent of alpha candidates.",
-  "verified_at_utc": "2026-11-28T17:35:00Z",
+  "verified_at_utc": "2026-11-28T17:34:12Z",
   "verification_commit": "06dd4dd1",
   "verification": [
     {
@@ -15,7 +15,7 @@
     }
   ],
   "source_sha256": {
-    "docs/edge-program/learning-evaluation-and-policy-governance.md": "f8b7b5647301466cef3d40e733f3fcc0456dc26cbaaeb58d55c1fbdbfe9eb8ee",
+    "docs/edge-program/learning-evaluation-and-policy-governance.md": "bd9a1c41805593033bd7ad8af25225991de2935a7e71d94a7c63b236846169a9",
     "src/financial_brain/learning/hierarchy.py": "7e58ecf8a43f3e5d27d1274eb6d1100bc9ab6859f6648c495dc6485caa19cd82",
     "tests/test_learning_hierarchy.py": "214120ba24d6c10fccbf7aebcc1b852e54f82c3066aea2502f25b3f3382ee9e5"
   },

@@ -2804,13 +2804,14 @@
       "imports": [
         "__future__",
         "dataclasses",
-        "hashlib"
+        "hashlib",
+        "math"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Execution",
       "parse_status": "ok",
       "source": "src/financial_brain/execution/oms/model.py",
-      "source_sha256": "8f65ed7c826d59d5f953f36e0c55e01cd647099060252b85250d7786cc8c0d83",
+      "source_sha256": "d2f9a2ae308815283747f92f0619ce1be0947b4c3af47e71042d9ebcfb659082",
       "test_paths": []
     },
     {
@@ -3479,7 +3480,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/forecasting/calibration.py",
-      "source_sha256": "e11c050544bae7639fbdd4d096a5259de7165812da901ad20af3d8bc38ca9c91",
+      "source_sha256": "db17e8209b7d8514a0aac31a9ddfedf3fb7fcfa16d86a4fbe181a4580e64afaf",
       "test_paths": []
     },
     {
