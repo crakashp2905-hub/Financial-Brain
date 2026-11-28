@@ -1,0 +1,17 @@
+# Fixture-only research campaign rehearsal v1
+
+Run `fb research-campaign rehearse` from the repository root to execute the checked-in
+`docs/research/examples/campaign-rehearsal.v1.json` contract. `--fixture PATH` selects
+another JSON fixture and `--output PATH` writes the report without overwriting the input.
+
+The command validates a versioned candidate, reads only the explicitly listed fixture
+catalog, checks that the fixture matches the candidate's sealed evaluation contract,
+records denied order/secret/protected-data/entitlement actions, evaluates declared
+fixture metrics, and verifies its hash-chained trace. It never executes candidate code
+or contacts a market, broker, or external data service. The bundled candidate ends in
+`NO_EDGE_FOUND`; its synthetic metrics are demonstration values, not performance evidence.
+
+This is an in-process contract rehearsal. It is not an operating-system sandbox, does
+not prove isolation against hostile Python or process code, and does not replace
+independent evaluation. Arbitrary candidate execution and protected data access remain
+outside this command.
