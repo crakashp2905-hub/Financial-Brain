@@ -4417,14 +4417,30 @@
       "status": "COMPLETE",
       "evidence": [
         "docs/edge-program/product-charter.v1.json explicitly scopes broker submission OUT_OF_SCOPE and live cash DISABLED; src/financial_brain/execution/order_policy.py unconditionally denies physical orders.",
-        "tests/test_oms.py hostile legacy path and tests/test_forward_edge_session_runner.py forged live-flag path confirm no MF order platform is required while live mutual-fund subscriptions remain disabled."
+        "tests/test_oms.py hostile legacy path and tests/test_forward_edge_session_runner.py forged live-flag path confirm no MF order platform is required while live mutual-fund subscriptions remain disabled.",
+        "docs/edge-program/FB-1405-mutual-fund-live-scope-acceptance-2026-11-28.json (29-test deployment-boundary acceptance snapshot; SHA-256 ab5a8a409cc1d42b44d20e3e297b2dcd17098980444ad3c427e6f9325f0135d7)"
       ],
       "blocker": "The checklist makes actual MF order-platform/fund-confirmation integration conditional on later enabling live subscriptions; this paper-only configuration keeps that condition false and hard-disables physical orders.",
-      "last_audited_at_utc": "2026-11-24T16:45:47Z",
+      "last_audited_at_utc": "2026-11-28T16:05:58Z",
       "commit": "62d456dc",
       "test_evidence": [
-        "Focused deployment/readiness suite: tests/test_forward_edge_pipeline_compat.py, tests/test_forward_edge_checkpoints.py, tests/test_product_charter.py, tests/test_forward_edge_backup_restore.py, tests/test_edge_asset_backup.py and tests/test_capability_matrix.py: 28 passed in 87.03s."
-      ]
+        "tests/test_forward_edge_pipeline_compat.py",
+        "tests/test_forward_edge_checkpoints.py",
+        "tests/test_product_charter.py",
+        "tests/test_forward_edge_backup_restore.py",
+        "tests/test_edge_asset_backup.py",
+        "tests/test_capability_matrix.py",
+        "tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open",
+        "tests/test_forward_edge_session_runner.py::test_forward_paper_intent_cannot_reach_broker_with_forged_live_flags",
+        "tests/test_phase5_intraday_runner.py::test_live_paper_and_replay_never_call_physical_broker_even_with_forged_flags"
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-1405-mutual-fund-live-scope-acceptance-2026-11-28.json",
+          "sha256": "ab5a8a409cc1d42b44d20e3e297b2dcd17098980444ad3c427e6f9325f0135d7"
+        }
+      ],
+      "test_result": "Twenty-nine deployment/readiness/backup tests and four focused hostile-path/product-scope tests pass. The live order path remains disabled; separate-account approval and live-capital rehearsal are not claimed."
     },
     {
       "id": "FB-1406",
@@ -4433,14 +4449,30 @@
       "status": "COMPLETE",
       "evidence": [
         "docs/edge-program/product-charter.v1.json and docs/edge-program/launch-gates.v1.json keep broker approval separate and live cash disabled; src/financial_brain/execution/order_policy.py denies every physical order; tests/test_oms.py exercises hostile bypass attempts with no broker transport.",
-        "The user scope is local Kite-fed paper trading; no real broker order path has been enabled."
+        "The user scope is local Kite-fed paper trading; no real broker order path has been enabled.",
+        "docs/edge-program/FB-1406-live-broker-controls-boundary-acceptance-2026-11-28.json (29-test deployment-boundary acceptance snapshot; SHA-256 95981581f6561cedd8384bcf3dd3dcc14f9b0975e0322fed357b0532d079de75)"
       ],
       "blocker": "Complete as a fail-closed deployment boundary: real broker/exchange control rollout remains unenabled; it is not claimed to have passed a separate-account/compliance/operational rehearsal.",
-      "last_audited_at_utc": "2026-11-24T16:45:47Z",
+      "last_audited_at_utc": "2026-11-28T16:05:58Z",
       "commit": "62d456dc",
       "test_evidence": [
-        "Focused deployment/readiness suite: tests/test_forward_edge_pipeline_compat.py, tests/test_forward_edge_checkpoints.py, tests/test_product_charter.py, tests/test_forward_edge_backup_restore.py, tests/test_edge_asset_backup.py and tests/test_capability_matrix.py: 28 passed in 87.03s."
-      ]
+        "tests/test_forward_edge_pipeline_compat.py",
+        "tests/test_forward_edge_checkpoints.py",
+        "tests/test_product_charter.py",
+        "tests/test_forward_edge_backup_restore.py",
+        "tests/test_edge_asset_backup.py",
+        "tests/test_capability_matrix.py",
+        "tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open",
+        "tests/test_forward_edge_session_runner.py::test_forward_paper_intent_cannot_reach_broker_with_forged_live_flags",
+        "tests/test_phase5_intraday_runner.py::test_live_paper_and_replay_never_call_physical_broker_even_with_forged_flags"
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-1406-live-broker-controls-boundary-acceptance-2026-11-28.json",
+          "sha256": "95981581f6561cedd8384bcf3dd3dcc14f9b0975e0322fed357b0532d079de75"
+        }
+      ],
+      "test_result": "Twenty-nine deployment/readiness/backup tests and four focused hostile-path/product-scope tests pass. The live order path remains disabled; separate-account approval and live-capital rehearsal are not claimed."
     },
     {
       "id": "FB-1407",
