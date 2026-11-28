@@ -12948,10 +12948,12 @@
         "tests/test_forward_edge_tracker.py and CI freshness check for generated matrix",
         "src/financial_brain/forward_edge/trials.py (protected trial admission binds charter and cohort schedule hashes)",
         "tests/test_forward_edge_f00.py and tests/test_forward_edge_pipeline_compat.py (charter/cohort enforcement and fixture behavior)",
-        "Combined regression evidence on PR #40: prior full suite 3,698 passed/1 skipped; current focused F00/F13/F17 set 60 passed after workspace-local pytest temp configuration"
+        "Combined regression evidence on PR #40: prior full suite 3,698 passed/1 skipped; current focused F00/F13/F17 set 60 passed after workspace-local pytest temp configuration",
+        "docs/edge-program/forward-edge-decision-gates-and-charter-contract.md (F17/F13/F00 implementation and acceptance contract)",
+        "docs/edge-program/SL-00-05-forward-edge-gates-acceptance-2026-11-28.json (83-test and freshness acceptance snapshot; SHA-256 819e104773a5d6b361d179d066ba6b15a19d2d5e96c35bae50b8039485b60ef8)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T08:02:12+00:00",
+      "last_audited_at_utc": "2026-11-28T16:22:19Z",
       "commit": "2e420cc4",
       "test_evidence": [
         "tests/test_forward_edge_integrity_gates.py",
@@ -12959,7 +12961,13 @@
         "tests/test_forward_edge_f00.py",
         "tests/test_forward_edge_pipeline_compat.py"
       ],
-      "test_result": "F17/F13/F00 local focused suite 60 passed; prior full suite 3,698 passed, 1 skipped, 0 failed on PR #40 integration branch. Current hosted CI run remains queued and is not represented as green."
+      "test_result": "83 focused F17/F13/F00/pipeline-compatibility tests pass; capability matrix, dependency graph and Ruff checks pass.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-00-05-forward-edge-gates-acceptance-2026-11-28.json",
+          "sha256": "819e104773a5d6b361d179d066ba6b15a19d2d5e96c35bae50b8039485b60ef8"
+        }
+      ]
     },
     {
       "id": "SL-00-06",
