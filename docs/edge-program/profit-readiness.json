@@ -4,19 +4,19 @@
   "as_of_utc": "2026-11-27T17:45:33Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "014d9eea2cedec06708dfb586062b18483d6ff888cbc4e9932fd1774031920de",
-  "audit_export_sha256": "db6ad9c0642a930ee970aff845182f0dc99dcd6a7e75ed5dfcee3972ba921cc9",
+  "status_ledger_sha256": "786cb02454ad7ca639bd184aaac86191667f4a4e202085bcc63351203838a98b",
+  "audit_export_sha256": "3ca550fca156a8003c3e6d891368ea143ea337739ec5243c5692773215e8f03b",
   "total_items": 1378,
   "counts_by_status": {
-    "COMPLETE": 86,
+    "COMPLETE": 87,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1014,
+    "PARTIAL": 1013,
     "UNASSESSED": 254
   },
   "assessed_count": 1124,
   "unassessed_count": 254,
-  "verified_complete_count": 86,
+  "verified_complete_count": 87,
   "gate_policy": {
     "green": "all source checklist items in the gate are COMPLETE",
     "amber": "at least one item is PARTIAL or UNASSESSED and none are NOT_STARTED or EXTERNAL_BLOCKED",
@@ -30,10 +30,10 @@
       "status": "AMBER",
       "item_count": 28,
       "counts_by_status": {
-        "COMPLETE": 1,
+        "COMPLETE": 2,
         "EXTERNAL_BLOCKED": 0,
         "NOT_STARTED": 0,
-        "PARTIAL": 27,
+        "PARTIAL": 26,
         "UNASSESSED": 0
       },
       "evidence": [
@@ -100,23 +100,29 @@
         },
         {
           "item_id": "PA-00-04",
-          "status": "PARTIAL",
+          "status": "COMPLETE",
           "source": {
             "line": 890,
             "path": "docs/edge-program/Financial_Brain_Unified_Master_Checklist_v3_0.md",
             "text": "Reconcile the historical trial count (13 in earlier files versus 14 in the newer survey); let immutable ledger bytes determine the truth, and annotate contradictions instead of rewriting history."
           },
           "commit": null,
-          "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_executable_test_artifact, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
+          "blocker": null,
           "evidence": [
             "The byte-pinned ledger has 14 JSONL rows: 1 kind=history pre-ADR summary plus 13 kind=trial records. All 13 trial records retain verdict=FAIL. The 13-trial count is authoritative; the 14-count survey counted the history row as a trial.",
             "The normalized LF SHA-256 is 9a572365f1700ebd9abc50f8759bafff396c358fefd6bfb5efaad4eb2b1a398c, matching docs/forward-edge/protected-pins.json. The working-tree raw SHA differs only because the pinned contract normalizes CRLF on the ledger path.",
-            "Added docs/edge-program/trial-count-reconciliation.v1.json and scripts/validate_trial_count_reconciliation.py. The historical 14-trial note remains unchanged in the imported read-only v1.4 audit/index and is explicitly annotated as a row-counting error; no ledger/history bytes were rewritten."
+            "Added docs/edge-program/trial-count-reconciliation.v1.json and scripts/validate_trial_count_reconciliation.py. The historical 14-trial note remains unchanged in the imported read-only v1.4 audit/index and is explicitly annotated as a row-counting error; no ledger/history bytes were rewritten.",
+            "docs/edge-program/PA-00-04-trial-count-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 f1dbacaaa8087131aeee14a0b379c01e9785545b458a6531fef2e9a129398cdc)"
           ],
           "tests": [
             "python scripts/validate_trial_count_reconciliation.py: 14 JSONL rows = 1 history + 13 protected FAIL trials; pin matches.",
             "python scripts/trial_preservation_audit.py --check: protected ledger/manifests match pinned bytes.",
-            "python scripts/validate_trial_program.py: both protected-trial windows validate; Q1-2027 remains unauthorized."
+            "python scripts/validate_trial_program.py: both protected-trial windows validate; Q1-2027 remains unauthorized.",
+            "python -m pytest tests/test_trial_count_reconciliation.py -q --basetemp .pytest-pa00-04-acceptance: 2 passed.",
+            "python scripts/validate_trial_count_reconciliation.py: passed.",
+            "python scripts/trial_preservation_audit.py --check: passed.",
+            "python scripts/validate_trial_program.py: passed.",
+            "Ruff and targeted mypy: passed."
           ]
         },
         {
@@ -3600,5 +3606,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "5a9a9a098619b5fc9fd3d0e3e484a5a1c7a4a5e7ab8ad7506673b24e23b4c892"
+  "report_sha256": "32558e3126759ccd88887c91d553a6d3e527b98ba31538749e6d8d21de18be15"
 }

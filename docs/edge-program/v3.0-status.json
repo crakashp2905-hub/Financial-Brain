@@ -6918,20 +6918,34 @@
       "id": "PA-00-04",
       "text": "Reconcile the historical trial count (13 in earlier files versus 14 in the newer survey); let immutable ledger bytes determine the truth, and annotate contradictions instead of rewriting history.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "The byte-pinned ledger has 14 JSONL rows: 1 kind=history pre-ADR summary plus 13 kind=trial records. All 13 trial records retain verdict=FAIL. The 13-trial count is authoritative; the 14-count survey counted the history row as a trial.",
         "The normalized LF SHA-256 is 9a572365f1700ebd9abc50f8759bafff396c358fefd6bfb5efaad4eb2b1a398c, matching docs/forward-edge/protected-pins.json. The working-tree raw SHA differs only because the pinned contract normalizes CRLF on the ledger path.",
-        "Added docs/edge-program/trial-count-reconciliation.v1.json and scripts/validate_trial_count_reconciliation.py. The historical 14-trial note remains unchanged in the imported read-only v1.4 audit/index and is explicitly annotated as a row-counting error; no ledger/history bytes were rewritten."
+        "Added docs/edge-program/trial-count-reconciliation.v1.json and scripts/validate_trial_count_reconciliation.py. The historical 14-trial note remains unchanged in the imported read-only v1.4 audit/index and is explicitly annotated as a row-counting error; no ledger/history bytes were rewritten.",
+        "docs/edge-program/PA-00-04-trial-count-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 f1dbacaaa8087131aeee14a0b379c01e9785545b458a6531fef2e9a129398cdc)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_executable_test_artifact, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-26T17:23:41+00:00",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T15:05:29Z",
       "commit": null,
       "test_evidence": [
         "python scripts/validate_trial_count_reconciliation.py: 14 JSONL rows = 1 history + 13 protected FAIL trials; pin matches.",
         "python scripts/trial_preservation_audit.py --check: protected ledger/manifests match pinned bytes.",
-        "python scripts/validate_trial_program.py: both protected-trial windows validate; Q1-2027 remains unauthorized."
-      ]
+        "python scripts/validate_trial_program.py: both protected-trial windows validate; Q1-2027 remains unauthorized.",
+        "python -m pytest tests/test_trial_count_reconciliation.py -q --basetemp .pytest-pa00-04-acceptance: 2 passed.",
+        "python scripts/validate_trial_count_reconciliation.py: passed.",
+        "python scripts/trial_preservation_audit.py --check: passed.",
+        "python scripts/validate_trial_program.py: passed.",
+        "Ruff and targeted mypy: passed."
+      ],
+      "artifact_hash": "f1dbacaaa8087131aeee14a0b379c01e9785545b458a6531fef2e9a129398cdc",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-00-04-trial-count-acceptance-2026-11-28.json",
+          "sha256": "f1dbacaaa8087131aeee14a0b379c01e9785545b458a6531fef2e9a129398cdc"
+        }
+      ],
+      "test_result": "Two focused tests validate the protected pin, exact record kinds/counts/verdicts, and preserved historical contradiction; preservation and trial-window validators, Ruff and mypy pass."
     },
     {
       "id": "PA-00-05",
@@ -22916,13 +22930,13 @@
     ],
     "audited_count": 1124,
     "status_counts": {
-      "COMPLETE": 86,
+      "COMPLETE": 87,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 1014,
+      "PARTIAL": 1013,
       "UNASSESSED": 254
     },
-    "verified_complete_count": 86,
+    "verified_complete_count": 87,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -23077,13 +23091,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-00-12 is now COMPLETE with an item-specific hashed acceptance artifact, four focused tests, report freshness check, Ruff and mypy. Counts: COMPLETE=86, PARTIAL=1014, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
+    "evidence_update": "PA-00-04 and PA-00-12 now have item-specific hashed acceptance artifacts and passing focused tests. Counts: COMPLETE=87, PARTIAL=1013, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
   },
   "counts_by_status": {
-    "COMPLETE": 86,
+    "COMPLETE": 87,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1014,
+    "PARTIAL": 1013,
     "UNASSESSED": 254
   }
 }
