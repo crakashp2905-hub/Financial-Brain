@@ -1,0 +1,41 @@
+{
+  "acceptance": [
+    "Failed flatten does not convert a stale cached quote into a fill.",
+    "Position remains open and last mark valuation-only.",
+    "Feed recovery requires later valid observations and normal exit rules."
+  ],
+  "requirement_id": "PA-17-09",
+  "schema": "fb.acceptance.checklist_item.v1",
+  "source_sha256": {
+    "docs/edge-program/exit-semantics-and-cross-asset-acceptance-contract.md": "4b46e99226d4396bcbdbf77f7911e60284eec22ecdebdd0fdebed5e20e92eb20",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "1af3ae1f323b8ae940ab39b6f2a659e9bb5bbefac393c1f3ae09c48ffbab4cac",
+    "docs/edge-program/source-inventory.v2.json": "d46725a95c9c9cbb1f6b155b7dd733cbaa1ab4aab5513720f27244c35c4b23bc",
+    "src/financial_brain/paper/intraday_runner.py": "7e5b95ab5aa9525fbae58604bef76cc6b600ab0929ff170a19f2f9612939cf2c",
+    "tests/test_phase5_intraday_runner.py": "2086a9842f63f69e1cbaf5b6ca256180a3da4d75becd1cfb09786525bced6cbc"
+  },
+  "title": "Intraday quote outage and recovery with open position",
+  "verification": [
+    {
+      "command": "focused outage/failure/recovery pytest subset",
+      "exit_code": 0,
+      "result": "3 passed in 69.48s"
+    },
+    {
+      "command": "Ruff intraday runner and tests",
+      "exit_code": 0,
+      "result": "All checks passed"
+    },
+    {
+      "command": "source inventory freshness",
+      "exit_code": 0,
+      "result": "822 Python files; current"
+    },
+    {
+      "command": "forward engine dependency graph freshness",
+      "exit_code": 0,
+      "result": "verified"
+    }
+  ],
+  "verification_commit": "b674bcafa08bd23911462ddb87373ebb42373048",
+  "verified_at_utc": "2026-11-28T19:28:15Z"
+}
