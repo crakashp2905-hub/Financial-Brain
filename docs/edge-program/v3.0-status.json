@@ -1885,16 +1885,24 @@
       "status": "COMPLETE",
       "evidence": [
         "src/financial_brain/strategies/execution_rules.py::resolve_intrabar detects when both stop and target are within a bar and deterministically selects STOP as the adverse branch for both long and short positions.",
-        "The function selects only the observed stop or target when exactly one threshold is touched, and returns NONE when neither is touched; it does not choose a profitable intrabar ordering by hindsight."
+        "The function selects only the observed stop or target when exactly one threshold is touched, and returns NONE when neither is touched; it does not choose a profitable intrabar ordering by hindsight.",
+        "docs/edge-program/exit-semantics-and-cross-asset-acceptance-contract.md (execution/options safety contract)",
+        "docs/edge-program/FB-0468-intrabar-exit-acceptance-2026-11-28.json (current test-backed acceptance snapshot; SHA-256 c4c49ef4796a414b52a8895737b7f130e5a5360256d578ab39a39913f4edd062)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T18:25:57+00:00",
+      "last_audited_at_utc": "2026-11-28T16:48:23Z",
       "commit": null,
       "test_evidence": [
-        "python -m pytest --basetemp .pytest-fb-0467-68 tests/test_gap_exit.py tests/test_algo_structure_exec.py -q: 25 passed",
-        "Ruff: passed"
+        "tests/test_gap_exit.py",
+        "tests/test_algo_structure_exec.py"
       ],
-      "test_result": "Ambiguous bars touching both protective and profit thresholds deterministically take the adverse stop outcome; direction-specific single-touch cases are covered."
+      "test_result": "25 passed in 2.14s; Ruff and mypy passed; scope limits are documented.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0468-intrabar-exit-acceptance-2026-11-28.json",
+          "sha256": "c4c49ef4796a414b52a8895737b7f130e5a5360256d578ab39a39913f4edd062"
+        }
+      ]
     },
     {
       "id": "FB-0469",
@@ -2078,15 +2086,30 @@
       "evidence": [
         "`paper/options_plan.py` emits long-premium BUY plans only and explicitly labels settlement unmodelled; `paper/options_spread.py` only builds a defined-risk debit vertical and labels broker margin and expiry settlement unverified.",
         "`forward_edge/options_spread.py` exposes physical-delivery assignment only as a hashed `SCENARIO_ONLY` report, not an executable order or settlement instruction. `forward_edge/options_risk.py` labels margin `NOT_VERIFIED` absent evidence.",
-        "The shared `execution.order_policy` denies every physical broker order at build policy; the Kite broker write path calls it before any request. No option-writing or physical-settlement plan is emitted by the paper option planners."
+        "The shared `execution.order_policy` denies every physical broker order at build policy; the Kite broker write path calls it before any request. No option-writing or physical-settlement plan is emitted by the paper option planners.",
+        "docs/edge-program/options-writing-and-settlement-safety-contract.md (execution/options safety contract)",
+        "docs/edge-program/FB-0479-options-settlement-safety-acceptance-2026-11-28.json (current test-backed acceptance snapshot; SHA-256 104f8e2cfaab5fe6e19c9ef9662c3ac13f7e4d3e5239dfada46a60abe430d4e3)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T01:30:00Z",
+      "last_audited_at_utc": "2026-11-28T16:48:23Z",
       "commit": null,
-      "test_result": "All current paper option planners are long-only or defined-risk debit structures; uncovered writer and physical-settlement scenarios cannot become broker orders. Missing margin/settlement proof remains explicitly NOT_VERIFIED/SCENARIO_ONLY, while the shared physical-order policy refuses all broker writes. Focused options and OMS suites passed 56 tests.",
+      "test_result": "84 passed in 20.73s; Ruff and mypy passed; scope limits are documented.",
       "test_evidence": [
-        "Option planner/spread/risk/Four-Node option suites plus OMS physical-order policy tests: tests/test_paper_options.py, test_paper_options_plan.py, test_paper_options_spread.py, test_paper_options_runner.py, test_paper_options_forward.py, test_forward_edge_options_risk.py, test_forward_edge_options_spread.py, test_four_node_options.py and test_oms.py: 56 passed.",
-        "Tests assert long-only plan side, explicit broker_order_created=false, NOT_VERIFIED margin, SCENARIO_ONLY assignment, scenario-only expiry obligations and centralized physical order refusal."
+        "tests/test_paper_options.py",
+        "tests/test_paper_options_plan.py",
+        "tests/test_paper_options_spread.py",
+        "tests/test_paper_options_runner.py",
+        "tests/test_paper_options_forward.py",
+        "tests/test_forward_edge_options_risk.py",
+        "tests/test_forward_edge_options_spread.py",
+        "tests/test_four_node_options.py",
+        "tests/test_oms.py"
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0479-options-settlement-safety-acceptance-2026-11-28.json",
+          "sha256": "104f8e2cfaab5fe6e19c9ef9662c3ac13f7e4d3e5239dfada46a60abe430d4e3"
+        }
       ]
     },
     {
@@ -2244,15 +2267,26 @@
       "status": "COMPLETE",
       "evidence": [
         "`tests/test_trader_exit_acceptance_matrix.py` provides table-driven production-function cases across the requested domains: long/short stop and target outcomes, side-aware tick rounding, realized R-multiple, itemized Indian costs, expiry refusal, exact option contract identity, and mutual-fund NAV cutoff assignment.",
-        "The matrix calls existing production APIs (`resolve_stop_target`, `round_stop`, `DayEngine._close`, `CostModel`, `Quote`/`long_round_trip`, and `SchemeTransactionCalendar`) rather than reproducing the business logic in test helpers. Existing module suites remain in place as detailed regression coverage."
+        "The matrix calls existing production APIs (`resolve_stop_target`, `round_stop`, `DayEngine._close`, `CostModel`, `Quote`/`long_round_trip`, and `SchemeTransactionCalendar`) rather than reproducing the business logic in test helpers. Existing module suites remain in place as detailed regression coverage.",
+        "docs/edge-program/exit-semantics-and-cross-asset-acceptance-contract.md (execution/options safety contract)",
+        "docs/edge-program/FB-0490-cross-asset-exit-matrix-acceptance-2026-11-28.json (current test-backed acceptance snapshot; SHA-256 369285acd3a08049f807f6ce7f6c9711f9f1b59c08cc7aebbd351e4ed8f0b0c1)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T02:00:00Z",
+      "last_audited_at_utc": "2026-11-28T16:48:23Z",
       "commit": null,
-      "test_result": "The new table-driven cross-asset exit acceptance matrix and existing focused domain suites passed 56 tests. Stop/target direction, outward tick rounding, R-multiple accounting, fee line-item reconciliation, expired option rejection, exact contract identity, and fund NAV cutoff semantics are covered.",
+      "test_result": "64 passed in 5.16s; Ruff and mypy passed; scope limits are documented.",
       "test_evidence": [
-        "python -m pytest tests/test_trader_exit_acceptance_matrix.py tests/test_kernel_fills.py tests/test_four_node_edges.py tests/test_paper_options_plan.py tests/test_kernel_fund_transactions.py -q: 56 passed.",
-        "Ruff and mypy passed for tests/test_trader_exit_acceptance_matrix.py."
+        "tests/test_trader_exit_acceptance_matrix.py",
+        "tests/test_kernel_fills.py",
+        "tests/test_four_node_edges.py",
+        "tests/test_paper_options_plan.py",
+        "tests/test_kernel_fund_transactions.py"
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0490-cross-asset-exit-matrix-acceptance-2026-11-28.json",
+          "sha256": "369285acd3a08049f807f6ce7f6c9711f9f1b59c08cc7aebbd351e4ed8f0b0c1"
+        }
       ]
     },
     {
