@@ -35,7 +35,8 @@
       "financial_brain.kernel.oms",
       "financial_brain.kernel.units",
       "financial_brain.portfolio.canonical_ledger",
-      "financial_brain.portfolio.durable_reservations"
+      "financial_brain.portfolio.durable_reservations",
+      "financial_brain.portfolio.execution_evidence"
     ],
     "legacy_intraday_paper": [
       "financial_brain.config",
@@ -436,6 +437,10 @@
       "target": "financial_brain.risk.health"
     },
     {
+      "source": "financial_brain.portfolio.canonical_ledger",
+      "target": "financial_brain.portfolio.execution_evidence"
+    },
+    {
       "source": "financial_brain.portfolio.durable_reservations",
       "target": "financial_brain.portfolio.canonical_ledger"
     },
@@ -465,6 +470,6 @@
     "financial_brain.forward_edge.quote_archive",
     "financial_brain.kernel.units"
   ],
-  "source_count": 821,
-  "source_tree_sha256": "ff502e4bb95c05a66adba41850a8453cf85c8966365708f2d39e5bd4febecc99"
+  "source_count": 822,
+  "source_tree_sha256": "d31cac740c3a8fac69360f3f4dca1c33b473d797ad4bfd3351109d858b83ce0e"
 }
