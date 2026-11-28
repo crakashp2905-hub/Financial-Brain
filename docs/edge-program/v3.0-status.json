@@ -12863,7 +12863,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/PA-17-12-calibration-expectancy-acceptance-2026-11-28.json",
-          "sha256": "9254e76446239f1b4aabef7146d2900c0775e699de9ba097953b4758305f52ef"
+          "sha256": "70d6a971808575bd35b0fbe90d5a29edd000df6138930d36065ddb78f224b48d"
         }
       ]
     },
@@ -12871,24 +12871,29 @@
       "id": "PA-17-13",
       "text": "Ensure no strategy promotion on validation-only datasets, training-only holdout, post-hoc prior assignments or false 'independent' custody labels.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "tests/test_kernel_probability_calibration.py::test_validation_only_or_training_data_cannot_be_reused_as_promotion_holdout rejects an outcome visible before prediction time.",
         "tests/test_forward_edge_f08.py::test_promotion_requires_exact_pre_registered_inference_plan; ::test_promotion_refuses_a_research_look_omitted_from_registered_family; ::test_promotion_rejects_retrospective_inference_registration; ::test_promotion_requires_registered_dataset_method_and_lags.",
         "tests/test_evidence_labels.py::test_local_paper_cannot_claim_independent_custody_after_the_fact verifies caller-asserted independent evidence is rejected.",
-        "src/financial_brain/forward_edge/evidence_labels.py derives evidence class from mode and verified custody; src/financial_brain/research/inference_registration.py binds promotion inference to prior registration."
+        "src/financial_brain/forward_edge/evidence_labels.py derives evidence class from mode and verified custody; src/financial_brain/research/inference_registration.py binds promotion inference to prior registration.",
+        "docs/edge-program/randomized-model-acceptance-contract.md#pa-17-13-promotion-leakage-and-custody-denial",
+        "docs/edge-program/PA-17-13-promotion-leakage-acceptance-2026-11-28.json (65 leakage, registration, and custody tests; source hashes)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-27T15:00:00Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:35:37Z",
+      "commit": "15661d7f",
       "test_evidence": [
-        "python -m pytest tests/test_kernel_probability_calibration.py tests/test_evidence_labels.py tests/test_forward_edge_f08.py -q --basetemp .pytest-pa1713-combined: 65 passed.",
-        "python -m ruff check tests/test_kernel_probability_calibration.py tests/test_evidence_labels.py: passed.",
-        "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check: 819 Python files, passed.",
-        "python scripts/forward_engine_graph.py --output docs/edge-program/forward-engine-dependency-graph.v1.json --check: passed.",
-        "git diff --check: passed."
+        "python -m pytest tests/test_kernel_probability_calibration.py tests/test_evidence_labels.py tests/test_forward_edge_f08.py -q --basetemp .pytest-pa1713-acceptance: 65 passed in 9.98s.",
+        "Ruff for probability calibration, evidence labels, and inference registration source/tests: passed."
       ],
-      "test_result": "Promotion and calibration evidence must be genuinely out of time and pre-registered for the full research family. Prematurely available outcomes, post-hoc plan registration, omitted research looks, plan/dataset mismatches and forged independent-custody labels are rejected; 65 related tests pass."
+      "test_result": "Holdout timing, pre-registered plan identity, complete research-family membership, and independently attested custody claims are rejected when invalid. Passing these controls prevents specified false-promotion routes but is not evidence of strategy profitability.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-13-promotion-leakage-acceptance-2026-11-28.json",
+          "sha256": "3ce1d1776cd750c380c095c4eb69894cc27ebcd1be7245f97d09c25a6a4dc154"
+        }
+      ]
     },
     {
       "id": "PA-17-14",
@@ -23798,13 +23803,13 @@
     ],
     "audited_count": 1124,
     "status_counts": {
-      "COMPLETE": 97,
+      "COMPLETE": 98,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 1003,
+      "PARTIAL": 1002,
       "UNASSESSED": 254
     },
-    "verified_complete_count": 97,
+    "verified_complete_count": 98,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -23959,13 +23964,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12 and PA-17-08 through PA-17-12 have item-specific acceptance evidence; remaining requirements retain their evidence-derived classifications."
+    "evidence_update": "PA-04-12 and PA-17-08 through PA-17-13 now have item-specific acceptance records; unresolved items retain their current partial/blocked/not-started/unassessed statuses."
   },
   "counts_by_status": {
-    "COMPLETE": 97,
+    "COMPLETE": 98,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1003,
+    "PARTIAL": 1002,
     "UNASSESSED": 254
   }
 }

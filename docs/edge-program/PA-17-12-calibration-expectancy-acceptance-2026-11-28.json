@@ -10,7 +10,7 @@
   "requirement_id": "PA-17-12",
   "schema": "fb.acceptance.checklist_item.v1",
   "source_sha256": {
-    "docs/edge-program/randomized-model-acceptance-contract.md": "bb00ee8e10aff2d82dcc00793714de0a7e0ab7cabc79f246f644b03ee9acade5",
+    "docs/edge-program/randomized-model-acceptance-contract.md": "a4ea5ef85be9d5e0ce08d10ad3fb190193498559e20f6649951ceb68b9808642",
     "src/financial_brain/forward_edge/trade_expectancy.py": "f5d54f95ff8eb2b26ab6ad05ff16aa58869c93288d69effa1b7e99519aabf590",
     "src/financial_brain/kernel/probability_calibration.py": "8bdac6713d122367e933ac798366b0a2e83b30768c1f50ed56bdffcaf48c2ba3",
     "tests/test_forward_edge_trade_expectancy.py": "9d05ef69ec3676510ad629f23c2ceb0682a30c94938eab6949cdb7b42e3524b9",
