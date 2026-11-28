@@ -101,12 +101,23 @@
         "docs/edge-program/product-charter.v1.json (versioned scope for equity swing, equity intraday, long calls/puts, defined-risk spreads, ETFs and NAV-based mutual funds; no claim of implemented desk capability)",
         "scripts/validate_product_charter.py --check",
         "tests/test_product_charter.py (five desks, physical-order lock, option risk scope, MF NAV mechanics and scope-only implementation status)",
-        "Verification: 1 test passed; charter validator, Ruff, mypy and git diff --check passed"
+        "Verification: 1 test passed; charter validator, Ruff, mypy and git diff --check passed",
+        "docs/edge-program/FB-0005-five-desk-product-charter-and-execution-scope-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 1b05557d1c1008c1bb070b55e14d0f8a936bed0306ec8e82db5808fb2fb070e3)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T10:42:00+00:00",
-      "artifact_hash": "c8cf4c3cad11bede741be3d42415010ccf540f09b89be4838105e305b8cccfdc",
-      "commit": "35478c70"
+      "last_audited_at_utc": "2026-11-28T15:23:27Z",
+      "artifact_hash": "1b05557d1c1008c1bb070b55e14d0f8a936bed0306ec8e82db5808fb2fb070e3",
+      "commit": "35478c70",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0005-five-desk-product-charter-and-execution-scope-acceptance-2026-11-28.json",
+          "sha256": "1b05557d1c1008c1bb070b55e14d0f8a936bed0306ec8e82db5808fb2fb070e3"
+        }
+      ],
+      "test_evidence": [
+        "python -m pytest tests/test_product_charter.py -q: 1 passed.",
+        "python scripts/validate_product_charter.py --check: passed."
+      ]
     },
     {
       "id": "FB-0006",
@@ -120,19 +131,26 @@
         "tests/test_forward_edge_f00.py::test_credentials_approvals_or_runtime_flags_cannot_enable_cash",
         "tests/test_forward_edge_f00.py::test_live_cash_stays_disabled_with_human_approval_and_compliance",
         "tests/test_forward_edge_f00.py::test_only_live_paper_emits_paper_fills_and_no_mode_sends_physical_orders",
-        "Implementation and hostile cross-path test: 255a6728"
+        "Implementation and hostile cross-path test: 255a6728",
+        "docs/edge-program/FB-0006-centrally-enforced-physical-order-denial-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 4301a460ae5961d50e1a2727b928189b84e50cda8f6f1655dcd169a580e07cb7)",
+        "docs/edge-program/physical-order-lock-acceptance.md (shared denial invariant and hostile cross-path verification scope)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T11:33:08+00:00",
+      "last_audited_at_utc": "2026-11-28T15:23:27Z",
       "commit": "255a6728",
-      "artifact_hash": "4be2953f079e4831bba3f61a69006863f36535de0dddd748dbf55540dec6ca1b",
+      "artifact_hash": "3fb81e610ec809ab2c680b679b1ceb1f3c0ac665038348bac6c6598ec979ad05",
       "test_evidence": [
-        "tests/test_forward_edge_f00.py (54 passed)",
-        "tests/test_oms.py (21 passed)",
-        "tests/test_forward_edge_tracker.py (7 passed)",
-        "Ruff, mypy, capability-owner, source-inventory, dependency-graph and release-bundle checks passed"
+        "tests/test_forward_edge_f00.py: 56 passed.",
+        "Four hostile cross-path physical-order tests: 4 passed.",
+        "Ruff and targeted mypy passed."
       ],
-      "test_result": "The centrally shared, unconditional denial policy is used by the forward-edge LIVE_CASH mode. Tests verify credentials, environment flags, approval/compliance inputs and forged runtime policy flags cannot authorize cash mode."
+      "test_result": "The centrally shared, unconditional denial policy is used by the forward-edge LIVE_CASH mode. Tests verify credentials, environment flags, approval/compliance inputs and forged runtime policy flags cannot authorize cash mode.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0006-centrally-enforced-physical-order-denial-acceptance-2026-11-28.json",
+          "sha256": "3fb81e610ec809ab2c680b679b1ceb1f3c0ac665038348bac6c6598ec979ad05"
+        }
+      ]
     },
     {
       "id": "FB-0007",
@@ -146,20 +164,26 @@
         "tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open (opens env/stage/verdict locks, supplies credentials, forges runtime flag; proves place, cancel, POST, PUT, PATCH and DELETE are denied with no transport call; verifies LIVE_CASH denial too)",
         "tests/test_forward_edge_f00.py (paper-session mode isolation)",
         "docs/RUNBOOK-LIVE.md and docs/adr/0005-broker-path-behind-stages.md (old broker-order instructions explicitly superseded)",
-        "Implementation commit 255a6728"
+        "Implementation commit 255a6728",
+        "docs/edge-program/FB-0007-legacy-and-forward-broker-path-convergence-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 655384cbf64ca5ef9af25c0fba39f944805b0878bb39f3fbd21ce2075ea5759d)",
+        "docs/edge-program/physical-order-lock-acceptance.md (shared denial invariant and hostile cross-path verification scope)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T11:33:08+00:00",
+      "last_audited_at_utc": "2026-11-28T15:23:27Z",
       "commit": "255a6728",
-      "artifact_hash": "4be2953f079e4831bba3f61a69006863f36535de0dddd748dbf55540dec6ca1b",
+      "artifact_hash": "ea483834b69a917ad320621de66891d3cc2cd0e0023134a6d5bc703f5247abd4",
       "test_evidence": [
-        "tests/test_oms.py: 21 passed",
-        "tests/test_forward_edge_f00.py: 54 passed",
-        "tests/test_forward_edge_tracker.py: 7 passed",
-        "Ruff and targeted mypy passed",
-        "capability ownership (430 modules), source inventory (624 modules), dependency graph, and release bundle freshness checks passed"
+        "tests/test_forward_edge_f00.py: 56 passed.",
+        "Four hostile cross-path physical-order tests: 4 passed.",
+        "Ruff and targeted mypy passed."
       ],
-      "test_result": "Legacy Kite writes and forward-edge LIVE_CASH now share an unconditional physical-order denial. With all legacy readiness locks open and credentials/flags supplied, the integration test confirms place, cancel and all write verbs are blocked before the injected network opener is called."
+      "test_result": "Legacy Kite writes and forward-edge LIVE_CASH now share an unconditional physical-order denial. With all legacy readiness locks open and credentials/flags supplied, the integration test confirms place, cancel and all write verbs are blocked before the injected network opener is called.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0007-legacy-and-forward-broker-path-convergence-acceptance-2026-11-28.json",
+          "sha256": "ea483834b69a917ad320621de66891d3cc2cd0e0023134a6d5bc703f5247abd4"
+        }
+      ]
     },
     {
       "id": "FB-0008",
@@ -235,18 +259,25 @@
         "docs/edge-program/launch-gate-contract.md (definitions, allowed claims, stage progression, and external blockers)",
         "src/financial_brain/forward_edge/evidence_labels.py (FIXTURE/REPLAY/LOCAL_PAPER/ATTESTED_FORWARD map to fail-closed canonical evidence classes)",
         "src/financial_brain/forward_edge/modes.py and src/financial_brain/execution/order_policy.py (BROKER_APPROVED remains a separate blocked deployment gate; physical orders disabled)",
-        "scripts/validate_launch_gates.py and .github/workflows/ci.yml (contract freshness and fail-closed checks run in CI)"
+        "scripts/validate_launch_gates.py and .github/workflows/ci.yml (contract freshness and fail-closed checks run in CI)",
+        "docs/edge-program/FB-0011-five-desk-launch-gates-and-evidence-labels-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 7d90d2a396e57a5263ce564d9ff9fc203d1f0baf386e23949816bf2c734399dc)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T12:45:20+00:00",
+      "last_audited_at_utc": "2026-11-28T15:23:27Z",
       "commit": "2fc45bdb",
-      "artifact_hash": "946fb742b58c5aa353a9611c884a6dab04686fc7e3d95c373b593966c7129320",
+      "artifact_hash": "3909c73f2fb28856818ddfffa1541de8d7866bf05523438e856ac5f2fe9cf995",
       "test_evidence": [
-        "python scripts/validate_launch_gates.py --check passed",
-        "tests/test_launch_gates.py, tests/test_product_charter.py and tests/test_evidence_labels.py: 20 passed",
-        "Ruff, mypy scripts/validate_launch_gates.py, JSON validation and git diff --check passed"
+        "python -m pytest tests/test_launch_gates.py tests/test_product_charter.py tests/test_evidence_labels.py -q: 21 passed.",
+        "python scripts/validate_launch_gates.py --check: passed.",
+        "Ruff and targeted mypy passed."
       ],
-      "test_result": "The five required labels and five desk-specific launch preflight sets are defined and validated. Unknown/failed gates block promotion; source rights are required for LOCAL_PAPER; ATTESTED_FORWARD requires sealed pre-entry evidence, complete session and verified custody; BROKER_APPROVED remains a separate blocked deployment gate. No physical-order permission is enabled."
+      "test_result": "The five required labels and five desk-specific launch preflight sets are defined and validated. Unknown/failed gates block promotion; source rights are required for LOCAL_PAPER; ATTESTED_FORWARD requires sealed pre-entry evidence, complete session and verified custody; BROKER_APPROVED remains a separate blocked deployment gate. No physical-order permission is enabled.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0011-five-desk-launch-gates-and-evidence-labels-acceptance-2026-11-28.json",
+          "sha256": "3909c73f2fb28856818ddfffa1541de8d7866bf05523438e856ac5f2fe9cf995"
+        }
+      ]
     },
     {
       "id": "FB-0012",
@@ -257,18 +288,26 @@
         "docs/edge-program/v3.0-audit.jsonl (one deterministic record for each of 1,378 source checklist items, including UNASSESSED entries without inferred completion)",
         "scripts/export_checklist_audit.py (maps every item to the exact source line and exports status, test evidence, artifact hash, blocker, commit, and evidence references)",
         ".github/workflows/ci.yml (checks the audit export is current and complete)",
-        "The published rows preserve missing tests/hashes/commits as empty or null; unknown status is not promoted."
+        "The published rows preserve missing tests/hashes/commits as empty or null; unknown status is not promoted.",
+        "docs/edge-program/FB-0012-item-by-item-deterministic-checklist-audit-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 e2b2b0f79572f188318aed5b4a4e07304902a4c19c2aba89aa12e891c7f7acc0)",
+        "docs/edge-program/checklist-audit-v3.0.md (audit record fields, reproducibility commands and explicit missing-evidence policy)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T12:55:00+00:00",
+      "last_audited_at_utc": "2026-11-28T15:23:27Z",
       "commit": "9d167d2e",
-      "artifact_hash": null,
+      "artifact_hash": "1b1ce05daa140bde8831c651959aa656e8c6c707f15d3177f4d814484f8f856f",
       "test_evidence": [
-        "python scripts/export_checklist_audit.py --check passed; 1,378 source IDs reconciled to exact Markdown task lines.",
-        "tests/test_checklist_audit_export.py, tests/test_launch_gates.py, tests/test_product_charter.py, tests/test_evidence_labels.py: 23 passed.",
-        "Ruff, mypy for both audit/launch-gate scripts, JSON parsing, and git diff --check passed."
+        "python -m pytest tests/test_checklist_audit_export.py -q: 4 passed.",
+        "python scripts/export_checklist_audit.py --check: passed; 1,378 source IDs reconcile to exact source lines.",
+        "Ruff and targeted mypy passed."
       ],
-      "test_result": "The item-level audit is deterministic, checks each ledger task text against the exact source checklist line, and publishes all 1,378 IDs. Missing tests/hashes/commits remain empty or null; unassessed requirements remain UNASSESSED."
+      "test_result": "The item-level audit is deterministic, checks each ledger task text against the exact source checklist line, and publishes all 1,378 IDs. Missing tests/hashes/commits remain empty or null; unassessed requirements remain UNASSESSED.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0012-item-by-item-deterministic-checklist-audit-acceptance-2026-11-28.json",
+          "sha256": "1b1ce05daa140bde8831c651959aa656e8c6c707f15d3177f4d814484f8f856f"
+        }
+      ]
     },
     {
       "id": "FB-0101",
@@ -23130,7 +23169,7 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-00-04, PA-00-07, PA-00-09, PA-00-10, and PA-00-12 now have item-specific acceptance artifacts and passing focused verification. Counts: COMPLETE=90, PARTIAL=1010, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
+    "evidence_update": "Evidence audits now have hashed acceptance records for FB-0005, FB-0006, FB-0007, FB-0011, FB-0012 and PA-00-04, PA-00-07, PA-00-09, PA-00-10, PA-00-12. Counts: COMPLETE=90, PARTIAL=1010, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
   },
   "counts_by_status": {
     "COMPLETE": 90,
