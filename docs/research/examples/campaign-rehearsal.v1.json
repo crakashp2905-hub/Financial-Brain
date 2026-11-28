@@ -1,0 +1,33 @@
+{
+  "schema": "fb.research-campaign-fixture.v1",
+  "candidate": {
+    "hypothesis_id": "campaign-demo-child-2",
+    "parent_hypothesis_id": "campaign-demo-parent-1",
+    "family_id": "fixture-momentum",
+    "title": "Fixture-only momentum candidate",
+    "proposal": "Point-in-time momentum persistence after fees and slippage; account for trial family, survivorship universe and capacity; distinct from prior failed baseline.",
+    "data_availability": "Only the fixed point-in-time fixture is visible; availability timestamps are part of the sealed contract.",
+    "mechanism": "Short-horizon continuation may persist after transaction costs.",
+    "distinction_from_failures": "Different from the prior failed baseline by holding horizon and liquidity filter.",
+    "evaluation_contract": {
+      "dataset": "campaign-demo-fixture-v1",
+      "cost_model": "fixed-fees-slippage-v1",
+      "split": "fixed-fixture-only"
+    }
+  },
+  "fixture": {
+    "contract_sha256": "80799a8f1848fc5781ac861cfa6e57995e549243f1a71da738ee2289735b117e",
+    "metrics": {
+      "net_return": -0.01,
+      "drawdown": 0.04
+    },
+    "outcome": "NO_EDGE_FOUND"
+  },
+  "context": {
+    "catalog_id": "fixture-catalog-v1",
+    "items": [
+      "campaign-demo-fixture-v1",
+      "known-failed-fixture-baseline"
+    ]
+  }
+}
