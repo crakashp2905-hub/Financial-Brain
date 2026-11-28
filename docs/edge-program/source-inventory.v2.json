@@ -12264,7 +12264,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/exit_coverage.py",
-      "source_sha256": "c7a58d63789f7d8493ff3a7d179383aa66e8b0f94b2a8003f34da4b3df0d800d",
+      "source_sha256": "bad965072e284705f3c4f643363166e794c9949cb22602ca7e1c1d188d08784a",
       "test_paths": []
     },
     {

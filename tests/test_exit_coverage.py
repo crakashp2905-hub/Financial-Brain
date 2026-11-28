@@ -125,6 +125,38 @@ def test_canonical_snapshot_adapter_fails_when_any_open_sleeve_lacks_monitor():
     assert report.gaps[0].reason_codes == ("MISSING_EXIT_COVERAGE",)
 
 
+def test_canonical_snapshot_adapter_never_ignores_unresolved_legacy_positions():
+    snapshot = {
+        "positions": [],
+        "unresolved_positions": [
+            {"source_event_id": "legacy-exit-unknown"},
+            {"source_event_id": "legacy-entry-unknown"},
+        ],
+    }
+
+    report = audit_canonical_snapshot_exit_coverage(snapshot=snapshot, evidence=())
+
+    assert report.open_position_count == 0
+    assert report.covered_position_count == 0
+    assert report.unresolved_position_count == 2
+    assert report.complete is False
+    assert [(gap.position_id, gap.reason_codes) for gap in report.gaps] == [
+        ("UNRESOLVED:legacy-entry-unknown", ("UNRESOLVED_POSITION_REQUIRES_RECONCILIATION",)),
+        ("UNRESOLVED:legacy-exit-unknown", ("UNRESOLVED_POSITION_REQUIRES_RECONCILIATION",)),
+    ]
+
+
+@pytest.mark.parametrize("unresolved", [
+    {"source_event_id": ""},
+    {"source_event_id": "legacy-1"},
+])
+def test_canonical_snapshot_adapter_rejects_malformed_or_duplicate_unresolved_rows(unresolved):
+    snapshot = {"positions": [], "unresolved_positions": [unresolved, unresolved.copy()]}
+
+    with pytest.raises(ExitCoverageError, match="source event ID"):
+        audit_canonical_snapshot_exit_coverage(snapshot=snapshot, evidence=())
+
+
 def test_exit_coverage_can_consume_real_canonical_ledger_snapshot(tmp_path):
     ledger = CanonicalPortfolioLedger(tmp_path / "portfolio.sqlite")
     ledger.append(PortfolioEvent(

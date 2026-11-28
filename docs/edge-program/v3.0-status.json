@@ -8714,10 +8714,12 @@
         "portfolio.exit_coverage provides a fail-closed audit contract: each exchange position needs a policy hash and replay-verified monitor cursor; each NAV mutual fund needs a hash-pinned NAV_SETTLEMENT exception and replayable monitor. It detects missing, orphan, duplicate, invalid-chain and incomplete-cursor evidence.",
         "New `audit_canonical_snapshot_exit_coverage` derives nonzero open positions directly from a `CanonicalPortfolioLedger.snapshot`, uses asset/instrument/sleeve identity so separate sleeves cannot share a receipt, maps mutual funds to NAV exceptions, and detects missing coverage for any open sleeve. A real SQLite canonical-ledger snapshot is exercised in regression tests.",
         "Canonical snapshots classify FUTURE positions as exchange-traded coverage requirements; uncovered future positions remain explicit gaps rather than unsupported-asset errors. The aggregate portfolio exit guard also accepts FUTURE positions and applies exchange quote, visible-depth, lot-alignment and portfolio risk checks.",
-        "This adapter covers one supplied canonical account snapshot only; it is not yet a canonical cross-book inventory, a universal pre-entry coverage gate, or proof of operational restart scheduling/drills."
+        "This adapter covers one supplied canonical account snapshot only; it is not yet a canonical cross-book inventory, a universal pre-entry coverage gate, or proof of operational restart scheduling/drills.",
+        "`audit_canonical_snapshot_exit_coverage` now reports each canonical unresolved source event as `UNRESOLVED:<source_event_id>` with `UNRESOLVED_POSITION_REQUIRES_RECONCILIATION`; an empty projected positions list cannot hide unresolved legacy risk. Contract: `docs/edge-program/PA-04-06-unresolved-position-coverage-contract.md`.",
+        "This remains an account-snapshot adapter, not a cross-book source of truth or universal entry gate; unresolved entries are deliberately not converted into known positions or fills."
       ],
-      "blocker": "Partial: per-position monitor evaluations are durable and replay-idempotent for the runner-owned paper-book adapter, but audit and legacy-book projection use separate databases; crash recovery across that boundary is not yet automated. Account/book aggregation, a universal pre-entry gate, monitor scheduling across every book, and operational restart drills remain unproven.",
-      "last_audited_at_utc": "2026-11-27T04:34:51Z",
+      "blocker": "Partial: unresolved canonical source events now appear explicitly in the supplied account coverage report, but audit and legacy-book projection use separate databases; cross-book aggregation, universal entry enforcement, monitor scheduling across all books, and operational restart drills are not yet proven.",
+      "last_audited_at_utc": "2026-11-28T18:04:31Z",
       "commit": "95de0a1d",
       "test_evidence": [
         "`python -m pytest tests/test_exit_coverage.py tests/test_canonical_portfolio_ledger.py -q`: 27 passed, including future position mapping, multiple sleeves, NAV exception and real SQLite ledger snapshots. `python -m pytest tests/test_portfolio_exit_guard.py -q`: 11 passed, including futures risk reduction.",
@@ -8725,9 +8727,18 @@
         "Ruff and targeted mypy passed for the exit-coverage module and tests.",
         "`python -m pytest --basetemp .pytest-pa0406-monitor-suite tests/test_forward_edge_session_runner.py -q`: 93 passed; covers sourced HOLD/STOP/TIME audit records and identical-evaluation replay idempotency.",
         "`python -m ruff check src/financial_brain/forward_edge/session_runner.py src/financial_brain/forward_edge/paper_book_adapter.py tests/test_forward_edge_session_runner.py`: passed.",
-        "`python -m mypy src/financial_brain/forward_edge/session_runner.py src/financial_brain/forward_edge/paper_book_adapter.py --follow-imports=silent`: passed; `git diff --check`: passed."
+        "`python -m mypy src/financial_brain/forward_edge/session_runner.py src/financial_brain/forward_edge/paper_book_adapter.py --follow-imports=silent`: passed; `git diff --check`: passed.",
+        "`python -m pytest --basetemp .pytest-pa0406-unresolved-coverage tests/test_exit_coverage.py tests/test_canonical_portfolio_ledger.py tests/test_portfolio_aggregate_risk_budget.py -q`: 43 passed, including unresolved-only, duplicate and malformed unresolved-source coverage cases.",
+        "`python -m ruff check src/financial_brain/portfolio/exit_coverage.py tests/test_exit_coverage.py`: passed; `python -m mypy src/financial_brain/portfolio/exit_coverage.py --follow-imports=silent`: passed; `git diff --check`: passed."
       ],
-      "test_result": "Canonical snapshot exit-coverage and canonical-ledger integration: 27 focused tests passed; futures portfolio-exit guard suite: 11 passed; prior exit-coverage and durable monitor package: 18 passed; updated ForwardSessionRunner suite: 93 passed with Ruff and targeted mypy clean. PA-04-06 remains PARTIAL pending cross-database recovery, all-book wiring and operational drills."
+      "test_result": "The exit-coverage audit now fails visibly on unresolved canonical source positions instead of silently reporting no projected open position. The focused exit-coverage, canonical-ledger, and aggregate-risk suites pass 43 tests; Ruff, targeted mypy, and diff checks pass. PA-04-06 remains PARTIAL pending all-book integration, universal entry enforcement, and operational restart drills.",
+      "artifact_hash": "af60de3c48d852abf03357548324e61e6db5ca6072471f5c1c6d1c9e2b386ff6",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-04-06-unresolved-position-coverage-contract.md",
+          "sha256": "af60de3c48d852abf03357548324e61e6db5ca6072471f5c1c6d1c9e2b386ff6"
+        }
+      ]
     },
     {
       "id": "PA-04-07",
