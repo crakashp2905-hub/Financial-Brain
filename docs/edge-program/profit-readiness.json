@@ -4,8 +4,8 @@
   "as_of_utc": "2026-11-28T17:49:59Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "3fc04af4098409a59335317e0e858b2cc6d3d2cc16d90c3958c1ea5139353474",
-  "audit_export_sha256": "d4039441c0e303fe687fd62c2477ab8bb5cf0157c34a79acd4b7e33ad79fa5c2",
+  "status_ledger_sha256": "dd489bf605dbf5ac1949d3b0316afbc1b31324d642dbc56319271ea613370c2d",
+  "audit_export_sha256": "b7e5cec263ab2d921aabbdacffb057286b4a0886ea09b1cc09c3ddd9067f618c",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 91,
@@ -1539,12 +1539,14 @@
             "`src/financial_brain/execution/oms/stops.py::evaluate_stop` provides side-correct quote triggers: long exits trigger on bid <= stop, short covers on ask >= stop. STOP_MARKET uses the observed executable side, so a gap-through is not filled at the stop price.",
             "`evaluate_stop_path` now replays timezone-aware observations in timestamp order. The trigger observation arms the order; modeled latency starts at that time; a fill uses only a quote at or after the latency deadline. A STOP_LIMIT may remain live after triggering and fill against a later marketable quote. One snapshot’s displayed quantity bounds the fill; repeated snapshots are not assumed to replenish liquidity.",
             "When a triggered stop has no executable depth, it returns no fill. When a stop-limit remains non-marketable, it reports `limit_not_marketable_queue_position_unknown` and does not invent queue priority or a fill.",
-            "`tests/test_oms_stops.py tests/test_oms_oco.py`: 15 passed, covering gap-through, bid/ask triggers, partial depth, stop-limit non-fill and later fill, no liquidity, latency-window eligibility, out-of-order/naive timestamps, and OCO lifecycle regressions. Ruff and targeted mypy passed."
+            "`StopObservation` now preserves `available_at` separately from source `observed_at`; the evaluator starts stop trigger/latency only when the quote is available and ignores quotes beyond the 30-second maximum source age. `StopExecution` preserves both clocks.",
+            "`docs/edge-program/PA-04-09-stop-quote-clock-contract.md` records the clock/freshness contract and remaining integration scope.",
+            "`tests/test_oms_stops.py tests/test_oms_oco.py`: 18 passed, covering gap-through, bid/ask triggers, partial depth, stop-limit non-fill and later fill, no liquidity, latency, availability clocks, stale quotes, out-of-order/naive timestamps, and OCO lifecycle regressions. Ruff and targeted mypy passed."
           ],
           "tests": [
-            "`python -m pytest tests/test_oms_stops.py tests/test_oms_oco.py -q`: 15 passed.",
-            "`ruff check src/financial_brain/execution/oms/stops.py tests/test_oms_stops.py`: passed.",
-            "`mypy src/financial_brain/execution/oms/stops.py`: passed."
+            "`python -m pytest tests/test_oms_stops.py tests/test_oms_oco.py -q --basetemp .pytest-pa0409-quote-time`: 18 passed.",
+            "`python -m ruff check src/financial_brain/execution/oms/stops.py tests/test_oms_stops.py`: passed.",
+            "`python -m mypy src/financial_brain/execution/oms/stops.py --follow-imports=silent`: passed."
           ]
         },
         {
@@ -3645,5 +3647,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "971345e4f75640ce53c640c427a312134284c45ceffd46ef311e08273aabc61e"
+  "report_sha256": "9aa52847954029b8198573ba48c19d77d30dc9ba44d59640ad131dae62b55db0"
 }

@@ -2951,7 +2951,7 @@
       "owner_role_hint": "Execution",
       "parse_status": "ok",
       "source": "src/financial_brain/execution/oms/stops.py",
-      "source_sha256": "e9cfb4052b757e8413cee48f1877226c743db871b39a9e2bbc671020923ef913",
+      "source_sha256": "a62c12cb7edbcdeb197fa32ca2a92ce768c678440681d82741b105cab7b1fa55",
       "test_paths": []
     },
     {
