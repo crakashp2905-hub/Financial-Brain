@@ -4,19 +4,19 @@
   "as_of_utc": "2026-11-27T17:45:33Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "786cb02454ad7ca639bd184aaac86191667f4a4e202085bcc63351203838a98b",
-  "audit_export_sha256": "3ca550fca156a8003c3e6d891368ea143ea337739ec5243c5692773215e8f03b",
+  "status_ledger_sha256": "723549f68a0f116293443d6b101d9ab968f4778d0a47ffed8e840f793ad49fa5",
+  "audit_export_sha256": "ae8fb7cb5d8777c1abfdfb5dc7a4b42538aa4a519ae25bd1aedcca98dded2222",
   "total_items": 1378,
   "counts_by_status": {
-    "COMPLETE": 87,
+    "COMPLETE": 89,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1013,
+    "PARTIAL": 1011,
     "UNASSESSED": 254
   },
   "assessed_count": 1124,
   "unassessed_count": 254,
-  "verified_complete_count": 87,
+  "verified_complete_count": 89,
   "gate_policy": {
     "green": "all source checklist items in the gate are COMPLETE",
     "amber": "at least one item is PARTIAL or UNASSESSED and none are NOT_STARTED or EXTERNAL_BLOCKED",
@@ -30,10 +30,10 @@
       "status": "AMBER",
       "item_count": 28,
       "counts_by_status": {
-        "COMPLETE": 2,
+        "COMPLETE": 4,
         "EXTERNAL_BLOCKED": 0,
         "NOT_STARTED": 0,
-        "PARTIAL": 26,
+        "PARTIAL": 24,
         "UNASSESSED": 0
       },
       "evidence": [
@@ -205,37 +205,47 @@
         },
         {
           "item_id": "PA-00-09",
-          "status": "PARTIAL",
+          "status": "COMPLETE",
           "source": {
             "line": 895,
             "path": "docs/edge-program/Financial_Brain_Unified_Master_Checklist_v3_0.md",
             "text": "Define the five desks and their permissible actions: equities/intraday/swing, ETFs, long or defined-risk options, and NAV-based mutual funds; never force intraday execution on mutual funds."
           },
           "commit": null,
-          "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_recorded_test_evidence, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
+          "blocker": null,
           "evidence": [
             "docs/edge-program/product-charter.v1.json defines SWING, INTRADAY, OPTIONS, ETF and MUTUAL_FUND, their products, clocks and permitted paper actions. It explicitly limits options to long or defined-risk actions and defines mutual-fund subscribe/redeem/switch/hold on scheme business-day cutoff/NAV mechanics, excluding exchange ticks and intraday matching.",
             "scripts/validate_product_charter.py --check verifies all five desk identifiers, options risk restrictions, NAV-only mutual-fund mechanics, and that scope is not misrepresented as implemented capability.",
-            "tests/test_product_charter.py contains assertions for the defined-risk options and mutual-fund execution boundaries; not rerun in this assessment."
+            "tests/test_product_charter.py contains assertions for the defined-risk options and mutual-fund execution boundaries; not rerun in this assessment.",
+            "docs/edge-program/PA-00-09-product-charter-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 a343813cbba4fbe8c34783c46c1c3fb60178bcb029af38b69311e582919f522b)"
           ],
-          "tests": []
+          "tests": [
+            "python -m pytest tests/test_product_charter.py -q --basetemp .pytest-pa00-09-10-acceptance: 1 passed.",
+            "python scripts/validate_product_charter.py --check: passed.",
+            "Ruff and targeted mypy: passed."
+          ]
         },
         {
           "item_id": "PA-00-10",
-          "status": "PARTIAL",
+          "status": "COMPLETE",
           "source": {
             "line": 896,
             "path": "docs/edge-program/Financial_Brain_Unified_Master_Checklist_v3_0.md",
             "text": "Declare the business objective: positive expected *and realized prospective* risk-adjusted net value after full costs, not daily positive P&L or every-signal trade frequency."
           },
           "commit": null,
-          "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_recorded_test_evidence, missing_existing_executable_test_artifact, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
+          "blocker": null,
           "evidence": [
             "docs/edge-program/product-charter.v1.json::business_objective explicitly requires positive expected and realized prospective risk-adjusted net value after all applicable costs, keeps those measures separate, and requires pre-frozen benchmark/risk budget/window/cost/uncertainty method.",
             "The charter explicitly states that historical evidence cannot substitute for prospective results and rejects daily positive P&L or signal frequency as success criteria. This records the product objective only; it is not profitability evidence.",
-            "scripts/validate_product_charter.py --check enforces the objective and its evaluation/non-objective requirements."
+            "scripts/validate_product_charter.py --check enforces the objective and its evaluation/non-objective requirements.",
+            "docs/edge-program/PA-00-10-product-charter-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 d236001989304c65eb706a0e9c9ebb64987e1f1c40725e3a89d8f1bc4c8b22ff)"
           ],
-          "tests": []
+          "tests": [
+            "python -m pytest tests/test_product_charter.py -q --basetemp .pytest-pa00-09-10-acceptance: 1 passed.",
+            "python scripts/validate_product_charter.py --check: passed.",
+            "Ruff and targeted mypy: passed."
+          ]
         },
         {
           "item_id": "PA-00-11",
@@ -3606,5 +3616,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "32558e3126759ccd88887c91d553a6d3e527b98ba31538749e6d8d21de18be15"
+  "report_sha256": "544bcc03d6bfb8650b05de42b65b8b0337c3e3e398554ba4f26a8e5b7ecdaa1d"
 }

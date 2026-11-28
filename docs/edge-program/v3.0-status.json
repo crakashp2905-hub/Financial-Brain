@@ -7020,29 +7020,57 @@
       "id": "PA-00-09",
       "text": "Define the five desks and their permissible actions: equities/intraday/swing, ETFs, long or defined-risk options, and NAV-based mutual funds; never force intraday execution on mutual funds.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "docs/edge-program/product-charter.v1.json defines SWING, INTRADAY, OPTIONS, ETF and MUTUAL_FUND, their products, clocks and permitted paper actions. It explicitly limits options to long or defined-risk actions and defines mutual-fund subscribe/redeem/switch/hold on scheme business-day cutoff/NAV mechanics, excluding exchange ticks and intraday matching.",
         "scripts/validate_product_charter.py --check verifies all five desk identifiers, options risk restrictions, NAV-only mutual-fund mechanics, and that scope is not misrepresented as implemented capability.",
-        "tests/test_product_charter.py contains assertions for the defined-risk options and mutual-fund execution boundaries; not rerun in this assessment."
+        "tests/test_product_charter.py contains assertions for the defined-risk options and mutual-fund execution boundaries; not rerun in this assessment.",
+        "docs/edge-program/PA-00-09-product-charter-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 a343813cbba4fbe8c34783c46c1c3fb60178bcb029af38b69311e582919f522b)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_recorded_test_evidence, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-26T00:00:00Z",
-      "commit": null
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T15:09:16Z",
+      "commit": null,
+      "artifact_hash": "a343813cbba4fbe8c34783c46c1c3fb60178bcb029af38b69311e582919f522b",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-00-09-product-charter-acceptance-2026-11-28.json",
+          "sha256": "a343813cbba4fbe8c34783c46c1c3fb60178bcb029af38b69311e582919f522b"
+        }
+      ],
+      "test_evidence": [
+        "python -m pytest tests/test_product_charter.py -q --basetemp .pytest-pa00-09-10-acceptance: 1 passed.",
+        "python scripts/validate_product_charter.py --check: passed.",
+        "Ruff and targeted mypy: passed."
+      ],
+      "test_result": "The five paper desk scopes and boundaries validate: equities/swing/intraday, ETFs, long/defined-risk options with naked writing prohibited, and NAV/business-day mutual funds without exchange-tick execution. The charter explicitly marks all desk implementation claims SCOPE_ONLY."
     },
     {
       "id": "PA-00-10",
       "text": "Declare the business objective: positive expected *and realized prospective* risk-adjusted net value after full costs, not daily positive P&L or every-signal trade frequency.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "docs/edge-program/product-charter.v1.json::business_objective explicitly requires positive expected and realized prospective risk-adjusted net value after all applicable costs, keeps those measures separate, and requires pre-frozen benchmark/risk budget/window/cost/uncertainty method.",
         "The charter explicitly states that historical evidence cannot substitute for prospective results and rejects daily positive P&L or signal frequency as success criteria. This records the product objective only; it is not profitability evidence.",
-        "scripts/validate_product_charter.py --check enforces the objective and its evaluation/non-objective requirements."
+        "scripts/validate_product_charter.py --check enforces the objective and its evaluation/non-objective requirements.",
+        "docs/edge-program/PA-00-10-product-charter-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 d236001989304c65eb706a0e9c9ebb64987e1f1c40725e3a89d8f1bc4c8b22ff)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_recorded_test_evidence, missing_existing_executable_test_artifact, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-26T00:00:00Z",
-      "commit": null
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T15:09:16Z",
+      "commit": null,
+      "artifact_hash": "d236001989304c65eb706a0e9c9ebb64987e1f1c40725e3a89d8f1bc4c8b22ff",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-00-10-product-charter-acceptance-2026-11-28.json",
+          "sha256": "d236001989304c65eb706a0e9c9ebb64987e1f1c40725e3a89d8f1bc4c8b22ff"
+        }
+      ],
+      "test_evidence": [
+        "python -m pytest tests/test_product_charter.py -q --basetemp .pytest-pa00-09-10-acceptance: 1 passed.",
+        "python scripts/validate_product_charter.py --check: passed.",
+        "Ruff and targeted mypy: passed."
+      ],
+      "test_result": "The charter requires positive expected and realized prospective risk-adjusted net value after applicable costs, defines evaluation requirements and non-objectives, and does not report profitability as achieved."
     },
     {
       "id": "PA-00-11",
@@ -22930,13 +22958,13 @@
     ],
     "audited_count": 1124,
     "status_counts": {
-      "COMPLETE": 87,
+      "COMPLETE": 89,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 1013,
+      "PARTIAL": 1011,
       "UNASSESSED": 254
     },
-    "verified_complete_count": 87,
+    "verified_complete_count": 89,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -23091,13 +23119,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-00-04 and PA-00-12 now have item-specific hashed acceptance artifacts and passing focused tests. Counts: COMPLETE=87, PARTIAL=1013, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
+    "evidence_update": "PA-00-04, PA-00-09, PA-00-10, and PA-00-12 have item-specific acceptance artifacts and passing focused verification. Counts: COMPLETE=89, PARTIAL=1011, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
   },
   "counts_by_status": {
-    "COMPLETE": 87,
+    "COMPLETE": 89,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1013,
+    "PARTIAL": 1011,
     "UNASSESSED": 254
   }
 }
