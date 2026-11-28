@@ -1,0 +1,56 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-00-04",
+  "title": "Historical trial count resolved from protected ledger bytes",
+  "verified_at_utc": "2026-11-28T15:05:29Z",
+  "verification_commit": "7894cde9029c9ed92f00c385b93c141c13f717b4",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_trial_count_reconciliation.py -q --basetemp .pytest-pa00-04-acceptance",
+      "exit_code": 0,
+      "result": "2 passed",
+      "assertions": [
+        "pinned normalized ledger SHA matches",
+        "14 records comprise 1 history and 13 trials",
+        "all 13 trials remain FAIL",
+        "v1.4 index and audit contradiction retained",
+        "FB-0004 note preserved"
+      ]
+    },
+    {
+      "command": "python scripts/validate_trial_count_reconciliation.py",
+      "exit_code": 0,
+      "result": "14 JSONL rows = 1 history + 13 protected FAIL trials; pin matches"
+    },
+    {
+      "command": "python scripts/trial_preservation_audit.py --check",
+      "exit_code": 0,
+      "result": "protected ledger/manifests match pinned bytes"
+    },
+    {
+      "command": "python scripts/validate_trial_program.py",
+      "exit_code": 0,
+      "result": "protected trial windows validate; Q1-2027 remains unauthorized"
+    },
+    {
+      "command": "python -m ruff check tests/test_trial_count_reconciliation.py scripts/validate_trial_count_reconciliation.py",
+      "exit_code": 0,
+      "result": "passed"
+    },
+    {
+      "command": "python -m mypy scripts/validate_trial_count_reconciliation.py tests/test_trial_count_reconciliation.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "passed"
+    }
+  ],
+  "source_sha256": {
+    "scripts/validate_trial_count_reconciliation.py": "48d508283946a6b1fdbce51a52fa9a6012a9ca48450d70526540de7d5a33a9ca",
+    "tests/test_trial_count_reconciliation.py": "7187236ce032f8cd09a60eaa4ab113dbf5004820620c7158dfe0a381e769e0ab",
+    "docs/trials/ledger.jsonl": "a93669515894070781edacb8ae76ed926ef4b712281ab5200dde03e3875698d1",
+    "docs/forward-edge/protected-pins.json": "23f002834b3174b28be99caffa454592c4d3717030f165488ebe4d3ac4c69d91",
+    "docs/edge-program/trial-count-reconciliation.v1.json": "047b54119a098adf77b7f19b7eebad5cea04310bdf0131a6ee8d5646c461e3a7",
+    "docs/edge-program/v1.4-traceability-index.json": "ab3bd9cba7306f4013362d0ddcd5db69bc3c62333cbcf9f6d6d4bd6418580955",
+    "docs/audits/five-desk-v1_4/audit.json": "70b80cf1e2353b8f6916a62e548dbc060219aeb1d3b212183851c3d492641c82"
+  },
+  "acceptance": "The immutable ledger and normalized protected pin establish the exact row count and verdicts. Historical 14-row wording is retained with explicit annotation; no protected ledger or historical source bytes were rewritten."
+}

@@ -92,6 +92,33 @@ def cmd_options_audit(args) -> int:
     return 0
 
 
+def cmd_verify_backtest_output(args: argparse.Namespace) -> int:
+    """Recompute supported submitted metrics from a closed-trade ledger."""
+    from pathlib import Path
+
+    from .research.backtest_output_verifier import BacktestVerificationError, verify_submission
+
+    source = Path(args.submission)
+    try:
+        raw = source.read_bytes()
+        report = verify_submission(json.loads(raw))
+        rendered = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+        if args.output:
+            output = Path(args.output)
+            if output.resolve() == source.resolve():
+                raise ValueError("report output must not overwrite the submitted ledger")
+            output.parent.mkdir(parents=True, exist_ok=True)
+            temporary = output.with_name(output.name + ".tmp")
+            temporary.write_text(rendered, encoding="utf-8", newline="\n")
+            temporary.replace(output)
+        else:
+            print(rendered, end="")
+        return 0 if report["verified"] else 1
+    except (OSError, json.JSONDecodeError, BacktestVerificationError, ValueError) as exc:
+        print(f"backtest output verification failed: {exc}", file=sys.stderr)
+        return 2
+
+
 def cmd_reconcile_source_events(args: argparse.Namespace) -> int:
     """Compare a normalized statement JSON file against the canonical event ledger."""
     from dataclasses import asdict, fields
@@ -2915,6 +2942,12 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--statement", required=True, help="fb.portfolio-source-statement.v1 JSON input")
     g.add_argument("--output", help="write the hashed reconciliation report JSON to this path")
     g.set_defaults(fn=cmd_reconcile_source_events)
+
+    g = sub.add_parser("verify-backtest-output",
+                       help="recompute submitted backtest metrics from closed trade rows")
+    g.add_argument("submission", help="fb.backtest-submission.v1 JSON file")
+    g.add_argument("--output", help="write verification JSON without modifying the submission")
+    g.set_defaults(fn=cmd_verify_backtest_output)
 
     g = sub.add_parser("inverse", help="read-only inverse-policy research")
     g.add_argument("--synthetic")

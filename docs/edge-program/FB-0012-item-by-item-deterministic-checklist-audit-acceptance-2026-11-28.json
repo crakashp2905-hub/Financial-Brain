@@ -1,0 +1,26 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0012",
+  "title": "Item-by-item deterministic checklist audit",
+  "verified_at_utc": "2026-11-28T15:23:27Z",
+  "verification_commit": "7894cde9029c9ed92f00c385b93c141c13f717b4",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_checklist_audit_export.py -q",
+      "exit_code": 0,
+      "result": "4 passed"
+    },
+    {
+      "command": "python scripts/export_checklist_audit.py --check",
+      "exit_code": 0,
+      "result": "passed; 1,378 source items reconciled"
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/checklist-audit-v3.0.md": "e468ce008ea75784d3f9ccf2a21d615d2c9b41a95af33b3656363453cba2e5cd",
+    "docs/edge-program/v3.0-audit.jsonl": "36c9ce31f7422e11d6995812e69253c3220e875ec6f8cb7f7fb1e0e494562b59",
+    "scripts/export_checklist_audit.py": "3da8df4dc40d5c98b51eaa77954ef0b575f23dc1e352a673ecc0158411020f4d",
+    "tests/test_checklist_audit_export.py": "3e28270086f9fd93c2a32a24a0cf161a768b6cf63dd34c1f9d0c55c361325d44"
+  },
+  "acceptance": "The deterministic audit maps all 1,378 exact source IDs/text lines and publishes status, evidence, tests, artifact hashes, blockers, and commits; blank fields and UNASSESSED rows remain explicit."
+}

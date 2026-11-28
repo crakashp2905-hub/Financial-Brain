@@ -52,7 +52,7 @@ READY_PREFLIGHT = {name: True for name in (
 
 
 def make_config(*, max_quote_age_ms=None):
-    constraints = {"max_positions": 1, "session_phase": "CONTINUOUS",
+    constraints = {"max_positions": 1, "session_phase": "CONTINUOUS", "max_order_wait_ms": 5000,
                    "allow_synthetic_fixture_events": True,
                    "carry_authorized_instruments": ["NSE:INFY"],
                    "instrument_rules": fixture_rule_book("NSE:INFY"),
@@ -107,7 +107,7 @@ def make_live_paper_config(*, include_prospective_rights=False):
 
 
 def make_config_with_constraints(constraints):
-    constraints = {"session_phase": "CONTINUOUS",
+    constraints = {"session_phase": "CONTINUOUS", "max_order_wait_ms": 5000,
                    "allow_synthetic_fixture_events": True,
                    "carry_authorized_instruments": ["NSE:INFY"],
                    "data_permissions": [{"source_id": "KITE_CONNECT_READ_ONLY",
@@ -375,6 +375,39 @@ def opened(runner, session_id="s", config=None):
     return runner.begin(session_id, config or make_config(), now=NOW,
                         preflight={**READY_PREFLIGHT, "data_rights_configured": True,
                                    "risk_policy_loaded": True})
+
+
+def test_active_strategy_incident_blocks_session_before_session_creation(tmp_path):
+    runner = make_runner(tmp_path)
+    config = make_config()
+    runner.incident_lifecycle.open_incident(
+        incident_id="ledger-break", category="ACCOUNTING", severity="CRITICAL",
+        owner_id="portfolio-owner", strategy_sha256=config.strategy_sha256,
+        summary="Paper cash and event ledger disagree", evidence_sha256="b" * 64,
+        occurred_at=NOW, event_id="ledger-break-open",
+    )
+
+    with pytest.raises(ForwardSessionRunnerError, match="blocked by incident policy"):
+        opened(runner, config=config)
+    with pytest.raises(SessionStateError, match="unknown forward session"):
+        runner.state_store.state("s")
+    runner.close()
+
+
+def test_incident_opened_during_session_blocks_order_before_intent_persistence(tmp_path):
+    runner, event, decided = trade_setup(tmp_path)
+    config = runner.state_store.config("s")
+    runner.incident_lifecycle.open_incident(
+        incident_id="execution-break", category="EXECUTION", severity="HIGH",
+        owner_id="ops-owner", strategy_sha256=config.strategy_sha256,
+        summary="Unresolved execution integrity incident", evidence_sha256="c" * 64,
+        occurred_at=decided, event_id="execution-break-open",
+    )
+
+    with pytest.raises(ForwardSessionRunnerError, match="blocked by incident policy"):
+        execute(runner, event, decided)
+    assert runner.records("s")["intents"] == []
+    runner.close()
 
 
 def test_fixture_and_kite_adapters_enter_the_same_normalized_runner(tmp_path):
@@ -1397,6 +1430,8 @@ def test_durable_outbox_persists_only_causally_eligible_paper_fill_once(tmp_path
     assert len(first["instrument_rulebook_sha256"]) == 64
     assert runner.records("s")["execution_receipts"] == [first]
     assert runner._con.execute("SELECT COUNT(*) FROM paper_execution_receipts").fetchone()[0] == 1
+    assert runner.records("s")["intents"][0]["max_wait_ms"] == 5000
+    assert runner.records("s")["intents"][0]["expires_at"] is not None
     accounting = runner.records("s")["accounting"]
     assert accounting["cash_inr"] == "99799.60"
     assert accounting["ledger_cash_inr"] == accounting["cash_inr"]
@@ -1431,6 +1466,37 @@ def test_paper_intent_fails_closed_without_frozen_account_reservation_policy(tmp
     assert runner._con.execute(
         "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='reservations'"
     ).fetchone()[0] == 0
+    runner.close()
+
+
+def test_paper_intent_requires_bounded_expiry_and_respects_frozen_maximum(tmp_path):
+    config = make_config()
+    constraints = dict(config.constraints)
+    constraints.pop("max_order_wait_ms")
+    runner, event, decided = trade_setup(
+        tmp_path / "missing-policy", config=replace(config, constraints=constraints))
+
+    with pytest.raises(ForwardSessionRunnerError, match="explicit bounded max_wait_ms"):
+        execute(runner, event, decided)
+    assert runner.records("s")["intents"] == []
+    runner.close()
+
+    capped_runner, capped_event, capped_decided = trade_setup(tmp_path / "over-cap")
+    with pytest.raises(ForwardSessionRunnerError, match="exceeds the frozen order-wait limit"):
+        execute(capped_runner, capped_event, capped_decided, max_wait_ms=5001)
+    assert capped_runner.records("s")["intents"] == []
+    capped_runner.close()
+
+
+def test_paper_intent_cannot_fill_after_its_expiry_even_with_an_earlier_quote(tmp_path):
+    runner, event, decided = trade_setup(tmp_path)
+
+    receipt = execute(runner, event, decided, max_wait_ms=0, execution_offset_ms=101)
+
+    assert receipt["status"] == "MISSED"
+    assert receipt["filled_quantity"] == 0
+    assert receipt["reject_reason"] == "FIRST_QUOTE_AFTER_MAX_WAIT"
+    assert runner.records("s")["accounting"]["positions"] == {}
     runner.close()
 
 
@@ -1546,6 +1612,31 @@ def test_runner_paper_oco_late_sibling_fill_race_blocks_session_close(tmp_path):
     assert result.event == "SIBLING_FILL_RACE"
     with pytest.raises(ForwardSessionRunnerError, match="unresolved paper OCO groups"):
         runner.close_session("oco-race", complete=True, now=NOW + timedelta(seconds=3))
+    runner.close()
+
+
+def test_unresolved_oco_cancel_blocks_new_paper_exposure_before_intent_write(tmp_path):
+    runner, event, decided = trade_setup(tmp_path)
+    for order_id in ("risk-stop", "risk-target"):
+        runner._append_paper_order_event(
+            session_id="s", order_id=order_id, state="CREATED", occurred_at=NOW,
+            quantity=2, filled_quantity=0)
+        runner._append_paper_order_event(
+            session_id="s", order_id=order_id, state="SUBMITTED", occurred_at=NOW,
+            quantity=2, filled_quantity=0)
+    runner.arm_paper_oco(session_id="s", group_id="position-risk", stop_order_id="risk-stop",
+                         target_order_id="risk-target", occurred_at=NOW, evidence_id="a" * 64)
+    runner._append_paper_order_event(
+        session_id="s", order_id="risk-stop", state="FILLED", occurred_at=NOW + timedelta(seconds=1),
+        quantity=2, filled_quantity=2, price="99.00", fill_evidence_id="b" * 64)
+    runner.resolve_paper_oco_fill(
+        session_id="s", group_id="position-risk", triggered_order_id="risk-stop",
+        fill_event_id=runner.order_journal.replay("s::risk-stop")[-1]["event_id"],
+        occurred_at=NOW + timedelta(seconds=2), reconciliation_evidence_id="c" * 64)
+
+    with pytest.raises(ForwardSessionRunnerError, match="unresolved OCO groups"):
+        execute(runner, event, decided, order_id="blocked-by-oco")
+    assert runner.records("s")["intents"] == []
     runner.close()
 
 

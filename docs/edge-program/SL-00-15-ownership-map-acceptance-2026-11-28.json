@@ -1,0 +1,32 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-00-15",
+  "title": "Repository ownership map",
+  "verified_at_utc": "2026-11-28T15:49:06Z",
+  "verification_commit": "86658f57387c376f25baa1ead84dac32b6c014df",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_codeowners_map.py -q --basetemp .pytest-sl0015-verify",
+      "exit_code": 0,
+      "result": "1 passed",
+      "covers": [
+        "documented domains map to CODEOWNERS routes"
+      ]
+    },
+    {
+      "command": "python scripts/validate_codeowners_map.py --check",
+      "exit_code": 0,
+      "result": "CODEOWNERS covers all documented ownership domains",
+      "covers": [
+        "ownership map and CODEOWNERS routing agree"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "tests/test_codeowners_map.py": "81575000f670d4bb04f065dedc626ee6a7c942c18819cb92887b21e104bc2439",
+    "scripts/validate_codeowners_map.py": "74e308c35bbccae8c16af5d91cdcd9a2af8e216bc064b012ecfa378fd1a939b7",
+    ".github/CODEOWNERS": "9758995bf671c388edc0de1936dd5a5c11755248ef97c8afce1affd36f26a750",
+    "docs/edge-program/ownership-map.v1.json": "66ed1327917d49bf6cb985d7151962a7de7e69ea41b6a20f067c94e9723eb365"
+  },
+  "acceptance": "All eight documented domains have validated path routes; the map explicitly does not claim distinct teams or functional owners."
+}

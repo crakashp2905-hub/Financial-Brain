@@ -1,0 +1,40 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0306",
+  "title": "AMFI history window limit and explicit data permission gate",
+  "verified_at_utc": "2026-11-28T16:52:01Z",
+  "verification_commit": "e6dfda038846b7b4394437461701e2d3abdbfc33",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_amfi_history_windows.py -q --basetemp .pytest-fb0306-acceptance",
+      "exit_code": 0,
+      "result": "10 passed in 1.28s",
+      "covers": [
+        "90-calendar-day maximum and contiguous request windows",
+        "permission/source mismatch fails before adapter access"
+      ]
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/providers/amfi.py src/financial_brain/research/mf_return_accounting.py src/financial_brain/kernel/trader_signal.py tests/test_amfi_history_windows.py tests/test_mf_return_accounting.py tests/test_trader_signal.py",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "provider, MF accounting, signal source and test lint"
+      ]
+    },
+    {
+      "command": "python -m mypy src/financial_brain/providers/amfi.py src/financial_brain/research/mf_return_accounting.py src/financial_brain/kernel/trader_signal.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files",
+      "covers": [
+        "static typing of the three scoped modules"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/data-observation-and-signal-contracts.md": "eae7de01503aa68a6d5c6bbc2b7994537438aa6cffb6e80070bd64a66286a6ad",
+    "src/financial_brain/providers/amfi.py": "3802ae98a4b940869f3a50f77bba5552dc2370ce0f765d71a3c8d2e9bb5d69c1",
+    "tests/test_amfi_history_windows.py": "b2182ea248cad752893915956f7bfa9674bca8a98eec45aec820007e3c51677e"
+  },
+  "acceptance": "Focused tests, Ruff and mypy pass for this repository contract. Data rights/provider integration and strategy-emitter migration remain separate requirements."
+}

@@ -11,7 +11,7 @@
     {"category": "unit", "step": "Test suite", "command": "python -m coverage run --source=financial_brain -m pytest -q -ra --junitxml=pytest-results.xml", "shared_run": "full_suite"},
     {"category": "integration", "step": "Test suite", "command": "python -m coverage run --source=financial_brain -m pytest -q -ra --junitxml=pytest-results.xml", "shared_run": "full_suite"},
     {"category": "release_provenance", "steps": ["Build release provenance manifest", "Verify release provenance manifest"], "commands": ["python scripts/build_release_provenance.py --test-artifact pytest-results.xml", "python scripts/build_release_provenance.py --check"]},
-    {"category": "coverage", "steps": ["Critical-module coverage", "Chart-pattern package coverage floor", "Coverage XML", "Upload coverage"], "minimum_chart_pattern_percent": 85},
+    {"category": "coverage", "steps": ["Critical-module coverage", "Chart-pattern package coverage floor", "Coverage XML", "Enforce financial-invariant module coverage floors", "Upload coverage"], "minimum_chart_pattern_percent": 85, "per_module_minimums_source": "scripts/validate_critical_coverage.py"},
     {"category": "dependency_audit", "step": "Dependency audit", "command": "python -m pip_audit --skip-editable"},
     {"category": "chart_pattern_specific", "steps": ["Chart-pattern completion matrix is current", "Chart-pattern offline demo (network denied)", "Chart-pattern package coverage floor"], "each_step_must_appear_once": true}
   ],

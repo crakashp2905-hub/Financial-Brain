@@ -47,6 +47,36 @@ def test_latency_requires_later_quote_instead_of_assuming_trigger_price_fill():
     assert result.reason == "latency_requires_a_later_executable_quote"
 
 
+def test_stop_fill_cannot_precede_quote_availability():
+    available = NOW + timedelta(seconds=2)
+    observation = StopObservation(NOW, 99.0, 100.0, 10, "kite:quote", available_at=available)
+    result = evaluate_stop(side="SELL", order_kind="STOP_MARKET", stop_price=100.0,
+                           quantity=2, observation=observation)
+
+    assert result.status == "FILLED"
+    assert result.triggered_at == available
+    assert result.available_at == available
+    assert result.observed_at == NOW
+
+
+def test_stop_ignores_quote_stale_by_the_frozen_default_age_bound():
+    observation = StopObservation(NOW - timedelta(seconds=31), 90.0, 91.0, 10, "kite:stale",
+                                  available_at=NOW)
+    result = evaluate_stop(side="SELL", order_kind="STOP_MARKET", stop_price=100.0,
+                           quantity=2, observation=observation)
+
+    assert result.status == "WAITING"
+    assert result.triggered is False
+    assert result.fill_quantity == 0
+    assert result.reason == "trigger_not_observed"
+
+
+def test_stop_observation_rejects_availability_before_source_clock():
+    with pytest.raises(ValueError, match="before it was observed"):
+        StopObservation(NOW, 99.0, 100.0, 10, "kite:clock-error",
+                        available_at=NOW - timedelta(milliseconds=1))
+
+
 def test_stop_path_uses_first_executable_quote_after_latency_and_preserves_trigger_time():
     observations = (
         quote(bid=99.0, ask=100.0, quantity=20),

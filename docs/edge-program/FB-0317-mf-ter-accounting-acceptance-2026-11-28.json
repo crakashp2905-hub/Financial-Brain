@@ -1,0 +1,40 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0317",
+  "title": "Observed MF NAV return and TER accounting separation",
+  "verified_at_utc": "2026-11-28T16:52:01Z",
+  "verification_commit": "e6dfda038846b7b4394437461701e2d3abdbfc33",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_mf_return_accounting.py -q --basetemp .pytest-fb0317-acceptance",
+      "exit_code": 0,
+      "result": "3 passed in 1.21s",
+      "covers": [
+        "observed NAV returns label TER already reflected",
+        "TER only applies separately to forward projections"
+      ]
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/providers/amfi.py src/financial_brain/research/mf_return_accounting.py src/financial_brain/kernel/trader_signal.py tests/test_amfi_history_windows.py tests/test_mf_return_accounting.py tests/test_trader_signal.py",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "provider, MF accounting, signal source and test lint"
+      ]
+    },
+    {
+      "command": "python -m mypy src/financial_brain/providers/amfi.py src/financial_brain/research/mf_return_accounting.py src/financial_brain/kernel/trader_signal.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files",
+      "covers": [
+        "static typing of the three scoped modules"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/data-observation-and-signal-contracts.md": "eae7de01503aa68a6d5c6bbc2b7994537438aa6cffb6e80070bd64a66286a6ad",
+    "src/financial_brain/research/mf_return_accounting.py": "1e54008d53adeb9e1012abb72459c2223baf5e9fb38b343a5db0283653ec0786",
+    "tests/test_mf_return_accounting.py": "8e4abea7f127c43cb8c09880a0486c5d6a6aed8804d663e2100413d96cbf6e01"
+  },
+  "acceptance": "Focused tests, Ruff and mypy pass for this repository contract. Data rights/provider integration and strategy-emitter migration remain separate requirements."
+}
