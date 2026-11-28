@@ -12569,7 +12569,7 @@
       "id": "PA-17-01",
       "text": "Add test fixtures for same-bar SL+TP, gap-through-stop, no exchange liquidity, partial option fills, closing quote older than the stop trigger and market halt.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "tests/test_kernel_fills.py::test_stop_and_target_in_same_bar_resolve_adversely",
         "tests/test_kernel_fills.py::test_gap_through_stop_fills_at_open_not_at_stop",
@@ -12579,18 +12579,25 @@
         "tests/test_paper_options_exit.py::test_exit_quote_observed_before_trigger_cannot_be_used_after_late_receipt",
         "tests/test_paper_options_exit.py::test_stop_trigger_without_exchange_bid_depth_never_invents_exit_liquidity",
         "tests/test_forward_edge_session_runner.py::test_sourced_instrument_halt_blocks_fills_until_a_later_resumption",
-        "src/financial_brain/paper/options_exit.py: requires exit quote observation at or after the frozen trigger timestamp; receipt time alone cannot make a pre-trigger quote executable."
+        "src/financial_brain/paper/options_exit.py: requires exit quote observation at or after the frozen trigger timestamp; receipt time alone cannot make a pre-trigger quote executable.",
+        "docs/edge-program/pa17-01-execution-hazards-contract.md (item-specific adversarial execution contract)",
+        "docs/edge-program/PA-17-01-execution-hazards-acceptance-2026-11-28.json (19 focused regressions, Ruff, mypy, and source hashes)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-27T12:28:12Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:45:15Z",
+      "commit": "8f86ed614bc105b09de81052d2cd9e5e1e0b1d08",
       "test_evidence": [
-        "python -m pytest tests/test_kernel_fills.py tests/test_paper_options_exit.py -q: 18 passed.",
-        "python -m pytest tests/test_forward_edge_session_runner.py -k sourced_instrument_halt_blocks_fills -q: 1 passed.",
-        "python -m ruff check src/financial_brain/paper/options_exit.py tests/test_paper_options_exit.py: passed.",
-        "python -m mypy src/financial_brain/paper/options_exit.py: passed."
+        "Paper fill and option-exit regressions: 18 passed in 1.18s.",
+        "Sourced exchange-halt runner regression: 1 passed in 3.93s.",
+        "Ruff and targeted mypy: passed."
       ],
-      "test_result": "All required adversarial test fixtures are present and pass. A pre-trigger option quote received after a registered stop/reversal trigger previously could be used to claim an exit; the engine now rejects it unless the market observation itself is at or after the trigger time."
+      "test_result": "The tested paths reject favorable hindsight, synthetic gap fills at stop price, invented depthless fills, stale or pre-trigger exits, and halted-market fills; partial option fills wait for executable liquidity.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-01-execution-hazards-acceptance-2026-11-28.json",
+          "sha256": "523ea978f4ba07e5459ad12dee8f4185fc003733f15e1f8e3b939e71c36e4939"
+        }
+      ]
     },
     {
       "id": "PA-17-02",
@@ -23844,13 +23851,13 @@
     ],
     "audited_count": 1124,
     "status_counts": {
-      "COMPLETE": 104,
+      "COMPLETE": 105,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 996,
+      "PARTIAL": 995,
       "UNASSESSED": 254
     },
-    "verified_complete_count": 104,
+    "verified_complete_count": 105,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24005,13 +24012,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12 and PA-17-02 through PA-17-13 have item-specific acceptance records; unresolved requirements remain classified as partial, blocked, not-started, or unassessed."
+    "evidence_update": "PA-04-12 and PA-17-01 through PA-17-13 have item-specific acceptance records; remaining requirements retain evidence-derived statuses."
   },
   "counts_by_status": {
-    "COMPLETE": 104,
+    "COMPLETE": 105,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 996,
+    "PARTIAL": 995,
     "UNASSESSED": 254
   }
 }
