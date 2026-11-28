@@ -8919,10 +8919,12 @@
         "`reconcile_source_events` compares independently supplied normalized source events with the canonical account journal by source identity and economic payload within an explicit time window. It reports statement-only, ledger-only, duplicate, and changed events and binds both row sets plus the report with SHA-256. It does not authenticate the source document or claim complete statement coverage.",
         "Source event reconciliation receipts are persisted in SQLite. Their validity is tied to the canonical source-event hash through the declared period end; late/backdated events invalidate old receipts while post-period events preserve historical validity. `require_source_events_reconciled` rechecks the registry cutoff before releasing a matched result.",
         "`fb reconcile-source-events` accepts the normalized `fb.portfolio-source-statement.v1` JSON contract, hashes the exact input bytes, writes a machine-readable row-level report, persists the cutoff receipt, and returns exit code 2 for mismatches or invalid input. Decimal money fields must be strings; the CLI refuses to overwrite its source document.",
-        "Fresh 2026-11-28 local read-only source migration audit is recorded in docs/edge-program/canonical-migration-audit.v1.json: the preserved canonical snapshot is not byte-equivalent to current source-derived events (24,196 expected, 0 verified, 717 missing, 23,479 payload mismatches); all promotion gates remain BLOCKED. This is a data-lineage finding, not permission to rewrite or infer account events."
+        "Fresh 2026-11-28 local read-only source migration audit is recorded in docs/edge-program/canonical-migration-audit.v1.json: the preserved canonical snapshot is not byte-equivalent to current source-derived events (24,196 expected, 0 verified, 717 missing, 23,479 payload mismatches); all promotion gates remain BLOCKED. This is a data-lineage finding, not permission to rewrite or infer account events.",
+        "docs/edge-program/canonical-portfolio-ledger.v1.md plus docs/edge-program/canonical-migration-rebuild-snapshot.v1.json record a current isolated migration and audit: all 24,196 source-derived events verify against a fresh temporary ledger with no source rows rejected. The existing canonical ledger was not rewritten.",
+        "The migration still cannot reconcile account equity: 18 accounts lack opening balances, unresolved positions remain, and P&L promotion is BLOCKED. No unknown event or opening balance was inferred."
       ],
       "blocker": "Canonical-ledger completeness is not equivalent to complete source capture: upstream OMS/broker statements and distributions still need independent matching, and production consumers must use the persisted report gate rather than rely on an earlier in-memory reconciliation result.",
-      "last_audited_at_utc": "2026-11-27T16:06:55Z",
+      "last_audited_at_utc": "2026-11-28T17:56:27Z",
       "commit": "28603aaf",
       "test_evidence": [
         "`python -m pytest --basetemp=.pytest-pa0415-registry-rerun tests/test_portfolio_equity_reconciliation.py tests/test_canonical_portfolio_ledger.py -q`: 24 passed.",
@@ -8932,9 +8934,16 @@
         "`python -m pytest tests/test_portfolio_equity_reconciliation.py tests/test_mutual_fund_portfolio_adapter.py -q`: 22 passed across statement CLI, source reconciliation, and MF adapter suites; exact match, mismatch exit, input hashing, overwrite refusal, duplicate identity, durable invalidation, and post-period stability are covered.",
         "`ruff check src/financial_brain/portfolio/equity_reconciliation.py tests/test_portfolio_equity_reconciliation.py` and targeted mypy: passed.",
         "Fourteen focused equity reconciliation tests and three MF adapter tests pass; durable source-event report tests cover current receipt acceptance, late/backdated invalidation, post-period stability, and failed-gate behavior.",
-        "`python -m mypy src/financial_brain/portfolio/equity_reconciliation.py --follow-imports=silent` and Ruff for the changed CLI, reconciliation module, and tests: passed."
+        "`python -m mypy src/financial_brain/portfolio/equity_reconciliation.py --follow-imports=silent` and Ruff for the changed CLI, reconciliation module, and tests: passed.",
+        "tests/test_legacy_portfolio_migration.py: 5 passed in 2.21s; Ruff and scoped mypy passed for the migration and audit modules. Current source snapshot is documented in PA-04-15-isolated-source-rebuild-acceptance-2026-11-28.json."
       ],
-      "test_result": "Twenty-two statement CLI, source reconciliation, and MF adapter tests pass. The normalized statement CLI hashes the exact input, persists a current cutoff receipt, emits mismatch details, and exits nonzero for discrepancies. Late/backdated canonical rows invalidate earlier receipts; post-period rows do not. Ruff and targeted mypy pass. PA-04-15 remains PARTIAL pending provider authenticity, complete upstream coverage, and production consumer adoption."
+      "test_result": "Isolated current-source migration verifies 24,196/24,196 events with zero mismatches; focused migration suite 5 passed. PA-04-15 remains PARTIAL because opening equity, unresolved positions, and full account reconciliation are incomplete.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-04-15-isolated-source-rebuild-acceptance-2026-11-28.json",
+          "sha256": "13da4b2d4419070252902952472fbacb083a1cdc8c3e4647a5cfcfd72e07f64d"
+        }
+      ]
     },
     {
       "id": "PA-04-16",

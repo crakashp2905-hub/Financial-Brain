@@ -1,0 +1,49 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-04-15",
+  "title": "Reconcile beginning equity + trades + fees + distributions + external flows + mark changes = ending equity to paise-level accounting tolerances.",
+  "verified_at_utc": "2026-11-28T17:56:27Z",
+  "verification_commit": "b9418cd90b35f2910384b3918d69a0f1f6a269d6",
+  "verification": [
+    {
+      "command": "python scripts/migrate_legacy_paper_books.py --data-dir <read-only current paper source directory> --ledger <new disposable SQLite ledger>",
+      "exit_code": 0,
+      "result": "1,870 intraday rows and 6,334 swing rows produced 24,196 canonical events; zero rejected source rows. The original databases were not modified.",
+      "covers": [
+        "isolated current-source migration; not an update to the existing canonical ledger"
+      ]
+    },
+    {
+      "command": "python scripts/audit_canonical_portfolio_migration.py --data-dir <read-only current paper source directory> --ledger <disposable reconstructed SQLite ledger>",
+      "exit_code": 0,
+      "result": "24,196/24,196 events verified; zero missing, mismatched, rejected, or unscanned events. P&L promotion remains BLOCKED for 18 accounts due to missing opening balances, unresolved positions, and incomplete projections.",
+      "covers": [
+        "source-derived canonical event identity and content verification"
+      ]
+    },
+    {
+      "command": "python -m pytest -q --basetemp .pytest-pa0415-rebuild tests/test_legacy_portfolio_migration.py",
+      "exit_code": 0,
+      "result": "5 passed in 2.21s; Ruff and scoped mypy passed.",
+      "covers": [
+        "mapping, read-only sources, unresolved exits, and repeatable migration behavior"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/canonical-portfolio-ledger.v1.md": "86de6cc0bb6f682cf13ac349b87b19cfe682b6f2eaa5dbb9081789ad05e4f7c1",
+    "docs/edge-program/canonical-migration-audit.v1.json": "27517f1c8fe02ab74f2b8eb9baf1c42ae4a161a8b26736bf0491192e270b6847",
+    "docs/edge-program/canonical-migration-rebuild-snapshot.v1.json": "5207b47a0e170c9da5150311d7f2f05f589275935a3f71e4818a3ae67a2b94ef",
+    "src/financial_brain/portfolio/legacy_migration.py": "1ad429189af4743aba71f660fa37b3e8c470663cc7717f25c05a16194df2bc3c",
+    "src/financial_brain/portfolio/canonical_ledger.py": "a5cb8d585fe42a5975b314be342687b3d993cb30768ddc16bf75977d8b713131",
+    "scripts/migrate_legacy_paper_books.py": "1300bad7f57aed6da88f9486ecd16dfd464bdc94e92f8d9c4a55fc90659ec588",
+    "scripts/audit_canonical_portfolio_migration.py": "ea3a48a4c8b78bf5da1c6d2aad031f0705b41feeac1517f7173988d092877d26",
+    "tests/test_legacy_portfolio_migration.py": "a4bcae496e53ab14180c9e5e50ffda0b95963e39bd45d74d40ee2548a20bd53e"
+  },
+  "data_snapshot_sha256": {
+    "intraday": "2a5666c0785ff9ae70c6ef2d366c15ae1b528a131eff1b3efc643311d651ad1f",
+    "swing": "b449095c90f8fd21c14f35de0ac6f39158ad76d250a3d80c4e28cfd17ea162b7",
+    "isolated_rebuilt_ledger.sqlite": "2510c23c46dbb44f5fe22b9b68bfe2a8409625b5704f55147848d1e4443c9e39"
+  },
+  "acceptance": "Current source rows can be losslessly reconstructed into a new isolated ledger and fully verified. PA-04-15 remains PARTIAL: no owner opening balances are available, unresolved positions persist, and the canonical ledger used by existing workflows was not replaced."
+}
