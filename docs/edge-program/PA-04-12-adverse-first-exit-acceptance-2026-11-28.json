@@ -1,6 +1,6 @@
 {
   "evidence_files_sha256": {
-    "docs\\edge-program\\exit-semantics-and-cross-asset-acceptance-contract.md": "9f6f2724905b8d801d8b90f121f333e436ce97f2b656c4eb51a2940eec59986e",
+    "docs\\edge-program\\exit-semantics-and-cross-asset-acceptance-contract.md": "8edb6d3f975679833fba96e6b11e9e8ee53d02dd4e01a34908b3960d831fb3c3",
     "src/financial_brain/kernel/exit_scenarios.py": "20c3d53bd375b7deadfc08117d621a9102c43c96e17700637127a51a4f590d7c",
     "tests/test_exit_accounting.py": "18723255e21e83026ce61b88a0b53e3b2267ee5a3db99b0bdefea57e945b690d",
     "tests/test_kernel_exit_scenarios.py": "db3647f4a86bc2b5c0bed8ebe4e2378b2e0ad97e838b153e01517cf7003fbd09"

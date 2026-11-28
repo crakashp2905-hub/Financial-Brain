@@ -7,7 +7,7 @@
   "requirement_id": "PA-17-09",
   "schema": "fb.acceptance.checklist_item.v1",
   "source_sha256": {
-    "docs/edge-program/exit-semantics-and-cross-asset-acceptance-contract.md": "7a00676bd372820e9525c3612e288ed197f5f1c6c4e714abf9cdb447cee737c9",
+    "docs/edge-program/exit-semantics-and-cross-asset-acceptance-contract.md": "8edb6d3f975679833fba96e6b11e9e8ee53d02dd4e01a34908b3960d831fb3c3",
     "docs/edge-program/forward-engine-dependency-graph.v1.json": "1af3ae1f323b8ae940ab39b6f2a659e9bb5bbefac393c1f3ae09c48ffbab4cac",
     "docs/edge-program/source-inventory.v2.json": "d46725a95c9c9cbb1f6b155b7dd733cbaa1ab4aab5513720f27244c35c4b23bc",
     "src/financial_brain/paper/intraday_runner.py": "7e5b95ab5aa9525fbae58604bef76cc6b600ab0929ff170a19f2f9612939cf2c",

@@ -8895,7 +8895,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/PA-04-12-adverse-first-exit-acceptance-2026-11-28.json",
-          "sha256": "5999d709c4e02d6515cc35150d28a0146d303ef7a4e818756881b8dddda7e7a3"
+          "sha256": "b4d34da52012b4e661fdd1792e9f2ad5af5d3f21fe8d73fd38b2d2490fa910f8"
         }
       ]
     },
@@ -12753,7 +12753,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/PA-17-08-legacy-regression-acceptance-2026-11-29.json",
-          "sha256": "bb8ed171d869c2b1bb0e7971cd26b6d789d923047b755e4a8d107f6809d50961"
+          "sha256": "37f3f0e264b853cff0866b1024a2d9b14c301f185f00dc759084ce4e0fdcafd4"
         }
       ]
     },
@@ -12781,7 +12781,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/PA-17-09-quote-outage-open-position-acceptance-2026-11-29.json",
-          "sha256": "b514485a328d81bb57723cbb1a12591ea9f8eaeeebe90a5325e708c33dafe77b"
+          "sha256": "d78dc522051ce8f251947b38bd739df341d55ecc0d673264caa14b8307c2e740"
         }
       ]
     },
@@ -12816,25 +12816,29 @@
       "id": "PA-17-11",
       "text": "Run strategy acceptance with surrogate labels and permuted returns to prove the pipeline does not 'discover' strong alpha from random noise.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "tests/test_family_validation.py::test_seeded_permuted_strategy_search_does_not_produce_a_promotion_signal runs 12 fixed-seed null strategy families with 20 candidates and 160 periods each; familywise SPA p-value false-promotion count is bounded at 2.",
         "tests/test_family_validation.py::test_on_noise_pbo_averages_a_half_and_spa_rarely_rejects",
         "tests/test_family_validation.py::test_one_real_strategy_is_found",
-        "src/financial_brain/evaluation/family_validation.py::reality_check applies stationary-bootstrap strategy-family correction; src/financial_brain/forward_edge/evidence_stats.py::promotion_verdict requires preregistered candidate family and blocks failed familywise inference."
+        "src/financial_brain/evaluation/family_validation.py::reality_check applies stationary-bootstrap strategy-family correction; src/financial_brain/forward_edge/evidence_stats.py::promotion_verdict requires preregistered candidate family and blocks failed familywise inference.",
+        "docs/edge-program/exit-semantics-and-cross-asset-acceptance-contract.md#randomized-strategy-family-acceptance-pa-17-11",
+        "docs/edge-program/PA-17-11-null-strategy-family-acceptance-2026-11-28.json (three fixed-seed family tests, positive control, and source hashes)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-27T14:25:00Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:31:59Z",
+      "commit": "40c27605",
       "test_evidence": [
-        "python -m pytest tests/test_family_validation.py -q --basetemp .pytest-pa1711-null: 3 passed.",
-        "python -m pytest tests/test_family_validation.py tests/test_bounded_search.py -q --basetemp .pytest-pa1711-combined: 7 passed.",
-        "python -m ruff check tests/test_family_validation.py: passed.",
-        "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check: 819 Python files, passed.",
-        "python scripts/forward_engine_graph.py --output docs/edge-program/forward-engine-dependency-graph.v1.json --check: passed.",
-        "git diff --check: passed."
+        "Focused pytest for 12 null families, noise PBO/SPA, and planted-signal control: 3 passed in 5.05s.",
+        "Ruff for family validation source and tests: passed."
       ],
-      "test_result": "Fixed-seed randomized strategy families are subjected to a familywise stationary-bootstrap reality check. Across 12 independent 20-candidate null searches the number of false family rejections is at most 2, while planted-alpha and existing overfit checks pass; the forward promotion gate requires a preregistered complete candidate family and familywise-adjusted inference."
+      "test_result": "Fixed-seed null/permuted family and planted-effect regressions pass under familywise evaluation. This validates those simulated configurations only; it does not establish prospective trading alpha or profitability.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-11-null-strategy-family-acceptance-2026-11-28.json",
+          "sha256": "ef749e653dafefa08e94099faac741ea1a5cbedf6ea839871c23797322e1aa03"
+        }
+      ]
     },
     {
       "id": "PA-17-12",
@@ -23789,13 +23793,13 @@
     ],
     "audited_count": 1124,
     "status_counts": {
-      "COMPLETE": 95,
+      "COMPLETE": 96,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 1005,
+      "PARTIAL": 1004,
       "UNASSESSED": 254
     },
-    "verified_complete_count": 95,
+    "verified_complete_count": 96,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -23950,13 +23954,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12 and PA-17-08 through PA-17-10 have item-specific acceptance evidence; remaining requirements remain explicitly classified."
+    "evidence_update": "PA-04-12 and PA-17-08 through PA-17-11 have item-specific acceptance evidence; remaining requirements are retained as partial, external-blocked, not-started, or unassessed."
   },
   "counts_by_status": {
-    "COMPLETE": 95,
+    "COMPLETE": 96,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1005,
+    "PARTIAL": 1004,
     "UNASSESSED": 254
   }
 }

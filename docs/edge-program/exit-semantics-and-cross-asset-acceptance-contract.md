@@ -55,3 +55,18 @@ and the normal exit rules.
 
 Evidence: `tests/test_phase5_intraday_runner.py` outage, failed-flatten, and
 recovery regressions; `src/financial_brain/paper/intraday_runner.py`.
+
+
+## Randomized strategy-family acceptance — PA-17-11
+
+The family-validation regressions use fixed seeds to test multiple candidate
+strategies against noise and permuted returns with familywise stationary-bootstrap
+inference. A planted-signal control checks that the procedure can detect a
+constructed effect. Passing these tests validates the simulation and decision
+logic for the tested configurations; it does not establish prospective market
+alpha or profitability. Promotion still requires the preregistered full candidate
+family and eligible out-of-sample evidence.
+
+Evidence: `tests/test_family_validation.py`;
+`src/financial_brain/evaluation/family_validation.py`;
+`src/financial_brain/forward_edge/evidence_stats.py`.
