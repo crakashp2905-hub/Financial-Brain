@@ -245,6 +245,7 @@
         "__future__",
         "agents",
         "agents.evaluate",
+        "agents.research_campaign",
         "argparse",
         "brief.render",
         "collections",
@@ -321,7 +322,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "12f85c3c23c67ba489df48e17196013c232574de988935a1e2b2651eae017518",
+      "source_sha256": "a3b03a2d666ff02ad27cd987013830bce566d47692f4f2176bf2c32c70c248ba",
       "test_paths": [
         "tests/test_mf_decisions.py"
       ]

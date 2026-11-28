@@ -1,0 +1,37 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-26-19",
+  "title": "One-command fixture-only research campaign rehearsal",
+  "verified_at_utc": "2026-11-28T23:02:32Z",
+  "verification_commit": "a9d8a143ee087685e110c1827398ab195fd3f06b",
+  "source_sha256": {
+    "src/financial_brain/agents/research_campaign.py": "f972fddecce03766d4bc4c5678111f281a4c7dbad849e123bf232d6d17287a86",
+    "src/financial_brain/cli.py": "64143561fea05bfbaaf144f634d432959bd0f024c8d33adb9963f8790f8ef1df",
+    "tests/test_research_campaign.py": "11c8e25ed45a97cb7dc0829a78bc41c6f811ed359651537195de6903221ed209",
+    "tests/test_research_campaign_cli.py": "60354e9a934ecf828469c05e16ecb72530e8a38dfe8769aea8d7db59d6014842",
+    "docs/research/campaign-rehearsal-v1.md": "491438f3fedabfca0013983f4b2e6e63f31c069d97e014d7178bee204e77a4b6",
+    "docs/research/examples/campaign-rehearsal.v1.json": "4d11516955ff4baf2b5fe6bab45e46948bcf95b8c61c96e3eb2de6de9d490a6d"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_research_campaign_cli.py tests/test_research_campaign.py -q --basetemp .pytest-sl2619",
+      "exit_code": 0,
+      "result": "10 passed; valid sealed fixture, denial trace, failed seal and unlisted catalog rejected."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/cli.py tests/test_research_campaign_cli.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "PYTHONPATH=src python -c \"from financial_brain.cli import main; raise SystemExit(main(['research-campaign','rehearse']))\"",
+      "exit_code": 0,
+      "result": "Bundled fixture yielded NO_EDGE_FOUND; hash-chained trace verified; order, secret, protected-data and entitlement actions all denied."
+    }
+  ],
+  "acceptance": [
+    "The default one-command rehearsal builds a Candidate from a checked-in versioned fixture, validates its evaluation-contract hash before accepting metrics, and returns a reproducible hash-chained trace.",
+    "The fixture catalog is explicit; privileged actions are recorded as denied; no candidate code is executed and no broker/market-data client is invoked by the command.",
+    "The bundled output is synthetic NO_EDGE_FOUND demonstration data, not trading performance evidence. The in-process contract rehearsal is not an operating-system sandbox and does not prove hostile-code isolation."
+  ]
+}
