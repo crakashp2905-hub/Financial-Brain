@@ -1,0 +1,30 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-00-12",
+  "title": "Evidence-derived machine-readable profit-readiness report",
+  "verified_at_utc": "2026-11-28T15:00:48Z",
+  "verification_commit": "7894cde9029c9ed92f00c385b93c141c13f717b4",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_profit_readiness.py -q --basetemp .pytest-pa00-12-acceptance",
+      "exit_code": 0,
+      "result": "4 passed",
+      "covers": [
+        "canonical readiness counts and evidence links",
+        "no hand-editable completion percentage",
+        "hand-edited report/count rejection",
+        "hand-edited canonical ledger count rejection"
+      ]
+    },
+    {
+      "command": "python scripts/profit_readiness.py --check",
+      "exit_code": 0,
+      "result": "generated report matches canonical ledger and evidence inputs"
+    }
+  ],
+  "source_sha256": {
+    "scripts/profit_readiness.py": "7246b285ab0305fc0d5abf55250dc6573934bf99f19de6a8da9a27101b39e008",
+    "tests/test_profit_readiness.py": "f4059528f0843dc64981f013572d6a9920907d240277374b393e9fd2f212f7db"
+  },
+  "acceptance": "Current report is machine-readable and evidence-linked; counts and RED/AMBER/GREEN gates are derived from canonical status; tampering and stale output are rejected; live trading remains unauthorized."
+}

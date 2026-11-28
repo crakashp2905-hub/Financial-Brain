@@ -1,0 +1,28 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0007",
+  "title": "Legacy and forward broker path convergence",
+  "verified_at_utc": "2026-11-28T15:23:27Z",
+  "verification_commit": "7894cde9029c9ed92f00c385b93c141c13f717b4",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_forward_edge_f00.py -q",
+      "exit_code": 0,
+      "result": "56 passed"
+    },
+    {
+      "command": "python -m pytest tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open tests/test_oms.py::test_the_order_path_lives_in_one_file_only tests/test_forward_edge_session_runner.py::test_forward_paper_intent_cannot_reach_broker_with_forged_live_flags tests/test_phase5_intraday_runner.py::test_live_paper_and_replay_never_call_physical_broker_even_with_forged_flags -q",
+      "exit_code": 0,
+      "result": "4 passed"
+    }
+  ],
+  "source_sha256": {
+    "src/financial_brain/execution/order_policy.py": "7549772205539aaf711d832a2c307b9bf2fc5d063d1910f5aaa839f483d002ea",
+    "src/financial_brain/execution/oms/kite_broker.py": "38c97d99eb4c690829f4ea90891da7cf6b5293ff584d24e72546efe9d0bd592d",
+    "src/financial_brain/forward_edge/modes.py": "427c2b603d3b91976c617a345e65b950e0979710ac1969e60d6a63a56d03f942",
+    "tests/test_oms.py": "c5c0227bf06f34bd60804dfe1b2ca97bd7d8d11879faf74c1a99030a023d38d6",
+    "tests/test_forward_edge_f00.py": "783d6e7e430d86fe07325bae54bf1ca0909f63004009c7644c995db1c74e587f",
+    "docs/edge-program/physical-order-lock-acceptance.md": "f1052af6eb1ec4880a4e8b611d21a5dfaed7f036fa2c99beb3c86e65533b28b0"
+  },
+  "acceptance": "Legacy Kite write verbs are denied before credentials/network transport and forward LIVE_CASH uses the same central policy; hostile tests demonstrate no escape path for the tested modes."
+}

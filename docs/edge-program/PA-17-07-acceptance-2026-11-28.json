@@ -1,0 +1,20 @@
+{
+  "requirement_id": "PA-17-07",
+  "schema": "fb.acceptance.checklist_item.v1",
+  "source_sha256": {
+    "docs/edge-program/pa17-02-07-regression-acceptance-contract.md": "b22ee707c13056f46eaf80c9586ba871dc9a040265b3befc50204b1436a952b9",
+    "src/financial_brain/forward_edge/persistent_killswitch.py": "8d2f2cc28f9ca6b784950f5955c053af394c32e38fe10f25cdcf41d35acd8866",
+    "tests/test_forward_edge_session_runner.py": "d20730c997a3ed55b7650f7c0ac815ba6677cd4bf54aa6d9dde28a1810dacf49",
+    "tests/test_persistent_killswitch.py": "e406110e37932fa6df3c6d69dad199b91a57780f561e52ccc300a1634be336f6"
+  },
+  "title": "Concurrent loss-latch and no-override acceptance",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_persistent_killswitch.py tests/test_forward_edge_session_runner.py -k \"concurrent_desk_loss or replayed_concurrent_loss or persistent_loss_and_operational_latches or risk_breach_latch\" -q --basetemp .pytest-pa1707-acceptance",
+      "exit_code": 0,
+      "result": "10 passed, 120 deselected in 21.37s; Ruff and targeted mypy passed"
+    }
+  ],
+  "verification_commit": "aa8955b9e92aa3d46665bc55ddd883360a063f60",
+  "verified_at_utc": "2026-11-28T19:42:36Z"
+}

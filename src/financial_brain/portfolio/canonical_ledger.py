@@ -18,6 +18,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any, Iterator
 
+from .execution_evidence import ExecutionEvidenceError, is_execution_fill, require_executable_fill
+
 
 class CanonicalLedgerError(ValueError):
     """An event is invalid, conflicting, or cannot be applied to the portfolio."""
@@ -123,6 +125,10 @@ class PortfolioEvent:
             raise CanonicalLedgerError("metadata must be an object")
 
         kind = EventKind(str(row["event_kind"]))
+        try:
+            require_executable_fill(kind.value, str(row["evidence_class"]), row["metadata"])
+        except ExecutionEvidenceError as exc:
+            raise CanonicalLedgerError(str(exc)) from exc
         if kind in {EventKind.FILL, EventKind.EXPIRY_SETTLEMENT}:
             if not row["asset_class"] or not row["instrument_id"] or row["side"] not in {"BUY", "SELL"}:
                 raise CanonicalLedgerError("a fill needs asset class, instrument id and BUY/SELL side")
@@ -244,7 +250,7 @@ def _is_opening_balance(event: dict[str, object]) -> bool:
 def _resolved_legacy_event_ids(events: list[dict[str, object]]) -> set[str]:
     """Return unresolved IDs closed by a complete, explicitly sourced broker receipt set."""
     resolved: set[str] = set()
-    fills = [event for event in events if event.get("event_kind") == EventKind.FILL.value]
+    fills = [event for event in events if is_execution_fill(event)]
     for unresolved in events:
         if unresolved.get("event_kind") != EventKind.UNRESOLVED_POSITION.value:
             continue

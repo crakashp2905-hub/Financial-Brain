@@ -1,5 +1,5 @@
 {
-  "captured_at_utc": "2026-11-21T09:10:40+00:00",
+  "captured_at_utc": "2026-11-28T17:37:30+00:00",
   "ledger": {
     "accounts": [
       {
@@ -284,19 +284,19 @@
     "accounts_without_opening_balance": 18,
     "file": "canonical_portfolio.sqlite",
     "incomplete_projection_accounts": 4,
-    "ledger_events_without_scanned_sources": 0,
-    "mismatched_source_events": 0,
-    "missing_source_events": 0,
+    "ledger_events_without_scanned_sources": 23479,
+    "mismatched_source_events": 23479,
+    "missing_source_events": 717,
     "note": "Position counts include separate historical replay/challenger books; they are not unique live holdings.",
     "open_sleeve_positions_across_run_books": 406,
     "rejected_source_rows": 0,
-    "source_events_verified": 23479,
-    "source_expected_events": 23479,
+    "source_events_verified": 0,
+    "source_expected_events": 24196,
     "source_integrity_errors": {
-      "mismatched_source_events": 0,
-      "missing_source_events": 0,
+      "mismatched_source_events": 23479,
+      "missing_source_events": 717,
       "rejected_source_rows": 0,
-      "unscanned_ledger_events": 0
+      "unscanned_ledger_events": 23479
     },
     "total_events": 23479,
     "unresolved_records": 56
@@ -308,6 +308,7 @@
     "reason_codes": [
       "INCOMPLETE_POSITION_PROJECTION",
       "OPENING_BALANCE_MISSING",
+      "SOURCE_RECONCILIATION_FAILED",
       "UNRESOLVED_LEGACY_POSITIONS"
     ],
     "status": "BLOCKED"
@@ -317,29 +318,29 @@
   "source_rows_contain_no_trade_level_values": true,
   "sources": {
     "intraday": {
-      "expected_events": 4842,
+      "expected_events": 5559,
       "file": "paper_live.duckdb",
       "rejected_rows": 0,
-      "sha256": "aa3542a060bdd40e314597150627563e178d4be62219e272e2ea5342d7766d95",
-      "source_rows": 1631,
+      "sha256": "2a5666c0785ff9ae70c6ef2d366c15ae1b528a131eff1b3efc643311d651ad1f",
+      "source_rows": 1870,
       "table": "trades",
       "verification": {
-        "mismatched": 0,
-        "missing": 0,
-        "verified": 4842
+        "mismatched": 4842,
+        "missing": 717,
+        "verified": 0
       }
     },
     "swing": {
       "expected_events": 18637,
       "file": "paper_book.duckdb",
       "rejected_rows": 0,
-      "sha256": "28f23f94948dc9e23d5c948d9182cb5dc9b8795d717968427a4afb78fbdab9ba",
+      "sha256": "b449095c90f8fd21c14f35de0ac6f39158ad76d250a3d80c4e28cfd17ea162b7",
       "source_rows": 6334,
       "table": "positions",
       "verification": {
-        "mismatched": 0,
+        "mismatched": 18637,
         "missing": 0,
-        "verified": 18637
+        "verified": 0
       }
     }
   },

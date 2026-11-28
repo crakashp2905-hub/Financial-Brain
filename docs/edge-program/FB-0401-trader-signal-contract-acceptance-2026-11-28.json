@@ -1,0 +1,40 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0401",
+  "title": "Immutable typed trader-signal envelope",
+  "verified_at_utc": "2026-11-28T16:52:01Z",
+  "verification_commit": "e6dfda038846b7b4394437461701e2d3abdbfc33",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_trader_signal.py -q --basetemp .pytest-fb0401-acceptance",
+      "exit_code": 0,
+      "result": "26 passed in 1.39s",
+      "covers": [
+        "typed required signal identity/version/evidence fields",
+        "UUID/hash/domain/time and expiry validation"
+      ]
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/providers/amfi.py src/financial_brain/research/mf_return_accounting.py src/financial_brain/kernel/trader_signal.py tests/test_amfi_history_windows.py tests/test_mf_return_accounting.py tests/test_trader_signal.py",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "provider, MF accounting, signal source and test lint"
+      ]
+    },
+    {
+      "command": "python -m mypy src/financial_brain/providers/amfi.py src/financial_brain/research/mf_return_accounting.py src/financial_brain/kernel/trader_signal.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files",
+      "covers": [
+        "static typing of the three scoped modules"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/data-observation-and-signal-contracts.md": "eae7de01503aa68a6d5c6bbc2b7994537438aa6cffb6e80070bd64a66286a6ad",
+    "src/financial_brain/kernel/trader_signal.py": "91d54fd7d8625feaafb1efa6c74306ac278d3842dfa8e1b3369263c31cc74926",
+    "tests/test_trader_signal.py": "d4c1fc6fd2aaa4c267b53b321bed60648bcdca70156fe4efaa4e53f43b0791c6"
+  },
+  "acceptance": "Focused tests, Ruff and mypy pass for this repository contract. Data rights/provider integration and strategy-emitter migration remain separate requirements."
+}

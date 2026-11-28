@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 820,
+  "source_count": 824,
   "sources": [
     {
       "capability_ids": [],
@@ -281,6 +281,7 @@
         "providers.screener",
         "regime",
         "research",
+        "research.backtest_output_verifier",
         "research.history_audit",
         "research.inverse_strategy",
         "research.workstation",
@@ -298,7 +299,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "1fd71a577e21270669ec92748f88c2c4085d42d3c2377227e31337ebdde2f452",
+      "source_sha256": "cc79293b180eb4edb8d04979d7bcb4fa4c6787573880840584282d76f2add1ec",
       "test_paths": [
         "tests/test_mf_decisions.py"
       ]
@@ -2804,13 +2805,14 @@
       "imports": [
         "__future__",
         "dataclasses",
-        "hashlib"
+        "hashlib",
+        "math"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Execution",
       "parse_status": "ok",
       "source": "src/financial_brain/execution/oms/model.py",
-      "source_sha256": "8f65ed7c826d59d5f953f36e0c55e01cd647099060252b85250d7786cc8c0d83",
+      "source_sha256": "d2f9a2ae308815283747f92f0619ce1be0947b4c3af47e71042d9ebcfb659082",
       "test_paths": []
     },
     {
@@ -2950,7 +2952,7 @@
       "owner_role_hint": "Execution",
       "parse_status": "ok",
       "source": "src/financial_brain/execution/oms/stops.py",
-      "source_sha256": "e9cfb4052b757e8413cee48f1877226c743db871b39a9e2bbc671020923ef913",
+      "source_sha256": "a62c12cb7edbcdeb197fa32ca2a92ce768c678440681d82741b105cab7b1fa55",
       "test_paths": []
     },
     {
@@ -3479,7 +3481,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/forecasting/calibration.py",
-      "source_sha256": "e11c050544bae7639fbdd4d096a5259de7165812da901ad20af3d8bc38ca9c91",
+      "source_sha256": "db17e8209b7d8514a0aac31a9ddfedf3fb7fcfa16d86a4fbe181a4580e64afaf",
       "test_paths": []
     },
     {
@@ -5113,6 +5115,26 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "datetime",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "threading",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/forward_edge/incident_lifecycle.py",
+      "source_sha256": "1166099ab9a6fef6a261e8bac617e89aae2ba875c56f50bbf9d009cbf26d2363",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
         "dataclasses",
         "datetime",
         "decimal",
@@ -6222,6 +6244,7 @@
         "financial_brain.forward_edge.durable",
         "financial_brain.forward_edge.execution_scenario",
         "financial_brain.forward_edge.heartbeats",
+        "financial_brain.forward_edge.incident_lifecycle",
         "financial_brain.forward_edge.instrument_rules",
         "financial_brain.forward_edge.intent_timing",
         "financial_brain.forward_edge.market_data",
@@ -6254,7 +6277,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/session_runner.py",
-      "source_sha256": "26f5c7908cb56bac592b17342de5573e685e87fcea9490b0b07d126bfb0a8084",
+      "source_sha256": "c29e8eb42a22da7222af6f05fdfcb9df2940ef6447a01745d9c0c4e493c99d76",
       "test_paths": [
         "tests/test_forward_edge_f00.py",
         "tests/test_forward_edge_session_runner.py"
@@ -10377,6 +10400,7 @@
         "datetime",
         "decimal",
         "financial_brain.portfolio.canonical_ledger",
+        "financial_brain.portfolio.execution_evidence",
         "hashlib",
         "json",
         "pathlib",
@@ -10387,7 +10411,7 @@
       "owner_role_hint": "Paper",
       "parse_status": "ok",
       "source": "src/financial_brain/paper/derivatives_subledger.py",
-      "source_sha256": "32996db96e86e6e155fc36af29c2d66e6656cfde12e2ce3c2d9e48dfba394c52",
+      "source_sha256": "b3800aa488cca069e7b158a078a01f737376fd7cbd0731c1160fd213fb3d0a3c",
       "test_paths": []
     },
     {
@@ -11927,7 +11951,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/aggregate_risk_budget.py",
-      "source_sha256": "bc2b9e5d1b32e7097011a6afe66afc72c9a70ffbfffd9d49d95502f90427e3a9",
+      "source_sha256": "e274219d958ca2ff7aeca422b12311884861f3f8e9e8fda6cc5c950fc5a9ce29",
       "test_paths": []
     },
     {
@@ -11998,6 +12022,7 @@
         "datetime",
         "decimal",
         "enum",
+        "execution_evidence",
         "hashlib",
         "json",
         "pathlib",
@@ -12009,7 +12034,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/canonical_ledger.py",
-      "source_sha256": "a5cb8d585fe42a5975b314be342687b3d993cb30768ddc16bf75977d8b713131",
+      "source_sha256": "6dcb0487075ff8dc9b7114116010aa95006a361a9b3ae22768f7ac606dfa3bd9",
       "test_paths": []
     },
     {
@@ -12253,6 +12278,22 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "collections.abc",
+        "datetime",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/portfolio/execution_evidence.py",
+      "source_sha256": "872a9201fb321ebec0922101237ed702d2bfced5344f40378dc7c7ec35c929f2",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
         "dataclasses",
         "decimal",
         "enum",
@@ -12263,7 +12304,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/exit_coverage.py",
-      "source_sha256": "c7a58d63789f7d8493ff3a7d179383aa66e8b0f94b2a8003f34da4b3df0d800d",
+      "source_sha256": "bad965072e284705f3c4f643363166e794c9949cb22602ca7e1c1d188d08784a",
       "test_paths": []
     },
     {
@@ -12339,6 +12380,28 @@
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/legacy_migration.py",
       "source_sha256": "1ad429189af4743aba71f660fa37b3e8c470663cc7717f25c05a16194df2bc3c",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "datetime",
+        "duckdb",
+        "hashlib",
+        "json",
+        "legacy_exit_adjudication",
+        "legacy_migration",
+        "pathlib",
+        "sqlite3",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/portfolio/legacy_open_trade_reconciliation.py",
+      "source_sha256": "313b490b5f7d9accff1d99fa7b5bf1ca923efff58bf7fb7caad313cb9562d499",
       "test_paths": []
     },
     {
@@ -13079,6 +13142,21 @@
       "parse_status": "ok",
       "source": "src/financial_brain/research/alpha_hypothesis_ledger.py",
       "source_sha256": "97d6bfd3af0bb21e2866fe2ce8c7abface6cc70f0fd8b93123d3ae37007be55a",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "decimal",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/research/backtest_output_verifier.py",
+      "source_sha256": "62173faf4c6b32dd44b23368924b8de49770ac334f1cf8ada3aaa875a13bdb2c",
       "test_paths": []
     },
     {
@@ -14868,6 +14946,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 790,
-  "unassigned_role_count": 482
+  "unassessed_count": 794,
+  "unassigned_role_count": 485
 }

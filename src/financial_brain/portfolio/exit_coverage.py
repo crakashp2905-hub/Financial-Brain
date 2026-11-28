@@ -65,6 +65,7 @@ class ExitCoverageReport:
     open_position_count: int
     covered_position_count: int
     gaps: tuple[ExitCoverageGap, ...]
+    unresolved_position_count: int = 0
 
     @property
     def complete(self) -> bool:
@@ -137,6 +138,9 @@ def audit_canonical_snapshot_exit_coverage(*, snapshot: dict[str, object],
     rows = snapshot.get("positions")
     if not isinstance(rows, list):
         raise ExitCoverageError("canonical portfolio snapshot must contain a positions list")
+    unresolved_rows = snapshot.get("unresolved_positions", [])
+    if not isinstance(unresolved_rows, list):
+        raise ExitCoverageError("canonical portfolio snapshot unresolved_positions must be a list")
     positions: list[OpenPositionForExitCoverage] = []
     for row in rows:
         if not isinstance(row, dict):
@@ -158,7 +162,28 @@ def audit_canonical_snapshot_exit_coverage(*, snapshot: dict[str, object],
                    else ExitProduct.EXCHANGE_TRADED)
         position_id = f"{asset_class}:{instrument}:{sleeve}"
         positions.append(OpenPositionForExitCoverage(position_id, instrument, product, quantity))
-    return audit_exit_coverage(positions=positions, evidence=evidence)
+    report = audit_exit_coverage(positions=positions, evidence=evidence)
+    unresolved_ids: list[str] = []
+    for row in unresolved_rows:
+        if not isinstance(row, dict):
+            raise ExitCoverageError("canonical unresolved position rows must be objects")
+        source_event_id = row.get("source_event_id")
+        if not isinstance(source_event_id, str) or not source_event_id.strip():
+            raise ExitCoverageError("canonical unresolved positions require a source event ID")
+        unresolved_ids.append(source_event_id)
+    if len(set(unresolved_ids)) != len(unresolved_ids):
+        raise ExitCoverageError("canonical unresolved position source event IDs must be unique")
+    unresolved_gaps = tuple(
+        ExitCoverageGap(f"UNRESOLVED:{source_event_id}",
+                        ("UNRESOLVED_POSITION_REQUIRES_RECONCILIATION",))
+        for source_event_id in sorted(unresolved_ids)
+    )
+    return ExitCoverageReport(
+        report.open_position_count,
+        report.covered_position_count,
+        report.gaps + unresolved_gaps,
+        len(unresolved_ids),
+    )
 
 
 __all__ = [

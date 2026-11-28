@@ -1,0 +1,36 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0709",
+  "title": "MF redemption settlement states and spendable cash protection",
+  "verified_at_utc": "2026-11-28T16:44:03Z",
+  "verification_commit": "82ec7189610f3f240b2366be7bff62c705992135",
+  "verification": [
+    {
+      "command": "$mfTests = @(rg --files tests | Where-Object { $_ -match 'test_mf|test_kernel_mf|test_migrations|test_kernel_fund_transactions' }); python -m pytest @mfTests -q --basetemp .pytest-mf-family-acceptance",
+      "exit_code": 0,
+      "result": "205 passed in 1094.97s",
+      "covers": [
+        "pending/value-confirmed/payout-pending/cash-available transitions",
+        "no redeployment before payout",
+        "idempotent payout credit"
+      ]
+    },
+    {
+      "command": "$mfSource = @(rg --files src/financial_brain | Where-Object { $_ -match 'mf_' }); $mfTests = @(rg --files tests | Where-Object { $_ -match 'test_mf|test_kernel_mf|test_migrations|test_kernel_fund_transactions' }); python -m ruff check @mfSource @mfTests",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "MF source and regression test lint"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/mutual-fund-paper-book-contract.md": "5ba54f534694594f12798fc2be67315fa6a66864f2793f794abdd60610e83e87",
+    "src/financial_brain/paper/mf_redemption_settlement.py": "2280479c57378e4bc6e1f752001192d6cb26b9339f40b4f256b52af67c340375",
+    "src/financial_brain/paper/mf_lot_book.py": "3b5e429d5e8ec041024d6f7ed28ea8d2d20a60f342389030b8d5e5cb031bd607",
+    "tests/test_mf_lot_book.py": "3be2391a2e78ee4cb94a50f9db82ac4c4c9cb03241f87ea5f4db4771cb2ed754",
+    "tests/test_mf_flow_book.py": "ed950feafd0ba9180cf56aec27b9c456c98e941a4273fa47d838c8eed504804d",
+    "tests/test_migrations.py": "32c0451cc70620311f320d597adfc89f65bd37e64c1697b475605cbed13f92bb"
+  },
+  "acceptance": "The current repository MF regression family passes for this paper-book contract. Actual fund-provider acceptance, NAV delivery, bank settlement, external source rights, and investment performance are not claimed."
+}

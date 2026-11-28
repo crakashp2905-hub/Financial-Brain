@@ -1,0 +1,57 @@
+{
+  "acceptance": [
+    "Ubuntu 24.04 and Windows latest: 5,335 passed, 3 skipped, 0 failed/errors on each OS; the full suite includes unit, integration, property and adversarial regressions.",
+    "Both reproducibility jobs and critical-module/pattern coverage checks passed; Windows and Ubuntu JUnit and coverage artifacts are retained.",
+    "The complete coverage XML reports per-module coverage; CI also records a critical-module aggregate of 84% and a pattern-package result of 94%."
+  ],
+  "requirement_id": "SL-00-12",
+  "schema": "fb.acceptance.checklist_item.v1",
+  "source_sha256": {
+    ".github/workflows/ci.yml": "3389f8fa1e0022133c6aafda91ffd0fb680996cb37365432935f294ca2dc69bf",
+    "requirements-lock.txt": "975c74c23711a48b02a11bf6868ac4a70982e54391cfd9a1da4ac1d0f2682681",
+    "scripts/verify_reproducibility.py": "ef3f94adef0cf84fd8e1d32d816027bd7f1adae3be812151fcbca649135e57de",
+    "scripts/audit_reproducible_install.py": "be173e5f70535515145c6194895f494e3e911174af841eab9537e46882595dc4",
+    "scripts/ci_test_summary.py": "3cae4233d7351908d70a065a5f1349318c3f4ab2a130ccc297ceff5e3e8276d6",
+    "tests/test_ci_check_matrix.py": "a4a6aa8d649fdf63e8f569e92755a19e8dc0b05e3a047ec86684908055a646b0",
+    "tests/test_audit_reproducible_install.py": "33be8dd73cf645167911e93e34312645f400b5f28234337b8c8bfa5fb915676e"
+  },
+  "title": "Cross-platform CI for learning services, lint, types, adversarial/property tests and coverage",
+  "verification": [
+    {
+      "command": "GitHub Actions run 46185781366 on commit 6330877e56ee01680aaf11bb1b7751dd6e9b3dc6",
+      "exit_code": 0,
+      "result": "test (ubuntu-24.04), test (windows-latest), reproducibility (ubuntu-24.04), and reproducibility (windows-2022) all succeeded."
+    },
+    {
+      "command": "python -m coverage report --include=\"*/execution/oms/*,*/risk/*,*/evaluation/champion.py,*/evaluation/prospective.py,*/decisions/net_alpha.py,*/interfaces/*\"; python -m coverage report --include=\"*/patterns/*\" --fail-under=85",
+      "exit_code": 0,
+      "result": "Linux and Windows critical-module aggregate 84%; pattern package 94% on 3,102 statements; coverage XML and JUnit reports uploaded."
+    },
+    {
+      "command": "python -m pip_audit --skip-editable",
+      "exit_code": 0,
+      "result": "No known vulnerabilities found."
+    }
+  ],
+  "verification_commit": "6330877e56ee01680aaf11bb1b7751dd6e9b3dc6",
+  "verified_at_utc": "2026-11-28T20:44:43Z",
+  "workflow_run_url": "https://github.com/crakashp2905-hub/Financial-Brain/actions/runs/46185781366",
+  "workflow_artifacts": {
+    "pytest_results_ubuntu": {
+      "id": 15279369965,
+      "sha256": "65bebf93c26036e71c352b721cf769d447a93a321248716daf02f028e2e5d80e"
+    },
+    "coverage_ubuntu": {
+      "id": 15279886964,
+      "sha256": "0cb96c45729cc4d26f263bff64cd12ff2dd840d208d0e36cd8d03b3a00cfd7a3"
+    },
+    "pytest_results_windows": {
+      "id": 15280266416,
+      "sha256": "6cb26fc41e15737aba9650425d95ec20fe53f444cf0bd69dfa07ff2a53827313"
+    },
+    "coverage_windows": {
+      "id": 15280530798,
+      "sha256": "a2ddf8ad93222d798caea05bdca3eb38b25ea668e835e107aea72d4c4823cc9b"
+    }
+  }
+}

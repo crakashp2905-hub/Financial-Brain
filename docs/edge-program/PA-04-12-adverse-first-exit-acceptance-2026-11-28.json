@@ -1,0 +1,26 @@
+{
+  "evidence_files_sha256": {
+    "docs\\edge-program\\exit-semantics-and-cross-asset-acceptance-contract.md": "8edb6d3f975679833fba96e6b11e9e8ee53d02dd4e01a34908b3960d831fb3c3",
+    "src/financial_brain/kernel/exit_scenarios.py": "20c3d53bd375b7deadfc08117d621a9102c43c96e17700637127a51a4f590d7c",
+    "tests/test_exit_accounting.py": "18723255e21e83026ce61b88a0b53e3b2267ee5a3db99b0bdefea57e945b690d",
+    "tests/test_kernel_exit_scenarios.py": "db3647f4a86bc2b5c0bed8ebe4e2378b2e0ad97e838b153e01517cf7003fbd09"
+  },
+  "requirement_id": "PA-04-12",
+  "schema": "fb.acceptance.checklist_item.v1",
+  "title": "Conservative same-bar stop/target resolution",
+  "verification": {
+    "assertions": [
+      "When a bar crosses both stop and target, long and short paths execute the adverse stop.",
+      "The target is not credited and the same-bar collision is counted as ambiguous.",
+      "Opening gaps are processed before intrabar ranges."
+    ],
+    "commands": [
+      "python -m pytest tests/test_kernel_exit_scenarios.py tests/test_exit_accounting.py -q --basetemp .pytest-pa0412-acceptance",
+      "ruff check src/financial_brain/kernel/exit_scenarios.py tests/test_kernel_exit_scenarios.py tests/test_exit_accounting.py",
+      "mypy src/financial_brain/kernel/exit_scenarios.py"
+    ],
+    "result": "14 passed; Ruff and targeted mypy passed."
+  },
+  "verification_commit": "9c27e136",
+  "verified_at": "2026-11-28T19:13:44Z"
+}

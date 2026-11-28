@@ -1,0 +1,33 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-25-01",
+  "title": "Implement append-only PolicyRegistry with `CANDIDATE`, `OOS_PASSED`, `SHADOW`, `FORWARD_UNPROVEN`, `REVIEW_ELIGIBLE`, `RETIRED`, `BLOCKED`.",
+  "verified_at_utc": "2026-11-28T17:34:12Z",
+  "verification_commit": "06dd4dd1",
+  "verification": [
+    {
+      "command": "python -m pytest -q --basetemp .pytest-evidence-learning-package tests/test_learning_policy_registry.py tests/test_forward_edge_champion_governance.py tests/test_forward_edge_champion_challenger.py tests/test_forward_edge_registry.py tests/test_phase5_champion.py tests/test_trial_preservation_audit.py",
+      "exit_code": 0,
+      "result": "Combined focused acceptance run: 252 passed in 267.27s. Ruff passed for all listed learning, portfolio, forecasting and release files. Scoped mypy passed for 14 source modules.",
+      "covers": [
+        "tests/test_learning_policy_registry.py",
+        "tests/test_forward_edge_champion_governance.py",
+        "tests/test_forward_edge_champion_challenger.py",
+        "tests/test_forward_edge_registry.py",
+        "tests/test_phase5_champion.py",
+        "tests/test_trial_preservation_audit.py"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/learning-evaluation-and-policy-governance.md": "bd9a1c41805593033bd7ad8af25225991de2935a7e71d94a7c63b236846169a9",
+    "src/financial_brain/learning/policy_registry.py": "1f887bdf9b9f49bf40ee909030732163675094a3c4c3f9a8c07071c658beca08",
+    "tests/test_learning_policy_registry.py": "159c6da73704e760b7d4497f3a6252443a63f3d675f3b0ee2d53dfabfd875393",
+    "tests/test_forward_edge_champion_governance.py": "99919505b10524f7e28cf92e72b4ca1f26b571c45e60668f8f6d760ee40ab09b",
+    "tests/test_forward_edge_champion_challenger.py": "5fec744ee1577473fd2f4ed73a7dfee349c66efe2754b58788735ca187685d9d",
+    "tests/test_forward_edge_registry.py": "73b4471a2ac1de256d59acec4601de96506f682775881984308ef89ca97df0c4",
+    "tests/test_phase5_champion.py": "b328d2eebe7d7f384ccef4acad9c4dbde4dc9543e76f31f5221881cafbc24649",
+    "tests/test_trial_preservation_audit.py": "93789ec15fb0f91aae1d5f8adea29737fb74834ad1243994e9fda1e1a359ab56"
+  },
+  "acceptance": "Repository behavior verified for the listed source and test files. This does not establish out-of-sample profitability, provider completeness, independent custody, or live trading readiness."
+}

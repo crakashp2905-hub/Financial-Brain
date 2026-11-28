@@ -1,0 +1,21 @@
+{
+  "requirement_id": "PA-17-05",
+  "schema": "fb.acceptance.checklist_item.v1",
+  "source_sha256": {
+    "docs/edge-program/pa17-02-07-regression-acceptance-contract.md": "b22ee707c13056f46eaf80c9586ba871dc9a040265b3befc50204b1436a952b9",
+    "src/financial_brain/kernel/ledger.py": "68f3ff8f94848870407b2afaad89c3014f9dc156912f332114b65e343b6659b8",
+    "src/financial_brain/paper/derivatives_subledger.py": "b3800aa488cca069e7b158a078a01f737376fd7cbd0731c1160fd213fb3d0a3c",
+    "tests/test_accounting_property_invariants.py": "a35c0e7c557564db849de5e461609d0d6464fcb3abae87dd217ef9e008cf44f3",
+    "tests/test_derivatives_subledger.py": "1a864970c269a1a57afbb146f818e270d6457f52010210347db57a00c6a7561e"
+  },
+  "title": "Seeded accounting conservation property acceptance",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_accounting_property_invariants.py tests/test_derivatives_subledger.py -q --basetemp .pytest-pa1705-acceptance",
+      "exit_code": 0,
+      "result": "12 passed in 39.37s; Ruff passed"
+    }
+  ],
+  "verification_commit": "aa8955b9e92aa3d46665bc55ddd883360a063f60",
+  "verified_at_utc": "2026-11-28T19:42:36Z"
+}

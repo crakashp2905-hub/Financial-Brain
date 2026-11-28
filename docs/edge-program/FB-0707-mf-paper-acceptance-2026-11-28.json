@@ -1,0 +1,42 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0707",
+  "title": "MF redemption cutoff, FIFO lots, and deferred proceeds",
+  "verified_at_utc": "2026-11-28T16:44:03Z",
+  "verification_commit": "82ec7189610f3f240b2366be7bff62c705992135",
+  "verification": [
+    {
+      "command": "$mfTests = @(rg --files tests | Where-Object { $_ -match 'test_mf|test_kernel_mf|test_migrations|test_kernel_fund_transactions' }); python -m pytest @mfTests -q --basetemp .pytest-mf-family-acceptance",
+      "exit_code": 0,
+      "result": "205 passed in 1094.97s",
+      "covers": [
+        "eligibility from accepted cutoff and sourced calendar",
+        "FIFO and folio-specific reservations",
+        "redemption remains receivable until payout available"
+      ]
+    },
+    {
+      "command": "$mfSource = @(rg --files src/financial_brain | Where-Object { $_ -match 'mf_' }); $mfTests = @(rg --files tests | Where-Object { $_ -match 'test_mf|test_kernel_mf|test_migrations|test_kernel_fund_transactions' }); python -m ruff check @mfSource @mfTests",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "MF source and regression test lint"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/mutual-fund-paper-book-contract.md": "5ba54f534694594f12798fc2be67315fa6a66864f2793f794abdd60610e83e87",
+    "src/financial_brain/kernel/mf_redemption_eligibility.py": "67ffe1cd69f030389a9e575ea9f9d04e1f76e6f47815395db9a1f54fab108cbd",
+    "src/financial_brain/paper/mf_redemption_settlement.py": "2280479c57378e4bc6e1f752001192d6cb26b9339f40b4f256b52af67c340375",
+    "src/financial_brain/paper/mf_lot_book.py": "3b5e429d5e8ec041024d6f7ed28ea8d2d20a60f342389030b8d5e5cb031bd607",
+    "src/financial_brain/paper/mf_systematic_flow_book.py": "82465489c0e6fa880e39872db071946cf7d3f12698b837301f5094366ac15502",
+    "tests/test_mf_redemption_eligibility.py": "a60397f5a574dbad90a55090eaaf54199e5930da882c64416d328103882eb6bb",
+    "tests/test_mf_lot_book.py": "3be2391a2e78ee4cb94a50f9db82ac4c4c9cb03241f87ea5f4db4771cb2ed754",
+    "tests/test_mf_systematic_flow_book.py": "3aa296b5bde6ef4e8b1614c94d99a307e07fd6b329788ca93da2b9ec329cc4c9",
+    "tests/test_mf_order_book.py": "f46d9e6263cfd329ccd91153b1b674cbfe61d0161d3942bf7a69f3f09a5702bc",
+    "tests/test_mf_redemption_constraints.py": "acb576a5b5135d455750660d2afd61586e0841db38deecd5b384688da2e1a087",
+    "tests/test_kernel_fund_transactions.py": "7f36c803a263e5be49f8f6d33f21ff64339f6ad949aaa36f8e907319df22f2a3",
+    "tests/test_migrations.py": "32c0451cc70620311f320d597adfc89f65bd37e64c1697b475605cbed13f92bb"
+  },
+  "acceptance": "The current repository MF regression family passes for this paper-book contract. Actual fund-provider acceptance, NAV delivery, bank settlement, external source rights, and investment performance are not claimed."
+}

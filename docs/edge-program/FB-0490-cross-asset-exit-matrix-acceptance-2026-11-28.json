@@ -1,0 +1,51 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0490",
+  "title": "Table-driven cross-asset exit acceptance matrix",
+  "verified_at_utc": "2026-11-28T16:48:23Z",
+  "verification_commit": "1a3a72d4e55a15502332d16191dc31811d5f5488",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_trader_exit_acceptance_matrix.py tests/test_kernel_fills.py tests/test_four_node_edges.py tests/test_paper_options_plan.py tests/test_kernel_fund_transactions.py -q --basetemp .pytest-fb0490-acceptance",
+      "exit_code": 0,
+      "result": "64 passed in 5.16s",
+      "covers": [
+        "long/short stop-target inequalities",
+        "tick rounding and R multiple",
+        "fee line items, expiry refusal and option identity",
+        "MF NAV cutoff semantics"
+      ]
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/strategies/execution_rules.py src/financial_brain/paper/options_plan.py src/financial_brain/paper/options_spread.py src/financial_brain/forward_edge/options_spread.py src/financial_brain/forward_edge/options_risk.py tests/test_gap_exit.py tests/test_algo_structure_exec.py tests/test_trader_exit_acceptance_matrix.py tests/test_kernel_fills.py tests/test_four_node_edges.py tests/test_paper_options_plan.py tests/test_paper_options.py tests/test_paper_options_spread.py tests/test_paper_options_runner.py tests/test_paper_options_forward.py tests/test_forward_edge_options_risk.py tests/test_forward_edge_options_spread.py tests/test_four_node_options.py tests/test_oms.py",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "exit/options implementation and test lint"
+      ]
+    },
+    {
+      "command": "python -m mypy src/financial_brain/strategies/execution_rules.py src/financial_brain/paper/options_plan.py src/financial_brain/paper/options_spread.py src/financial_brain/forward_edge/options_spread.py src/financial_brain/forward_edge/options_risk.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "Success: no issues found in 5 source files",
+      "covers": [
+        "exit/options static typing"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/exit-semantics-and-cross-asset-acceptance-contract.md": "ffce6112bd0b3a2c63f16ae7495f2a07cdd0b3571a9975ddd16fd109e7c9f608",
+    "tests/test_trader_exit_acceptance_matrix.py": "be83ae2a9796a29620f2fe0a5da7aa949212a6dd9fa189e4b375ee2c1af47540",
+    "tests/test_kernel_fills.py": "f3b282bc60a6c798909602d86920c468222a8188765f08604791b2d1c8c4da07",
+    "tests/test_four_node_edges.py": "d6361bdcb1427a51f78f5b74c6d588c8354fbf6b88f8ce6fa501eca4bc482f24",
+    "tests/test_paper_options_plan.py": "92c69a234e1a47ae575e193441fc0b787bd8dbf9ffbfc98ae4d68a4c3a3c90a2",
+    "tests/test_kernel_fund_transactions.py": "7f36c803a263e5be49f8f6d33f21ff64339f6ad949aaa36f8e907319df22f2a3",
+    "src/financial_brain/strategies/execution_rules.py": "057485fd172ae3c449e2410d73fca96f1cfa3957de1db589a6be74fe165e756e",
+    "src/financial_brain/kernel/fills.py": "f16ac96bcf223452c3fdd431277824ec5b6f6e7af6dab33f8d3d60fc963b2d01",
+    "src/financial_brain/costs/india.py": "41ef93eca70d84c9a4d0b9df7339a016cd234214cd973ecf691697fab31cd877",
+    "src/financial_brain/paper/intraday.py": "611d0b8e808896c0081f1f03c166a0ec9aaafbd18b0f270765ecbd58a435d732",
+    "src/financial_brain/paper/options.py": "705198ecb50e353308f32a01d30ca2418b4cde0213239337bcb0df27414646fa",
+    "src/financial_brain/kernel/fund_transactions.py": "8a560277e8b9d9540b9bff37a21d7604203c4d23e4019f1af2f1ee7e9281211d"
+  },
+  "acceptance": "All named repository tests and static checks pass for the specified contract. These results do not establish profitable performance or external execution/settlement readiness."
+}

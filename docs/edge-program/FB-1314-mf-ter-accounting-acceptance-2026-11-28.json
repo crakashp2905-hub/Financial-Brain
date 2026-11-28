@@ -1,0 +1,24 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-1314",
+  "title": "Observed NAV returns do not double-deduct TER",
+  "verified_at_utc": "2026-11-28T17:00:14Z",
+  "verification_commit": "f53674b6470f330e9bcf105fced84814e2b45b93",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_mf_scheme_master.py::test_plan_option_and_isin_are_all_part_of_the_canonical_identity tests/test_mf_return_accounting.py tests/test_product_charter.py tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open tests/test_forward_edge_session_runner.py::test_forward_paper_intent_cannot_reach_broker_with_forged_live_flags tests/test_phase5_intraday_runner.py::test_live_paper_and_replay_never_call_physical_broker_even_with_forged_flags -q --basetemp .pytest-fb1308-1314-1318",
+      "exit_code": 0,
+      "result": "8 passed in 16.58s",
+      "covers": [
+        "observed NAV returns report TER already reflected",
+        "TER applied separately only to forward projection"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/mutual-fund-paper-book-contract.md": "31287c0c6c5df407a3904a2676aac1e03005a734e0badc4b855a827232dd81ce",
+    "src/financial_brain/research/mf_return_accounting.py": "1e54008d53adeb9e1012abb72459c2223baf5e9fb38b343a5db0283653ec0786",
+    "tests/test_mf_return_accounting.py": "8e4abea7f127c43cb8c09880a0486c5d6a6aed8804d663e2100413d96cbf6e01"
+  },
+  "acceptance": "Focused repository tests pass. MF identity/accounting behavior remains paper/research scope and physical broker execution remains denied; no external provider or live-account readiness is claimed."
+}
