@@ -8876,19 +8876,28 @@
       "id": "PA-04-12",
       "text": "Model ambiguous same-bar stop/target ordering as conservative adverse-first or `UNRESOLVED`; never choose favorable outcome after seeing the bar.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "src/financial_brain/kernel/exit_scenarios.py::_replay counts a same-bar stop/target collision and executes the stop before any intrabar target, resolving OHLC ambiguity adversely for long and short positions. Opening gaps are processed chronologically before intrabar ranges.",
-        "tests/test_kernel_exit_scenarios.py verifies long and short same-bar collisions: stop executes, target is not credited, and ambiguous_bar_count is one; historical replay does not select the favorable path."
+        "tests/test_kernel_exit_scenarios.py verifies long and short same-bar collisions: stop executes, target is not credited, and ambiguous_bar_count is one; historical replay does not select the favorable path.",
+        "docs/edge-program/exit-semantics-and-cross-asset-acceptance-contract.md#pa-04-12 (adverse-first same-bar stop/target contract)",
+        "docs/edge-program/PA-04-12-adverse-first-exit-acceptance-2026-11-28.json (14 focused tests; source, test and contract hashes)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-26T14:26:05Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:13:44Z",
+      "commit": "9c27e136",
       "test_evidence": [
-        "python -m pytest tests/test_kernel_exit_scenarios.py tests/test_exit_accounting.py -q: 14 passed.",
-        "Ruff and targeted mypy passed."
+        "python -m pytest tests/test_kernel_exit_scenarios.py tests/test_exit_accounting.py -q --basetemp .pytest-pa0412-acceptance: 14 passed.",
+        "ruff check src/financial_brain/kernel/exit_scenarios.py tests/test_kernel_exit_scenarios.py tests/test_exit_accounting.py: passed.",
+        "mypy src/financial_brain/kernel/exit_scenarios.py: passed."
       ],
-      "test_result": "Adverse-first OHLC stop/target resolution is explicit and tested for long and short paths; ambiguous collisions are reported rather than credited to the favorable target."
+      "test_result": "Adverse-first OHLC stop/target resolution is tested for long and short paths; ambiguous collisions are counted, favorable targets are not credited, and opening gaps are processed before intrabar ranges.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-04-12-adverse-first-exit-acceptance-2026-11-28.json",
+          "sha256": "5999d709c4e02d6515cc35150d28a0146d303ef7a4e818756881b8dddda7e7a3"
+        }
+      ]
     },
     {
       "id": "PA-04-13",
@@ -23764,13 +23773,13 @@
     ],
     "audited_count": 1124,
     "status_counts": {
-      "COMPLETE": 91,
+      "COMPLETE": 92,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 1009,
+      "PARTIAL": 1008,
       "UNASSESSED": 254
     },
-    "verified_complete_count": 91,
+    "verified_complete_count": 92,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -23925,13 +23934,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "Evidence audits now have hashed acceptance records for FB-0005, FB-0006, FB-0007, FB-0011, FB-0012 and PA-00-04, PA-00-07, PA-00-09, PA-00-10, PA-00-12. Counts: COMPLETE=91, PARTIAL=1009, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
+    "evidence_update": "PA-04-12 adverse-first same-bar stop/target resolution promoted with doc, focused tests and hash-bound acceptance artifact. Counts: COMPLETE=92, PARTIAL=1008, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
   },
   "counts_by_status": {
-    "COMPLETE": 91,
+    "COMPLETE": 92,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1009,
+    "PARTIAL": 1008,
     "UNASSESSED": 254
   }
 }

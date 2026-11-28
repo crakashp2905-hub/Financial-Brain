@@ -6,6 +6,19 @@ When only OHLC bars are available and both stop-loss and take-profit are touched
 
 Evidence: `src/financial_brain/strategies/execution_rules.py`; `tests/test_gap_exit.py`; `tests/test_algo_structure_exec.py`.
 
+## Historical same-bar stop/target ambiguity — PA-04-12
+
+When a historical OHLC bar reaches both stop and target and contains no event
+ordering, `kernel.exit_scenarios._replay` records one ambiguous bar and exits
+the remaining position at the adverse stop branch for both long and short
+positions. It never credits the favorable target after the bar is observed.
+Opening gaps are processed first, since the open is the earliest available
+price in the bar. The result retains `ambiguous_bar_count` so a consumer can
+exclude or separately analyze ambiguous paths.
+
+Evidence: `src/financial_brain/kernel/exit_scenarios.py::_replay` and
+`tests/test_kernel_exit_scenarios.py` (long and short collision regressions).
+
 ## Cross-asset trader exit acceptance matrix — FB-0490
 
 The table-driven matrix exercises production logic for long/short stop and target inequalities, side-aware tick rounding, realized R-multiple, itemized Indian trading costs, expired-entry refusal, exact option contract identity, and mutual-fund NAV cutoff semantics. It invokes the existing strategy, cost, option, and scheme-calendar functions rather than reimplementing them in test helpers.
