@@ -26,3 +26,20 @@ The table-driven matrix exercises production logic for long/short stop and targe
 Evidence: `tests/test_trader_exit_acceptance_matrix.py`; `tests/test_kernel_fills.py`; `tests/test_four_node_edges.py`; `tests/test_paper_options_plan.py`; `tests/test_kernel_fund_transactions.py`.
 
 Tests establish behavior for covered inputs and do not establish strategy profitability or complete exchange/broker execution fidelity.
+
+
+## Legacy paper regression preservation — PA-17-08
+
+The monthly strategy fixture preserves the prior target for a book whose November
+return history is unavailable while allowing unaffected books to update. Missing
+held returns remain incomplete rather than being imputed. The legacy intraday
+adjudication fixture keeps all 51 source rows with absent exits classified as
+`OPEN_UNKNOWN`; it does not infer fills or release P&L. Generated source and
+runner dependency snapshots are checked with normalized line endings, and the
+forward fixture path remains subject to F13/F17 paper-only, cost-buffer, and
+availability-time gates.
+
+Evidence: `tests/test_phase5_zoo.py`;
+`tests/test_legacy_exit_adjudication.py`; `tests/test_source_inventory.py`;
+`tests/test_forward_edge_tracker.py`; `tests/test_forward_edge_integrity_gates.py`;
+`tests/test_forward_edge_session_runner.py`.
