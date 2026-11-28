@@ -10,8 +10,11 @@ def _xml(entries: str) -> str:
 
 
 def _class(path: str, covered: int, valid: int) -> str:
-    return (f'<class filename="{path}" lines-covered="{covered}" '
-            f'lines-valid="{valid}" />')
+    lines = "".join(
+        f'<line number="{number}" hits="{1 if number <= covered else 0}" />'
+        for number in range(1, valid + 1)
+    )
+    return f'<class filename="{path}"><lines>{lines}</lines></class>'
 
 
 def test_validator_accepts_all_required_modules_at_or_above_their_floors(tmp_path: Path) -> None:
@@ -44,7 +47,16 @@ def test_validator_fails_closed_for_unreadable_xml_and_invalid_counts(tmp_path: 
     missing = tmp_path / "missing.xml"
     assert "cannot read coverage XML" in validate_coverage(missing)[0]
     report = tmp_path / "coverage.xml"
-    report.write_text(_xml(_class("src/financial_brain/risk/stress.py", 11, 10)),
+    report.write_text(_xml(
+        '<class filename="src/financial_brain/risk/stress.py"><lines>'
+        '<line number="1" hits="bad" /></lines></class>'), encoding="utf-8")
+    assert "invalid line-hit count" in validate_coverage(
+        report, {"src/financial_brain/risk/stress.py": 80.0})[0]
+
+
+def test_validator_rejects_critical_modules_with_no_executable_lines(tmp_path: Path) -> None:
+    report = tmp_path / "coverage.xml"
+    report.write_text(_xml(_class("src/financial_brain/risk/stress.py", 0, 0)),
                       encoding="utf-8")
-    assert "invalid coverage counts" in validate_coverage(
+    assert "no executable lines" in validate_coverage(
         report, {"src/financial_brain/risk/stress.py": 80.0})[0]

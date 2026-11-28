@@ -12,10 +12,12 @@ untested order or risk module.
 | `evaluation/champion.py` | 85% |
 | `evaluation/prospective.py` | 80% |
 | `execution/oms/engine.py` | 70% |
+| `execution/oms/evidence.py` | 80% |
 | `execution/oms/journal.py` | 90% |
 | `execution/oms/killswitch.py` | 85% |
 | `execution/oms/oco.py` | 85% |
 | `execution/oms/risk_gate.py` | 80% |
+| `execution/oms/shortfall.py` | 70% |
 | `risk/allocator.py` | 85% |
 | `risk/exposure.py` | 85% |
 | `risk/killswitch.py` | 90% |

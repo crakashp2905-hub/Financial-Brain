@@ -37,6 +37,8 @@
     "docs/edge-program/completion-evidence-gaps.v1.json",
     "docs/edge-program/forward-engine-dependency-graph.v1.json",
     "docs/edge-program/market-data-use-matrix.v1.json",
+    "docs/edge-program/ci-check-matrix.v1.json",
+    "docs/edge-program/critical-invariant-coverage-policy.md",
     "docs/edge-program/reproducible-install-audit.md",
     "docs/edge-program/source-inventory.v2.json",
     "scripts/audit_reproducible_install.py",
@@ -46,11 +48,17 @@
     "scripts/forward_engine_graph.py",
     "scripts/market_data_use_matrix.py",
     "scripts/source_inventory.py",
+    "scripts/validate_critical_coverage.py",
     "tests/test_audit_reproducible_install.py",
     "tests/test_capability_ownership.py",
     "tests/test_checklist_completion_gate.py",
     "tests/test_checklist_evidence_bundle.py",
+    "tests/test_ci_check_matrix.py",
     "tests/test_market_data_use_matrix.py",
-    "tests/test_source_inventory.py"
+    "tests/test_source_inventory.py",
+    "tests/test_oms_evidence.py",
+    "tests/test_risk_exposure_acceptance.py",
+    "tests/test_risk_stress_acceptance.py",
+    "tests/test_validate_critical_coverage.py"
   ]
 }

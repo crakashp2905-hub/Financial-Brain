@@ -12,10 +12,12 @@ MINIMUMS: dict[str, float] = {
     "src/financial_brain/evaluation/champion.py": 85.0,
     "src/financial_brain/evaluation/prospective.py": 80.0,
     "src/financial_brain/execution/oms/engine.py": 70.0,
+    "src/financial_brain/execution/oms/evidence.py": 80.0,
     "src/financial_brain/execution/oms/journal.py": 90.0,
     "src/financial_brain/execution/oms/killswitch.py": 85.0,
     "src/financial_brain/execution/oms/oco.py": 85.0,
     "src/financial_brain/execution/oms/risk_gate.py": 80.0,
+    "src/financial_brain/execution/oms/shortfall.py": 70.0,
     "src/financial_brain/risk/allocator.py": 85.0,
     "src/financial_brain/risk/exposure.py": 85.0,
     "src/financial_brain/risk/killswitch.py": 90.0,
@@ -42,14 +44,17 @@ def validate_coverage(path: Path, minimums: dict[str, float] = MINIMUMS) -> list
         filename = node.get("filename")
         if not filename or _normalise(filename) not in required:
             continue
-        covered = node.get("lines-covered")
-        valid = node.get("lines-valid")
+        lines = node.findall("./lines/line")
+        if not lines:
+            return [f"no executable lines in critical coverage entry {filename!r}"]
         try:
-            covered_i, valid_i = int(covered or ""), int(valid or "")
+            hits = [int(line.get("hits", "")) for line in lines]
         except ValueError:
-            return [f"invalid line counts in coverage entry {filename!r}"]
-        if valid_i <= 0 or covered_i < 0 or covered_i > valid_i:
-            return [f"invalid coverage counts in entry {filename!r}: {covered_i}/{valid_i}"]
+            return [f"invalid line-hit count in coverage entry {filename!r}"]
+        if any(hit < 0 for hit in hits):
+            return [f"invalid line-hit count in coverage entry {filename!r}"]
+        valid_i = len(hits)
+        covered_i = sum(hit > 0 for hit in hits)
         found[_normalise(filename)] = (covered_i, valid_i)
 
     errors = []
