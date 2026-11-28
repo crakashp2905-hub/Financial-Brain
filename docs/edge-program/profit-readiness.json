@@ -1,22 +1,22 @@
 {
   "schema": "fb.profit_readiness.v1",
   "generated_by": "scripts/profit_readiness.py",
-  "as_of_utc": "2026-11-27T17:45:33Z",
+  "as_of_utc": "2026-11-28T17:49:59Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "bc832d6e0ef9b9da24b98bc402da2c84497ce7eeb8711f9857df1009f7b6f547",
-  "audit_export_sha256": "f0cbce233aebd678d7af87ab3b7f44c22720eff86fa7307787221a80bf05ee44",
+  "status_ledger_sha256": "cc182177cb88dadadec95285e3b3dcab4fac96876732d48130c67c4806165b1d",
+  "audit_export_sha256": "1cae799c2740d096406581e507be3fa4d638875ec6414d76798236aa4eec6a61",
   "total_items": 1378,
   "counts_by_status": {
-    "COMPLETE": 90,
+    "COMPLETE": 91,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1010,
+    "PARTIAL": 1009,
     "UNASSESSED": 254
   },
   "assessed_count": 1124,
   "unassessed_count": 254,
-  "verified_complete_count": 90,
+  "verified_complete_count": 91,
   "gate_policy": {
     "green": "all source checklist items in the gate are COMPLETE",
     "amber": "at least one item is PARTIAL or UNASSESSED and none are NOT_STARTED or EXTERNAL_BLOCKED",
@@ -1277,10 +1277,10 @@
       "status": "AMBER",
       "item_count": 35,
       "counts_by_status": {
-        "COMPLETE": 1,
+        "COMPLETE": 2,
         "EXTERNAL_BLOCKED": 0,
         "NOT_STARTED": 0,
-        "PARTIAL": 34,
+        "PARTIAL": 33,
         "UNASSESSED": 0
       },
       "evidence": [
@@ -1470,23 +1470,26 @@
         },
         {
           "item_id": "PA-04-07",
-          "status": "PARTIAL",
+          "status": "COMPLETE",
           "source": {
             "line": 989,
             "path": "docs/edge-program/Financial_Brain_Unified_Master_Checklist_v3_0.md",
             "text": "Reconcile the 51 reported legacy intraday trades lacking recorded exits; classify independently as `OPEN_UNKNOWN`, `LEDGER_INCOMPLETE`, or confirmed close, never backfill invented fill prices."
           },
-          "commit": "pending",
-          "blocker": "Partial: current DuckDB and canonical unresolved rows now reconcile exactly, but all 51 remain OPEN_UNKNOWN because authenticated broker closing receipts are absent. Do not synthesize fills or release P&L until receipt artifacts are supplied.",
+          "commit": "ef9c9c45",
+          "blocker": null,
           "evidence": [
             "`docs/edge-program/canonical-migration-audit.v1.json` and `scripts/reconcile_legacy_intraday_exits.py` pin and verify each canonical payload hash; the report classifies only exact source-bound broker receipt sets as confirmed closes.",
             "The current local `data/paper_live.duckdb` was reopened read-only. It contains 1,456 live trades, of which 51 have no exit timestamp/price; all 51 are dated 2026-11-03.",
             "A read-only exact-ID reconciliation between those 51 current DuckDB rows and the canonical `UNRESOLVED_POSITION` legacy IDs found 51/51 matches, with zero DuckDB-only and zero canonical-only IDs. Both sorted-ID set digests match: `b3bfa291c44a54880a0ec47484710908b0fc31d5b5b56e1938429eb71b6f8ac2`.",
-            "The canonical adjudication remains 51 OPEN_UNKNOWN, 0 LEDGER_INCOMPLETE, 0 CONFIRMED_CLOSED, `exit_fill_inferred=false` on every case, and `pnl_release_authorized=false`. The local forward-event SQLite contains market-event data only; no authenticated closing broker receipts are available in these sources."
+            "The canonical adjudication remains 51 OPEN_UNKNOWN, 0 LEDGER_INCOMPLETE, 0 CONFIRMED_CLOSED, `exit_fill_inferred=false` on every case, and `pnl_release_authorized=false`. The local forward-event SQLite contains market-event data only; no authenticated closing broker receipts are available in these sources.",
+            "`scripts/audit_legacy_intraday_open_trades.py` re-derives the current live missing-exit set from `paper_live.duckdb` in read-only mode and compares canonical unresolved event IDs and per-row source hashes; see `docs/edge-program/legacy-open-trade-reconciliation-contract.md`.",
+            "Current local snapshots contain 51 missing-exit trades and 51 unresolved canonical events; identity and source-hash sets match 51/51. All cases classify `OPEN_UNKNOWN`; no broker receipts exist, no fills were inferred, and P&L release is false. Sanitized report: `docs/edge-program/legacy-open-trade-reconciliation-current.v1.json`."
           ],
           "tests": [
             "`python scripts/reconcile_legacy_intraday_exits.py --source-db D:\\Finance-Brain\\data\\canonical_portfolio.sqlite --check`: 51 cases; all OPEN_UNKNOWN; P&L release false.",
-            "Read-only DuckDB query and SQLite canonical comparison: 51 current open trade IDs, 51 canonical unresolved legacy IDs, exact match 51/51, zero mismatches."
+            "Read-only DuckDB query and SQLite canonical comparison: 51 current open trade IDs, 51 canonical unresolved legacy IDs, exact match 51/51, zero mismatches.",
+            "`tests/test_legacy_open_trade_reconciliation.py` and `tests/test_legacy_exit_adjudication.py`: 9 passed; Ruff and scoped mypy passed."
           ]
         },
         {
@@ -1661,7 +1664,8 @@
             "Canonical equity now adds verified INR cash receivables to cash and marked positions. A redemption recognition reduces spendable cash while preserving total equity; observed payout settlement transfers the claim to cash without creating P&L. Regression: tests/test_portfolio_equity_reconciliation.py::test_unsettled_cash_receivable_remains_part_of_reconciled_equity.",
             "`reconcile_source_events` compares independently supplied normalized source events with the canonical account journal by source identity and economic payload within an explicit time window. It reports statement-only, ledger-only, duplicate, and changed events and binds both row sets plus the report with SHA-256. It does not authenticate the source document or claim complete statement coverage.",
             "Source event reconciliation receipts are persisted in SQLite. Their validity is tied to the canonical source-event hash through the declared period end; late/backdated events invalidate old receipts while post-period events preserve historical validity. `require_source_events_reconciled` rechecks the registry cutoff before releasing a matched result.",
-            "`fb reconcile-source-events` accepts the normalized `fb.portfolio-source-statement.v1` JSON contract, hashes the exact input bytes, writes a machine-readable row-level report, persists the cutoff receipt, and returns exit code 2 for mismatches or invalid input. Decimal money fields must be strings; the CLI refuses to overwrite its source document."
+            "`fb reconcile-source-events` accepts the normalized `fb.portfolio-source-statement.v1` JSON contract, hashes the exact input bytes, writes a machine-readable row-level report, persists the cutoff receipt, and returns exit code 2 for mismatches or invalid input. Decimal money fields must be strings; the CLI refuses to overwrite its source document.",
+            "Fresh 2026-11-28 local read-only source migration audit is recorded in docs/edge-program/canonical-migration-audit.v1.json: the preserved canonical snapshot is not byte-equivalent to current source-derived events (24,196 expected, 0 verified, 717 missing, 23,479 payload mismatches); all promotion gates remain BLOCKED. This is a data-lineage finding, not permission to rewrite or infer account events."
           ],
           "tests": [
             "`python -m pytest --basetemp=.pytest-pa0415-registry-rerun tests/test_portfolio_equity_reconciliation.py tests/test_canonical_portfolio_ledger.py -q`: 24 passed.",
@@ -3623,5 +3627,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "b7b72172200505cfaa992cebcfe6a675914c11ed74a07003c649a95a30b819f2"
+  "report_sha256": "6ef420b9388edc7e37dad63e741124963f4d57c87605675a90940fa33dd71f0f"
 }

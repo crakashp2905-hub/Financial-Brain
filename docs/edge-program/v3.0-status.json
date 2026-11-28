@@ -8733,21 +8733,30 @@
       "id": "PA-04-07",
       "text": "Reconcile the 51 reported legacy intraday trades lacking recorded exits; classify independently as `OPEN_UNKNOWN`, `LEDGER_INCOMPLETE`, or confirmed close, never backfill invented fill prices.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "`docs/edge-program/canonical-migration-audit.v1.json` and `scripts/reconcile_legacy_intraday_exits.py` pin and verify each canonical payload hash; the report classifies only exact source-bound broker receipt sets as confirmed closes.",
         "The current local `data/paper_live.duckdb` was reopened read-only. It contains 1,456 live trades, of which 51 have no exit timestamp/price; all 51 are dated 2026-11-03.",
         "A read-only exact-ID reconciliation between those 51 current DuckDB rows and the canonical `UNRESOLVED_POSITION` legacy IDs found 51/51 matches, with zero DuckDB-only and zero canonical-only IDs. Both sorted-ID set digests match: `b3bfa291c44a54880a0ec47484710908b0fc31d5b5b56e1938429eb71b6f8ac2`.",
-        "The canonical adjudication remains 51 OPEN_UNKNOWN, 0 LEDGER_INCOMPLETE, 0 CONFIRMED_CLOSED, `exit_fill_inferred=false` on every case, and `pnl_release_authorized=false`. The local forward-event SQLite contains market-event data only; no authenticated closing broker receipts are available in these sources."
+        "The canonical adjudication remains 51 OPEN_UNKNOWN, 0 LEDGER_INCOMPLETE, 0 CONFIRMED_CLOSED, `exit_fill_inferred=false` on every case, and `pnl_release_authorized=false`. The local forward-event SQLite contains market-event data only; no authenticated closing broker receipts are available in these sources.",
+        "`scripts/audit_legacy_intraday_open_trades.py` re-derives the current live missing-exit set from `paper_live.duckdb` in read-only mode and compares canonical unresolved event IDs and per-row source hashes; see `docs/edge-program/legacy-open-trade-reconciliation-contract.md`.",
+        "Current local snapshots contain 51 missing-exit trades and 51 unresolved canonical events; identity and source-hash sets match 51/51. All cases classify `OPEN_UNKNOWN`; no broker receipts exist, no fills were inferred, and P&L release is false. Sanitized report: `docs/edge-program/legacy-open-trade-reconciliation-current.v1.json`."
       ],
-      "blocker": "Partial: current DuckDB and canonical unresolved rows now reconcile exactly, but all 51 remain OPEN_UNKNOWN because authenticated broker closing receipts are absent. Do not synthesize fills or release P&L until receipt artifacts are supplied.",
-      "last_audited_at_utc": "2026-11-27T02:06:57Z",
-      "commit": "pending",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T17:48:10Z",
+      "commit": "ef9c9c45",
       "test_evidence": [
         "`python scripts/reconcile_legacy_intraday_exits.py --source-db D:\\Finance-Brain\\data\\canonical_portfolio.sqlite --check`: 51 cases; all OPEN_UNKNOWN; P&L release false.",
-        "Read-only DuckDB query and SQLite canonical comparison: 51 current open trade IDs, 51 canonical unresolved legacy IDs, exact match 51/51, zero mismatches."
+        "Read-only DuckDB query and SQLite canonical comparison: 51 current open trade IDs, 51 canonical unresolved legacy IDs, exact match 51/51, zero mismatches.",
+        "`tests/test_legacy_open_trade_reconciliation.py` and `tests/test_legacy_exit_adjudication.py`: 9 passed; Ruff and scoped mypy passed."
       ],
-      "test_result": "Fresh local-source reconciliation confirms all 51 current live rows match canonical unresolved records but no broker receipts close them. PA-04-07 remains PARTIAL and P&L release remains blocked."
+      "test_result": "Current source reconciliation matches the 51 missing-exit rows to canonical unresolved events by ID and source hash; all remain OPEN_UNKNOWN. Focused contract and classifier suite: 9 passed; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-04-07-legacy-open-trade-reconciliation-acceptance-2026-11-28.json",
+          "sha256": "0430731f443b13d5d6ef750da4befd90ce297fb7148f9ed72e52cc82c57c4b3d"
+        }
+      ]
     },
     {
       "id": "PA-04-08",
@@ -8909,7 +8918,8 @@
         "Canonical equity now adds verified INR cash receivables to cash and marked positions. A redemption recognition reduces spendable cash while preserving total equity; observed payout settlement transfers the claim to cash without creating P&L. Regression: tests/test_portfolio_equity_reconciliation.py::test_unsettled_cash_receivable_remains_part_of_reconciled_equity.",
         "`reconcile_source_events` compares independently supplied normalized source events with the canonical account journal by source identity and economic payload within an explicit time window. It reports statement-only, ledger-only, duplicate, and changed events and binds both row sets plus the report with SHA-256. It does not authenticate the source document or claim complete statement coverage.",
         "Source event reconciliation receipts are persisted in SQLite. Their validity is tied to the canonical source-event hash through the declared period end; late/backdated events invalidate old receipts while post-period events preserve historical validity. `require_source_events_reconciled` rechecks the registry cutoff before releasing a matched result.",
-        "`fb reconcile-source-events` accepts the normalized `fb.portfolio-source-statement.v1` JSON contract, hashes the exact input bytes, writes a machine-readable row-level report, persists the cutoff receipt, and returns exit code 2 for mismatches or invalid input. Decimal money fields must be strings; the CLI refuses to overwrite its source document."
+        "`fb reconcile-source-events` accepts the normalized `fb.portfolio-source-statement.v1` JSON contract, hashes the exact input bytes, writes a machine-readable row-level report, persists the cutoff receipt, and returns exit code 2 for mismatches or invalid input. Decimal money fields must be strings; the CLI refuses to overwrite its source document.",
+        "Fresh 2026-11-28 local read-only source migration audit is recorded in docs/edge-program/canonical-migration-audit.v1.json: the preserved canonical snapshot is not byte-equivalent to current source-derived events (24,196 expected, 0 verified, 717 missing, 23,479 payload mismatches); all promotion gates remain BLOCKED. This is a data-lineage finding, not permission to rewrite or infer account events."
       ],
       "blocker": "Canonical-ledger completeness is not equivalent to complete source capture: upstream OMS/broker statements and distributions still need independent matching, and production consumers must use the persisted report gate rather than rely on an earlier in-memory reconciliation result.",
       "last_audited_at_utc": "2026-11-27T16:06:55Z",
@@ -22576,7 +22586,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-27T17:45:33Z",
+    "as_of_utc": "2026-11-28T17:49:59Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23705,13 +23715,13 @@
     ],
     "audited_count": 1124,
     "status_counts": {
-      "COMPLETE": 90,
+      "COMPLETE": 91,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 1010,
+      "PARTIAL": 1009,
       "UNASSESSED": 254
     },
-    "verified_complete_count": 90,
+    "verified_complete_count": 91,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -23866,13 +23876,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "Evidence audits now have hashed acceptance records for FB-0005, FB-0006, FB-0007, FB-0011, FB-0012 and PA-00-04, PA-00-07, PA-00-09, PA-00-10, PA-00-12. Counts: COMPLETE=90, PARTIAL=1010, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
+    "evidence_update": "Evidence audits now have hashed acceptance records for FB-0005, FB-0006, FB-0007, FB-0011, FB-0012 and PA-00-04, PA-00-07, PA-00-09, PA-00-10, PA-00-12. Counts: COMPLETE=91, PARTIAL=1009, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
   },
   "counts_by_status": {
-    "COMPLETE": 90,
+    "COMPLETE": 91,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1010,
+    "PARTIAL": 1009,
     "UNASSESSED": 254
   }
 }

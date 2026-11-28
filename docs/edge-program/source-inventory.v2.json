@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 820,
+  "source_count": 821,
   "sources": [
     {
       "capability_ids": [],
@@ -12347,6 +12347,28 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "datetime",
+        "duckdb",
+        "hashlib",
+        "json",
+        "legacy_exit_adjudication",
+        "legacy_migration",
+        "pathlib",
+        "sqlite3",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/portfolio/legacy_open_trade_reconciliation.py",
+      "source_sha256": "313b490b5f7d9accff1d99fa7b5bf1ca923efff58bf7fb7caad313cb9562d499",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
         "numpy",
         "pandas"
       ],
@@ -14869,6 +14891,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 790,
-  "unassigned_role_count": 482
+  "unassessed_count": 791,
+  "unassigned_role_count": 483
 }
