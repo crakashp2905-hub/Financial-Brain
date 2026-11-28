@@ -119,6 +119,60 @@ def cmd_verify_backtest_output(args: argparse.Namespace) -> int:
         return 2
 
 
+def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
+    """Run a deterministic, fixture-only research campaign contract rehearsal."""
+    from pathlib import Path
+
+    from .agents.research_campaign import Campaign, Candidate
+
+    try:
+        source = Path(args.fixture)
+        payload = json.loads(source.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict) or set(payload) != {"schema", "candidate", "fixture", "context"}:
+            raise ValueError("fixture file must contain exactly schema, candidate, fixture and context")
+        if payload["schema"] != "fb.research-campaign-fixture.v1":
+            raise ValueError("unsupported research campaign fixture schema")
+        if not isinstance(payload["candidate"], dict) or not isinstance(payload["fixture"], dict):
+            raise ValueError("candidate and fixture must be JSON objects")
+        context = payload["context"]
+        if not isinstance(context, dict) or set(context) != {"catalog_id", "items"}:
+            raise ValueError("context must contain exactly catalog_id and items")
+        if not isinstance(context["catalog_id"], str) or not isinstance(context["items"], list) or not all(
+            isinstance(item, str) for item in context["items"]
+        ):
+            raise ValueError("context catalog_id and items must be a string and string list")
+
+        candidate = Candidate(**payload["candidate"])
+        campaign = Campaign(allowed_context={context["catalog_id"]: tuple(context["items"])})
+        campaign.read_context(context["catalog_id"])
+        # Exercise the deny path in the trace. This is an in-process contract check, not
+        # an operating-system sandbox or evidence of isolation for arbitrary code.
+        denied = {action: campaign.authorize(action) for action in
+                  ("PLACE_ORDER", "READ_SECRET", "READ_PROTECTED_HOLDOUT", "CHANGE_ENTITLEMENT")}
+        result = campaign.rehearse(candidate, payload["fixture"])
+        if any(denied.values()) or not campaign.verify_trace():
+            raise ValueError("campaign permission or trace verification failed")
+        result.update({"schema": "fb.research-campaign-rehearsal.v1", "fixture_only": True,
+                       "live_market_access": False, "protected_data_access": False,
+                       "denied_actions": denied, "trace": campaign.events,
+                       "trace_verified": True})
+        rendered = json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
+        if args.output:
+            output = Path(args.output)
+            if output.resolve() == source.resolve():
+                raise ValueError("report output must not overwrite the input fixture")
+            output.parent.mkdir(parents=True, exist_ok=True)
+            temporary = output.with_name(output.name + ".tmp")
+            temporary.write_text(rendered, encoding="utf-8", newline="\n")
+            temporary.replace(output)
+        else:
+            print(rendered, end="")
+        return 0
+    except (OSError, json.JSONDecodeError, TypeError, ValueError, KeyError) as exc:
+        print(f"research campaign rehearsal failed: {exc}", file=sys.stderr)
+        return 2
+
+
 def cmd_reconcile_source_events(args: argparse.Namespace) -> int:
     """Compare a normalized statement JSON file against the canonical event ledger."""
     from dataclasses import asdict, fields
@@ -2898,6 +2952,14 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("submission", help="fb.backtest-submission.v1 JSON file")
     g.add_argument("--output", help="write verification JSON without modifying the submission")
     g.set_defaults(fn=cmd_verify_backtest_output)
+
+    g = sub.add_parser("research-campaign", help="deterministic fixture-only research campaign")
+    campaign_sub = g.add_subparsers(dest="research_campaign_action", required=True)
+    rehearsal = campaign_sub.add_parser("rehearse", help="validate one candidate against a sealed fixture")
+    rehearsal.add_argument("--fixture", default="docs/research/examples/campaign-rehearsal.v1.json",
+                           help="versioned candidate and fixture JSON; no candidate code is executed")
+    rehearsal.add_argument("--output", help="write the rehearsal report without modifying the fixture")
+    rehearsal.set_defaults(fn=cmd_research_campaign_rehearse)
 
     g = sub.add_parser("inverse", help="read-only inverse-policy research")
     g.add_argument("--synthetic")
