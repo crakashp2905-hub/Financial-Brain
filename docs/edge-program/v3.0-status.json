@@ -12753,7 +12753,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/PA-17-08-legacy-regression-acceptance-2026-11-29.json",
-          "sha256": "93eac9934305490674ecef36e05ac50096498f55d151bd808bbb5448b62e0208"
+          "sha256": "bb8ed171d869c2b1bb0e7971cd26b6d789d923047b755e4a8d107f6809d50961"
         }
       ]
     },
@@ -12781,7 +12781,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/PA-17-09-quote-outage-open-position-acceptance-2026-11-29.json",
-          "sha256": "03795377f167516257affe44fae48865137b1a63f5b1a8295fbe20145a6de878"
+          "sha256": "b514485a328d81bb57723cbb1a12591ea9f8eaeeebe90a5325e708c33dafe77b"
         }
       ]
     },

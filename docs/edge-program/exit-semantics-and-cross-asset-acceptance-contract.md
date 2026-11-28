@@ -43,3 +43,15 @@ Evidence: `tests/test_phase5_zoo.py`;
 `tests/test_legacy_exit_adjudication.py`; `tests/test_source_inventory.py`;
 `tests/test_forward_edge_tracker.py`; `tests/test_forward_edge_integrity_gates.py`;
 `tests/test_forward_edge_session_runner.py`.
+
+
+## Intraday quote outage and recovery with open inventory — PA-17-09
+
+When a quote feed fails at flatten time, the intraday paper runner does not use
+a cached mark to manufacture a fill. The position remains open and any last
+known price is valuation-only; the session records an aborted/unresolved outcome.
+If the feed recovers, execution may resume only through subsequent valid quotes
+and the normal exit rules.
+
+Evidence: `tests/test_phase5_intraday_runner.py` outage, failed-flatten, and
+recovery regressions; `src/financial_brain/paper/intraday_runner.py`.
