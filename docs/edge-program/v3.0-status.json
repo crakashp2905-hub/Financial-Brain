@@ -12789,24 +12789,28 @@
       "id": "PA-17-10",
       "text": "Add an explicit no-broker-write test intercepting network and all order client functions; every intended paper trade must remain local.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "tests/test_forward_edge_session_runner.py::test_intended_forward_paper_trades_never_write_to_kite_or_open_network intercepts KiteBroker.place/cancel/_request and urllib.request.urlopen as hard failures, then executes both BUY and SELL forward-paper intents with forged live flags.",
         "tests/test_forward_edge_session_runner.py::test_forward_paper_intent_cannot_reach_broker_with_forged_live_flags",
-        "tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open"
+        "tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open",
+        "docs/edge-program/physical-order-lock-acceptance.md (paper-only physical order denial contract and tested boundary)",
+        "docs/edge-program/PA-17-10-no-broker-write-acceptance-2026-11-28.json (targeted interception tests and source hashes)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-27T14:05:00Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:30:35Z",
+      "commit": "6c60dcb2",
       "test_evidence": [
-        "python -m pytest tests/test_forward_edge_session_runner.py tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open -q -k \"not test_event_loop_replays_unacknowledged_event_after_restart\" --basetemp .pytest-pa1710-regression: 125 passed, 1 deselected in 306.46s.",
-        "python -m pytest tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open -q --basetemp .pytest-pa1710-oms: 1 passed.",
-        "python -m ruff check tests/test_forward_edge_session_runner.py: passed.",
-        "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check: 819 Python files, passed.",
-        "python scripts/forward_engine_graph.py --output docs/edge-program/forward-engine-dependency-graph.v1.json --check: passed after regeneration for the added test.",
-        "git diff --check: passed."
+        "Focused pytest for forged-live forward paper paths and legacy shared write lock: 3 passed in 6.96s.",
+        "Ruff for runner/OMS regression files: passed."
       ],
-      "test_result": "Paper BUY and SELL intents remain locally simulated even when environment and module flags are forged to indicate live orders. Kite place, cancel, all broker request transport and HTTP urlopen were intercepted and saw zero calls. Existing runner and shared broker-write lock regressions pass."
+      "test_result": "Forward paper BUY and SELL intents stayed locally simulated with forged live flags; intercepted Kite order methods, request transport and HTTP urlopen saw no calls. The shared legacy write lock also denied transport.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-10-no-broker-write-acceptance-2026-11-28.json",
+          "sha256": "8d6706896d8de63e7aac3e4bdac15b0511bd098b13784f9b9dd722adc6f01872"
+        }
+      ]
     },
     {
       "id": "PA-17-11",
@@ -23785,13 +23789,13 @@
     ],
     "audited_count": 1124,
     "status_counts": {
-      "COMPLETE": 94,
+      "COMPLETE": 95,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 1006,
+      "PARTIAL": 1005,
       "UNASSESSED": 254
     },
-    "verified_complete_count": 94,
+    "verified_complete_count": 95,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -23946,13 +23950,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12, PA-17-08, and PA-17-09 have item-specific documentation, focused verification, and hash-bound acceptance records; remaining work stays classified by evidence."
+    "evidence_update": "PA-04-12 and PA-17-08 through PA-17-10 have item-specific acceptance evidence; remaining requirements remain explicitly classified."
   },
   "counts_by_status": {
-    "COMPLETE": 94,
+    "COMPLETE": 95,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1006,
+    "PARTIAL": 1005,
     "UNASSESSED": 254
   }
 }
