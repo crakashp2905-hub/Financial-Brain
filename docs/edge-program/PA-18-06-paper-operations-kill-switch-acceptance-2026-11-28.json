@@ -1,0 +1,37 @@
+{
+  "acceptance": [
+    "Read-only runbook documents strategy-level REDUCE/HALT conditions and current default thresholds from risk.killswitch.Limits.",
+    "Runbook documents forward-runner persistent latch trip reasons, new-entry behavior, human-approved reset boundary, incident block, feed failure behavior, and physical-order denial.",
+    "Read-only diagnostic and recovery steps explicitly preserve state and report unknowns without changing trading state.",
+    "Separate controls and lack of universal account/cross-desk wiring are explicitly disclosed; no automatic existing-position liquidation is claimed."
+  ],
+  "limitations": [
+    "The legacy JSON latch, forward SQLite latch, incident lifecycle, session supervisor, and release gate remain distinct controls. Some legacy desks do not consume the forward latch; universal account-level wiring and automatic position handling remain incomplete."
+  ],
+  "requirement_id": "PA-18-06",
+  "schema": "fb.acceptance.checklist_item.v1",
+  "source_sha256": {
+    "docs/edge-program/paper-operations-kill-switch-runbook.md": "612f5f6c964f3eca97b0955527966869ec2d0330aefdcfbc54727c122f02da82",
+    "src/financial_brain/risk/killswitch.py": "d8aa2f4bebf9901e4ada2e7fd0b76de148b331fdcdf6cadc9c1999fd80d69139",
+    "src/financial_brain/forward_edge/persistent_killswitch.py": "8d2f2cc28f9ca6b784950f5955c053af394c32e38fe10f25cdcf41d35acd8866",
+    "src/financial_brain/forward_edge/session_runner.py": "c29e8eb42a22da7222af6f05fdfcb9df2940ef6447a01745d9c0c4e493c99d76",
+    "src/financial_brain/forward_edge/incident_lifecycle.py": "1166099ab9a6fef6a261e8bac617e89aae2ba875c56f50bbf9d009cbf26d2363",
+    "src/financial_brain/execution/order_policy.py": "4be2953f079e4831bba3f61a69006863f36535de0dddd748dbf55540dec6ca1b",
+    "tests/test_paper_operations_runbook.py": "e7c56bfbf3e2dd40c0f2f77cd31235223d0567ae7f9ca9c334ec773dbb83ba84"
+  },
+  "title": "Read-only paper operations and strategy/account kill-switch runbook",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_paper_operations_runbook.py -q --basetemp .pytest-pa1806-runbook",
+      "exit_code": 0,
+      "result": "1 passed in 0.81s"
+    },
+    {
+      "command": "python -m ruff check tests/test_paper_operations_runbook.py",
+      "exit_code": 0,
+      "result": "All checks passed"
+    }
+  ],
+  "verification_commit": "70c9dbc2 (source baseline; runbook/test content is bound by source hashes)",
+  "verified_at_utc": "2026-11-28T20:15:46Z"
+}

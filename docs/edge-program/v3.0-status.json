@@ -13139,12 +13139,27 @@
     {
       "id": "PA-18-06",
       "text": "Publish strategy and account kill-switch conditions in a read-only ops runbook; make failures and degraded modes obvious to operators.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "docs/edge-program/paper-operations-kill-switch-runbook.md consolidates the implemented default strategy risk trips, forward-runner latch, incident/feed behavior, read-only operator checks, and human recovery boundary.",
+        "tests/test_paper_operations_runbook.py checks the runbook against current Limits, KILL_REASONS, physical-order policy and the disclosed scope limitations.",
+        "docs/edge-program/PA-18-06-paper-operations-kill-switch-acceptance-2026-11-28.json records executed acceptance and hashes for the runbook, test and relevant implementations."
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-28T20:15:46Z",
+      "commit": null,
+      "test_evidence": [
+        "python -m pytest tests/test_paper_operations_runbook.py -q --basetemp .pytest-pa1806-runbook: 1 passed in 0.81s.",
+        "python -m ruff check tests/test_paper_operations_runbook.py: All checks passed."
+      ],
+      "test_result": "Read-only operator checks and documented default trigger thresholds are tied to executable source constants. The guide states that controls are not universally wired across all desks and that existing positions are not automatically liquidated; no broader account-control capability is claimed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-18-06-paper-operations-kill-switch-acceptance-2026-11-28.json",
+          "sha256": "2188a8a6e87b9492e4a6bbc1ba6035b01955f167594a442ee99f1f60d16dfee2"
+        }
+      ]
     },
     {
       "id": "PA-18-07",
@@ -22726,7 +22741,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-28T19:57:19Z",
+    "as_of_utc": "2026-11-28T20:15:46Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23428,6 +23443,7 @@
       "PA-17-17",
       "PA-17-18",
       "PA-18-01",
+      "PA-18-06",
       "PA-18-07",
       "PA-18-09",
       "SL-00-01",
@@ -23853,15 +23869,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1124,
+    "audited_count": 1125,
     "status_counts": {
-      "COMPLETE": 106,
+      "COMPLETE": 107,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
       "PARTIAL": 994,
-      "UNASSESSED": 254
+      "UNASSESSED": 253
     },
-    "verified_complete_count": 106,
+    "verified_complete_count": 107,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24016,13 +24032,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12 and PA-17-01 through PA-17-13 and PA-17-17 have item-specific acceptance records; remaining requirements retain evidence-derived statuses."
+    "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, and PA-18-06 have item-specific acceptance records; remaining requirements retain evidence-derived statuses."
   },
   "counts_by_status": {
-    "COMPLETE": 106,
+    "COMPLETE": 107,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
     "PARTIAL": 994,
-    "UNASSESSED": 254
+    "UNASSESSED": 253
   }
 }
