@@ -1,22 +1,22 @@
 {
   "schema": "fb.profit_readiness.v1",
   "generated_by": "scripts/profit_readiness.py",
-  "as_of_utc": "2026-11-28T20:46:59Z",
+  "as_of_utc": "2026-11-28T21:08:27Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "bc584c2f3e3e56a0ef6402cd8cbbe4ef13ce3f631f81e51e1699a7c1f724007e",
-  "audit_export_sha256": "c260454609f54454dbb58a444777311dc9d7936db4f55dd365f6ca1788a53bce",
+  "status_ledger_sha256": "800d53170d6f8732e4dfd39ec299296d7082444524d7852c8ea7a498bf929d29",
+  "audit_export_sha256": "10a12e1e1e974bd45a7b869f8f0a088433ffecc547a56abc7139487643545d0e",
   "total_items": 1378,
   "counts_by_status": {
-    "COMPLETE": 108,
+    "COMPLETE": 109,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 993,
+    "PARTIAL": 992,
     "UNASSESSED": 253
   },
   "assessed_count": 1125,
   "unassessed_count": 253,
-  "verified_complete_count": 108,
+  "verified_complete_count": 109,
   "gate_policy": {
     "green": "all source checklist items in the gate are COMPLETE",
     "amber": "at least one item is PARTIAL or UNASSESSED and none are NOT_STARTED or EXTERNAL_BLOCKED",
@@ -1283,32 +1283,33 @@
       "status": "AMBER",
       "item_count": 35,
       "counts_by_status": {
-        "COMPLETE": 3,
+        "COMPLETE": 4,
         "EXTERNAL_BLOCKED": 0,
         "NOT_STARTED": 0,
-        "PARTIAL": 32,
+        "PARTIAL": 31,
         "UNASSESSED": 0
       },
       "evidence": [
         {
           "item_id": "PA-04-01",
-          "status": "PARTIAL",
+          "status": "COMPLETE",
           "source": {
             "line": 983,
             "path": "docs/edge-program/Financial_Brain_Unified_Master_Checklist_v3_0.md",
             "text": "Enumerate existing OMS, paper books, legacy intraday runner, option spread runner and forward-edge pipeline; document one authoritative account/position ownership contract."
           },
-          "commit": "a6cea56f",
-          "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
+          "commit": "c6cef426",
+          "blocker": null,
           "evidence": [
-            "docs/edge-program/paper-account-position-ownership.v1.json enumerates the broker OMS, legacy intraday and swing books, decision candidate paper book, mutual-fund books, option execution subledger, ForwardSessionRunner, kernel EventKernel and CanonicalPortfolioLedger with source paths and explicit authoritative/not-authoritative scopes.",
-            "The contract makes CanonicalPortfolioLedger the single consolidated paper-accounting/position projection, while the external broker remains authoritative for actual holdings. Operational OMS and desk ledgers own only their local order/event lifecycles until source-bound events are imported once; missing/conflicting fills remain unresolved and no synthetic close is allowed.",
-            "ETF-specific source books were not identified in the audited local databases. Forward, kernel and derivatives subledger imports, broker reconciliation, and multi-asset accounting integrations remain explicit unresolved domains tracked by other checklist items; this item is limited to the requested ownership inventory and contract."
+            "docs/edge-program/paper-account-position-ownership.v1.json inventories nine source-book, OMS, session, kernel, derivatives, and canonical portfolio systems with explicit owner and authority scopes.",
+            "scripts/validate_paper_account_position_ownership.py enforces the exact inventory, resolved source owners, one canonical portfolio owner, and explicit unresolved domains.",
+            "The canonical ledger owns only consolidated simulated paper accounting; broker records remain authoritative for actual holdings. Missing/conflicting fills remain unresolved and synthetic fills/exits are forbidden.",
+            "Unconnected forward/kernel/derivatives imports, broker reconciliation, and unlocated external ETF books are explicitly documented as open scope outside this inventory requirement."
           ],
           "tests": [
-            "python scripts/validate_paper_account_position_ownership.py: validated; all listed owners and supporting source paths resolve, exact system inventory and single canonical owner pass.",
-            "python -m pytest tests/test_paper_account_position_ownership.py tests/test_canonical_portfolio_ledger.py tests/test_legacy_portfolio_migration.py -q --basetemp .pytest-pa0401-owner-map: 17 passed.",
-            "Ruff and targeted mypy passed for validator and tests; CI check-matrix validation passed."
+            "python scripts/validate_paper_account_position_ownership.py: passed; all nine owner and supporting paths resolve.",
+            "python -m pytest tests/test_paper_account_position_ownership.py -q --basetemp .pytest-pa0401-contract: 3 passed, including hostile duplicate-owner, missing-source, and execution-authority cases.",
+            "python -m ruff check scripts/validate_paper_account_position_ownership.py tests/test_paper_account_position_ownership.py: passed."
           ]
         },
         {
@@ -3652,5 +3653,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "f2edd0bbffb30943c91f1a8a1573cecdb7ec529f06b6e5ca62235acb78c3c44e"
+  "report_sha256": "0d9915f69f8bae2ef5e001a0b6291d700ccb3169d46a24b7df593fd7122d7366"
 }

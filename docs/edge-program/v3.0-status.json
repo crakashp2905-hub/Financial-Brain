@@ -8567,20 +8567,28 @@
     {
       "id": "PA-04-01",
       "text": "Enumerate existing OMS, paper books, legacy intraday runner, option spread runner and forward-edge pipeline; document one authoritative account/position ownership contract.",
-      "source_checked": false,
-      "status": "PARTIAL",
+      "source_checked": true,
+      "status": "COMPLETE",
       "evidence": [
-        "docs/edge-program/paper-account-position-ownership.v1.json enumerates the broker OMS, legacy intraday and swing books, decision candidate paper book, mutual-fund books, option execution subledger, ForwardSessionRunner, kernel EventKernel and CanonicalPortfolioLedger with source paths and explicit authoritative/not-authoritative scopes.",
-        "The contract makes CanonicalPortfolioLedger the single consolidated paper-accounting/position projection, while the external broker remains authoritative for actual holdings. Operational OMS and desk ledgers own only their local order/event lifecycles until source-bound events are imported once; missing/conflicting fills remain unresolved and no synthetic close is allowed.",
-        "ETF-specific source books were not identified in the audited local databases. Forward, kernel and derivatives subledger imports, broker reconciliation, and multi-asset accounting integrations remain explicit unresolved domains tracked by other checklist items; this item is limited to the requested ownership inventory and contract."
+        "docs/edge-program/paper-account-position-ownership.v1.json inventories nine source-book, OMS, session, kernel, derivatives, and canonical portfolio systems with explicit owner and authority scopes.",
+        "scripts/validate_paper_account_position_ownership.py enforces the exact inventory, resolved source owners, one canonical portfolio owner, and explicit unresolved domains.",
+        "The canonical ledger owns only consolidated simulated paper accounting; broker records remain authoritative for actual holdings. Missing/conflicting fills remain unresolved and synthetic fills/exits are forbidden.",
+        "Unconnected forward/kernel/derivatives imports, broker reconciliation, and unlocated external ETF books are explicitly documented as open scope outside this inventory requirement."
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-26T22:56:15Z",
-      "commit": "a6cea56f",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T21:08:27Z",
+      "commit": "c6cef426",
       "test_evidence": [
-        "python scripts/validate_paper_account_position_ownership.py: validated; all listed owners and supporting source paths resolve, exact system inventory and single canonical owner pass.",
-        "python -m pytest tests/test_paper_account_position_ownership.py tests/test_canonical_portfolio_ledger.py tests/test_legacy_portfolio_migration.py -q --basetemp .pytest-pa0401-owner-map: 17 passed.",
-        "Ruff and targeted mypy passed for validator and tests; CI check-matrix validation passed."
+        "python scripts/validate_paper_account_position_ownership.py: passed; all nine owner and supporting paths resolve.",
+        "python -m pytest tests/test_paper_account_position_ownership.py -q --basetemp .pytest-pa0401-contract: 3 passed, including hostile duplicate-owner, missing-source, and execution-authority cases.",
+        "python -m ruff check scripts/validate_paper_account_position_ownership.py tests/test_paper_account_position_ownership.py: passed."
+      ],
+      "test_result": "The item-specific ownership contract and executable validator/test suite pass; unresolved integration and external-book facts remain accurately listed as separate open scope.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-04-01-account-position-ownership-acceptance-2026-11-28.json",
+          "sha256": "ea453862e4384dafc2e49f4c799f9c5390aec7600ccedc69927d9b03abb38948"
+        }
       ]
     },
     {
@@ -22759,7 +22767,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-28T20:46:59Z",
+    "as_of_utc": "2026-11-28T21:08:27Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23889,13 +23897,13 @@
     ],
     "audited_count": 1125,
     "status_counts": {
-      "COMPLETE": 108,
+      "COMPLETE": 109,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 993,
+      "PARTIAL": 992,
       "UNASSESSED": 253
     },
-    "verified_complete_count": 108,
+    "verified_complete_count": 109,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24050,13 +24058,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses."
+    "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record."
   },
   "counts_by_status": {
-    "COMPLETE": 108,
+    "COMPLETE": 109,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 993,
+    "PARTIAL": 992,
     "UNASSESSED": 253
   }
 }

@@ -15,7 +15,8 @@ def _class(path: str, covered: int, valid: int) -> str:
 
 
 def test_validator_accepts_all_required_modules_at_or_above_their_floors(tmp_path: Path) -> None:
-    entries = "".join(_class(path, 9, 10) for path in (
+    entries = _class("src/financial_brain/__init__.py", 0, 0) + "".join(
+        _class(path, 9, 10) for path in (
         "src/financial_brain/risk/exposure.py", "src/financial_brain/risk/stress.py"))
     report = tmp_path / "coverage.xml"
     report.write_text(_xml(entries), encoding="utf-8")

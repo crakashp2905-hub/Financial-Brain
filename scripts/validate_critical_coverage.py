@@ -36,10 +36,11 @@ def validate_coverage(path: Path, minimums: dict[str, float] = MINIMUMS) -> list
     except (OSError, ET.ParseError) as exc:
         return [f"cannot read coverage XML {path}: {exc}"]
 
+    required = {_normalise(module) for module in minimums}
     found: dict[str, tuple[int, int]] = {}
     for node in root.iter("class"):
         filename = node.get("filename")
-        if not filename:
+        if not filename or _normalise(filename) not in required:
             continue
         covered = node.get("lines-covered")
         valid = node.get("lines-valid")
