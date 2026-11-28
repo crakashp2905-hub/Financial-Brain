@@ -13048,22 +13048,20 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "scripts/checklist_completion_gate.py audits every COMPLETE row for an existing docs reference, recorded test evidence, an existing executable test file, and an acceptance artifact whose SHA-256 matches the checkout.",
-        "docs/edge-program/checklist-completion-evidence-policy.md records the evidence contract, legacy-gap treatment, and pull-request transition enforcement.",
-        "docs/edge-program/completion-evidence-gaps.v1.json inventories missing evidence for current COMPLETE rows; it currently reports 135/135 with gaps, so legacy items remain unresolved.",
-        ".github/workflows/ci.yml runs the audit and rejects changed/new COMPLETE rows that lack validated documentation, test, and hashed acceptance artifact evidence."
+        "scripts/checklist_completion_gate.py audits every COMPLETE row for an existing documentation reference, recorded test evidence, an existing executable test file, and a SHA-256 verified acceptance artifact.",
+        "docs/edge-program/checklist-completion-evidence-policy.md defines the evidence contract; .github/workflows/ci.yml runs the report and rejects changed/new COMPLETE rows without those artifacts.",
+        "docs/edge-program/completion-evidence-gaps.v1.json currently reports exactly two historical gaps: FB-0009 and SL-00-12; the other 104 COMPLETE rows satisfy the gate. Those two CI rows remain PARTIAL until a current green Windows/Ubuntu run and item-linked CI artifact records are committed.",
+        "scripts/build_checklist_evidence_bundle.py packages the reproducible checklist source snapshot and current local verification tools; its committed zip and SHA-256 checksum are regenerated and verified by CI."
       ],
-      "blocker": "Partial: the CI transition gate prevents unsupported new completion claims, but the gap report shows historical COMPLETE entries still lack one or more required item-level evidence fields. Those entries must be reconciled with actual docs/tests/artifacts before this requirement can be COMPLETE.",
-      "last_audited_at_utc": "2026-11-27T15:00:00Z",
+      "blocker": "PARTIAL: the evidence gate works and 104/106 COMPLETE rows satisfy it; FB-0009 and SL-00-12 still need current successful cross-platform CI evidence and item-specific hashed acceptance records.",
+      "last_audited_at_utc": "2026-11-28T20:03:50Z",
       "commit": null,
       "test_evidence": [
-        "python -m pytest tests/test_checklist_completion_gate.py tests/test_checklist_audit_export.py -q --basetemp .pytest-pa1718-gate: 7 passed.",
-        "python -m ruff check scripts/checklist_completion_gate.py tests/test_checklist_completion_gate.py: passed.",
-        "python scripts/checklist_completion_gate.py: generated a deterministic gap report (135/135 legacy COMPLETE rows currently have one or more evidence gaps).",
-        "python scripts/checklist_completion_gate.py --base-commit 935f2a6f: changed/new COMPLETE claim validation passed for the current package.",
-        "python scripts/export_checklist_audit.py --check, profit readiness and checklist evidence bundle checks: passed after regeneration."
+        "python -m pytest tests/test_checklist_completion_gate.py tests/test_checklist_audit_export.py tests/test_checklist_evidence_bundle.py -q: focused evidence-gate and archive tests; see the current-head CI run for full cross-platform results.",
+        "python scripts/checklist_completion_gate.py --check: current two-item gap report verified.",
+        "python scripts/build_checklist_evidence_bundle.py --check: deterministic archive and checksum reproduced."
       ],
-      "test_result": "Completion claims are now audited for docs, executed-test evidence, a local executable test file, and a SHA-256 verified acceptance artifact. CI rejects unsupported changed/new COMPLETE rows. The generated report identifies the existing debt rather than representing legacy completion rows as reconciled."
+      "test_result": "The gate rejects unsupported changed/new COMPLETE claims and the generated archive is deterministic. Current residual evidence gaps are explicitly identified as FB-0009 and SL-00-12; this item remains PARTIAL until both receive item-linked current CI acceptance artifacts."
     },
     {
       "id": "PA-18-01",
