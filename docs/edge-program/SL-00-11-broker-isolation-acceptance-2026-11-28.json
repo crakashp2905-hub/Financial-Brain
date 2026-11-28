@@ -1,0 +1,36 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-00-11",
+  "title": "Broker isolation across imports, runtime, transport and integration tests",
+  "verified_at_utc": "2026-11-28T16:14:37Z",
+  "verification_commit": "ca1da5a61bd40d19e21902b43353c27ff86b59b9",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_source_inventory.py tests/test_forward_edge_session_runner.py::test_forward_paper_intent_cannot_reach_broker_with_forged_live_flags tests/test_phase5_intraday_runner.py::test_live_paper_and_replay_never_call_physical_broker_even_with_forged_flags -q --basetemp .pytest-sl0011-acceptance",
+      "exit_code": 0,
+      "result": "7 passed in 65.73s",
+      "covers": [
+        "static import closure",
+        "forged live flags cannot reach broker placement, request transport, or HTTP opener",
+        "paper/replay paths remain simulated"
+      ]
+    },
+    {
+      "command": "python scripts/forward_engine_graph.py --check",
+      "exit_code": 0,
+      "result": "forward-engine dependency graph verified",
+      "covers": [
+        "current static dependency graph"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/broker-isolation-and-order-transport-contract.md": "c54bbe7db3ceef1cc1fc9f2ae66b786d9aaaa07103eb0fa41bf5f1e18adc5352",
+    "src/financial_brain/forward_edge/modes.py": "427c2b603d3b91976c617a345e65b950e0979710ac1969e60d6a63a56d03f942",
+    "scripts/forward_engine_graph.py": "6e27458594ea46160c9d6161c924286e5c6aa1f709fa12ae75939e29120ae298",
+    "tests/test_source_inventory.py": "faa71f8ce2ecb490e4984f16c27ec66b947ebac1944f3c597871644768af6c69",
+    "tests/test_forward_edge_session_runner.py": "dacc4ee7e2bb1006e5a2ebea781d86d76b327198135f111e4849baa7f6c214de",
+    "tests/test_phase5_intraday_runner.py": "e527cb2f8dfc5f1763df7825b56afd16ba505eae83f129e1e1f9fc7f1019f8aa"
+  },
+  "acceptance": "Current forward simulation paths cannot reach physical order transport under the tested forged configurations. Live broker permission and account-level rehearsals are not claimed."
+}

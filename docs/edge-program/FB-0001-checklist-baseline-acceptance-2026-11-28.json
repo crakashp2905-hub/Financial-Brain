@@ -1,0 +1,51 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0001",
+  "title": "Frozen repository, lockfile, test-count, CI and protected-trial baseline",
+  "verified_at_utc": "2026-11-28T15:28:23Z",
+  "verification_commit": "fec0f94bbe6cf92b5d0bcb689f8d5c4567de50ca",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_checklist_baseline.py -q --basetemp .pytest-fb0001-acceptance",
+      "exit_code": 0,
+      "result": "1 passed; commit/tree and lockfile hash match baseline"
+    },
+    {
+      "command": "python scripts/audit_checklist_baseline.py",
+      "exit_code": 0,
+      "result": "Baseline commit/tree and dependency-lock hashes verify; CI state is recorded without promotion."
+    },
+    {
+      "command": "python scripts/trial_preservation_audit.py --check",
+      "exit_code": 0,
+      "result": "Protected trial preservation audit matches pinned ledger and manifests"
+    }
+  ],
+  "baseline_snapshot": {
+    "source_commit": "3b68ca06b3151b78e0c35a4492a31a15c69c9923",
+    "tree_sha": "723a6ed29cacd61b000bd6ae81c0df8df366a18f",
+    "lockfile": "requirements-lock.txt",
+    "lockfile_blob_sha256": "975c74c23711a48b02a11bf6868ac4a70982e54391cfd9a1da4ac1d0f2682681",
+    "test_collection_count": 3733,
+    "ci_run_id": 44893421153,
+    "ci_status": "completed",
+    "ci_conclusion": "failure",
+    "ci_limitations": [
+      "CI result is in progress, not green.",
+      "Branch protection and required-check settings are not included in this baseline.",
+      "The test count is collection count, not tests passed."
+    ],
+    "protected_files_count": 9,
+    "feature_branch": "codex/update-pr40-learning-audit",
+    "upstream": "origin/merge/forward-edge-branch-version"
+  },
+  "source_sha256": {
+    "docs/edge-program/checklist-baseline.v1.json": "df43300c8ac9c578b9194211b8e6af9edf6c3b6008245f0c3171a8c30d87df9e",
+    "scripts/audit_checklist_baseline.py": "4f548aacf77084d39b1258eb654cb5b805b06b14f1533c54261f021695c3f69d",
+    "tests/test_checklist_baseline.py": "a43104d03437d3242fe29534a1dd22d0aa052f321f4d33891fe194d04e981ec0",
+    "requirements-lock.txt": "47f613e2e061e88a22a3a2e996c581e7fcf1c42db2f3b468183b915345abf852",
+    "docs/forward-edge/protected-pins.json": "23f002834b3174b28be99caffa454592c4d3717030f165488ebe4d3ac4c69d91",
+    "docs/trials/ledger.jsonl": "a93669515894070781edacb8ae76ed926ef4b712281ab5200dde03e3875698d1"
+  },
+  "acceptance": "The historical baseline evidence is bound to its exact source commit, tree, lockfile blob and test-collection commit; the recorded CI failure remains a failure and is not promoted to green. Protected trial ledger/manifests are reverified and no protected record is rewritten."
+}

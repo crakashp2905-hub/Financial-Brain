@@ -1,0 +1,37 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0703",
+  "title": "MF payment initiation, scheme credit, and utilization clocks",
+  "verified_at_utc": "2026-11-28T16:44:03Z",
+  "verification_commit": "82ec7189610f3f240b2366be7bff62c705992135",
+  "verification": [
+    {
+      "command": "$mfTests = @(rg --files tests | Where-Object { $_ -match 'test_mf|test_kernel_mf|test_migrations|test_kernel_fund_transactions' }); python -m pytest @mfTests -q --basetemp .pytest-mf-family-acceptance",
+      "exit_code": 0,
+      "result": "205 passed in 1094.97s",
+      "covers": [
+        "independent payment milestones",
+        "missing events not imputed",
+        "source evidence for observed events"
+      ]
+    },
+    {
+      "command": "$mfSource = @(rg --files src/financial_brain | Where-Object { $_ -match 'mf_' }); $mfTests = @(rg --files tests | Where-Object { $_ -match 'test_mf|test_kernel_mf|test_migrations|test_kernel_fund_transactions' }); python -m ruff check @mfSource @mfTests",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "MF source and regression test lint"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/mutual-fund-paper-book-contract.md": "5ba54f534694594f12798fc2be67315fa6a66864f2793f794abdd60610e83e87",
+    "src/financial_brain/kernel/mf_purchase_payment.py": "293eaf580e2051cb7376bfc8cdbd155f3091032956905239ea86ce215acf645d",
+    "src/financial_brain/paper/mf_purchase_book.py": "f6d54a29c230bc2a20912aec7fdcaef572ab94176cd13463555743727a26e537",
+    "tests/test_mf_purchase_payment.py": "ce18f4b85c7f88f977c0f12c9d9ff06263aebc2bdea5596c4f0b90c9d5e575c7",
+    "tests/test_mf_order.py": "0614116fb4ecdc7ee0cdc121a3b31a111daba59f0712334e0577be447a1b7e52",
+    "tests/test_mf_allocation_recommendation.py": "5b5a7554aed7d456800ec877d2bb24efe761462a865c59ac07ad01a295f1db8b",
+    "tests/test_kernel_fund_transactions.py": "7f36c803a263e5be49f8f6d33f21ff64339f6ad949aaa36f8e907319df22f2a3"
+  },
+  "acceptance": "The current repository MF regression family passes for this paper-book contract. Actual fund-provider acceptance, NAV delivery, bank settlement, external source rights, and investment performance are not claimed."
+}

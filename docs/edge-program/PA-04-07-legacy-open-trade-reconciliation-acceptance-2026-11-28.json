@@ -1,0 +1,43 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-04-07",
+  "title": "Reconcile the 51 reported legacy intraday trades lacking recorded exits; classify independently as `OPEN_UNKNOWN`, `LEDGER_INCOMPLETE`, or confirmed close, never backfill invented fill prices.",
+  "verified_at_utc": "2026-11-28T17:48:10Z",
+  "verification_commit": "ef9c9c457c17a68ae8523b200722aaaa5f85092e",
+  "verification": [
+    {
+      "command": "python scripts/audit_legacy_intraday_open_trades.py --paper-db <read-only local paper_live.duckdb> --canonical-ledger <read-only local canonical_portfolio.sqlite> --output docs/edge-program/legacy-open-trade-reconciliation-current.v1.json",
+      "exit_code": 0,
+      "result": "1,514 live-mode rows across 2026-10-07..2026-11-27; 51 missing exits; source and canonical unresolved IDs match 51/51; all 51 source-row hashes match; all 51 classify OPEN_UNKNOWN; P&L release false. Output contains hashes and aggregate counts only.",
+      "covers": [
+        "current read-only local source/canonical snapshots; no raw trade IDs included"
+      ]
+    },
+    {
+      "command": "python -m pytest -q --basetemp .pytest-pa0407-acceptance tests/test_legacy_open_trade_reconciliation.py tests/test_legacy_exit_adjudication.py",
+      "exit_code": 0,
+      "result": "9 passed in 4.45s; Ruff passed; scoped mypy passed for three source files.",
+      "covers": [
+        "identity and source-row-hash matching",
+        "canonical payload-hash rejection",
+        "read-only source behavior",
+        "unknown/incomplete/receipt-backed classification",
+        "no inferred exit or P&L release"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/legacy-open-trade-reconciliation-contract.md": "d75880a4998a15546bb2364a71fe3c2b39a158a573fa2768d43494f198b1e73a",
+    "docs/edge-program/legacy-open-trade-reconciliation-current.v1.json": "b54b46f78d426d886089ba9f836919fcc01796ea076a78e54baea2d987d5c883",
+    "src/financial_brain/portfolio/legacy_open_trade_reconciliation.py": "313b490b5f7d9accff1d99fa7b5bf1ca923efff58bf7fb7caad313cb9562d499",
+    "src/financial_brain/portfolio/legacy_exit_adjudication.py": "70c63e57675402b87dab440405e68f04f9f11ad005a652de82c51b2e53e4df79",
+    "scripts/audit_legacy_intraday_open_trades.py": "b57e0c789d566bcbd34ff0367161f9d4bc3e16d5c240511252832f0f6e4b33d7",
+    "tests/test_legacy_open_trade_reconciliation.py": "58c81feb1512ed100b3b7f4146d43cd7568f18309d405df3a90ea857f1bce2d8",
+    "tests/test_legacy_exit_adjudication.py": "3d62a195a9a03d3049203086e58183bce141ff8f1c14a8159a52bca3894d286d"
+  },
+  "data_snapshot_sha256": {
+    "paper_live.duckdb": "2a5666c0785ff9ae70c6ef2d366c15ae1b528a131eff1b3efc643311d651ad1f",
+    "canonical_portfolio.sqlite": "4cdeb30ed37a12cbf9bf789358eacea6b5fc410167376d2dd427652a7cbf465a"
+  },
+  "acceptance": "The stated 51-row reconciliation and classification requirement is met against the current local paper/canonical snapshots. All 51 are accurately OPEN_UNKNOWN because no exact broker receipt set exists. No exit fill is invented and P&L remains blocked. This does not close global migration, opening-balance, or portfolio-accounting requirements."
+}

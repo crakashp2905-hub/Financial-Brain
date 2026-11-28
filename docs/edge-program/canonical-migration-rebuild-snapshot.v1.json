@@ -1,0 +1,52 @@
+{
+  "schema": "fb.canonical-paper-ledger-isolated-rebuild.v1",
+  "captured_at_utc": "2026-11-28T17:54:49+00:00",
+  "sources": {
+    "intraday": {
+      "file": "paper_live.duckdb",
+      "rows": 1870,
+      "expected_events": 5559,
+      "verified_events": 5559,
+      "missing": 0,
+      "mismatched": 0,
+      "rejected_rows": 0,
+      "sha256": "2a5666c0785ff9ae70c6ef2d366c15ae1b528a131eff1b3efc643311d651ad1f"
+    },
+    "swing": {
+      "file": "paper_book.duckdb",
+      "rows": 6334,
+      "expected_events": 18637,
+      "verified_events": 18637,
+      "missing": 0,
+      "mismatched": 0,
+      "rejected_rows": 0,
+      "sha256": "b449095c90f8fd21c14f35de0ac6f39158ad76d250a3d80c4e28cfd17ea162b7"
+    }
+  },
+  "isolated_rebuilt_ledger_sha256": "2510c23c46dbb44f5fe22b9b68bfe2a8409625b5704f55147848d1e4443c9e39",
+  "events_total": 24196,
+  "events_verified": 24196,
+  "source_integrity_errors": {
+    "mismatched_source_events": 0,
+    "missing_source_events": 0,
+    "rejected_source_rows": 0,
+    "unscanned_ledger_events": 0
+  },
+  "account_count": 18,
+  "accounts_missing_opening_balance": 18,
+  "accounts_incomplete_projection": 4,
+  "accounts_with_unresolved_positions": 4,
+  "unavailable_desk_books": [
+    "options",
+    "ETF-specific",
+    "mutual_fund"
+  ],
+  "pnl_promotion_status": "BLOCKED",
+  "pnl_blocker_codes": [
+    "INCOMPLETE_POSITION_PROJECTION",
+    "OPENING_BALANCE_MISSING",
+    "UNRESOLVED_LEGACY_POSITIONS"
+  ],
+  "original_source_databases_modified": false,
+  "interpretation": "A disposable ledger reconstructed from the current local intraday and swing sources verifies byte-for-byte. This does not reconcile starting equity, authenticate provider/broker events, or close unresolved positions; P&L promotion remains blocked."
+}

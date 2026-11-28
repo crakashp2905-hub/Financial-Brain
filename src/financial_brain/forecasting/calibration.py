@@ -143,7 +143,12 @@ def score(records: list[tuple[ForecastDistribution, float]], *,
     """
     if not records:
         raise ForecastError("nothing to score")
-    crpss, pits, sharps, pinballs = [], [], [], {q: [] for q in (0.05, 0.25, 0.5, 0.75, 0.95)}
+    crpss: list[float] = []
+    pits: list[float] = []
+    sharps: list[float] = []
+    pinballs: dict[float, list[float]] = {
+        q: [] for q in (0.05, 0.25, 0.5, 0.75, 0.95)
+    }
     inside = {lv: 0 for lv in levels}
     horizons, models, n_paths = set(), set(), set()
     for fc, observed in records:

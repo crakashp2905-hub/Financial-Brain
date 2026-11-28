@@ -1,0 +1,23 @@
+{
+  "schema": "fb.github.branch_protection_readback.v1",
+  "repository": "crakashp2905-hub/Financial-Brain",
+  "branch": "main",
+  "observed_at_utc": "2026-11-28T17:03:11Z",
+  "api_endpoint": "GET /repos/crakashp2905-hub/Financial-Brain/branches/main/protection",
+  "required_status_checks": {
+    "strict": true,
+    "contexts": [
+      "test (ubuntu-24.04)",
+      "test (windows-latest)",
+      "reproducibility (ubuntu-24.04)",
+      "reproducibility (windows-2022)"
+    ]
+  },
+  "required_pull_request_reviews": {
+    "required_approving_review_count": 0,
+    "dismiss_stale_reviews": false,
+    "require_code_owner_reviews": false
+  },
+  "enforce_admins": true,
+  "limitations": "This is a timestamped GitHub API read-back. It records current repository protection settings, not a guarantee that all future refs or workflows retain them."
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-00-18",
+  "title": "Deterministic release evidence bundle",
+  "verified_at_utc": "2026-11-28T15:49:06Z",
+  "verification_commit": "86658f57387c376f25baa1ead84dac32b6c014df",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_checklist_evidence_bundle.py tests/test_forward_edge_evidence_bundle.py -q --basetemp .pytest-sl0018-evidence",
+      "exit_code": 0,
+      "result": "5 passed",
+      "covers": [
+        "repeat-build determinism",
+        "bundle membership and checksum verification"
+      ]
+    },
+    {
+      "command": "python scripts/build_checklist_evidence_bundle.py --check",
+      "exit_code": 0,
+      "result": "passed; reproducible bundle matches its committed build",
+      "covers": [
+        "committed bundle matches reproducible build"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "tests/test_checklist_evidence_bundle.py": "eed2cd4c221faf9338d8f973a8d740c28b2af74bf36cdbd47ffec53484cc0648",
+    "tests/test_forward_edge_evidence_bundle.py": "faf18e3f994df66da6d58e1ecceb38a364038100bfb67c4f11ccb298cd25cab9",
+    "scripts/build_checklist_evidence_bundle.py": "659f037fc3e91df9deba79bece6bb07b4f9b3f019456937152d40228ba8048af"
+  },
+  "acceptance": "The committed evidence bundle reproduces byte-for-byte; its hashes establish local integrity, not independent timestamping or external attestation."
+}

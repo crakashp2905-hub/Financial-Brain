@@ -1,0 +1,21 @@
+{
+  "requirement_id": "PA-17-06",
+  "schema": "fb.acceptance.checklist_item.v1",
+  "source_sha256": {
+    "docs/edge-program/pa17-02-07-regression-acceptance-contract.md": "b22ee707c13056f46eaf80c9586ba871dc9a040265b3befc50204b1436a952b9",
+    "src/financial_brain/forward_edge/durable.py": "13e10555ac4bff791653279bc7001144dd508c0c8453e048d5fe9253510e414f",
+    "src/financial_brain/forward_edge/session_runner.py": "f23ff82a759e68f2680fe39e55199b3c0d435c734b6a1d4b4249ca453da41146",
+    "tests/test_forward_edge_f14.py": "2baa9ce1818251ff162a24b58aac2f1e5fbedf6abe5cd1206506d1ed3e1b32d5",
+    "tests/test_forward_edge_session_runner.py": "d20730c997a3ed55b7650f7c0ac815ba6677cd4bf54aa6d9dde28a1810dacf49"
+  },
+  "title": "Crash/restart durable-write boundary acceptance",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_forward_edge_f14.py tests/test_forward_edge_session_runner.py -k \"after_restart_no_economic_event or crash_after_quote_before_intent or crash_after_canonical_fill_booking or unknown_outbox_after_crash or crash_before_paper_receipt or restart_materializes_unknown_order or restart_rebuilds_terminal_order\" -q --basetemp .pytest-pa1706-acceptance",
+      "exit_code": 0,
+      "result": "31 passed, 146 deselected in 34.97s; Ruff passed"
+    }
+  ],
+  "verification_commit": "aa8955b9e92aa3d46665bc55ddd883360a063f60",
+  "verified_at_utc": "2026-11-28T19:42:36Z"
+}

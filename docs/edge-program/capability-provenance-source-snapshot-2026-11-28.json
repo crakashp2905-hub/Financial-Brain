@@ -1,0 +1,109 @@
+{
+  "schema": "fb.open_pr_snapshot.v1",
+  "captured_at_utc": "2026-11-28T15:16:47Z",
+  "repository": "crakashp2905-hub/Financial-Brain",
+  "query": {
+    "state": "open",
+    "repository_open_pr_count": 23,
+    "captured_pr_numbers": [
+      34,
+      36,
+      37,
+      38,
+      39
+    ],
+    "method": "GitHub PR metadata API; exact base/head refs and SHAs for the PA-00-07 source PRs; this scoped snapshot is not a full repository PR inventory"
+  },
+  "summary": {
+    "repository_open_prs": 23,
+    "sources_in_scope": 5,
+    "mergeable_in_scope": 4,
+    "reported_nonmergeable_in_scope": 1
+  },
+  "limitations": [
+    "Snapshot is point-in-time metadata; branch refs, mergeability, and pull request state may change.",
+    "Workflow/required-check results are intentionally not used as proof of mergeability or behavioral validity."
+  ],
+  "pull_requests": [
+    {
+      "number": 34,
+      "title": "Accept ADR-0007 dynamic evidence standard; register P3 momentum out of sample",
+      "url": "https://github.com/crakashp2905-hub/Financial-Brain/pull/34",
+      "state": "open",
+      "draft": false,
+      "mergeable": true,
+      "base": {
+        "ref": "main",
+        "sha": "7894cde9029c9ed92f00c385b93c141c13f717b4"
+      },
+      "head": {
+        "ref": "feature/dynamic-evidence-standard",
+        "sha": "db85ee6a64af704699b131a2b5d175af022a4ad7"
+      }
+    },
+    {
+      "number": 36,
+      "title": "Five-desk D2: data parity, signals, paper engine and control room",
+      "url": "https://github.com/crakashp2905-hub/Financial-Brain/pull/36",
+      "state": "open",
+      "draft": false,
+      "mergeable": true,
+      "base": {
+        "ref": "feature/five-desk-d1-instruments",
+        "sha": "0c84878395ca8eb7b1a672980bb1e9b30f0704d4"
+      },
+      "head": {
+        "ref": "feature/five-desk-d2-data-parity",
+        "sha": "d33c84895c347f2f19733608009eec90251254f3"
+      }
+    },
+    {
+      "number": 37,
+      "title": "Five-desk D1: instrument foundation (FB-0101 to FB-0110)",
+      "url": "https://github.com/crakashp2905-hub/Financial-Brain/pull/37",
+      "state": "open",
+      "draft": false,
+      "mergeable": true,
+      "base": {
+        "ref": "main",
+        "sha": "7894cde9029c9ed92f00c385b93c141c13f717b4"
+      },
+      "head": {
+        "ref": "feature/five-desk-d1-instruments",
+        "sha": "53f7799bb38bc69ab52d8b6b216dfc5c62e8681d"
+      }
+    },
+    {
+      "number": 38,
+      "title": "Four-Node 128-variant study, legacy-runner bridge, licence and Kite checks",
+      "url": "https://github.com/crakashp2905-hub/Financial-Brain/pull/38",
+      "state": "open",
+      "draft": false,
+      "mergeable": false,
+      "base": {
+        "ref": "feature/five-desk-d2-data-parity",
+        "sha": "d33c84895c347f2f19733608009eec90251254f3"
+      },
+      "head": {
+        "ref": "feature/four-node-variants",
+        "sha": "ad8e32a0fd684d982623bdd0850e1618d1c23007"
+      }
+    },
+    {
+      "number": 39,
+      "title": "Momentum shadow books, monthly-book freeze fix, live-v1 feed-outage close-out",
+      "url": "https://github.com/crakashp2905-hub/Financial-Brain/pull/39",
+      "state": "open",
+      "draft": false,
+      "mergeable": true,
+      "base": {
+        "ref": "main",
+        "sha": "5e00c174126e0f0b7bfccb32f21dfeae9406aec4"
+      },
+      "head": {
+        "ref": "feature/momentum-shadow-abort-closeout",
+        "sha": "fd4a8751c9480a2d7b804a0e9591f9ebf0234143"
+      }
+    }
+  ]
+}

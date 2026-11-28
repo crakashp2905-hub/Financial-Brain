@@ -1,0 +1,53 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-00-10",
+  "title": "Evidence-tier separation across research and paper workflows",
+  "verified_at_utc": "2026-11-28T16:18:00Z",
+  "verification_commit": "6e486cfeed7cbd85633e871f3f59e948b96f10be",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_evidence_labels.py tests/test_evidence_claims.py tests/test_forward_edge_cli.py tests/test_paper_execution_audit.py tests/test_paper_options_runner.py tests/test_paper_options_forward.py tests/test_forward_edge_f08.py tests/test_forward_edge_falsification.py -q --basetemp .pytest-sl0010-58-acceptance",
+      "exit_code": 0,
+      "result": "90 passed in 95.70s",
+      "covers": [
+        "evidence-class separation",
+        "prospective session/custody gates",
+        "no fixture/replay promotion",
+        "claim/export consistency across CLI, paper, options, F08 and falsification paths"
+      ]
+    },
+    {
+      "command": "python scripts/forward_engine_graph.py --check",
+      "exit_code": 0,
+      "result": "forward-engine dependency graph verified",
+      "covers": [
+        "dependency graph freshness"
+      ]
+    },
+    {
+      "command": "python scripts/source_inventory.py --check --output docs/edge-program/source-inventory.v2.json",
+      "exit_code": 0,
+      "result": "820 Python files; 790 unassessed; 482 role-unassigned; snapshot hash f4f4e3840f4e2196bc02b151440fbc54debd903d05bfacd4531e668d5e9324db",
+      "covers": [
+        "source inventory matches checkout; unresolved inventory classifications remain reported"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "tests/test_evidence_labels.py": "c300e213777100cde4a20768e2da400ea75e729c68a2b4845b30922420974769",
+    "tests/test_evidence_claims.py": "aa1a59530af7df326535f45596ef055bdf901a688791b2ea42ea00b6996e0ea1",
+    "tests/test_forward_edge_cli.py": "a0caffba8a85b5c9de1ad4cf02853bd075d09e8e7ea913003f00acc8b060ce0c",
+    "tests/test_paper_execution_audit.py": "a6092a51819daaefed230b9f9d05229075b317e8c1bcf23c0c1ee98b81c00d57",
+    "tests/test_paper_options_runner.py": "84e26c5da67f69f50c1a85f3cf49fade1cb56180475124c89b52c63b549a1eb1",
+    "tests/test_paper_options_forward.py": "6dc8fced0cea2ba16787d367a0cbce18bb95576afdf0ae218de8b5c138070734",
+    "tests/test_forward_edge_f08.py": "1161160a31af32416773bc9dd6d55fbb3692a8dc265f09db6a7b6f51d55af13e",
+    "tests/test_forward_edge_falsification.py": "c204ceff498b1831f16d7d1519f23368e89ca2f8929c2adb99bb0657978042d0",
+    "src/financial_brain/forward_edge/evidence_labels.py": "390c0143d43516c5c3d869a3973c8f8cc463ee4d525bfd0ff8773ed9bdb01073",
+    "src/financial_brain/forward_edge/evidence_stats.py": "80ece4b8a8450a8b2996e00b2d6d182c9fb42c9ffeffc2ab1af4cdcd2f28911b",
+    "src/financial_brain/evaluation/evidence_tiers.py": "1d06a962cdebbe378a75c12851cb9d53a40118aa5640718e59c9a26a446bf8e8",
+    "scripts/source_inventory.py": "fd85fedfaddcbd0faea84880b004ffba416d71c8f6149f99298573d4ceac96dd",
+    "docs/edge-program/source-inventory.v2.json": "0532cb4104d1680b515e05b89b37e718fc76f97a5ae42a1d70498f26cab8570b",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "c3fe68dfa12fddb82726036233ae806d9eaebe117671e9ce591d4b9990acd3fd"
+  },
+  "acceptance": "Evidence classes remain distinct through labels, claims, CLI, paper and options reporting. The fresh source inventory still reports 790 unassessed and 482 role-unassigned files; this acceptance does not claim the repository-wide source classification is complete."
+}

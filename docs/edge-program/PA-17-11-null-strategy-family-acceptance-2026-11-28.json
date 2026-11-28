@@ -1,0 +1,33 @@
+{
+  "acceptance": [
+    "Fixed-seed null and permuted-return candidate families do not produce an uncorrected promotion signal beyond the test\u2019s bound.",
+    "Noise PBO/SPA behavior and planted-signal positive control pass.",
+    "Forward promotion still requires preregistered candidate-family evidence."
+  ],
+  "limitations": [
+    "Simulation tests do not establish market alpha, live execution fidelity, or prospective profitability."
+  ],
+  "requirement_id": "PA-17-11",
+  "schema": "fb.acceptance.checklist_item.v1",
+  "source_sha256": {
+    "docs/edge-program/exit-semantics-and-cross-asset-acceptance-contract.md": "8edb6d3f975679833fba96e6b11e9e8ee53d02dd4e01a34908b3960d831fb3c3",
+    "src/financial_brain/evaluation/family_validation.py": "b65f08c1fe83387872b26281cb91f50b83383380886f29b6896d087b1e8d0075",
+    "src/financial_brain/forward_edge/evidence_stats.py": "ae4d942f00bae4929739052cdc6ca6603e34f5843155e84486b0dc1298980501",
+    "tests/test_family_validation.py": "68ee56eef0426b68786584f976967b8995b711f555b5c8954bf2f9a85d00b4f0"
+  },
+  "title": "Fixed-seed null strategy-family and planted-signal acceptance",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_family_validation.py::test_seeded_permuted_strategy_search_does_not_produce_a_promotion_signal tests/test_family_validation.py::test_on_noise_pbo_averages_a_half_and_spa_rarely_rejects tests/test_family_validation.py::test_one_real_strategy_is_found -q --basetemp .pytest-pa1711-acceptance",
+      "exit_code": 0,
+      "result": "3 passed in 5.05s"
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/evaluation/family_validation.py tests/test_family_validation.py",
+      "exit_code": 0,
+      "result": "All checks passed"
+    }
+  ],
+  "verification_commit": "40c27605",
+  "verified_at_utc": "2026-11-28T19:31:59Z"
+}

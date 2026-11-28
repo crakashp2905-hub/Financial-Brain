@@ -3,6 +3,8 @@ from decimal import Decimal
 import hashlib
 import sqlite3
 
+import pytest
+
 from financial_brain.portfolio.aggregate_risk_budget import (
     AggregateRiskDisposition,
     AggregateRiskPolicy,
@@ -55,7 +57,8 @@ def _ledger(path, *, opening=True, mark_age_seconds=20, unresolved=False):
     if unresolved:
         events.append(_event("legacy", EventKind.UNRESOLVED_POSITION, asset_class=AssetClass.ETF,
                              instrument_id="NSE:OLD", quantity="1",
-                             occurred_at=(AS_OF - timedelta(hours=1)).isoformat()))
+                             occurred_at=(AS_OF - timedelta(hours=1)).isoformat(),
+                             metadata={"reason": "legacy row has no execution receipt"}))
     ledger.import_events(events)
     return ledger
 
@@ -119,6 +122,19 @@ def test_unresolved_missing_balance_stale_marks_and_payload_tamper_fail_closed(t
                            policy=_policy())
     assert unresolved.disposition is AggregateRiskDisposition.BLOCKED_LEDGER_UNCERTAIN
     assert unresolved.unresolved_position_ids == ("legacy",)
+    assert tuple(dict(row) for row in unresolved.unresolved_positions) == ({
+        "source_event_id": "legacy",
+        "source_system": "test-fixture",
+        "source_sha256": _hash("source:legacy"),
+        "asset_class": "ETF",
+        "instrument_id": "NSE:OLD",
+        "side": None,
+        "quantity": "1",
+        "occurred_at": (AS_OF - timedelta(hours=1)).astimezone(timezone.utc).isoformat(),
+        "reason": "legacy row has no execution receipt",
+    },)
+    with pytest.raises(TypeError):
+        unresolved.unresolved_positions[0]["reason"] = "changed"
     assert "UNRESOLVED_POSITIONS" in unresolved.reason
     assert not unresolved.order_permitted
     assert unresolved.decision_sha256 == _evaluate(

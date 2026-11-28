@@ -1,0 +1,24 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-00-16",
+  "title": "Legacy and integrated fixture equivalence",
+  "verified_at_utc": "2026-11-28T15:49:06Z",
+  "verification_commit": "86658f57387c376f25baa1ead84dac32b6c014df",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_forward_edge_equivalence_report.py -q --basetemp .pytest-sl0016-equiv",
+      "exit_code": 0,
+      "result": "2 passed in 590.96s",
+      "covers": [
+        "legacy and integrated fixture replay equivalence",
+        "deterministic equivalence report assertions"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "tests/test_forward_edge_equivalence_report.py": "323b34cf37c66d1817eccf23a507692aab18e1177fb5e33129a12f7c2fabfb46",
+    "scripts/forward_edge_equivalence_report.py": "097c0bca27694d49b0583c515d5ad4eb511af28543c416ed3f289e86a51dbe65",
+    "docs/edge-program/forward-edge-equivalence-report.v1.json": "fa6a7ee365984a8d57285fe73211d7eb7ff519247254276ecea3b32a57e7fc4a"
+  },
+  "acceptance": "The repository fixture equivalence checks pass for the tested fixtures; this is historical/repository-fixture evidence, not proof of live-market profitability."
+}

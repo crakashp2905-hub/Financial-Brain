@@ -1,0 +1,43 @@
+{
+  "acceptance": [
+    "November missing-history freeze preserves only the affected monthly book while unaffected books update.",
+    "All 51 legacy missing exits remain OPEN_UNKNOWN with no inferred fills or P&L release.",
+    "Source inventory and dependency snapshots remain current under canonical newline normalization.",
+    "Forward fixtures retain integrity gates and reject decisions whose inputs are not yet available."
+  ],
+  "requirement_id": "PA-17-08",
+  "schema": "fb.acceptance.checklist_item.v1",
+  "source_sha256": {
+    "docs/edge-program/exit-semantics-and-cross-asset-acceptance-contract.md": "8edb6d3f975679833fba96e6b11e9e8ee53d02dd4e01a34908b3960d831fb3c3",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "1af3ae1f323b8ae940ab39b6f2a659e9bb5bbefac393c1f3ae09c48ffbab4cac",
+    "docs/edge-program/source-inventory.v2.json": "d46725a95c9c9cbb1f6b155b7dd733cbaa1ab4aab5513720f27244c35c4b23bc",
+    "src/financial_brain/forward_edge/fixture_adapter.py": "8000424c882087dd76f15d3c00f3570f05676614ee81649274471890651b4360",
+    "tests/test_forward_edge_integrity_gates.py": "5f4f385e29ed1b3699dcdb327dd0950ffa325d01c9a1bce30bf631b8429fa6c3",
+    "tests/test_forward_edge_session_runner.py": "d20730c997a3ed55b7650f7c0ac815ba6677cd4bf54aa6d9dde28a1810dacf49",
+    "tests/test_forward_edge_tracker.py": "5a92311e8390dbab8755f80fbb0f6c30c3d89b5afc1b6a81445bf286229b641b",
+    "tests/test_legacy_exit_adjudication.py": "3d62a195a9a03d3049203086e58183bce141ff8f1c14a8159a52bca3894d286d",
+    "tests/test_phase5_zoo.py": "d9a46cd0846978022bbe4e768965ec3913a4f02bc80be6f3c135fe482677a67a",
+    "tests/test_source_inventory.py": "48c2bec88d8101b9a82e76a60adc5d704dea02f0d9cc1a215a89cb58acb86e89",
+    "tests/test_zoo_h_targets.py": "3cd6b200fe3927f811c87d1307fc20386e2f1405cb94fa2ae0f95d0d608f9b39"
+  },
+  "title": "Legacy monthly-book and paper-integrity regression acceptance",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_phase5_zoo.py::test_november_missing_future_price_freezes_only_failed_monthly_book tests/test_phase5_zoo.py::test_missing_held_return_is_incomplete_and_does_not_block_other_strategy tests/test_legacy_exit_adjudication.py::test_all_51_legacy_missing_exits_remain_open_unknown_without_inferred_fills tests/test_source_inventory.py::test_committed_source_and_runner_graph_snapshots_are_current tests/test_forward_edge_tracker.py::test_forward_edge_capability_matrix_is_current_and_never_claims_independent_evidence tests/test_forward_edge_integrity_gates.py tests/test_forward_edge_session_runner.py::test_decisions_require_available_inputs_and_are_immutable -q --basetemp .pytest-pa1708-acceptance",
+      "exit_code": 0,
+      "result": "10 passed in 31.56s"
+    },
+    {
+      "command": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check",
+      "exit_code": 0,
+      "result": "819 Python files, current"
+    },
+    {
+      "command": "python scripts/forward_engine_graph.py --output docs/edge-program/forward-engine-dependency-graph.v1.json --check",
+      "exit_code": 0,
+      "result": "passed"
+    }
+  ],
+  "verification_commit": "69de8f50ab9264633af7d7c74c3c0bad0fffe2ec",
+  "verified_at_utc": "2026-11-28T19:28:15Z"
+}

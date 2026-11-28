@@ -41,7 +41,7 @@ variant and a separate trial; alternatives are never pooled.
 | Minute data | `ingest/kite_minute.py` | — |
 | Option candidate routing | `paper/options_plan.py`, `paper/options.py` validate contract, observed quote, depth and cost hurdle; `forward_edge/option_surface.py` computes snapshot IV/Greeks | `four_node/options.py` binds an underlying thesis to a separate CE/PE candidate decision; no candidate ranking or runner wiring |
 | Option replay/fills | `paper/options_runner.py` replays frozen intents against observed quotes and returns no-entry/no-exit outcomes without synthetic fills | Four-Node signal-to-intent integration, tick-driven stop/target/time exits and settlement remain open |
-| Paper exits | `signals/exit_triggers.py`, `signals/exit_plans.py`; `paper/options_runner.py` supports planned-time quote replay | `Trail.on_quote()` in `rules.py`; no unified option position manager |
+| Paper exits | `decisions/exit_brain.py`, `decisions/plan.py`, `paper/options_exit.py`; `paper/options_runner.py` supports planned-time quote replay | `Trail.on_quote()` in `rules.py`; no unified Four-Node option position manager |
 
 The earlier `signals/index_options.py` path did not exist and is not part of this architecture. Existing option modules are reusable components, not a complete Four-Node options system.
 

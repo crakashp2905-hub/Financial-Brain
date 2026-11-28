@@ -1,0 +1,25 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-1308",
+  "title": "MF direct/regular share-class identity and version stability",
+  "verified_at_utc": "2026-11-28T17:00:14Z",
+  "verification_commit": "f53674b6470f330e9bcf105fced84814e2b45b93",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_mf_scheme_master.py::test_plan_option_and_isin_are_all_part_of_the_canonical_identity tests/test_mf_return_accounting.py tests/test_product_charter.py tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open tests/test_forward_edge_session_runner.py::test_forward_paper_intent_cannot_reach_broker_with_forged_live_flags tests/test_phase5_intraday_runner.py::test_live_paper_and_replay_never_call_physical_broker_even_with_forged_flags -q --basetemp .pytest-fb1308-1314-1318",
+      "exit_code": 0,
+      "result": "8 passed in 16.58s",
+      "covers": [
+        "scheme code is not used as sole identity",
+        "plan, option and ISIN remain distinct",
+        "effective-dated versions preserve as-known identity"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/mutual-fund-paper-book-contract.md": "31287c0c6c5df407a3904a2676aac1e03005a734e0badc4b855a827232dd81ce",
+    "src/financial_brain/providers/mf_scheme_master.py": "f20dd2da3b61c5cf7b71ecb53ea2258caff9b2ac81a5a5cc67e72832e086b6b6",
+    "tests/test_mf_scheme_master.py": "ffac186b5ba91915952606bfd8836b5abe3211e8a5194a39384f16f61e9029e6"
+  },
+  "acceptance": "Focused repository tests pass. MF identity/accounting behavior remains paper/research scope and physical broker execution remains denied; no external provider or live-account readiness is claimed."
+}
