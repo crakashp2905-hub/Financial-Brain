@@ -23934,7 +23934,7 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12 adverse-first same-bar stop/target resolution promoted with doc, focused tests and hash-bound acceptance artifact. Counts: COMPLETE=92, PARTIAL=1008, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
+    "evidence_update": "Checklist evidence package: PA-04-12 adverse-first same-bar stop/target resolution is verified with documentation, focused tests and a hash-bound acceptance artifact. Counts are recorded in counts_by_status."
   },
   "counts_by_status": {
     "COMPLETE": 92,
