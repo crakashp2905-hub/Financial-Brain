@@ -12844,23 +12844,28 @@
       "id": "PA-17-12",
       "text": "Verify candidate confidence calibration and economic expectancy independently with known randomized experiments and fixed seeds.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "tests/test_kernel_probability_calibration.py::test_fixed_seed_randomized_forecasts_separate_calibration_from_costed_expectancy independently evaluates 200 seeded out-of-time forecasts and costed trade outcomes; calibration report is explicitly not execution authorization.",
         "src/financial_brain/kernel/probability_calibration.py computes Brier/log loss and reliability bins only from frozen model forecasts in a strictly later matured holdout.",
-        "src/financial_brain/forward_edge/trade_expectancy.py computes net expectancy only from complete itemized-cost trade outcomes."
+        "src/financial_brain/forward_edge/trade_expectancy.py computes net expectancy only from complete itemized-cost trade outcomes.",
+        "docs/edge-program/randomized-model-acceptance-contract.md#pa-17-12 (separate calibration and costed-expectancy contract)",
+        "docs/edge-program/PA-17-12-calibration-expectancy-acceptance-2026-11-28.json (9 focused tests and source hashes)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-27T14:40:00Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:34:08Z",
+      "commit": "8c4c832a",
       "test_evidence": [
-        "python -m pytest tests/test_kernel_probability_calibration.py tests/test_forward_edge_trade_expectancy.py -q --basetemp .pytest-pa1712-combined: 8 passed.",
-        "python -m ruff check tests/test_kernel_probability_calibration.py: passed.",
-        "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check: 819 Python files, passed.",
-        "python scripts/forward_engine_graph.py --output docs/edge-program/forward-engine-dependency-graph.v1.json --check: passed.",
-        "git diff --check: passed."
+        "python -m pytest tests/test_kernel_probability_calibration.py tests/test_forward_edge_trade_expectancy.py -q --basetemp .pytest-pa1712-acceptance: 9 passed in 1.32s.",
+        "Ruff for calibration/expectancy source and tests: passed."
       ],
-      "test_result": "Fixed-seed forecasts are scored in a point-in-time out-of-time holdout, and costed trade expectancy is calculated independently. The experiment confirms probability calibration does not imply positive net economics: seeded positive gross outcomes become negative net expectancy after itemized fees; calibration remains explicitly non-authorizing."
+      "test_result": "Fixed-seed forecasts were evaluated on a matured out-of-time holdout, while costed trade expectancy was evaluated separately; passing calibration does not imply positive expectancy or authorize trading.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-12-calibration-expectancy-acceptance-2026-11-28.json",
+          "sha256": "9254e76446239f1b4aabef7146d2900c0775e699de9ba097953b4758305f52ef"
+        }
+      ]
     },
     {
       "id": "PA-17-13",
@@ -23793,13 +23798,13 @@
     ],
     "audited_count": 1124,
     "status_counts": {
-      "COMPLETE": 96,
+      "COMPLETE": 97,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 1004,
+      "PARTIAL": 1003,
       "UNASSESSED": 254
     },
-    "verified_complete_count": 96,
+    "verified_complete_count": 97,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -23954,13 +23959,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12 and PA-17-08 through PA-17-11 have item-specific acceptance evidence; remaining requirements are retained as partial, external-blocked, not-started, or unassessed."
+    "evidence_update": "PA-04-12 and PA-17-08 through PA-17-12 have item-specific acceptance evidence; remaining requirements retain their evidence-derived classifications."
   },
   "counts_by_status": {
-    "COMPLETE": 96,
+    "COMPLETE": 97,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1004,
+    "PARTIAL": 1003,
     "UNASSESSED": 254
   }
 }
