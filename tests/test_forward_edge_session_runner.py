@@ -52,7 +52,7 @@ READY_PREFLIGHT = {name: True for name in (
 
 
 def make_config(*, max_quote_age_ms=None):
-    constraints = {"max_positions": 1, "session_phase": "CONTINUOUS",
+    constraints = {"max_positions": 1, "session_phase": "CONTINUOUS", "max_order_wait_ms": 5000,
                    "allow_synthetic_fixture_events": True,
                    "carry_authorized_instruments": ["NSE:INFY"],
                    "instrument_rules": fixture_rule_book("NSE:INFY"),
@@ -107,7 +107,7 @@ def make_live_paper_config(*, include_prospective_rights=False):
 
 
 def make_config_with_constraints(constraints):
-    constraints = {"session_phase": "CONTINUOUS",
+    constraints = {"session_phase": "CONTINUOUS", "max_order_wait_ms": 5000,
                    "allow_synthetic_fixture_events": True,
                    "carry_authorized_instruments": ["NSE:INFY"],
                    "data_permissions": [{"source_id": "KITE_CONNECT_READ_ONLY",
@@ -1397,6 +1397,8 @@ def test_durable_outbox_persists_only_causally_eligible_paper_fill_once(tmp_path
     assert len(first["instrument_rulebook_sha256"]) == 64
     assert runner.records("s")["execution_receipts"] == [first]
     assert runner._con.execute("SELECT COUNT(*) FROM paper_execution_receipts").fetchone()[0] == 1
+    assert runner.records("s")["intents"][0]["max_wait_ms"] == 5000
+    assert runner.records("s")["intents"][0]["expires_at"] is not None
     accounting = runner.records("s")["accounting"]
     assert accounting["cash_inr"] == "99799.60"
     assert accounting["ledger_cash_inr"] == accounting["cash_inr"]
@@ -1432,6 +1434,25 @@ def test_paper_intent_fails_closed_without_frozen_account_reservation_policy(tmp
         "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='reservations'"
     ).fetchone()[0] == 0
     runner.close()
+
+
+def test_paper_intent_requires_bounded_expiry_and_respects_frozen_maximum(tmp_path):
+    config = make_config()
+    constraints = dict(config.constraints)
+    constraints.pop("max_order_wait_ms")
+    runner, event, decided = trade_setup(
+        tmp_path / "missing-policy", config=replace(config, constraints=constraints))
+
+    with pytest.raises(ForwardSessionRunnerError, match="explicit bounded max_wait_ms"):
+        execute(runner, event, decided)
+    assert runner.records("s")["intents"] == []
+    runner.close()
+
+    capped_runner, capped_event, capped_decided = trade_setup(tmp_path / "over-cap")
+    with pytest.raises(ForwardSessionRunnerError, match="exceeds the frozen order-wait limit"):
+        execute(capped_runner, capped_event, capped_decided, max_wait_ms=5001)
+    assert capped_runner.records("s")["intents"] == []
+    capped_runner.close()
 
 
 def test_frozen_account_reservation_gates_paper_intent_and_retains_filled_exposure(tmp_path):

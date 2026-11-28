@@ -4,8 +4,8 @@
   "as_of_utc": "2026-11-28T17:49:59Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "1147186f72cc2a1cbb373f89098687df5a89145e9de8560d253ea485bebead2d",
-  "audit_export_sha256": "22402bd3ef52f1b3a616e26e30ff6f674d630c961db0a19d26767cd18e199d79",
+  "status_ledger_sha256": "87c66f5eb21c9c34523d27114108fee5ceb60dc878d18fb255f6cc4b91c7c9ac",
+  "audit_export_sha256": "9f6f3cf2eee884c748d1fe7ef5df9403da8c22032c65963bf5eee59b1efeddbe",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 91,
@@ -1145,19 +1145,23 @@
             "text": "Tag each decision with `as_of`, `first_executable_after`, `expires_at`, last-good-quote-age and chosen execution method."
           },
           "commit": "f1e0a8d4",
-          "blocker": "Expiry is null unless a max-wait policy is configured; ensuring every paper order has an explicit bounded expiry and wiring equivalent tags through all non-forward decision systems remain open.",
+          "blocker": "Partial: ForwardSessionRunner now enforces bounded paper-order expiry, but legacy intraday, options, mutual-fund, and other decision paths do not yet share the timing/expiry contract.",
           "evidence": [
             "src/financial_brain/forward_edge/session_runner.py::decide records input availability as `as_of` and last good input quote age in the immutable decision record.",
             "src/financial_brain/forward_edge/session_runner.py::execute_paper_intent records `as_of`, `first_executable_after`, configured `expires_at` when max-wait is supplied, last-good quote age, and execution method in the immutable paper-intent request.",
             "_timing_telemetry exposes the fields on each decision and linked order, using explicit null/empty values when no paper order exists.",
             "tests/test_forward_edge_session_runner.py validates both no-order decision telemetry and candidate-to-fill timing metadata.",
             "python -m pytest tests/test_forward_edge_session_runner.py tests/test_forward_edge_intent_timing.py tests/test_forward_edge_strategy_pipeline.py -q --basetemp=.pytest-pa0311: 87 passed; focused timing cases: 3 passed.",
-            "ruff and mypy src/financial_brain/forward_edge/session_runner.py passed."
+            "ruff and mypy src/financial_brain/forward_edge/session_runner.py passed.",
+            "`ForwardSessionRunner.execute_paper_intent` now requires an explicit bounded per-order `max_wait_ms` or uses the frozen `max_order_wait_ms`; missing bounds and waits above the frozen cap fail before intent/reservation mutation. All persisted paper intents now carry `expires_at`. Contract: `docs/edge-program/PA-03-11-bounded-order-expiry-contract.md`.",
+            "The live-paper and fixture config adapters use frozen maximums; a per-order timeout may tighten but not exceed the configured cap. Non-forward order paths remain separate."
           ],
           "tests": [
             "python -m pytest tests/test_forward_edge_session_runner.py tests/test_forward_edge_intent_timing.py tests/test_forward_edge_strategy_pipeline.py -q --basetemp=.pytest-pa0311: 87 passed; focused timing cases: 3 passed.",
             "ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py passed.",
-            "mypy src/financial_brain/forward_edge/session_runner.py passed."
+            "mypy src/financial_brain/forward_edge/session_runner.py passed.",
+            "`python -m pytest --basetemp .pytest-pa0311-bounded-expiry tests/test_forward_edge_session_runner.py tests/test_forward_edge_strategy_pipeline.py tests/test_forward_edge_intent_timing.py -q`: 133 passed, including missing-bound and above-cap rejection before intent creation.",
+            "`python -m ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py`: passed; `python -m mypy src/financial_brain/forward_edge/session_runner.py --follow-imports=silent`: passed."
           ]
         },
         {
@@ -3637,5 +3641,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "7aa81ca6adc277826429b8ece70f13f3ec7198acaf0e9ca43dc4b36560974695"
+  "report_sha256": "f15a04e0e518420fee9b146a00daf6ea07f33d90556db734a49da69b0e6a2909"
 }

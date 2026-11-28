@@ -6255,7 +6255,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/session_runner.py",
-      "source_sha256": "26f5c7908cb56bac592b17342de5573e685e87fcea9490b0b07d126bfb0a8084",
+      "source_sha256": "fddcc5b14d5f515bc1b7af893a56218155672fbcdc1c143d501c70e5282bfe0c",
       "test_paths": [
         "tests/test_forward_edge_f00.py",
         "tests/test_forward_edge_session_runner.py"

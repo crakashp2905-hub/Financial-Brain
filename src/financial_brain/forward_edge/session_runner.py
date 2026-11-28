@@ -2382,6 +2382,17 @@ class ForwardSessionRunner:
         decision_payload = decision.get("payload", {})
         candidate_intent = decision_payload.get("candidate_intent") if isinstance(decision_payload, dict) else None
         config = self.state_store.config(session_id)
+        configured_max_wait_ms = config.constraints.get("max_order_wait_ms")
+        if configured_max_wait_ms is not None and (
+                type(configured_max_wait_ms) is not int or configured_max_wait_ms < 0):
+            raise ForwardSessionRunnerError("frozen max_order_wait_ms must be a non-negative integer")
+        if max_wait_ms is None:
+            if configured_max_wait_ms is None:
+                raise ForwardSessionRunnerError(
+                    "paper order requires an explicit bounded max_wait_ms or frozen max_order_wait_ms")
+            max_wait_ms = configured_max_wait_ms
+        elif configured_max_wait_ms is not None and max_wait_ms > configured_max_wait_ms:
+            raise ForwardSessionRunnerError("paper order max_wait_ms exceeds the frozen order-wait limit")
         forecast = decision_payload.get("expected_value_forecast") if isinstance(decision_payload, dict) else None
         if config.mode == "LIVE_PAPER":
             if not isinstance(forecast, dict):

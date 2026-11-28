@@ -8429,17 +8429,28 @@
         "_timing_telemetry exposes the fields on each decision and linked order, using explicit null/empty values when no paper order exists.",
         "tests/test_forward_edge_session_runner.py validates both no-order decision telemetry and candidate-to-fill timing metadata.",
         "python -m pytest tests/test_forward_edge_session_runner.py tests/test_forward_edge_intent_timing.py tests/test_forward_edge_strategy_pipeline.py -q --basetemp=.pytest-pa0311: 87 passed; focused timing cases: 3 passed.",
-        "ruff and mypy src/financial_brain/forward_edge/session_runner.py passed."
+        "ruff and mypy src/financial_brain/forward_edge/session_runner.py passed.",
+        "`ForwardSessionRunner.execute_paper_intent` now requires an explicit bounded per-order `max_wait_ms` or uses the frozen `max_order_wait_ms`; missing bounds and waits above the frozen cap fail before intent/reservation mutation. All persisted paper intents now carry `expires_at`. Contract: `docs/edge-program/PA-03-11-bounded-order-expiry-contract.md`.",
+        "The live-paper and fixture config adapters use frozen maximums; a per-order timeout may tighten but not exceed the configured cap. Non-forward order paths remain separate."
       ],
-      "blocker": "Expiry is null unless a max-wait policy is configured; ensuring every paper order has an explicit bounded expiry and wiring equivalent tags through all non-forward decision systems remain open.",
-      "last_audited_at_utc": "2026-11-27T00:43:17+00:00",
+      "blocker": "Partial: ForwardSessionRunner now enforces bounded paper-order expiry, but legacy intraday, options, mutual-fund, and other decision paths do not yet share the timing/expiry contract.",
+      "last_audited_at_utc": "2026-11-28T18:26:45Z",
       "commit": "f1e0a8d4",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_session_runner.py tests/test_forward_edge_intent_timing.py tests/test_forward_edge_strategy_pipeline.py -q --basetemp=.pytest-pa0311: 87 passed; focused timing cases: 3 passed.",
         "ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py passed.",
-        "mypy src/financial_brain/forward_edge/session_runner.py passed."
+        "mypy src/financial_brain/forward_edge/session_runner.py passed.",
+        "`python -m pytest --basetemp .pytest-pa0311-bounded-expiry tests/test_forward_edge_session_runner.py tests/test_forward_edge_strategy_pipeline.py tests/test_forward_edge_intent_timing.py -q`: 133 passed, including missing-bound and above-cap rejection before intent creation.",
+        "`python -m ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py`: passed; `python -m mypy src/financial_brain/forward_edge/session_runner.py --follow-imports=silent`: passed."
       ],
-      "test_result": "The forward paper decision and order evidence now carries all requested timing tags where known and explicitly represents missing expiry/execution data. Universal bounded expiry and cross-system wiring remain incomplete, so status is PARTIAL."
+      "test_result": "Forward paper intents now always receive an explicit finite expiry from a bounded caller timeout or frozen session maximum; missing and over-cap windows are rejected before writes. Runner/strategy/timing suite passes 133 tests with Ruff and targeted mypy. PA-03-11 remains PARTIAL pending equivalent enforcement on non-forward paper paths.",
+      "artifact_hash": "0e29ce3c24c606b847b4bde817a0ac58d06d0ef893850b3b69ab59ca26ee8bdf",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-03-11-bounded-order-expiry-contract.md",
+          "sha256": "0e29ce3c24c606b847b4bde817a0ac58d06d0ef893850b3b69ab59ca26ee8bdf"
+        }
+      ]
     },
     {
       "id": "PA-03-12",
