@@ -13080,10 +13080,11 @@
         "2e420cc4",
         "docs/edge-program/source-inventory.v2.json (refreshed for the new module)",
         "docs/edge-program/forward-engine-dependency-graph.v1.json (verified current)",
-        "src/financial_brain/learning_audit.py: portfolio_pnl_integrity check requires a fresh migration audit, zero unresolved/incomplete/missing-opening-balance counts, zero source-integrity errors, and ELIGIBLE_FOR_REVIEW gate"
+        "src/financial_brain/learning_audit.py: portfolio_pnl_integrity check requires a fresh migration audit, zero unresolved/incomplete/missing-opening-balance counts, zero source-integrity errors, and ELIGIBLE_FOR_REVIEW gate",
+        "docs/edge-program/SL-00-14-learning-audit-cli-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 c3e84622f00671276425c36b360d6e1c66faa3aab6abc564aa9e26da436f4ab8)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T09:27:23+00:00",
+      "last_audited_at_utc": "2026-11-28T15:49:06Z",
       "commit": "b4b3fae4",
       "test_evidence": [
         "tests/test_forward_edge_f00.py",
@@ -13093,7 +13094,13 @@
         "tests/test_standard.py"
       ],
       "artifact_sha256": "57053b59ea85e4eecb32467d58f45bdc9d4850f73451034ed1e4ad361b1c4f9c",
-      "test_result": "7 learning-audit tests pass, including unresolved-P&L blocking and stale canonical-audit rejection; CLI fails closed on blocked evidence."
+      "test_result": "7 learning-audit tests pass, including unresolved-P&L blocking and stale canonical-audit rejection; CLI fails closed on blocked evidence.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-00-14-learning-audit-cli-acceptance-2026-11-28.json",
+          "sha256": "c3e84622f00671276425c36b360d6e1c66faa3aab6abc564aa9e26da436f4ab8"
+        }
+      ]
     },
     {
       "id": "SL-00-15",
@@ -13106,16 +13113,23 @@
         "scripts/validate_codeowners_map.py (validates every documented domain path has a matching CODEOWNERS route)",
         "tests/test_codeowners_map.py",
         "CI step: .github/workflows/ci.yml (ownership map validation)",
-        "The map uses the known repository maintainer account for all domains; it does not claim separate teams or named functional owners."
+        "The map uses the known repository maintainer account for all domains; it does not claim separate teams or named functional owners.",
+        "docs/edge-program/SL-00-15-ownership-map-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 8fbecbaa8942194fb6107d4f5eaa7561a31546c9e5552e10a45197cc57b13947)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T07:45:01+00:00",
+      "last_audited_at_utc": "2026-11-28T15:49:06Z",
       "commit": "d5699cc1",
       "test_evidence": [
         "tests/test_codeowners_map.py"
       ],
       "artifact_sha256": "483dfc5036a8cd9f4a06cb1db1aed3b361ebd6937de5bd7dec476f8d46500bb7",
-      "test_result": "CODEOWNERS validator passed; focused test 1 passed; Ruff and mypy passed; git diff --check passed."
+      "test_result": "CODEOWNERS validator passed; focused test 1 passed; Ruff and mypy passed; git diff --check passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-00-15-ownership-map-acceptance-2026-11-28.json",
+          "sha256": "8fbecbaa8942194fb6107d4f5eaa7561a31546c9e5552e10a45197cc57b13947"
+        }
+      ]
     },
     {
       "id": "SL-00-16",
@@ -13128,17 +13142,24 @@
         "tests/test_forward_edge_equivalence_report.py (all fixtures, no-trade mapping, unresolved-order explanation)",
         "tests/test_forward_edge_pipeline_compat.py (legacy frozen signature and integrated runner regression contract)",
         "CI step: .github/workflows/ci.yml (report freshness verification)",
-        "Scope limitation: report explicitly does not claim historic source-revision field-level diff or live strategy parity"
+        "Scope limitation: report explicitly does not claim historic source-revision field-level diff or live strategy parity",
+        "docs/edge-program/SL-00-16-fixture-equivalence-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 cf03afd0bc6ba6bd054b87fd160c90b2d09c0538ec5835f4668564f4c6276e21)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T07:40:41+00:00",
+      "last_audited_at_utc": "2026-11-28T15:49:06Z",
       "commit": "589accd7",
       "test_evidence": [
         "tests/test_forward_edge_equivalence_report.py",
         "tests/test_forward_edge_pipeline_compat.py"
       ],
       "artifact_sha256": "1bbd1b2915745ce114af3ce538d289461089fa201431843ad1a05879b2323f6c",
-      "test_result": "Focused fixture/report tests: 12 passed; Ruff and mypy passed; report --check passed; git diff --check passed."
+      "test_result": "Focused fixture/report tests: 12 passed; Ruff and mypy passed; report --check passed; git diff --check passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-00-16-fixture-equivalence-acceptance-2026-11-28.json",
+          "sha256": "cf03afd0bc6ba6bd054b87fd160c90b2d09c0538ec5835f4668564f4c6276e21"
+        }
+      ]
     },
     {
       "id": "SL-00-17",
@@ -13150,16 +13171,23 @@
         "scripts/validate_reference_candidates.py (checks all source fingerprints and prohibits prospective-edge promotion)",
         "tests/test_reference_candidates.py (candidate set, P3 historical failure retention, and negative promotion check)",
         "CI step: .github/workflows/ci.yml (historical strategy pin verification)",
-        "P3 retains the source historical failed verdict; H003/H005 retain the source CANDIDATE_SMALL labels, with neither represented as confirmed prospective edge"
+        "P3 retains the source historical failed verdict; H003/H005 retain the source CANDIDATE_SMALL labels, with neither represented as confirmed prospective edge",
+        "docs/edge-program/SL-00-17-reference-strategy-pins-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 a078329d76b7adabd33f8ae2163e9b9739c510294a919b766c99bea6420a147d)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T07:49:35+00:00",
+      "last_audited_at_utc": "2026-11-28T15:49:06Z",
       "commit": "1c4f4848",
       "test_evidence": [
         "tests/test_reference_candidates.py"
       ],
       "artifact_sha256": "9838a8fdce7e1ebbbe26c5272677315b4c8ce4a4bcbac81f54a26f07961a8a68",
-      "test_result": "Reference-candidate pin validator passed; focused tests 2 passed; Ruff, mypy and git diff --check passed."
+      "test_result": "Reference-candidate pin validator passed; focused tests 2 passed; Ruff, mypy and git diff --check passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-00-17-reference-strategy-pins-acceptance-2026-11-28.json",
+          "sha256": "a078329d76b7adabd33f8ae2163e9b9739c510294a919b766c99bea6420a147d"
+        }
+      ]
     },
     {
       "id": "SL-00-18",
@@ -13173,17 +13201,24 @@
         "scripts/build_checklist_evidence_bundle.py (rebuild and --check from frozen commit; deterministic ZIP generation)",
         "tests/test_checklist_evidence_bundle.py and tests/test_forward_edge_evidence_bundle.py (repeat-build equality and bundle verification)",
         "CI step: .github/workflows/ci.yml (bundle freshness verification)",
-        "Bundle scope is frozen through SL-00-17; hashes are local integrity checks, not independent timestamps or external attestation"
+        "Bundle scope is frozen through SL-00-17; hashes are local integrity checks, not independent timestamps or external attestation",
+        "docs/edge-program/SL-00-18-release-evidence-bundle-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 6ef013d5ef059163dc1030534d4d20465af97a34e8f34543dff97b71711b4a6a)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T07:57:00+00:00",
+      "last_audited_at_utc": "2026-11-28T15:49:06Z",
       "commit": "513e840c",
       "test_evidence": [
         "tests/test_checklist_evidence_bundle.py",
         "tests/test_forward_edge_evidence_bundle.py"
       ],
       "artifact_sha256": "1dc9807f2475599cc6eeacaed6c5ad16eaf04f2f67f96821c51ba0cbde41e090",
-      "test_result": "Deterministic bundle rebuild and committed bundle verification passed; focused tests 5 passed; Ruff, mypy and git diff --check passed. Bundle SHA-256: 1dc9807f2475599cc6eeacaed6c5ad16eaf04f2f67f96821c51ba0cbde41e090."
+      "test_result": "Deterministic bundle rebuild and committed bundle verification passed; focused tests 5 passed; Ruff, mypy and git diff --check passed. Bundle SHA-256: 1dc9807f2475599cc6eeacaed6c5ad16eaf04f2f67f96821c51ba0cbde41e090.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-00-18-release-evidence-bundle-acceptance-2026-11-28.json",
+          "sha256": "6ef013d5ef059163dc1030534d4d20465af97a34e8f34543dff97b71711b4a6a"
+        }
+      ]
     },
     {
       "id": "SL-01-01",

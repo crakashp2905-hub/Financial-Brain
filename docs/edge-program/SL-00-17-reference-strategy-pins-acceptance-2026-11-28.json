@@ -1,0 +1,33 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-00-17",
+  "title": "Historical reference strategy pins",
+  "verified_at_utc": "2026-11-28T15:49:06Z",
+  "verification_commit": "86658f57387c376f25baa1ead84dac32b6c014df",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_reference_candidates.py -q --basetemp .pytest-sl0017-evidence",
+      "exit_code": 0,
+      "result": "3 passed",
+      "covers": [
+        "candidate pins and source fingerprints",
+        "historical P3 failure retained",
+        "promotion to prospective edge rejected"
+      ]
+    },
+    {
+      "command": "python scripts/validate_reference_candidates.py",
+      "exit_code": 0,
+      "result": "passed",
+      "covers": [
+        "H005/H003/P3 references are fingerprinted and remain historical-only"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "tests/test_reference_candidates.py": "7b111c7e1ff5209477484d79927c3b2c6a73f251769853b65293c9ab544a2531",
+    "scripts/validate_reference_candidates.py": "c6fabc417a76e281f25f3b8fad43cfeef8953037bb9d2fe4301b1c17fb8b8b50",
+    "docs/forward-edge/reference-candidates.v1.json": "b3ab5351d0b5dd6b63eff6a2d5f15c25a8bec5b734e23f0fca6360f2fbe0a614"
+  },
+  "acceptance": "H005, H003, and P3 remain historical reference candidates; this evidence does not claim a confirmed prospective edge."
+}
