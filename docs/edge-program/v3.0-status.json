@@ -21212,18 +21212,26 @@
       "id": "SL-26-19",
       "text": "Expose a one-command campaign rehearsal that builds/validates candidates on fixtures without protected or live market access.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/cli.py exposes `fb research-campaign rehearse` with the checked-in sealed fixture and optional output path.",
+        "docs/research/campaign-rehearsal-v1.md documents the command, reproducible fixture, explicit deny trace and limits; no candidate code or market/broker API is executed."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "last_audited_at_utc": "2026-11-28T23:02:32Z",
+      "commit": "a9d8a143",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "tests/test_research_campaign_cli.py: 4 tests cover fixture CLI, sealed contract, denied actions and unlisted context.",
+        "tests/test_research_campaign.py: 6 tests cover deterministic trace, denied privileged actions, contract seal, lineage, critique and tamper detection."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "10 focused campaign tests passed; Ruff passed; default CLI rehearsal emitted NO_EDGE_FOUND with verified trace and explicit denied actions. Whole-file mypy on cli.py reports 12 existing errors elsewhere in that large module; no mypy success is claimed.",
+      "artifact_hash": "47cf477206b7852d5bd9060ffb39c46d84a67539dfcec0c5e5f5a098997f74a7",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-19-campaign-rehearsal-acceptance-2026-11-29.json",
+          "sha256": "47cf477206b7852d5bd9060ffb39c46d84a67539dfcec0c5e5f5a098997f74a7"
+        }
+      ]
     },
     {
       "id": "SL-26-20",
@@ -22784,7 +22792,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-28T22:31:42Z",
+    "as_of_utc": "2026-11-28T23:02:32Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23914,13 +23922,13 @@
     ],
     "audited_count": 1125,
     "status_counts": {
-      "COMPLETE": 111,
-      "EXTERNAL_BLOCKED": 7,
+      "UNASSESSED": 253,
       "NOT_STARTED": 16,
-      "PARTIAL": 991,
-      "UNASSESSED": 253
+      "PARTIAL": 990,
+      "COMPLETE": 112,
+      "EXTERNAL_BLOCKED": 7
     },
-    "verified_complete_count": 111,
+    "verified_complete_count": 112,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24078,10 +24086,10 @@
     "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record."
   },
   "counts_by_status": {
-    "COMPLETE": 111,
-    "EXTERNAL_BLOCKED": 7,
+    "UNASSESSED": 253,
     "NOT_STARTED": 16,
-    "PARTIAL": 991,
-    "UNASSESSED": 253
+    "PARTIAL": 990,
+    "COMPLETE": 112,
+    "EXTERNAL_BLOCKED": 7
   }
 }
