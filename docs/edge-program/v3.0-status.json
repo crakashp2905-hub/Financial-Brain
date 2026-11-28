@@ -12960,28 +12960,31 @@
       "id": "PA-17-14",
       "text": "Maintain clean Linux and Windows CI, reproducible dependencies, isolated DB fixtures and source hashing with coverage targets for critical financial invariants.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        ".github/workflows/ci.yml runs full tests on ubuntu-24.04 and windows-latest plus locked reproducibility on Ubuntu and Windows 2022.",
-        "GitHub Actions run 46018219552: both locked reproducibility jobs passed; both full test jobs failed at the source-inventory snapshot check before the test suite could run.",
-        "docs/edge-program/source-inventory.v2.json and docs/edge-program/forward-engine-dependency-graph.v1.json were regenerated from the current source tree; local validators and regression tests pass.",
-        "Historical run 44901944665 passed both OS test suites before the current checklist tranche; it does not replace a green run on the current head.",
-        "GitHub Actions run 46019366453 on commit 158f83e9: Ubuntu locked reproducibility succeeded, Ubuntu full tests stopped at the stale capability-ownership inventory; the Windows full and locked jobs were still running at last observation. docs/edge-program/capability-ownership.v1.json is regenerated locally."
+        ".github/workflows/ci.yml runs the full suite and locked reproducibility matrix on clean Ubuntu and Windows; both current-head full suites pass (5,363 passed / 3 skipped each).",
+        "scripts/validate_critical_coverage.py enforces floors for 16 decision/risk/OMS modules; the current hosted Linux and Windows runs pass every floor.",
+        "Source inventory, dependency graph, capability ownership, install lock, Python/timezone/seed, and deterministic offline fixture fingerprints are checked in CI.",
+        "Run 46194858289 artifacts record per-OS JUnit results, coverage XML, and release provenance; the verified source commit is merged to main at 69a985be."
       ],
-      "blocker": "Partial: run 46022012465 passed both locked-install jobs but failed both full test jobs. Local changes preserve owner-authorized holdout access and fail-closed execution data requirements while repairing the stale generated catalogue and test compatibility. A fresh hosted full-suite run must pass.",
-      "last_audited_at_utc": "2026-11-27T15:32:00+00:00",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T22:31:42Z",
+      "commit": "42c3315a",
       "test_evidence": [
-        "python -m pytest tests/test_source_inventory.py tests/test_market_data_use_matrix.py tests/test_checklist_completion_gate.py -q --basetemp .pytest-pa17-14-snapshots2: 13 passed.",
-        "python -m ruff check scripts/source_inventory.py scripts/forward_engine_graph.py tests/test_source_inventory.py scripts/market_data_use_matrix.py tests/test_market_data_use_matrix.py: passed.",
-        "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check: passed.",
-        "python scripts/forward_engine_graph.py --check: passed.",
-        "git diff --check: passed.",
-        "python scripts/capability_ownership.py --check: current (25 contracts, 577 modules); python -m pytest tests/test_capability_ownership.py -q: 3 passed.",
-        "GitHub Actions run 46021265389 for commit 034f4b518625eb3b2470bbff2557d84ab4a33177: Ubuntu/Windows reproducibility jobs passed; both full-test jobs failed at Verify source inventory snapshot. Source/dependency snapshots regenerated locally; scripts/source_inventory.py --check and scripts/forward_engine_graph.py --check pass; tests/test_source_inventory.py: 5 passed.",
-        "GitHub Actions run 46022012465 on commit aad2547a9d9b613c55f685973421490b25a06948: Ubuntu/Windows locked-reproducibility jobs passed; both full test jobs failed on five regressions (stale generated strategy-eligibility snapshot, missing authorized sealed session in legacy holdout-score test, monkeypatched ordinary _rows call receiving a None session keyword, and workstation preview test expecting a pass without the newly required quote/account evidence). Local fixes preserve sealed-holdout and pre-trade fail-closed gates; all six focused regressions now pass, hosted rerun pending."
+        "GitHub Actions run 46194858289: Ubuntu 5,363 passed, 3 skipped; Windows 5,363 passed, 3 skipped.",
+        "GitHub Actions run 46194858289: reproducibility Ubuntu and Windows jobs passed.",
+        "GitHub Actions run 46194858289: 16-module critical financial-invariant coverage validator passed on both operating systems.",
+        "Source inventory/dependency graph/capability snapshot validators and the offline deterministic fixture check passed on the exact hosted CI source commit.",
+        "tests/test_validate_critical_coverage.py, tests/test_source_inventory.py, tests/test_ci_check_matrix.py, tests/test_forward_edge_cli.py, and tests/test_migrations.py are exercised by the passing full hosted suite."
       ],
-      "test_result": "The latest hosted run passed locked reproducibility on Ubuntu and Windows, but the full suite failed on legacy tests that did not reflect the current sealed-holdout and market-data/account-context gates, plus a stale generated eligibility file. The affected implementation/tests and generated catalogue are corrected locally; six targeted regressions pass. Current-head hosted acceptance remains pending."
+      "test_result": "Cross-platform clean-install, fixture/source fingerprint, full-suite and per-module financial coverage acceptance passes on the same exact commit; hosted test, coverage, and provenance artifacts are retained with IDs and SHA-256 digests.",
+      "artifact_hash": "dd5cc0078dd929fcb4d80397de0eba74ec3271950f41e8a2033cfbcc2f79a8f4",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-14-cross-platform-ci-acceptance-2026-11-29.json",
+          "sha256": "dd5cc0078dd929fcb4d80397de0eba74ec3271950f41e8a2033cfbcc2f79a8f4"
+        }
+      ]
     },
     {
       "id": "PA-17-15",
@@ -22781,7 +22784,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-28T22:01:12Z",
+    "as_of_utc": "2026-11-28T22:31:42Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23911,13 +23914,13 @@
     ],
     "audited_count": 1125,
     "status_counts": {
-      "COMPLETE": 110,
+      "COMPLETE": 111,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 16,
-      "PARTIAL": 992,
+      "PARTIAL": 991,
       "UNASSESSED": 253
     },
-    "verified_complete_count": 110,
+    "verified_complete_count": 111,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24075,10 +24078,10 @@
     "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record."
   },
   "counts_by_status": {
-    "COMPLETE": 110,
+    "COMPLETE": 111,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 16,
-    "PARTIAL": 992,
+    "PARTIAL": 991,
     "UNASSESSED": 253
   }
 }

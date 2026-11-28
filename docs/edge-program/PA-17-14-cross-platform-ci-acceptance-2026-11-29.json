@@ -1,0 +1,100 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-17-14",
+  "title": "Cross-platform reproducible CI and critical financial invariant coverage",
+  "verified_at_utc": "2026-11-28T22:31:42Z",
+  "verification_commit": "42c3315ad2c29c29ec605036a819d81f9d6e7992",
+  "merged_main_commit": "69a985bee8b11354bc7f99f93c927f2b44f6f580",
+  "workflow_run_url": "https://github.com/crakashp2905-hub/Financial-Brain/actions/runs/46194858289",
+  "source_sha256": {
+    ".github/workflows/ci.yml": "92b66ca6ab50142335852766075b82a14f1e2623a064010a62f8b376784de4bd",
+    "docs/edge-program/critical-invariant-coverage-policy.md": "0de97b832eeb93873f0fa13df34aeb9dd19583f1f4d904b0b8817faaab4d6dd3",
+    "docs/edge-program/source-inventory.v2.json": "25a5b4147ab15400c4173aea5d92d73b3fc3c773dbf8fcc7d6022477c2d5f696",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "12b2a4a2ce2570511bb1007d2f31b81950799118e21f75466c98f896a4ecc923",
+    "docs/edge-program/capability-ownership.v1.json": "fdda975e6503f0a8e2ae947637b5331fc2a0bcbbbc5cf17d5a82c77400b19ed2",
+    "docs/edge-program/ci-check-matrix.v1.json": "67f714072896321af3a73d6cb47376d9d55d5bcae9e32dc93c7a591cefe21737",
+    "docs/edge-program/reproducible-install-audit.md": "e56f8ad3fb22718f88ab0562c32d880c84d57b2a7e524ca9297822461271cd2c",
+    "scripts/validate_critical_coverage.py": "68aadb02b5a7b8a9c56044c819e0fcf55f23c3eee9e25a4c85027481c6dac8f3",
+    "scripts/source_inventory.py": "0b0a29d0290fce15d280ee1f7ce70c3e3c3f3944b181b797956bf56f2fb76b58",
+    "scripts/forward_engine_graph.py": "c3cb050ccbe5cf32a9c7e1fb4ae730f10e4c022ab211fedd08bad580ec7c60de",
+    "scripts/capability_ownership.py": "e90835948f89a69cdab6da94244f21fc762ee396f2e1e8cd8094fbe3168bce7c",
+    "scripts/verify_reproducibility.py": "ef3f94adef0cf84fd8e1d32d816027bd7f1adae3be812151fcbca649135e57de",
+    "scripts/audit_reproducible_install.py": "be173e5f70535515145c6194895f494e3e911174af841eab9537e46882595dc4",
+    "tests/test_validate_critical_coverage.py": "f942e3d1286bb2ad9be2d250bd5886e6646aca2cbc9dd54c2b6d8695605da392",
+    "tests/test_source_inventory.py": "48c2bec88d8101b9a82e76a60adc5d704dea02f0d9cc1a215a89cb58acb86e89",
+    "tests/test_ci_check_matrix.py": "a4a6aa8d649fdf63e8f569e92755a19e8dc0b05e3a047ec86684908055a646b0",
+    "tests/test_checklist_completion_gate.py": "fe8617f01cbca6793f94402a56e39903007bc5d5a2bf44afa786789b2b0d8fab",
+    "tests/test_forward_edge_cli.py": "b43a13e374d8d2551332042a05c0619f705ac00064a7cf8e210e864333470998",
+    "tests/test_migrations.py": "81c9310c89db3dbdcbffe4da99ee7da39bcc1e35b5ee9b77f093f97331097c64"
+  },
+  "hosted_artifacts": [
+    {
+      "name": "pytest-results-ubuntu-24.04",
+      "id": 15283218117,
+      "sha256": "57dc226ef057528d162e8fe2957803d3b36b5cb758a559a9804bc195ee4b8057"
+    },
+    {
+      "name": "coverage-ubuntu-24.04",
+      "id": 15282899461,
+      "sha256": "3d21c10ebf4a48b672c8daea558b86b413edf4d434c86b89af87849dddc38746"
+    },
+    {
+      "name": "release-provenance-ubuntu-24.04",
+      "id": 15283577226,
+      "sha256": "72c2b908044ba2bbe3d59c48a8a149b166761a45d76d2fd52a59685b961b30e6"
+    },
+    {
+      "name": "pytest-results-windows-latest",
+      "id": 15283392812,
+      "sha256": "a945f3e880f05e68ed94afb048b2d96ace8051c537c1684b9aa731908970591e"
+    },
+    {
+      "name": "coverage-windows-latest",
+      "id": 15283263018,
+      "sha256": "ca8c2ced6c7b7f2af73be0904b02bf90b9ba5c7f924ec67a3a3b62cea2b7301c"
+    },
+    {
+      "name": "release-provenance-windows-latest",
+      "id": 15283088485,
+      "sha256": "e3571f5b6290faa5b3e5a9cf98573db150d87500d1cbbd4821dfe959d072ca93"
+    }
+  ],
+  "verification": [
+    {
+      "command": "GitHub Actions PR run 46194858289: test (ubuntu-24.04)",
+      "exit_code": 0,
+      "result": "5,363 passed, 3 skipped; full suite and post-suite gates passed."
+    },
+    {
+      "command": "GitHub Actions PR run 46194858289: test (windows-latest)",
+      "exit_code": 0,
+      "result": "5,363 passed, 3 skipped; full suite and post-suite gates passed."
+    },
+    {
+      "command": "GitHub Actions PR run 46194858289: reproducibility (ubuntu-24.04) and reproducibility (windows-2022)",
+      "exit_code": 0,
+      "result": "Both clean locked installs, pip check, Python/timezone/seed/lock/fixture fingerprints, user-path audit, and offline deterministic fixture checks passed."
+    },
+    {
+      "command": "python scripts/validate_critical_coverage.py (Ubuntu and Windows CI)",
+      "exit_code": 0,
+      "result": "Critical financial-invariant coverage passed for all 16 configured modules on both operating systems."
+    },
+    {
+      "command": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check; python scripts/forward_engine_graph.py --check; python scripts/capability_ownership.py --check",
+      "exit_code": 0,
+      "result": "Source, dependency and ownership snapshots are current on the exact CI head (824 Python files; 25 contracts; 582 modules)."
+    },
+    {
+      "command": "python -m pytest tests/test_validate_critical_coverage.py tests/test_source_inventory.py tests/test_ci_check_matrix.py tests/test_checklist_completion_gate.py tests/test_forward_edge_cli.py tests/test_migrations.py -q",
+      "exit_code": 0,
+      "result": "Covered by the passing full hosted suite; source inventory, CI matrix, database schema migration and offline deterministic fixture contracts are exercised."
+    }
+  ],
+  "acceptance": [
+    "Ubuntu and Windows full suites pass on the frozen CI commit, with matching test totals.",
+    "Pinned dependencies, source/fixture fingerprints, source inventory, capability ownership and dependency graph checks pass on clean Linux and Windows installs.",
+    "The per-module coverage gate validates and passes 16 critical financial modules on both platforms.",
+    "This establishes engineering and CI integrity only; it does not establish strategy profitability, external data rights or live execution readiness."
+  ]
+}
