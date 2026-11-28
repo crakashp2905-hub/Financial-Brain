@@ -1,0 +1,41 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-26-15",
+  "title": "Independent recomputation of submitted backtest metrics from closed-trade ledger",
+  "verified_at_utc": "2026-11-28T22:01:12Z",
+  "verification_commit": "6e8939ac04b44f4160c279c832727eebca386add",
+  "source_sha256": {
+    "src/financial_brain/research/backtest_output_verifier.py": "62173faf4c6b32dd44b23368924b8de49770ac334f1cf8ada3aaa875a13bdb2c",
+    "src/financial_brain/cli.py": "cc79293b180eb4edb8d04979d7bcb4fa4c6787573880840584282d76f2add1ec",
+    "tests/test_backtest_output_verifier.py": "059fd70e962ea3cde33ad82f259199962ae204b79944685ac90b78213530eb18",
+    "docs/research/backtest-output-verifier-v1.md": "6fb8c1d8ac41cd2ac39b37065166cc11ebb12da466d95106aa58b16e2afdbae5",
+    "docs/research/examples/backtest-submission.v1.json": "6b953b9649641adbf5438302724d9a8e06be9307dd76c6018f29788a206c5cc6"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_backtest_output_verifier.py -q --basetemp .pytest-sl2615-cleanhead",
+      "exit_code": 0,
+      "result": "9 passed; arithmetic, fabricated report, schema, duplicate/nonfinite/negative/precision-invalid rows, no-loss profit factor, and CLI source-overwrite refusal covered."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/cli.py src/financial_brain/research/backtest_output_verifier.py tests/test_backtest_output_verifier.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/research/backtest_output_verifier.py",
+      "exit_code": 0,
+      "result": "Success: no issues found."
+    },
+    {
+      "command": "PYTHONPATH=src;. python -c \"from financial_brain.cli import main; raise SystemExit(main(['verify-backtest-output','docs/research/examples/backtest-submission.v1.json']))\"",
+      "exit_code": 0,
+      "result": "Fixture report verified; three closed trades recomputed to INR 45.00 net, win rate 0.33333333 and net profit factor 1.81818182."
+    }
+  ],
+  "acceptance": [
+    "The versioned verifier recomputes all and only its declared submitted metric fields from closed trade rows and refuses duplicate identities, invalid/non-finite values, negative costs, unsupported metric surfaces and source overwrite.",
+    "The supported scope and limitations are documented; the fixture is reproducible through the fb CLI.",
+    "Arithmetic consistency only is verified. Ledger authenticity/completeness, open exposures, benchmarks, risk/statistical measures and strategy profitability are not verified."
+  ]
+}

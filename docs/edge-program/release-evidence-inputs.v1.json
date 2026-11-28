@@ -39,8 +39,11 @@
     "docs/edge-program/market-data-use-matrix.v1.json",
     "docs/edge-program/ci-check-matrix.v1.json",
     "docs/edge-program/critical-invariant-coverage-policy.md",
+    "docs/edge-program/SL-26-15-backtest-output-verifier-acceptance-2026-11-29.json",
     "docs/edge-program/reproducible-install-audit.md",
     "docs/edge-program/source-inventory.v2.json",
+    "docs/research/backtest-output-verifier-v1.md",
+    "docs/research/examples/backtest-submission.v1.json",
     "scripts/audit_reproducible_install.py",
     "scripts/build_checklist_evidence_bundle.py",
     "scripts/capability_ownership.py",
@@ -49,6 +52,7 @@
     "scripts/market_data_use_matrix.py",
     "scripts/source_inventory.py",
     "scripts/validate_critical_coverage.py",
+    "src/financial_brain/research/backtest_output_verifier.py",
     "tests/test_audit_reproducible_install.py",
     "tests/test_capability_ownership.py",
     "tests/test_checklist_completion_gate.py",
@@ -59,6 +63,7 @@
     "tests/test_oms_evidence.py",
     "tests/test_risk_exposure_acceptance.py",
     "tests/test_risk_stress_acceptance.py",
-    "tests/test_validate_critical_coverage.py"
+    "tests/test_validate_critical_coverage.py",
+    "tests/test_backtest_output_verifier.py"
   ]
 }
