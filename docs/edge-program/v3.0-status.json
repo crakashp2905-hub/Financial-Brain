@@ -12993,10 +12993,11 @@
         "tests/test_evidence_labels.py (mode separation, complete prospective session, custody gate, replay/fixture non-promotion, and export consistency)",
         "tests/test_evidence_claims.py (source-aware claim promotion only for complete observed sessions; fixtures stay replicated)",
         "docs/edge-program/source-inventory.v2.json refreshed and verified with scripts/source_inventory.py --check (621 Python files)",
-        "58 focused evidence-label, claim, CLI, paper-report/export and statistical-evidence tests passed; Ruff, mypy and git diff --check passed"
+        "2026-11-28 refresh: 90 focused evidence-tier tests pass; source inventory refreshed at 820 Python files (790 unassessed, 482 role-unassigned); dependency graph check passes.",
+        "docs/edge-program/SL-00-10-evidence-tier-separation-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 a42649a0ec894fb1f6983a5cfa3bc998bbeb363f7fdd6736535dbc139c5881eb)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T08:23:02+00:00",
+      "last_audited_at_utc": "2026-11-28T16:18:00Z",
       "commit": "11dad209",
       "test_evidence": [
         "tests/test_evidence_labels.py",
@@ -13008,7 +13009,13 @@
         "tests/test_forward_edge_f08.py",
         "tests/test_forward_edge_falsification.py"
       ],
-      "test_result": "58 focused evidence-label, claim, CLI, paper-report/export and statistical-evidence tests passed; Ruff, mypy, source-inventory freshness, dependency-graph freshness, and git diff --check passed. Hosted runs first exposed stale generated inventory and then stale dependency-graph snapshots; both have since been refreshed. Run 44885143362 failed at dependency-graph freshness; a new CI run is expected after the next push."
+      "test_result": "2026-11-28: 90 focused evidence-tier tests pass; source inventory and dependency-graph freshness checks pass. The repository-wide inventory retains 790 unassessed and 482 role-unassigned files.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-00-10-evidence-tier-separation-acceptance-2026-11-28.json",
+          "sha256": "a42649a0ec894fb1f6983a5cfa3bc998bbeb363f7fdd6736535dbc139c5881eb"
+        }
+      ]
     },
     {
       "id": "SL-00-11",
