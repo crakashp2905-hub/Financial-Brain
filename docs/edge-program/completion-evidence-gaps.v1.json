@@ -9,21 +9,13 @@
     "rule": "A module existing in the repository is not acceptance evidence by itself."
   },
   "complete_items": 90,
-  "items_with_evidence_gaps": 20,
-  "gap_count": 45,
+  "items_with_evidence_gaps": 18,
+  "gap_count": 39,
   "gaps": [
     {
       "id": "FB-0009",
       "gaps": [
         "missing_existing_documentation_reference",
-        "missing_existing_executable_test_artifact",
-        "missing_hashed_acceptance_artifact"
-      ]
-    },
-    {
-      "id": "FB-0010",
-      "gaps": [
-        "missing_recorded_test_evidence",
         "missing_existing_executable_test_artifact",
         "missing_hashed_acceptance_artifact"
       ]
@@ -39,14 +31,6 @@
       "id": "SL-00-12",
       "gaps": [
         "missing_existing_documentation_reference",
-        "missing_existing_executable_test_artifact",
-        "missing_hashed_acceptance_artifact"
-      ]
-    },
-    {
-      "id": "SL-00-13",
-      "gaps": [
-        "missing_recorded_test_evidence",
         "missing_existing_executable_test_artifact",
         "missing_hashed_acceptance_artifact"
       ]

@@ -248,14 +248,25 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "docs/edge-program/main-branch-protection.v1.md (GitHub REST read-back at 2026-11-21T12:00:30Z)",
         "main protected: PR required, strict Ubuntu/Windows test and reproducibility checks, administrator enforcement, 0 required approvals per owner instruction",
-        "GET /repos/crakashp2905-hub/Financial-Brain/branches/main/protection verified response after update"
+        "GET /repos/crakashp2905-hub/Financial-Brain/branches/main/protection verified response after update",
+        "docs/edge-program/main-branch-protection.v1.md and docs/edge-program/main-branch-protection.v1.json (live GitHub API read-back at 2026-11-28T17:03:11Z)",
+        "docs/edge-program/FB-0010-main-branch-protection-acceptance-2026-11-28.json (test-backed API snapshot; SHA-256 bc4aac7b5b552663fd5f98d2e2456f13818327e2beaba1d0b252527f89ccac87)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T12:00:30+00:00",
+      "last_audited_at_utc": "2026-11-28T17:03:11Z",
       "commit": "2bc597ce",
-      "artifact_hash": "03fd2c38c8fca0e3db64a250364adf8464765a33097e2a1c532f1e6e5137bc49"
+      "artifact_hash": "03fd2c38c8fca0e3db64a250364adf8464765a33097e2a1c532f1e6e5137bc49",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0010-main-branch-protection-acceptance-2026-11-28.json",
+          "sha256": "bc4aac7b5b552663fd5f98d2e2456f13818327e2beaba1d0b252527f89ccac87"
+        }
+      ],
+      "test_evidence": [
+        "tests/test_main_branch_protection_snapshot.py"
+      ],
+      "test_result": "Current GitHub API read-back confirms strict Ubuntu/Windows required checks, admin enforcement, and 0 required approvals; snapshot contract test and Ruff pass."
     },
     {
       "id": "FB-0011",
@@ -13545,13 +13556,24 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "docs/edge-program/main-branch-protection.v1.md (GitHub REST read-back at 2026-11-21T12:00:30Z)",
-        "GET /repos/crakashp2905-hub/Financial-Brain/branches/main/protection confirms strict required checks, pull requests, administrator enforcement, and zero required approvals per owner instruction"
+        "GET /repos/crakashp2905-hub/Financial-Brain/branches/main/protection confirms strict required checks, pull requests, administrator enforcement, and zero required approvals per owner instruction",
+        "docs/edge-program/main-branch-protection.v1.md and docs/edge-program/main-branch-protection.v1.json (live GitHub API read-back at 2026-11-28T17:03:11Z)",
+        "docs/edge-program/SL-00-13-main-branch-protection-acceptance-2026-11-28.json (test-backed API snapshot; SHA-256 b271777c00215c31304f15a11601c100b964c3e9b7428c63e207c8fb4e112fb7)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T12:12:11+00:00",
+      "last_audited_at_utc": "2026-11-28T17:03:11Z",
       "commit": null,
-      "artifact_hash": "03fd2c38c8fca0e3db64a250364adf8464765a33097e2a1c532f1e6e5137bc49"
+      "artifact_hash": "03fd2c38c8fca0e3db64a250364adf8464765a33097e2a1c532f1e6e5137bc49",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-00-13-main-branch-protection-acceptance-2026-11-28.json",
+          "sha256": "b271777c00215c31304f15a11601c100b964c3e9b7428c63e207c8fb4e112fb7"
+        }
+      ],
+      "test_evidence": [
+        "tests/test_main_branch_protection_snapshot.py"
+      ],
+      "test_result": "Current GitHub API read-back confirms strict Ubuntu/Windows required checks, admin enforcement, and 0 required approvals; snapshot contract test and Ruff pass."
     },
     {
       "id": "SL-00-14",
