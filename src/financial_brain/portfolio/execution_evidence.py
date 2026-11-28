@@ -2,11 +2,29 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 
 class ExecutionEvidenceError(ValueError):
     """An event presents a valuation estimate as an executable fill."""
+
+
+def require_fresh_quote(*, observed_at: datetime, available_at: datetime,
+                        execution_at: datetime, max_age: timedelta) -> None:
+    """Require source and receipt clocks to be ordered and within the frozen age bound."""
+    clocks = (observed_at, available_at, execution_at)
+    if any(value.tzinfo is None or value.utcoffset() is None for value in clocks):
+        raise ExecutionEvidenceError("quote and execution clocks must be timezone-aware")
+    if max_age <= timedelta(0):
+        raise ExecutionEvidenceError("maximum quote age must be positive")
+    observed = observed_at.astimezone(timezone.utc)
+    available = available_at.astimezone(timezone.utc)
+    execution = execution_at.astimezone(timezone.utc)
+    if observed > available or available > execution:
+        raise ExecutionEvidenceError("quote must be observed and available before execution")
+    if execution - observed > max_age or execution - available > max_age:
+        raise ExecutionEvidenceError("stale quote cannot support an execution fill")
 
 
 _NON_EXECUTABLE_LABELS = frozenset({
@@ -46,4 +64,4 @@ def require_executable_fill(event_kind: str, evidence_class: str,
         raise ExecutionEvidenceError("valuation-only or stale evidence cannot be recorded as an execution fill")
 
 
-__all__ = ["ExecutionEvidenceError", "is_execution_fill", "require_executable_fill"]
+__all__ = ["ExecutionEvidenceError", "is_execution_fill", "require_executable_fill", "require_fresh_quote"]

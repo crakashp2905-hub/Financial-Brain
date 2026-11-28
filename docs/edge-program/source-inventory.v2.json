@@ -10378,6 +10378,7 @@
         "datetime",
         "decimal",
         "financial_brain.portfolio.canonical_ledger",
+        "financial_brain.portfolio.execution_evidence",
         "hashlib",
         "json",
         "pathlib",
@@ -10388,7 +10389,7 @@
       "owner_role_hint": "Paper",
       "parse_status": "ok",
       "source": "src/financial_brain/paper/derivatives_subledger.py",
-      "source_sha256": "32996db96e86e6e155fc36af29c2d66e6656cfde12e2ce3c2d9e48dfba394c52",
+      "source_sha256": "b3800aa488cca069e7b158a078a01f737376fd7cbd0731c1160fd213fb3d0a3c",
       "test_paths": []
     },
     {
@@ -12256,13 +12257,14 @@
       "imports": [
         "__future__",
         "collections.abc",
+        "datetime",
         "typing"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/execution_evidence.py",
-      "source_sha256": "650d6c8d4c05df378396a4a51f15c2dbcf4055553be009d6025e1f3b41a4491a",
+      "source_sha256": "872a9201fb321ebec0922101237ed702d2bfced5344f40378dc7c7ec35c929f2",
       "test_paths": []
     },
     {
