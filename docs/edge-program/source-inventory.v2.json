@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 823,
+  "source_count": 824,
   "sources": [
     {
       "capability_ids": [],
@@ -281,6 +281,7 @@
         "providers.screener",
         "regime",
         "research",
+        "research.backtest_output_verifier",
         "research.history_audit",
         "research.inverse_strategy",
         "research.workstation",
@@ -298,7 +299,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "1fd71a577e21270669ec92748f88c2c4085d42d3c2377227e31337ebdde2f452",
+      "source_sha256": "cc79293b180eb4edb8d04979d7bcb4fa4c6787573880840584282d76f2add1ec",
       "test_paths": [
         "tests/test_mf_decisions.py"
       ]
@@ -13147,6 +13148,21 @@
       "capability_ids": [],
       "human_owner": null,
       "imports": [
+        "__future__",
+        "decimal",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/research/backtest_output_verifier.py",
+      "source_sha256": "62173faf4c6b32dd44b23368924b8de49770ac334f1cf8ada3aaa875a13bdb2c",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
         "__future__"
       ],
       "maturity": "unassessed",
@@ -14930,6 +14946,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 793,
+  "unassessed_count": 794,
   "unassigned_role_count": 485
 }

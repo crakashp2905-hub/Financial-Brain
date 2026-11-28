@@ -3604,6 +3604,12 @@
       "module_owner": "src/financial_brain/research/alpha_hypothesis_ledger.py"
     },
     {
+      "capability_id": "module:src/financial_brain/research/backtest_output_verifier.py",
+      "path": "src/financial_brain/research/backtest_output_verifier.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/backtest_output_verifier.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/research/catalogue.py",
       "path": "src/financial_brain/research/catalogue.py",
       "module_role": "research_or_strategy_research",
