@@ -12596,91 +12596,119 @@
       "id": "PA-17-02",
       "text": "Build clock-leakage tests for 1m/5m/15m/futures/options/MF data, all with publication-time and available-at mutations.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "tests/test_forward_edge_market_events.py::test_cross_asset_publication_and_availability_clock_mutations_fail_closed (1m, 5m, 15m bars; futures; options; mutual-fund NAV)",
         "src/financial_brain/forward_edge/market_events.py::MarketEvent enforces published_at <= available_at <= decision_time and event serialization preserves clocks.",
-        "src/financial_brain/forward_edge/session_runner.py::_validate_completed_bar and tests/test_forward_edge_session_runner.py::test_completed_five_minute_bar_is_clock_checked_and_dispatched (5m completed bars now accepted only on valid session-aligned clocks)."
+        "src/financial_brain/forward_edge/session_runner.py::_validate_completed_bar and tests/test_forward_edge_session_runner.py::test_completed_five_minute_bar_is_clock_checked_and_dispatched (5m completed bars now accepted only on valid session-aligned clocks).",
+        "docs/edge-program/pa17-02-07-regression-acceptance-contract.md#pa-17-02 (item-specific contract and evidence map)",
+        "docs/edge-program/PA-17-02-acceptance-2026-11-28.json (fresh focused acceptance result with source hashes)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-27T12:30:48Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:42:36Z",
+      "commit": "aa8955b9e92aa3d46665bc55ddd883360a063f60",
       "test_evidence": [
-        "python -m pytest tests/test_forward_edge_market_events.py -q: 25 passed.",
-        "python -m pytest tests/test_forward_edge_session_runner.py -k 'five_minute_bar or completed_bar_rejects_interval_not_aligned' -q: 2 passed.",
-        "python -m ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_market_events.py tests/test_forward_edge_session_runner.py: passed.",
-        "python -m mypy src/financial_brain/forward_edge/session_runner.py: passed."
+        "8 cross-asset clock/bar boundary tests passed; Ruff passed.",
+        "Acceptance artifact records the exact command, commit and hashes for PA-17-02."
       ],
-      "test_result": "Publication-time and strategy-availability mutations now fail closed across 1m/5m/15m bars, futures, options and mutual-fund NAV; 5m bars are also accepted by the completed-bar session runner after timestamp/session alignment checks."
+      "test_result": "Cross-asset 1m/5m/15m, futures, options and mutual-fund publication/availability mutations, plus completed-bar alignment, reject unavailable data before decisions.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-02-acceptance-2026-11-28.json",
+          "sha256": "6af201373e7c8314cbe3b17af34e12d11d1103f9d852681a875dd8962772916f"
+        }
+      ]
     },
     {
       "id": "PA-17-03",
       "text": "Test corporate action and index membership lookahead using historical ticker/ISIN changes, delisted symbols and revised filings.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "tests/test_kernel_instrument_history.py::test_ticker_transition_is_visible_only_after_publication_and_keeps_old_id",
         "tests/test_kernel_lineage.py::test_delisted_symbol_can_relist_only_after_it_ended and ::test_later_index_membership_snapshot_cannot_rewrite_a_past_universe",
         "tests/test_phase1_corpact.py::test_split_maps_to_the_isin_in_force_on_the_ex_date",
-        "tests/test_phase0.py::TestPITStore::test_as_of_hides_the_future and ::test_restatement_never_destroys_the_original"
+        "tests/test_phase0.py::TestPITStore::test_as_of_hides_the_future and ::test_restatement_never_destroys_the_original",
+        "docs/edge-program/pa17-02-07-regression-acceptance-contract.md#pa-17-03 (item-specific contract and evidence map)",
+        "docs/edge-program/PA-17-03-acceptance-2026-11-28.json (fresh focused acceptance result with source hashes)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-27T12:34:01Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:42:36Z",
+      "commit": "aa8955b9e92aa3d46665bc55ddd883360a063f60",
       "test_evidence": [
-        "python -m pytest --basetemp .pytest-pit03 tests/test_kernel_instrument_history.py tests/test_kernel_lineage.py tests/test_phase1_corpact.py -q: 37 passed.",
-        "python -m pytest --basetemp .pytest-pit03 tests/test_phase0.py -k 'universe_as_of_is_point_in_time or as_of_hides_the_future or restatement_never_destroys_the_original' -q: 3 passed, 48 deselected.",
-        "python -m ruff check tests/test_kernel_lineage.py: passed."
+        "37 instrument-history/lineage/corporate-action tests and 3 point-in-time store tests passed; Ruff passed.",
+        "Acceptance artifact records the exact command, commit and hashes for PA-17-03."
       ],
-      "test_result": "Point-in-time tests protect historical ticker and ISIN identity, delisted names, index membership, corporate-action ISIN selection, and filing revisions. Later records cannot rewrite prior as-of membership or filing views."
+      "test_result": "Historical ticker/ISIN transitions, delisted/relisted symbols, index membership, split mapping, as-of visibility, and restatements preserve point-in-time state.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-03-acceptance-2026-11-28.json",
+          "sha256": "e1d388b08b20588e37af6f27bff4eb61b116271b38824b47234696e7251dcdb6"
+        }
+      ]
     },
     {
       "id": "PA-17-04",
       "text": "Fuzz options chain contract identity, negative/zero bid, crossed quotes, infinity/NaN Greeks, expired token, wrong lot size and wrong option right.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "tests/test_paper_options_plan.py::test_mutated_option_quotes_with_zero_negative_crossed_or_nonfinite_prices_fail",
         "tests/test_paper_options_plan.py::test_expired_contract_wrong_underlying_lot_and_option_right_are_rejected",
         "tests/test_option_surface.py::test_option_chain_mutations_fail_contract_quality_and_expiry_gates",
         "tests/test_option_surface.py::test_option_surface_refuses_nonfinite_greeks_from_any_pricer",
         "src/financial_brain/paper/options_plan.py validates underlying/right/strike symbol identity, optional frozen token and lot size, and rejects decision-time expired contracts.",
-        "src/financial_brain/forward_edge/option_surface.py fails closed on non-finite computed Greeks."
+        "src/financial_brain/forward_edge/option_surface.py fails closed on non-finite computed Greeks.",
+        "docs/edge-program/pa17-02-07-regression-acceptance-contract.md#pa-17-04 (item-specific contract and evidence map)",
+        "docs/edge-program/PA-17-04-acceptance-2026-11-28.json (fresh focused acceptance result with source hashes)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-27T12:38:19Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:42:36Z",
+      "commit": "aa8955b9e92aa3d46665bc55ddd883360a063f60",
       "test_evidence": [
-        "python -m pytest tests/test_paper_options_plan.py tests/test_option_surface.py tests/test_kernel_options.py tests/test_paper_options.py -q: 49 passed.",
-        "python -m ruff check src/financial_brain/paper/options_plan.py src/financial_brain/forward_edge/option_surface.py tests/test_paper_options_plan.py tests/test_option_surface.py: passed.",
-        "python -m mypy src/financial_brain/paper/options_plan.py src/financial_brain/forward_edge/option_surface.py: passed."
+        "49 options-plan, surface, kernel and paper-option tests passed; Ruff and targeted mypy passed.",
+        "Acceptance artifact records the exact command, commit and hashes for PA-17-04."
       ],
-      "test_result": "Deterministic adversarial mutation tests reject contract identity, CE/PE right, token, lot-size, expiry, malformed bid/ask and non-finite Greek errors across the option plan/surface paths."
+      "test_result": "Malformed, crossed, non-finite, expired, wrong-right, wrong-underlying and wrong-lot option inputs fail the tested contract gates.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-04-acceptance-2026-11-28.json",
+          "sha256": "8d8c64ad79db6900d319b116b5cb42ed2f8e3c4197d20e72fe046bc48a3301de"
+        }
+      ]
     },
     {
       "id": "PA-17-05",
       "text": "Run property-based accounting tests for cash, units, gross/net book, charge conservation, dividend, split, option settlement and partial exits.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "tests/test_accounting_property_invariants.py::test_seeded_cash_equity_partial_fill_and_exit_books_conserve_cash_units_and_net_pnl",
         "tests/test_accounting_property_invariants.py::test_seeded_split_and_dividend_entries_conserve_notional_and_gross_cash",
-        "tests/test_derivatives_subledger.py::test_seeded_cash_settled_call_spreads_match_independent_intrinsic_accounting"
+        "tests/test_derivatives_subledger.py::test_seeded_cash_settled_call_spreads_match_independent_intrinsic_accounting",
+        "docs/edge-program/pa17-02-07-regression-acceptance-contract.md#pa-17-05 (item-specific contract and evidence map)",
+        "docs/edge-program/PA-17-05-acceptance-2026-11-28.json (fresh focused acceptance result with source hashes)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-27T12:45:00Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:42:36Z",
+      "commit": "aa8955b9e92aa3d46665bc55ddd883360a063f60",
       "test_evidence": [
-        "python -m pytest tests/test_accounting_property_invariants.py tests/test_derivatives_subledger.py -q --basetemp .pytest-pa1705-rerun: 11 passed.",
-        "python -m ruff check tests/test_accounting_property_invariants.py tests/test_derivatives_subledger.py: passed."
+        "12 seeded accounting property tests passed; Ruff passed.",
+        "Acceptance artifact records the exact command, commit and hashes for PA-17-05."
       ],
-      "test_result": "Fixed-seed randomized tests compare partial cash-equity fills, fees, cash, units and realized/net P&L with independent arithmetic; split notional and dividend gross/cash/withholding conserve within sub-paisa Decimal tolerance; option expiry call-spread intrinsic settlement reconciles each leg and package total."
+      "test_result": "Seeded equity cash/unit/partial-fill/exit, charge, split/distribution and option-settlement cases conserve the tested accounting identities.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-05-acceptance-2026-11-28.json",
+          "sha256": "4155fe461f160492d0b8c6db736c5f14ceff905669c62a3264ddfc684a6e4b58"
+        }
+      ]
     },
     {
       "id": "PA-17-06",
       "text": "Simulate state-machine crashes before/after every durable write, after quote but before intent, before/after fill and during ledger reconciliation.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "tests/test_forward_edge_f14.py::test_after_restart_no_economic_event_is_lost_duplicated_or_invented (all 25 stage/mode crash cases)",
         "tests/test_forward_edge_session_runner.py::test_crash_after_quote_before_intent_resumes_without_inventing_order",
@@ -12688,40 +12716,53 @@
         "tests/test_forward_edge_session_runner.py::test_unknown_outbox_after_crash_requires_receipt_reconciliation",
         "tests/test_forward_edge_session_runner.py::test_restart_materializes_unknown_order_state_if_process_dies_before_order_ack",
         "tests/test_forward_edge_session_runner.py::test_restart_rebuilds_terminal_order_state_from_dispatched_receipt",
-        "tests/test_forward_edge_session_runner.py::test_crash_before_paper_receipt_reconciles_no_effect_then_creates_one_receipt"
+        "tests/test_forward_edge_session_runner.py::test_crash_before_paper_receipt_reconciles_no_effect_then_creates_one_receipt",
+        "docs/edge-program/pa17-02-07-regression-acceptance-contract.md#pa-17-06 (item-specific contract and evidence map)",
+        "docs/edge-program/PA-17-06-acceptance-2026-11-28.json (fresh focused acceptance result with source hashes)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-27T12:48:00Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:42:36Z",
+      "commit": "aa8955b9e92aa3d46665bc55ddd883360a063f60",
       "test_evidence": [
-        "python -m pytest tests/test_forward_edge_f14.py tests/test_forward_edge_session_runner.py -k \"after_restart_no_economic_event or crash_after_quote_before_intent or crash_after_canonical_fill_booking or unknown_outbox_after_crash or crash_before_paper_receipt or restart_materializes_unknown_order or restart_rebuilds_terminal_order\" -q --basetemp .pytest-pa1706: 31 passed, 135 deselected.",
-        "python -m ruff check tests/test_forward_edge_session_runner.py: passed.",
-        "git diff --check: passed."
+        "31 crash/restart tests passed across durable event/outbox boundaries; Ruff passed.",
+        "Acceptance artifact records the exact command, commit and hashes for PA-17-06."
       ],
-      "test_result": "The durability matrix injects process loss before, during torn writes, and after each persisted receipt/signal/risk/outbox/send/ack/fill/ledger stage, then compares recovered economics with an uninterrupted reference. Runner tests additionally prove quote-only restart creates no order, receipt and canonical-fill recovery are idempotent, and ambiguous outcomes require reconciliation."
+      "test_result": "Restart recovery preserves exactly-once economic outcomes or explicit unknown state for reconciliation across the tested write boundaries.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-06-acceptance-2026-11-28.json",
+          "sha256": "cc80ef27fa64633d109a43885c6bd582fb6bf398907ad8904a2fae0d52aeddaf"
+        }
+      ]
     },
     {
       "id": "PA-17-07",
       "text": "Test all loss-limit gates under concurrent desk decisions; ensure a risk block cannot be overridden by the UI, agent, broker adapter or reentrant event.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "tests/test_persistent_killswitch.py::test_concurrent_desk_loss_trips_append_one_valid_chain",
         "tests/test_persistent_killswitch.py::test_replayed_concurrent_loss_trip_is_idempotent",
         "tests/test_forward_edge_session_runner.py::test_persistent_loss_and_operational_latches_cannot_be_overridden_by_entry_callers (all seven critical reasons)",
         "tests/test_forward_edge_session_runner.py::test_risk_breach_latch_persists_across_runner_restart_and_blocks_entries",
-        "ForwardSessionRunner.execute_paper_intent is the guarded paper-entry surface; receipts explicitly persist physical_order_submitted=false."
+        "ForwardSessionRunner.execute_paper_intent is the guarded paper-entry surface; receipts explicitly persist physical_order_submitted=false.",
+        "docs/edge-program/pa17-02-07-regression-acceptance-contract.md#pa-17-07 (item-specific contract and evidence map)",
+        "docs/edge-program/PA-17-07-acceptance-2026-11-28.json (fresh focused acceptance result with source hashes)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-27T12:52:00Z",
-      "commit": null,
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T19:42:36Z",
+      "commit": "aa8955b9e92aa3d46665bc55ddd883360a063f60",
       "test_evidence": [
-        "python -m pytest tests/test_persistent_killswitch.py tests/test_forward_edge_session_runner.py -k \"concurrent_desk_loss or replayed_concurrent_loss or persistent_loss_and_operational_latches or risk_breach_latch\" -q --basetemp .pytest-pa1707-retry: 10 passed, 116 deselected.",
-        "python -m pytest tests/test_persistent_killswitch.py tests/test_forward_edge_persistent_killswitch.py tests/test_forward_edge_risk_throttle.py -q --basetemp .pytest-pa1707-kill-suite: 9 passed.",
-        "python -m ruff check src/financial_brain/forward_edge/persistent_killswitch.py tests/test_persistent_killswitch.py tests/test_forward_edge_session_runner.py: passed.",
-        "python -m mypy src/financial_brain/forward_edge/persistent_killswitch.py: passed."
+        "10 concurrent loss-latch tests passed; Ruff and targeted mypy passed.",
+        "Acceptance artifact records the exact command, commit and hashes for PA-17-07."
       ],
-      "test_result": "Concurrent desk loss trips append to a valid contiguous hash chain and duplicate event IDs remain exactly-once. All seven critical operating-risk latches block repeated paper-entry attempts. SQLite BEGIN IMMEDIATE plus a per-path thread lock prevents concurrent writers from deriving stale chain heads; the execution receipt remains paper-only with physical_order_submitted=false."
+      "test_result": "Concurrent loss latching, retry idempotence, restart persistence and no caller override are verified for the tested runtime entry path.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-17-07-acceptance-2026-11-28.json",
+          "sha256": "981aa819fa750310c95bc56f2470b53658c61999e2c1faaafb3f34d2bd2a6030"
+        }
+      ]
     },
     {
       "id": "PA-17-08",
@@ -23803,13 +23844,13 @@
     ],
     "audited_count": 1124,
     "status_counts": {
-      "COMPLETE": 98,
+      "COMPLETE": 104,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 1002,
+      "PARTIAL": 996,
       "UNASSESSED": 254
     },
-    "verified_complete_count": 98,
+    "verified_complete_count": 104,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -23964,13 +24005,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12 and PA-17-08 through PA-17-13 now have item-specific acceptance records; unresolved items retain their current partial/blocked/not-started/unassessed statuses."
+    "evidence_update": "PA-04-12 and PA-17-02 through PA-17-13 have item-specific acceptance records; unresolved requirements remain classified as partial, blocked, not-started, or unassessed."
   },
   "counts_by_status": {
-    "COMPLETE": 98,
+    "COMPLETE": 104,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1002,
+    "PARTIAL": 996,
     "UNASSESSED": 254
   }
 }
