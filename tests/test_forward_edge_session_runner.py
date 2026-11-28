@@ -1455,6 +1455,18 @@ def test_paper_intent_requires_bounded_expiry_and_respects_frozen_maximum(tmp_pa
     capped_runner.close()
 
 
+def test_paper_intent_cannot_fill_after_its_expiry_even_with_an_earlier_quote(tmp_path):
+    runner, event, decided = trade_setup(tmp_path)
+
+    receipt = execute(runner, event, decided, max_wait_ms=0, execution_offset_ms=101)
+
+    assert receipt["status"] == "MISSED"
+    assert receipt["filled_quantity"] == 0
+    assert receipt["reject_reason"] == "FIRST_QUOTE_AFTER_MAX_WAIT"
+    assert runner.records("s")["accounting"]["positions"] == {}
+    runner.close()
+
+
 def test_frozen_account_reservation_gates_paper_intent_and_retains_filled_exposure(tmp_path):
     from financial_brain.portfolio.durable_reservations import DurableReservationLedger
 

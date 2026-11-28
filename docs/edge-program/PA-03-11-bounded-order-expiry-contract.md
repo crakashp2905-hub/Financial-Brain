@@ -16,7 +16,11 @@ Acceptance command:
 python -m pytest --basetemp .pytest-pa0311-bounded-expiry tests/test_forward_edge_session_runner.py tests/test_forward_edge_strategy_pipeline.py tests/test_forward_edge_intent_timing.py -q
 ```
 
-Result: 133 passed. Ruff and targeted mypy passed.
+The test suite also proves an order cannot fill after its expiry merely because
+its quote arrived before the deadline; the terminal result is `MISSED` with
+zero filled quantity.
+
+Result: 134 passed. Ruff and targeted mypy passed.
 
 PA-03-11 remains partial until equivalent bounded expiry and timing tags are
 enforced across the legacy intraday, options, mutual-fund, and other paper

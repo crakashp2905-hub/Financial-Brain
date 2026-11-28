@@ -2605,7 +2605,8 @@ class ForwardSessionRunner:
         def persist_simulation() -> None:
             deadline = (timed.earliest_fill_time + timedelta(milliseconds=max_wait_ms)
                         if max_wait_ms is not None else None)
-            if deadline is not None and event.available_at > deadline:
+            if deadline is not None and (
+                    event.available_at > deadline or simulated_at.astimezone(timezone.utc) > deadline):
                 scenario = ScenarioFill("MISSED", quantity, 0, 0, None, (),
                                         "FIRST_QUOTE_AFTER_MAX_WAIT", slippage)
             elif passive_trade_event_ids:

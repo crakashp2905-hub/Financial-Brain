@@ -8431,24 +8431,26 @@
         "python -m pytest tests/test_forward_edge_session_runner.py tests/test_forward_edge_intent_timing.py tests/test_forward_edge_strategy_pipeline.py -q --basetemp=.pytest-pa0311: 87 passed; focused timing cases: 3 passed.",
         "ruff and mypy src/financial_brain/forward_edge/session_runner.py passed.",
         "`ForwardSessionRunner.execute_paper_intent` now requires an explicit bounded per-order `max_wait_ms` or uses the frozen `max_order_wait_ms`; missing bounds and waits above the frozen cap fail before intent/reservation mutation. All persisted paper intents now carry `expires_at`. Contract: `docs/edge-program/PA-03-11-bounded-order-expiry-contract.md`.",
-        "The live-paper and fixture config adapters use frozen maximums; a per-order timeout may tighten but not exceed the configured cap. Non-forward order paths remain separate."
+        "The live-paper and fixture config adapters use frozen maximums; a per-order timeout may tighten but not exceed the configured cap. Non-forward order paths remain separate.",
+        "A late-processing edge is covered: even if an executable quote was available before its deadline, a paper execution timestamp after expiry produces `MISSED` with zero filled quantity; `tests/test_forward_edge_session_runner.py::test_paper_intent_cannot_fill_after_its_expiry_even_with_an_earlier_quote` verifies it."
       ],
       "blocker": "Partial: ForwardSessionRunner now enforces bounded paper-order expiry, but legacy intraday, options, mutual-fund, and other decision paths do not yet share the timing/expiry contract.",
-      "last_audited_at_utc": "2026-11-28T18:26:45Z",
+      "last_audited_at_utc": "2026-11-28T18:36:12Z",
       "commit": "f1e0a8d4",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_session_runner.py tests/test_forward_edge_intent_timing.py tests/test_forward_edge_strategy_pipeline.py -q --basetemp=.pytest-pa0311: 87 passed; focused timing cases: 3 passed.",
         "ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py passed.",
         "mypy src/financial_brain/forward_edge/session_runner.py passed.",
         "`python -m pytest --basetemp .pytest-pa0311-bounded-expiry tests/test_forward_edge_session_runner.py tests/test_forward_edge_strategy_pipeline.py tests/test_forward_edge_intent_timing.py -q`: 133 passed, including missing-bound and above-cap rejection before intent creation.",
-        "`python -m ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py`: passed; `python -m mypy src/financial_brain/forward_edge/session_runner.py --follow-imports=silent`: passed."
+        "`python -m ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py`: passed; `python -m mypy src/financial_brain/forward_edge/session_runner.py --follow-imports=silent`: passed.",
+        "`python -m pytest --basetemp .pytest-pa0311-bounded-expiry-final tests/test_forward_edge_session_runner.py tests/test_forward_edge_strategy_pipeline.py tests/test_forward_edge_intent_timing.py -q`: 134 passed; includes bounded-expiry policy, above-cap rejection, and late-fill rejection."
       ],
-      "test_result": "Forward paper intents now always receive an explicit finite expiry from a bounded caller timeout or frozen session maximum; missing and over-cap windows are rejected before writes. Runner/strategy/timing suite passes 133 tests with Ruff and targeted mypy. PA-03-11 remains PARTIAL pending equivalent enforcement on non-forward paper paths.",
-      "artifact_hash": "0e29ce3c24c606b847b4bde817a0ac58d06d0ef893850b3b69ab59ca26ee8bdf",
+      "test_result": "Forward paper intents require finite expiry from a bounded per-order timeout or frozen session maximum; missing and over-cap windows fail before writes. A quote available before expiry cannot produce a late fill: the receipt is MISSED with zero quantity. Runner/strategy/timing suite passes 134 tests with Ruff and targeted mypy. PA-03-11 remains PARTIAL pending equivalent enforcement on non-forward paper paths.",
+      "artifact_hash": "8594ee01bc5e12fa37eb3c7591d97a2cbceab5703305ee1d468687c452125b47",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/PA-03-11-bounded-order-expiry-contract.md",
-          "sha256": "0e29ce3c24c606b847b4bde817a0ac58d06d0ef893850b3b69ab59ca26ee8bdf"
+          "sha256": "8594ee01bc5e12fa37eb3c7591d97a2cbceab5703305ee1d468687c452125b47"
         }
       ]
     },

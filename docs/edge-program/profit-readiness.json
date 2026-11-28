@@ -4,8 +4,8 @@
   "as_of_utc": "2026-11-28T17:49:59Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "87c66f5eb21c9c34523d27114108fee5ceb60dc878d18fb255f6cc4b91c7c9ac",
-  "audit_export_sha256": "9f6f3cf2eee884c748d1fe7ef5df9403da8c22032c65963bf5eee59b1efeddbe",
+  "status_ledger_sha256": "e7acf086dcac57c93aab1af2ad2246f7821a26b75fdc90935997d66195d25408",
+  "audit_export_sha256": "dd81654736d75cfe5d5c7b1075d054b5cadccadcffb3c47df2648cc52cfc1b72",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 91,
@@ -1154,14 +1154,16 @@
             "python -m pytest tests/test_forward_edge_session_runner.py tests/test_forward_edge_intent_timing.py tests/test_forward_edge_strategy_pipeline.py -q --basetemp=.pytest-pa0311: 87 passed; focused timing cases: 3 passed.",
             "ruff and mypy src/financial_brain/forward_edge/session_runner.py passed.",
             "`ForwardSessionRunner.execute_paper_intent` now requires an explicit bounded per-order `max_wait_ms` or uses the frozen `max_order_wait_ms`; missing bounds and waits above the frozen cap fail before intent/reservation mutation. All persisted paper intents now carry `expires_at`. Contract: `docs/edge-program/PA-03-11-bounded-order-expiry-contract.md`.",
-            "The live-paper and fixture config adapters use frozen maximums; a per-order timeout may tighten but not exceed the configured cap. Non-forward order paths remain separate."
+            "The live-paper and fixture config adapters use frozen maximums; a per-order timeout may tighten but not exceed the configured cap. Non-forward order paths remain separate.",
+            "A late-processing edge is covered: even if an executable quote was available before its deadline, a paper execution timestamp after expiry produces `MISSED` with zero filled quantity; `tests/test_forward_edge_session_runner.py::test_paper_intent_cannot_fill_after_its_expiry_even_with_an_earlier_quote` verifies it."
           ],
           "tests": [
             "python -m pytest tests/test_forward_edge_session_runner.py tests/test_forward_edge_intent_timing.py tests/test_forward_edge_strategy_pipeline.py -q --basetemp=.pytest-pa0311: 87 passed; focused timing cases: 3 passed.",
             "ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py passed.",
             "mypy src/financial_brain/forward_edge/session_runner.py passed.",
             "`python -m pytest --basetemp .pytest-pa0311-bounded-expiry tests/test_forward_edge_session_runner.py tests/test_forward_edge_strategy_pipeline.py tests/test_forward_edge_intent_timing.py -q`: 133 passed, including missing-bound and above-cap rejection before intent creation.",
-            "`python -m ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py`: passed; `python -m mypy src/financial_brain/forward_edge/session_runner.py --follow-imports=silent`: passed."
+            "`python -m ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py`: passed; `python -m mypy src/financial_brain/forward_edge/session_runner.py --follow-imports=silent`: passed.",
+            "`python -m pytest --basetemp .pytest-pa0311-bounded-expiry-final tests/test_forward_edge_session_runner.py tests/test_forward_edge_strategy_pipeline.py tests/test_forward_edge_intent_timing.py -q`: 134 passed; includes bounded-expiry policy, above-cap rejection, and late-fill rejection."
           ]
         },
         {
@@ -3641,5 +3643,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "f15a04e0e518420fee9b146a00daf6ea07f33d90556db734a49da69b0e6a2909"
+  "report_sha256": "494cce9b8665491686b420dda00cdf327380ad2464f407370e9e6cfb8c121b6a"
 }
