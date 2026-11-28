@@ -1,0 +1,51 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-0107",
+  "title": "Effective-dated instrument lifecycle states",
+  "verified_at_utc": "2026-11-28T16:08:00Z",
+  "verification_commit": "ab4a2e1d4a8c3e0ab893ae2653b166f5f83dd4b2",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_kernel_architecture.py tests/test_kernel_instruments.py tests/test_forward_edge_registry.py -q --basetemp .pytest-fb0107",
+      "exit_code": 0,
+      "result": "36 passed in 6.26s",
+      "covers": [
+        "all requested lifecycle states",
+        "effective state resolution",
+        "duplicate-date refusal and non-listed trade denial"
+      ]
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/kernel/instruments.py src/financial_brain/kernel/trading_clock.py src/financial_brain/kernel/instrument_history.py tests/test_kernel_instruments.py tests/test_kernel_trading_clock.py tests/test_kernel_instrument_integrity.py tests/test_kernel_instrument_history.py tests/test_kernel_architecture.py tests/test_forward_edge_registry.py tests/test_forward_edge_market_events.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_venue_calendar.py",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "instrument-kernel implementation/test lint"
+      ]
+    },
+    {
+      "command": "python -m mypy src/financial_brain/kernel/instruments.py src/financial_brain/kernel/trading_clock.py src/financial_brain/kernel/instrument_history.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files",
+      "covers": [
+        "kernel static typing"
+      ]
+    },
+    {
+      "command": "python scripts/forward_engine_graph.py --check",
+      "exit_code": 0,
+      "result": "forward-engine dependency graph verified",
+      "covers": [
+        "dependency graph freshness"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/instrument-kernel-identity-and-time-contract.md": "09d96f3dd15f6ab605bc707a87fa1cfd04f9c0894c5e2565b9bdf12d634637c5",
+    "src/financial_brain/kernel/instruments.py": "cf2f05dd9219cc1234f6cb4764da4013d2071175a9d73c8fc409767096a35fe4",
+    "tests/test_kernel_architecture.py": "1b2add28d1065da2c3588ff4aff00174610718ff1d42376eeaee32a413a3fed0",
+    "tests/test_kernel_instruments.py": "65cec39cd41391e63e9b2ae35ef6d64568d776c9b270024d791d17c46976300c",
+    "tests/test_forward_edge_registry.py": "8024c3bf5ddcf85d154614cd4d3a050595d7f5cc42548aa010fab3a8f2780dba"
+  },
+  "acceptance": "Focused tests and static checks pass for the repository contract. External source/calendar completeness and provider data rights remain outside this evidence."
+}

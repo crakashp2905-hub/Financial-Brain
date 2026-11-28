@@ -1,0 +1,23 @@
+{
+  "requirement_id": "PA-17-03",
+  "schema": "fb.acceptance.checklist_item.v1",
+  "source_sha256": {
+    "docs/edge-program/pa17-02-07-regression-acceptance-contract.md": "b22ee707c13056f46eaf80c9586ba871dc9a040265b3befc50204b1436a952b9",
+    "src/financial_brain/kernel/instrument_history.py": "5adcc44f47d7e439821b1afc5c4acc58ee5d3c171b535d877d18061cf14306bd",
+    "src/financial_brain/kernel/lineage.py": "9b1640c2e23dcbae34278f289e6fd587a20c58c9ef34472774d0e8b3b5670b90",
+    "tests/test_kernel_instrument_history.py": "1a1747810983326a6b40e9c1dad8775516f18cd03641264b92fa4f9eb9f2b7cb",
+    "tests/test_kernel_lineage.py": "19fa1a5435586e23d815cfc7e70b63b84f1b0a8eb12316dd31222f05aad6fd74",
+    "tests/test_phase0.py": "2b02c2c45a3cbf95b5e8a0629b3f974962faea03b0257c8813e6e3d5fb328772",
+    "tests/test_phase1_corpact.py": "ae70b0de6bd815b6483bed39d8011e80980e91a0894fbae686596669a1319b11"
+  },
+  "title": "Point-in-time identity and corporate-action acceptance",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_kernel_instrument_history.py tests/test_kernel_lineage.py tests/test_phase1_corpact.py -q --basetemp .pytest-pa1703-acceptance; phase0 point-in-time subset - 3 passed",
+      "exit_code": 0,
+      "result": "37 passed; 3 passed, 48 deselected in 13.87s; Ruff passed"
+    }
+  ],
+  "verification_commit": "aa8955b9e92aa3d46665bc55ddd883360a063f60",
+  "verified_at_utc": "2026-11-28T19:42:36Z"
+}

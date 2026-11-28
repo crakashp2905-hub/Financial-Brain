@@ -131,6 +131,7 @@ class AggregateRiskDecision:
     order_audit_sha256: str | None
     unresolved_order_ids: tuple[str, ...]
     unresolved_position_ids: tuple[str, ...]
+    unresolved_positions: tuple[Mapping[str, str | None], ...]
     policy_sha256: str
     risk_evidence_sha256: str | None
     decision_sha256: str
@@ -159,6 +160,7 @@ def evaluate_aggregate_risk_budget(*, ledger: CanonicalPortfolioLedger,
     order_audit_hash: str | None = None
     unresolved_order_ids: tuple[str, ...] = ()
     unresolved_position_ids: tuple[str, ...] = ()
+    unresolved_positions: tuple[dict[str, str | None], ...] = ()
     disposition = AggregateRiskDisposition.BLOCKED_RISK_EVIDENCE
     reason = "desk risk evidence does not exactly cover the active-desk policy"
 
@@ -204,10 +206,11 @@ def evaluate_aggregate_risk_budget(*, ledger: CanonicalPortfolioLedger,
         snapshot_hash = _digest(snapshot)
         unresolved_rows = snapshot.get("unresolved_positions", [])
         if isinstance(unresolved_rows, list):
-            unresolved_position_ids = tuple(sorted({
-                str(row["source_event_id"]) for row in unresolved_rows
-                if isinstance(row, dict) and row.get("source_event_id")
-            }))
+            unresolved_positions = tuple(sorted(
+                (_unresolved_position_record(row) for row in unresolved_rows),
+                key=lambda row: row["source_event_id"] or "",
+            ))
+            unresolved_position_ids = tuple(row["source_event_id"] or "" for row in unresolved_positions)
         reasons = _ledger_uncertainties(snapshot, policy, now)
     except Exception as exc:  # ledger read/validation errors must never permit risk
         reasons = [f"LEDGER_READ_FAILED:{type(exc).__name__}"]
@@ -215,7 +218,8 @@ def evaluate_aggregate_risk_budget(*, ledger: CanonicalPortfolioLedger,
         disposition = AggregateRiskDisposition.BLOCKED_LEDGER_UNCERTAIN
         return _decision(disposition, ";".join(reasons), policy, now, current, projected,
                          desk_totals, events_hash, snapshot_hash, evidence_hash,
-                         order_audit_hash, unresolved_order_ids, unresolved_position_ids)
+                         order_audit_hash, unresolved_order_ids, unresolved_position_ids,
+                         unresolved_positions)
 
     if projected > policy.maximum_loss_risk_inr:
         disposition = AggregateRiskDisposition.DENIED_RISK_BUDGET
@@ -300,12 +304,35 @@ def _portfolio_event(row: dict[str, object]) -> PortfolioEvent:
     )
 
 
+def _unresolved_position_record(row: object) -> dict[str, str | None]:
+    """Expose a deterministic source-event audit without guessing a position."""
+    if not isinstance(row, dict):
+        raise AggregateRiskError("canonical unresolved-position row is malformed")
+    source_event_id = row.get("source_event_id")
+    if not isinstance(source_event_id, str) or not source_event_id.strip():
+        raise AggregateRiskError("canonical unresolved-position source event ID is missing")
+    metadata = row.get("metadata")
+    reason = metadata.get("reason") if isinstance(metadata, dict) else None
+    return {
+        "source_event_id": source_event_id,
+        "source_system": row.get("source_system") if isinstance(row.get("source_system"), str) else None,
+        "source_sha256": row.get("source_sha256") if isinstance(row.get("source_sha256"), str) else None,
+        "asset_class": row.get("asset_class") if isinstance(row.get("asset_class"), str) else None,
+        "instrument_id": row.get("instrument_id") if isinstance(row.get("instrument_id"), str) else None,
+        "side": row.get("side") if isinstance(row.get("side"), str) else None,
+        "quantity": row.get("quantity") if isinstance(row.get("quantity"), str) else None,
+        "occurred_at": row.get("occurred_at") if isinstance(row.get("occurred_at"), str) else None,
+        "reason": reason if isinstance(reason, str) else None,
+    }
+
+
 def _decision(disposition: AggregateRiskDisposition, reason: str, policy: AggregateRiskPolicy,
               as_of: datetime, current: Decimal | None, projected: Decimal | None,
               desk_risk: Mapping[str, Decimal], events_hash: str | None, snapshot_hash: str | None,
               evidence_hash: str | None, order_audit_hash: str | None,
               unresolved_order_ids: tuple[str, ...],
-              unresolved_position_ids: tuple[str, ...] = ()) -> AggregateRiskDecision:
+              unresolved_position_ids: tuple[str, ...] = (),
+              unresolved_positions: tuple[dict[str, str | None], ...] = ()) -> AggregateRiskDecision:
     remaining = max(_ZERO, policy.maximum_loss_risk_inr - projected) if projected is not None else None
     body = {"disposition": disposition.value, "reason": reason, "account_id": policy.account_id,
             "as_of": as_of.isoformat(), "current_loss_risk_inr": current,
@@ -315,13 +342,16 @@ def _decision(disposition: AggregateRiskDisposition, reason: str, policy: Aggreg
             "order_audit_sha256": order_audit_hash,
             "unresolved_order_ids": unresolved_order_ids,
             "unresolved_position_ids": unresolved_position_ids,
+            "unresolved_positions": unresolved_positions,
             "policy_sha256": policy.digest(), "risk_evidence_sha256": evidence_hash,
             "order_permitted": disposition is AggregateRiskDisposition.PERMITTED}
     return AggregateRiskDecision(disposition, reason, policy.account_id, as_of, current, projected,
                                  policy.maximum_loss_risk_inr, remaining,
                                  MappingProxyType(dict(sorted(desk_risk.items()))), events_hash,
                                  snapshot_hash, order_audit_hash, unresolved_order_ids,
-                                 unresolved_position_ids, policy.digest(), evidence_hash, _digest(body),
+                                 unresolved_position_ids,
+                                 tuple(MappingProxyType(dict(row)) for row in unresolved_positions),
+                                 policy.digest(), evidence_hash, _digest(body),
                                  disposition is AggregateRiskDisposition.PERMITTED)
 
 

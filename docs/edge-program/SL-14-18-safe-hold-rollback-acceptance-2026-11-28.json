@@ -1,0 +1,25 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-14-18",
+  "title": "Local rollback to persisted safe policy and durable safe hold",
+  "verified_at_utc": "2026-11-28T16:14:37Z",
+  "verification_commit": "ca1da5a61bd40d19e21902b43353c27ff86b59b9",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_forward_edge_champion_governance.py::test_automatic_rollback_enters_safe_hold_and_blocks_new_orders -q --basetemp .pytest-sl1418-acceptance",
+      "exit_code": 0,
+      "result": "4 passed in 3.13s",
+      "covers": [
+        "DRIFT, OUTAGE, ACCOUNTING_MISMATCH and MANUAL_PAUSE triggers",
+        "safe policy restored and entries/live execution disabled",
+        "SQLite restart preserves safe-hold state and trigger"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/rollback-safe-hold-contract.md": "834c616479ad8c06def1620d706fdf64751f8c218da4e7ab7149d9d86967d927",
+    "src/financial_brain/forward_edge/champion_governance.py": "82729ab4f0295a545bb544dd7c542d721e281b54514a17314af1ecd9e17499fb",
+    "tests/test_forward_edge_champion_governance.py": "708129984b9dcb2efb81739511a2d078feed6b23b27a29e3baabc8455871278e"
+  },
+  "acceptance": "All supported rollback triggers return to the locally persisted safe policy, disable entries and live execution, and persist through restart. Rollback does not invoke active model inference or GPU execution; external outage monitoring and production drills remain unverified."
+}

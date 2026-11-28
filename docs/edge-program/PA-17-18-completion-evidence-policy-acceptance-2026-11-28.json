@@ -1,0 +1,39 @@
+{
+  "acceptance": [
+    "Every COMPLETE row has an existing documentation reference, executed-test evidence with an existing test file, and a SHA-256 verified acceptance artifact.",
+    "The generated completion evidence gap report has zero gaps across 108 COMPLETE rows.",
+    "The local strict audit and changed-claim transition check pass after the FB-0009 and SL-00-12 item-specific acceptance records were attached."
+  ],
+  "requirement_id": "PA-17-18",
+  "schema": "fb.acceptance.checklist_item.v1",
+  "source_sha256": {
+    "docs/edge-program/checklist-completion-evidence-policy.md": "eff77695c4875d291a4af769d9a2768177dd87202a8e63e5677cf1d369fc5f04",
+    "scripts/checklist_completion_gate.py": "68e51247af3a843d590551a874da435c4dee6419318dff17157ba587fcb6597a",
+    "scripts/export_checklist_audit.py": "77bb86dac70696c5d771c12c962956b9ae846d57eb9233d51842b97a65465fb6",
+    "tests/test_checklist_completion_gate.py": "fe8617f01cbca6793f94402a56e39903007bc5d5a2bf44afa786789b2b0d8fab",
+    "tests/test_checklist_audit_export.py": "0f160acb07b641697d3eae22749c794d892f48d0ccb976a4e788ebb814bdae95",
+    "docs/edge-program/FB-0009-cross-platform-ci-acceptance-2026-11-28.json": "8ec22340753783e2fca4b444984566312bddb5d13de2465cc3711e47a78006c6",
+    "docs/edge-program/SL-00-12-cross-platform-ci-acceptance-2026-11-28.json": "09df9780d7f16ae93edb6fcf81e134f6fc4add93f93f45686c50cd82a16fb305"
+  },
+  "title": "Per-item completion evidence enforcement and zero-gap audit",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_checklist_completion_gate.py tests/test_checklist_audit_export.py -q",
+      "exit_code": 0,
+      "result": "Passed in the cross-platform CI run 46185781366 (full suite 5,335 passed / 3 skipped on each OS)."
+    },
+    {
+      "command": "python scripts/checklist_completion_gate.py --strict",
+      "exit_code": 0,
+      "result": "Zero evidence gaps across all 108 COMPLETE checklist rows."
+    },
+    {
+      "command": "python scripts/checklist_completion_gate.py --base-commit 6330877e56ee01680aaf11bb1b7751dd6e9b3dc6",
+      "exit_code": 0,
+      "result": "Changed COMPLETE claims satisfy documentation, executable-test and hashed-acceptance-artifact requirements."
+    }
+  ],
+  "verification_commit": "6330877e56ee01680aaf11bb1b7751dd6e9b3dc6",
+  "verified_at_utc": "2026-11-28T20:46:59Z",
+  "workflow_run_url": "https://github.com/crakashp2905-hub/Financial-Brain/actions/runs/46185781366"
+}

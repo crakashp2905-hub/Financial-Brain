@@ -1,0 +1,23 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-17-05",
+  "title": "Prohibit weight updates for live-cash policy without a separately approved new version and release gate.",
+  "verified_at_utc": "2026-11-28T17:34:12Z",
+  "verification_commit": "06dd4dd1",
+  "verification": [
+    {
+      "command": "python -m pytest -q --basetemp .pytest-evidence-learning-package tests/test_learning_prequential.py",
+      "exit_code": 0,
+      "result": "Combined focused acceptance run: 252 passed in 267.27s. Ruff passed for all listed learning, portfolio, forecasting and release files. Scoped mypy passed for 14 source modules.",
+      "covers": [
+        "tests/test_learning_prequential.py"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/learning-evaluation-and-policy-governance.md": "bd9a1c41805593033bd7ad8af25225991de2935a7e71d94a7c63b236846169a9",
+    "src/financial_brain/learning/prequential.py": "05ebc762868b1028e5682d48cfea65aafb31f34f8f9c55dce7b10f597fb9081f",
+    "tests/test_learning_prequential.py": "ef91bcb69fd8b58675f9af28fcacb98fbb9da45c3343e08955d69b2f77c0b83b"
+  },
+  "acceptance": "Repository behavior verified for the listed source and test files. This does not establish out-of-sample profitability, provider completeness, independent custody, or live trading readiness."
+}

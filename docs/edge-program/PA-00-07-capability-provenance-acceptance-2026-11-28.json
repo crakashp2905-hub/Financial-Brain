@@ -1,0 +1,228 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-00-07",
+  "title": "Current capability provenance and dependency graph",
+  "verified_at_utc": "2026-11-28T15:17:52Z",
+  "verification_commit": "7894cde9029c9ed92f00c385b93c141c13f717b4",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_capability_provenance_snapshot.py -q --basetemp .pytest-pa00-07-acceptance",
+      "exit_code": 0,
+      "result": "2 passed",
+      "scope": "exact source refs, source-specific registry blob SHAs and module counts, current main relation, graph edges and stale-head rejection"
+    },
+    {
+      "command": "python scripts/validate_capability_provenance_snapshot.py",
+      "exit_code": 0,
+      "result": "capability provenance valid: main and six requested PR sources; dependency edges are SHA-bound"
+    },
+    {
+      "command": "python -m ruff check scripts/validate_capability_provenance_snapshot.py tests/test_capability_provenance_snapshot.py",
+      "exit_code": 0,
+      "result": "passed"
+    },
+    {
+      "command": "python -m mypy scripts/validate_capability_provenance_snapshot.py tests/test_capability_provenance_snapshot.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "passed"
+    }
+  ],
+  "captured_main_sha": "7894cde9029c9ed92f00c385b93c141c13f717b4",
+  "sources": [
+    {
+      "source_id": "main",
+      "commit_sha": "7894cde9029c9ed92f00c385b93c141c13f717b4",
+      "capability_registry": {
+        "path": "docs/edge-program/capability-ownership.v1.json",
+        "git_blob_sha1": "864b61241bf342c81bd81678cb93f23a96ff27af",
+        "capability_count": 25,
+        "module_count": 820
+      }
+    },
+    {
+      "source_id": "PR-34",
+      "base": {
+        "ref": "main",
+        "sha": "7894cde9029c9ed92f00c385b93c141c13f717b4"
+      },
+      "head": {
+        "ref": "feature/dynamic-evidence-standard",
+        "sha": "db85ee6a64af704699b131a2b5d175af022a4ad7"
+      },
+      "current_main_relation": {
+        "source": "PR-34",
+        "status": "ahead",
+        "ahead": 59,
+        "behind": 0,
+        "merge_base_sha": "7894cde9029c9ed92f00c385b93c141c13f717b4"
+      },
+      "capability_registry": {
+        "path": "docs/edge-program/capability-ownership.v1.json",
+        "git_blob_sha1": "82e4e52dbf48991532889d7c375d1a2940b5fb30",
+        "capability_count": 25,
+        "module_count": 821
+      }
+    },
+    {
+      "source_id": "PR-36",
+      "base": {
+        "ref": "feature/five-desk-d1-instruments",
+        "sha": "0c84878395ca8eb7b1a672980bb1e9b30f0704d4"
+      },
+      "head": {
+        "ref": "feature/five-desk-d2-data-parity",
+        "sha": "d33c84895c347f2f19733608009eec90251254f3"
+      },
+      "current_main_relation": {
+        "source": "PR-36",
+        "status": "diverged",
+        "ahead": 75,
+        "behind": 443,
+        "merge_base_sha": "74f7c19a4d90dc51c509f03b792c688af3ab5ad8"
+      },
+      "capability_registry": {
+        "path": "docs/edge-program/capability-ownership.v1.json",
+        "git_blob_sha1": "3cc5cb5ae3b4f0f2bda58d0e0d474de396751c8f",
+        "capability_count": 25,
+        "module_count": 777
+      }
+    },
+    {
+      "source_id": "PR-37",
+      "base": {
+        "ref": "main",
+        "sha": "7894cde9029c9ed92f00c385b93c141c13f717b4"
+      },
+      "head": {
+        "ref": "feature/five-desk-d1-instruments",
+        "sha": "53f7799bb38bc69ab52d8b6b216dfc5c62e8681d"
+      },
+      "current_main_relation": {
+        "source": "PR-37",
+        "status": "ahead",
+        "ahead": 13,
+        "behind": 0,
+        "merge_base_sha": "7894cde9029c9ed92f00c385b93c141c13f717b4"
+      },
+      "capability_registry": {
+        "path": "docs/edge-program/capability-ownership.v1.json",
+        "git_blob_sha1": "864b61241bf342c81bd81678cb93f23a96ff27af",
+        "capability_count": 25,
+        "module_count": 827
+      }
+    },
+    {
+      "source_id": "PR-38",
+      "base": {
+        "ref": "feature/five-desk-d2-data-parity",
+        "sha": "d33c84895c347f2f19733608009eec90251254f3"
+      },
+      "head": {
+        "ref": "feature/four-node-variants",
+        "sha": "ad8e32a0fd684d982623bdd0850e1618d1c23007"
+      },
+      "current_main_relation": {
+        "source": "PR-38",
+        "status": "diverged",
+        "ahead": 86,
+        "behind": 443,
+        "merge_base_sha": "74f7c19a4d90dc51c509f03b792c688af3ab5ad8"
+      },
+      "capability_registry": {
+        "path": "docs/edge-program/capability-ownership.v1.json",
+        "git_blob_sha1": "50161c7d33c0dccb810a9113e0f0633bc61f3c26",
+        "capability_count": 25,
+        "module_count": 782
+      }
+    },
+    {
+      "source_id": "PR-39",
+      "base": {
+        "ref": "main",
+        "sha": "5e00c174126e0f0b7bfccb32f21dfeae9406aec4"
+      },
+      "head": {
+        "ref": "feature/momentum-shadow-abort-closeout",
+        "sha": "fd4a8751c9480a2d7b804a0e9591f9ebf0234143"
+      },
+      "current_main_relation": {
+        "source": "PR-39",
+        "status": "diverged",
+        "ahead": 2,
+        "behind": 455,
+        "merge_base_sha": "5e00c174126e0f0b7bfccb32f21dfeae9406aec4"
+      },
+      "capability_registry": {
+        "path": "docs/edge-program/capability-ownership.v1.json",
+        "git_blob_sha1": "c3df76b3ce42b85e8d043d4219e4942193ff2d0a",
+        "capability_count": 25,
+        "module_count": 728
+      }
+    },
+    {
+      "source_id": "PR-40",
+      "base": {
+        "ref": "main",
+        "sha": "5c7ae82a314b1e547d345e7b988e90f77d57224b"
+      },
+      "head": {
+        "ref": "merge/forward-edge-branch-version",
+        "sha": "39817e98dea70640c26d7530dcf51a23d0cce2bb"
+      },
+      "merge_commit_sha": "50248f1474f8f3476d723584da410a6fac7e4219",
+      "current_main_relation": {
+        "source": "PR-40",
+        "status": "merged_ancestor",
+        "ahead": 0,
+        "behind": 897,
+        "merge_base_sha": "50248f1474f8f3476d723584da410a6fac7e4219"
+      },
+      "capability_registry": {
+        "path": "docs/edge-program/capability-ownership.v1.json",
+        "git_blob_sha1": "b1bed9b4690dc0a00f14313c8f307b723559adc0",
+        "capability_count": 21,
+        "module_count": 624
+      }
+    }
+  ],
+  "verified_dependency_edges": [
+    {
+      "from": "PR-36",
+      "to": "PR-38",
+      "verified": true,
+      "evidence": "PR-38 base SHA exactly equals PR-36 head SHA d33c84895c347f2f19733608009eec90251254f3."
+    },
+    {
+      "from": "PR-40",
+      "to": "main",
+      "verified": true,
+      "evidence": "Merged commit 50248f1474f8f3476d723584da410a6fac7e4219 is the merge-base ancestor of captured current main 7894cde9029c9ed92f00c385b93c141c13f717b4."
+    }
+  ],
+  "explicit_non_edges": [
+    {
+      "sources": [
+        "PR-37",
+        "PR-36"
+      ],
+      "reason": "PR-36 base SHA 0c84878395ca8eb7b1a672980bb1e9b30f0704d4 does not equal current PR-37 head SHA 53f7799bb38bc69ab52d8b6b216dfc5c62e8681d; no direct dependency is asserted."
+    },
+    {
+      "sources": [
+        "PR-39",
+        "main"
+      ],
+      "reason": "PR-39 is diverged from captured current main by 2 ahead and 455 behind; no safe ancestry edge is inferred."
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/capability-provenance.v1.json": "c40431ffb8bb4ad07bec4d4f8e30019ab9aa9940e03162170bf92790a2fbe079",
+    "docs/edge-program/capability-provenance-source-snapshot-2026-11-28.json": "5fefc450cfe41ceacc54a37bf25547b66d8d830acc0cb2f38c35506b34fa44b6",
+    "scripts/validate_capability_provenance_snapshot.py": "b2fa01a0ddc98119c17e48b50b0df5d566d8e0cb7715f3592bb02b795e2b8532",
+    "tests/test_capability_provenance_snapshot.py": "de197f2da3929f4145866efb87cafefef1c8bba7233978d33b0264f06e58e08f"
+  },
+  "limitations": [
+    "PR metadata and branch topology are a point-in-time GitHub API snapshot and can change.",
+    "Registry blob hashes and Python source-module counts are pinned at exact Git commits; these hashes do not establish behavioral correctness of the source branches."
+  ]
+}
