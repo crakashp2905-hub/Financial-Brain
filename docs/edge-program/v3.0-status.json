@@ -6988,19 +6988,30 @@
       "id": "PA-00-07",
       "text": "Build a capability provenance manifest separating main, PR #34, #36/#37/#38, #39 and #40; include each source's actual commit SHA and dependency graph.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
         "Added docs/edge-program/capability-provenance.v1.json from a fresh GitHub API snapshot of main and PR #34, #36, #37, #38, #39, and merged #40. Each node has exact commit refs, state/mergeability, PR base/head SHAs, current-main relation, capability-ownership file Git blob SHA, and declared capability/module counts with deltas against captured main.",
         "Verified dependency edges: PR #37 head equals PR #36 base; PR #36 head equals PR #38 base; PR #40 merge commit is an ancestor of captured main. PR #39 is explicitly marked diverged (2 ahead / 12 behind captured main) and left without an inferred dependency.",
-        "The manifest keeps unmerged PRs separate from main and states that ownership registries and changed paths do not prove behavioral validity."
+        "The manifest keeps unmerged PRs separate from main and states that ownership registries and changed paths do not prove behavioral validity.",
+        "docs/edge-program/capability-provenance-source-snapshot-2026-11-28.json (current exact PR/main refs and scoped open-PR snapshot)",
+        "docs/edge-program/PA-00-07-capability-provenance-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 6c83c5354803aa190ab17a45dd639ef8b8edb65e9365ecb62215371fa2bad92a)"
       ],
-      "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_executable_test_artifact, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-26T17:33:58+00:00",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-28T15:17:52Z",
       "commit": null,
       "test_evidence": [
-        "python scripts/validate_capability_provenance_snapshot.py: main plus six requested PR sources; exact open-PR SHA bindings and dependency edges pass.",
-        "GitHub API main...main and per-PR base/head comparisons; capability registry file blobs fetched at each exact source SHA."
-      ]
+        "python -m pytest tests/test_capability_provenance_snapshot.py -q --basetemp .pytest-pa00-07-acceptance: 2 passed.",
+        "python scripts/validate_capability_provenance_snapshot.py: passed.",
+        "Ruff and targeted mypy: passed."
+      ],
+      "artifact_hash": "6c83c5354803aa190ab17a45dd639ef8b8edb65e9365ecb62215371fa2bad92a",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-00-07-capability-provenance-acceptance-2026-11-28.json",
+          "sha256": "6c83c5354803aa190ab17a45dd639ef8b8edb65e9365ecb62215371fa2bad92a"
+        }
+      ],
+      "test_result": "Two focused tests and the validator verify exact source refs, registry blob pins, source module counts, the proven PR-36→PR-38 and PR-40→main edges, PR-39 divergence, and fail-closed stale-head detection. Snapshot remains time-bound and does not prove branch behavior."
     },
     {
       "id": "PA-00-08",
@@ -22958,13 +22969,13 @@
     ],
     "audited_count": 1124,
     "status_counts": {
-      "COMPLETE": 89,
+      "COMPLETE": 90,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 17,
-      "PARTIAL": 1011,
+      "PARTIAL": 1010,
       "UNASSESSED": 254
     },
-    "verified_complete_count": 89,
+    "verified_complete_count": 90,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -23119,13 +23130,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-00-04, PA-00-09, PA-00-10, and PA-00-12 have item-specific acceptance artifacts and passing focused verification. Counts: COMPLETE=89, PARTIAL=1011, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
+    "evidence_update": "PA-00-04, PA-00-07, PA-00-09, PA-00-10, and PA-00-12 now have item-specific acceptance artifacts and passing focused verification. Counts: COMPLETE=90, PARTIAL=1010, NOT_STARTED=17, EXTERNAL_BLOCKED=7, UNASSESSED=254."
   },
   "counts_by_status": {
-    "COMPLETE": 89,
+    "COMPLETE": 90,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1011,
+    "PARTIAL": 1010,
     "UNASSESSED": 254
   }
 }

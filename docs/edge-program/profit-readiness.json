@@ -4,19 +4,19 @@
   "as_of_utc": "2026-11-27T17:45:33Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "723549f68a0f116293443d6b101d9ab968f4778d0a47ffed8e840f793ad49fa5",
-  "audit_export_sha256": "ae8fb7cb5d8777c1abfdfb5dc7a4b42538aa4a519ae25bd1aedcca98dded2222",
+  "status_ledger_sha256": "a2b0f6fdaa11439532d08ab58c375e6248553d037d342c35c8fd1f1ac1ed8dcb",
+  "audit_export_sha256": "36c9ce31f7422e11d6995812e69253c3220e875ec6f8cb7f7fb1e0e494562b59",
   "total_items": 1378,
   "counts_by_status": {
-    "COMPLETE": 89,
+    "COMPLETE": 90,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 17,
-    "PARTIAL": 1011,
+    "PARTIAL": 1010,
     "UNASSESSED": 254
   },
   "assessed_count": 1124,
   "unassessed_count": 254,
-  "verified_complete_count": 89,
+  "verified_complete_count": 90,
   "gate_policy": {
     "green": "all source checklist items in the gate are COMPLETE",
     "amber": "at least one item is PARTIAL or UNASSESSED and none are NOT_STARTED or EXTERNAL_BLOCKED",
@@ -30,10 +30,10 @@
       "status": "AMBER",
       "item_count": 28,
       "counts_by_status": {
-        "COMPLETE": 4,
+        "COMPLETE": 5,
         "EXTERNAL_BLOCKED": 0,
         "NOT_STARTED": 0,
-        "PARTIAL": 24,
+        "PARTIAL": 23,
         "UNASSESSED": 0
       },
       "evidence": [
@@ -168,22 +168,25 @@
         },
         {
           "item_id": "PA-00-07",
-          "status": "PARTIAL",
+          "status": "COMPLETE",
           "source": {
             "line": 893,
             "path": "docs/edge-program/Financial_Brain_Unified_Master_Checklist_v3_0.md",
             "text": "Build a capability provenance manifest separating main, PR #34, #36/#37/#38, #39 and #40; include each source's actual commit SHA and dependency graph."
           },
           "commit": null,
-          "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_executable_test_artifact, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
+          "blocker": null,
           "evidence": [
             "Added docs/edge-program/capability-provenance.v1.json from a fresh GitHub API snapshot of main and PR #34, #36, #37, #38, #39, and merged #40. Each node has exact commit refs, state/mergeability, PR base/head SHAs, current-main relation, capability-ownership file Git blob SHA, and declared capability/module counts with deltas against captured main.",
             "Verified dependency edges: PR #37 head equals PR #36 base; PR #36 head equals PR #38 base; PR #40 merge commit is an ancestor of captured main. PR #39 is explicitly marked diverged (2 ahead / 12 behind captured main) and left without an inferred dependency.",
-            "The manifest keeps unmerged PRs separate from main and states that ownership registries and changed paths do not prove behavioral validity."
+            "The manifest keeps unmerged PRs separate from main and states that ownership registries and changed paths do not prove behavioral validity.",
+            "docs/edge-program/capability-provenance-source-snapshot-2026-11-28.json (current exact PR/main refs and scoped open-PR snapshot)",
+            "docs/edge-program/PA-00-07-capability-provenance-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 6c83c5354803aa190ab17a45dd639ef8b8edb65e9365ecb62215371fa2bad92a)"
           ],
           "tests": [
-            "python scripts/validate_capability_provenance_snapshot.py: main plus six requested PR sources; exact open-PR SHA bindings and dependency edges pass.",
-            "GitHub API main...main and per-PR base/head comparisons; capability registry file blobs fetched at each exact source SHA."
+            "python -m pytest tests/test_capability_provenance_snapshot.py -q --basetemp .pytest-pa00-07-acceptance: 2 passed.",
+            "python scripts/validate_capability_provenance_snapshot.py: passed.",
+            "Ruff and targeted mypy: passed."
           ]
         },
         {
@@ -3616,5 +3619,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "544bcc03d6bfb8650b05de42b65b8b0337c3e3e398554ba4f26a8e5b7ecdaa1d"
+  "report_sha256": "86d0278c455eeb703828d85b5183389102f5e6e5e359a88a945c841ee3402da8"
 }
