@@ -8,7 +8,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "docs/edge-program/capability-provenance.v1.json"
-PR_SNAPSHOT = ROOT / "docs/edge-program/open-pr-snapshot-2026-11-26.json"
+PR_SNAPSHOT = ROOT / "docs/edge-program/capability-provenance-source-snapshot-2026-11-28.json"
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
 EXPECTED = {"main", "PR-34", "PR-36", "PR-37", "PR-38", "PR-39", "PR-40"}
 
@@ -44,14 +44,20 @@ def validate(manifest: dict[str, Any], snapshot: dict[str, Any]) -> list[str]:
             errors.append(f"{source.get('source_id')} capability registry blob binding is invalid")
         if not isinstance(registry.get("capability_count"), int) or not isinstance(registry.get("module_count"), int):
             errors.append(f"{source.get('source_id')} capability inventory counts are missing")
-    expected_edges = {("PR-37", "PR-36"), ("PR-36", "PR-38"), ("PR-40", "main")}
+    # Only record direct dependencies that the current captured refs prove.
+    # PR-36's old D1 base is not the current PR-37 head; #37 is now based on
+    # current main. Treating those as a direct edge would overstate lineage.
+    expected_edges = {("PR-36", "PR-38"), ("PR-40", "main")}
     actual_edges = {(edge.get("from"), edge.get("to")) for edge in manifest.get("dependency_edges", []) if edge.get("verified") is True}
     if actual_edges != expected_edges:
         errors.append("verified dependency graph does not match the exact base/head and merge ancestry evidence")
-    if by_id.get("PR-36", {}).get("base", {}).get("sha") != by_id.get("PR-37", {}).get("head", {}).get("sha"):
-        errors.append("PR #36 base must equal PR #37 head")
     if by_id.get("PR-38", {}).get("base", {}).get("sha") != by_id.get("PR-36", {}).get("head", {}).get("sha"):
         errors.append("PR #38 base must equal PR #36 head")
+    if by_id.get("PR-37", {}).get("base", {}).get("sha") != main_sha:
+        errors.append("PR #37 base must equal the captured current main SHA")
+    pr39_relation = by_id.get("PR-39", {}).get("current_main_relation", {})
+    if pr39_relation.get("status") != "diverged":
+        errors.append("PR #39 divergence from captured current main must be explicit")
     pr40 = by_id.get("PR-40", {})
     if not pr40.get("merged") or pr40.get("merge_commit_sha") != pr40.get("current_main_relation", {}).get("merge_base_sha"):
         errors.append("PR #40 merged-ancestor proof is inconsistent")

@@ -9,10 +9,12 @@ import hashlib
 import json
 import sqlite3
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+
+from financial_brain.portfolio.execution_evidence import ExecutionEvidenceError, require_fresh_quote
 
 if TYPE_CHECKING:
     from financial_brain.portfolio.canonical_ledger import PortfolioEvent
@@ -20,6 +22,9 @@ if TYPE_CHECKING:
 
 class DerivativesLedgerError(ValueError):
     """Invalid or conflicting paper derivatives lifecycle evidence."""
+
+
+MAX_OPTION_EXECUTION_QUOTE_AGE = timedelta(seconds=30)
 
 
 def _decimal(name: str, value: Decimal | str | int | float, *, allow_zero: bool = False) -> Decimal:
@@ -202,8 +207,11 @@ class DerivativesSubledger:
         _aware("quote_observed_at", quote_observed_at)
         _aware("quote_available_at", quote_available_at)
         fill_price = _decimal("fill price", price)
-        if quote_observed_at > quote_available_at or quote_available_at > occurred_at:
-            raise DerivativesLedgerError("fill quote must be observed and available by the observed fill time")
+        try:
+            require_fresh_quote(observed_at=quote_observed_at, available_at=quote_available_at,
+                                execution_at=occurred_at, max_age=MAX_OPTION_EXECUTION_QUOTE_AGE)
+        except ExecutionEvidenceError as exc:
+            raise DerivativesLedgerError(f"option fill quote is not executable: {exc}") from exc
         if not quote_event_id.strip() or len(quote_evidence_sha256) != 64 or any(
                 char not in "0123456789abcdef" for char in quote_evidence_sha256):
             raise DerivativesLedgerError("fill requires quote identity and source SHA-256")

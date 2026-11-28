@@ -1,0 +1,17 @@
+{
+  "schema": "fb.backtest-submission.v1",
+  "trades": [
+    {"trade_id": "fixture-win", "gross_pnl_inr": "125.00", "costs_inr": "25.00"},
+    {"trade_id": "fixture-loss", "gross_pnl_inr": "-40.00", "costs_inr": "10.00"},
+    {"trade_id": "fixture-cost-only", "gross_pnl_inr": "0.00", "costs_inr": "5.00"}
+  ],
+  "metrics": {
+    "trade_count": "3",
+    "gross_pnl_inr": "85.00",
+    "total_costs_inr": "40.00",
+    "net_pnl_inr": "45.00",
+    "win_rate": "0.33333333",
+    "profit_factor": "1.81818182",
+    "expectancy_net_inr": "15.00"
+  }
+}

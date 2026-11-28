@@ -1,0 +1,28 @@
+{
+  "schema": "fb.legacy-open-trade-reconciliation.v1",
+  "captured_at_utc": "2026-11-28T17:46:24+00:00",
+  "source_database_sha256": "2a5666c0785ff9ae70c6ef2d366c15ae1b528a131eff1b3efc643311d651ad1f",
+  "canonical_database_sha256": "4cdeb30ed37a12cbf9bf789358eacea6b5fc410167376d2dd427652a7cbf465a",
+  "source_live_trade_rows": 1514,
+  "source_period": {
+    "first_day": "2026-10-07",
+    "last_day": "2026-11-27"
+  },
+  "source_missing_exit_count": 51,
+  "canonical_unresolved_count": 51,
+  "source_missing_exit_ids_sha256": "b3bfa291c44a54880a0ec47484710908b0fc31d5b5b56e1938429eb71b6f8ac2",
+  "canonical_unresolved_ids_sha256": "b3bfa291c44a54880a0ec47484710908b0fc31d5b5b56e1938429eb71b6f8ac2",
+  "id_sets_match": true,
+  "source_hash_mismatch_count": 0,
+  "source_hashes_match": true,
+  "identity_sets_match": true,
+  "source_only_count": 0,
+  "canonical_only_count": 0,
+  "canonical_receipt_classifications": {
+    "OPEN_UNKNOWN": 51,
+    "LEDGER_INCOMPLETE": 0,
+    "CONFIRMED_CLOSED": 0
+  },
+  "pnl_release_authorized": false,
+  "policy": "Only exact source-bound broker receipts classify a close; this read-only audit never invents an exit fill."
+}

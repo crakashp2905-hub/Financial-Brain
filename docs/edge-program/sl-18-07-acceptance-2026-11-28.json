@@ -1,0 +1,23 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-18-07",
+  "title": "Create baseline book with exact existing H005 top-three industries and 20-stock selection, no hindsight changes.",
+  "verified_at_utc": "2026-11-28T17:34:12Z",
+  "verification_commit": "06dd4dd1",
+  "verification": [
+    {
+      "command": "python -m pytest -q --basetemp .pytest-evidence-learning-package tests/test_zoo_h_targets.py",
+      "exit_code": 0,
+      "result": "Combined focused acceptance run: 252 passed in 267.27s. Ruff passed for all listed learning, portfolio, forecasting and release files. Scoped mypy passed for 14 source modules.",
+      "covers": [
+        "tests/test_zoo_h_targets.py"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/portfolio-and-strategy-reference-controls.md": "ae338ebe877a2beac0a2e03c564caaa94e3ce2b841134d77a3407eef32436589",
+    "src/financial_brain/paper/zoo_edges.py": "b5b5fd2bc66f9b10665a39dddea2e76aae84c93ab9c95a2f3f208abe9b935415",
+    "tests/test_zoo_h_targets.py": "3cd6b200fe3927f811c87d1307fc20386e2f1405cb94fa2ae0f95d0d608f9b39"
+  },
+  "acceptance": "Repository behavior verified for the listed source and test files. This does not establish out-of-sample profitability, provider completeness, independent custody, or live trading readiness."
+}

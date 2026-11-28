@@ -1,0 +1,61 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-2533",
+  "title": "Audited repository reuse map and remaining integration gaps",
+  "verified_at_utc": "2026-11-28T16:57:24Z",
+  "verification_commit": "4636e437ba3523eefbcd7433640aff94f9fdc51b",
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_four_node_s25.py tests/test_four_node_backtest.py tests/test_four_node_edges.py tests/test_four_node_eligibility.py tests/test_four_node_grid.py tests/test_four_node_options.py tests/test_four_node_replay.py tests/test_four_node_stream.py tests/test_four_node_durable_stream.py tests/test_forward_edge_venue_calendar.py tests/test_four_node_reuse_map.py -q --basetemp .pytest-four-node-acceptance2",
+      "exit_code": 0,
+      "result": "76 passed in 14.23s",
+      "covers": [
+        "reuse table covers six domains",
+        "every referenced repository module exists",
+        "Four-Node options wiring gaps remain explicit"
+      ]
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/strategies/four_node tests/test_four_node_s25.py tests/test_four_node_backtest.py tests/test_four_node_edges.py tests/test_four_node_eligibility.py tests/test_four_node_grid.py tests/test_four_node_options.py tests/test_four_node_replay.py tests/test_four_node_stream.py tests/test_four_node_durable_stream.py tests/test_four_node_reuse_map.py tests/test_forward_edge_venue_calendar.py",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "covers": [
+        "Four-Node package and focused tests lint"
+      ]
+    },
+    {
+      "command": "python -m mypy src/financial_brain/strategies/four_node --follow-imports=silent",
+      "exit_code": 0,
+      "result": "Success: no issues found in 11 source files",
+      "covers": [
+        "Four-Node package static typing"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/strategies/four_node/implementation-and-validation-contract.md": "3d04fbdcd34d8a31d72c67d0454414c9cff9a9b399afae37d9308d848e27cb8c",
+    "docs/strategies/four_node/README.md": "705523def418689d20d072d596b9a68ba75a3d9ff4aee2657153a0d83bbd622c",
+    "tests/test_four_node_reuse_map.py": "52c8dce94175ecd9982d82eb22b3d28ffbbdc42193970a480062ed2bea0757e6",
+    "src/financial_brain/patterns/pivots.py": "b4789c46ced088b936a73ac09a450016998cfd6d68895cac22e248c5da2e2f80",
+    "src/financial_brain/kernel/indicators.py": "17df96ba8410ef61034b410cf31a83b2aa5d8857319baafd147b23141758e0fe",
+    "src/financial_brain/ingest/kite_minute.py": "c992116e1b76de628cdabaf302dc8d325d71de5c1a219a5c5681afdbc02681fc",
+    "src/financial_brain/paper/options_plan.py": "6b7e42191df5ac53547eef4c2a77968b9885234f6b5de1fe7e0110f46d011dbb",
+    "src/financial_brain/paper/options.py": "705198ecb50e353308f32a01d30ca2418b4cde0213239337bcb0df27414646fa",
+    "src/financial_brain/forward_edge/option_surface.py": "f291e6568b1415176398e57fc3aa148162c045c53085e46c62c7eb5a31f9f919",
+    "src/financial_brain/paper/options_runner.py": "4485a237c418cf45032e7d71f880fc6b473a30c7316760e79fdb91286219e756",
+    "src/financial_brain/decisions/exit_brain.py": "6f3834d164e056bfa62e169c379e517d2f193adf58dd09dae7004b5ec6d2c917",
+    "src/financial_brain/decisions/plan.py": "9dfd3532c7db6972a7d07faa7cb8340d1c2951044a543a134a06e8a09f7724d8",
+    "src/financial_brain/paper/options_exit.py": "a48f06c1681934002d39bd9eadd1c5c43ad05b04fbfcb295fe8a3fc1b7749dc7",
+    "tests/test_four_node_s25.py": "ac7e039412ac940b0ff5180cb4059ff301eec2e750f5fa9a714e09eb8ac91969",
+    "tests/test_four_node_backtest.py": "9e2b5b2f8a201c5166f344de1657f718500a84036526fdcd4420d95348c5b575",
+    "tests/test_four_node_edges.py": "d6361bdcb1427a51f78f5b74c6d588c8354fbf6b88f8ce6fa501eca4bc482f24",
+    "tests/test_four_node_eligibility.py": "6bc29fded8fad9a81a5642e296f781f667f2ed6103086d481dab687c387bc33d",
+    "tests/test_four_node_grid.py": "624d3ee4287721a985c768299bb58791c5d948569537bfbe70fdfdae895472fd",
+    "tests/test_four_node_options.py": "418faaafebbf5a5eabcda42a0d010baf90ef52fea57508a4c838eb5000c33066",
+    "tests/test_four_node_replay.py": "4825e147d467f919733905d33741cc3cc705d837ff845809e86420c9acebb254",
+    "tests/test_four_node_stream.py": "0406036d1d331c527f590233b35c7d8e129818d5a11c43385b021b9ff1d08cf3",
+    "tests/test_four_node_durable_stream.py": "dd802baaa65260dcf6e6ea9d9dd46810c12e49025d5c2614ecb99fc2b086ec87",
+    "tests/test_forward_edge_venue_calendar.py": "af2ab2fdfeaf4a391174d6973fd47ee1fb6899d00279fb970c03cf1b320e12a3"
+  },
+  "acceptance": "Repository tests and static checks pass. Current research grid is exploratory and no profitable edge, XAU validation, or live-market deployment is claimed."
+}

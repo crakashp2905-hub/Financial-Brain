@@ -22,6 +22,7 @@ filled.
 from __future__ import annotations
 
 import hashlib
+import math
 from dataclasses import asdict, dataclass, field, replace
 
 NEW, REJECTED_RISK, AWAITING_APPROVAL, APPROVED = "NEW", "REJECTED_RISK", "AWAITING_APPROVAL", "APPROVED"
@@ -40,6 +41,8 @@ TRANSITIONS: dict[str, set[str]] = {
 }
 TERMINAL = {REJECTED_RISK, FILLED, REJECTED, CANCELLED, EXPIRED, NOT_FOUND}
 LIVE = {SUBMITTED, UNKNOWN, OPEN, PARTIAL}             #: may still fill at the broker
+STATES = set(TRANSITIONS) | TERMINAL
+_TRANSITION_FIELDS = {"broker_id", "filled_qty", "avg_price", "reason", "meta"}
 
 BUY, SELL = "BUY", "SELL"
 
@@ -78,12 +81,25 @@ class Order:
     def __post_init__(self):
         if self.side not in (BUY, SELL):
             raise OrderError(f"side {self.side!r}")
-        if not isinstance(self.qty, int) or self.qty <= 0:
+        if isinstance(self.qty, bool) or not isinstance(self.qty, int) or self.qty <= 0:
             raise OrderError(f"quantity must be a positive whole number, got {self.qty!r}")
-        if not (self.limit_price > 0):
-            raise OrderError("limit orders only: a positive limit price is required")
-        if not 0 <= self.filled_qty <= self.qty:
+        if not _positive_finite(self.limit_price):
+            raise OrderError("limit orders only: a finite positive limit price is required")
+        if self.state not in STATES:
+            raise OrderError(f"unknown order state {self.state!r}")
+        if (isinstance(self.filled_qty, bool) or not isinstance(self.filled_qty, int)
+                or not 0 <= self.filled_qty <= self.qty):
             raise OrderError(f"filled {self.filled_qty} of {self.qty}")
+        if self.state == FILLED and self.filled_qty != self.qty:
+            raise OrderError(f"FILLED needs {self.qty} filled, got {self.filled_qty}")
+        if self.state == PARTIAL and not 0 < self.filled_qty < self.qty:
+            raise OrderError(f"PARTIAL needs 0 < filled < {self.qty}, got {self.filled_qty}")
+        if self.avg_price is not None and not _positive_finite(self.avg_price):
+            raise OrderError("average fill price must be finite and positive")
+        if self.arrival_price is not None and not _positive_finite(self.arrival_price):
+            raise OrderError("arrival price must be finite and positive")
+        if not isinstance(self.meta, dict):
+            raise OrderError("order metadata must be a mapping")
 
     @property
     def notional(self) -> float:
@@ -99,11 +115,16 @@ class Order:
 
 def advance(o: Order, to: str, **changes) -> Order:
     """The only way an order changes state."""
+    illegal_fields = set(changes) - _TRANSITION_FIELDS
+    if illegal_fields:
+        raise OrderError(f"order terms cannot change during a state transition: {sorted(illegal_fields)}")
     if o.state in TERMINAL:
         raise OrderError(f"{o.client_id} is {o.state}: terminal")
     if to not in TRANSITIONS.get(o.state, set()):
         raise OrderError(f"{o.client_id}: {o.state} -> {to} is not a legal transition")
     filled = changes.get("filled_qty", o.filled_qty)
+    if isinstance(filled, bool) or not isinstance(filled, int) or not 0 <= filled <= o.qty:
+        raise OrderError(f"{o.client_id}: filled quantity must be a whole number from 0 to {o.qty}, got {filled!r}")
     if filled < o.filled_qty:
         raise OrderError(f"{o.client_id}: filled quantity cannot fall ({o.filled_qty} -> {filled})")
     if to == FILLED and filled != o.qty:
@@ -113,6 +134,19 @@ def advance(o: Order, to: str, **changes) -> Order:
         changes["filled_qty"] = filled
     if to == PARTIAL and not 0 < filled < o.qty:
         raise OrderError(f"{o.client_id}: PARTIAL needs 0 < filled < {o.qty}, got {filled}")
-    if o.state == PARTIAL and to == PARTIAL and filled == o.filled_qty:
+    if ("avg_price" in changes and changes["avg_price"] is not None
+            and not _positive_finite(changes["avg_price"])):
+        raise OrderError("average fill price must be finite and positive")
+    if o.state == PARTIAL and to == PARTIAL and filled == o.filled_qty and set(changes) <= {"filled_qty"}:
         return o                                          # nothing new: not a transition
     return replace(o, state=to, **changes)
+
+
+def _positive_finite(value: object) -> bool:
+    """Return whether a numeric price is finite and greater than zero (booleans are not prices)."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False

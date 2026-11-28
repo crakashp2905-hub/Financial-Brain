@@ -13,6 +13,7 @@
       "financial_brain.forward_edge.durable",
       "financial_brain.forward_edge.execution_scenario",
       "financial_brain.forward_edge.heartbeats",
+      "financial_brain.forward_edge.incident_lifecycle",
       "financial_brain.forward_edge.instrument_rules",
       "financial_brain.forward_edge.intent_timing",
       "financial_brain.forward_edge.market_data",
@@ -35,7 +36,8 @@
       "financial_brain.kernel.oms",
       "financial_brain.kernel.units",
       "financial_brain.portfolio.canonical_ledger",
-      "financial_brain.portfolio.durable_reservations"
+      "financial_brain.portfolio.durable_reservations",
+      "financial_brain.portfolio.execution_evidence"
     ],
     "legacy_intraday_paper": [
       "financial_brain.config",
@@ -210,6 +212,10 @@
     {
       "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.forward_edge.heartbeats"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.forward_edge.incident_lifecycle"
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
@@ -436,6 +442,10 @@
       "target": "financial_brain.risk.health"
     },
     {
+      "source": "financial_brain.portfolio.canonical_ledger",
+      "target": "financial_brain.portfolio.execution_evidence"
+    },
+    {
       "source": "financial_brain.portfolio.durable_reservations",
       "target": "financial_brain.portfolio.canonical_ledger"
     },
@@ -465,6 +475,6 @@
     "financial_brain.forward_edge.quote_archive",
     "financial_brain.kernel.units"
   ],
-  "source_count": 821,
-  "source_tree_sha256": "7777529d96be0202b460a5769ff34442b848ee86ebceb193bf7aa24f2044d191"
+  "source_count": 825,
+  "source_tree_sha256": "e2829925e0cec37331ee226f0a935f720582128b3ea174acf5beddf0a9ec92e7"
 }
