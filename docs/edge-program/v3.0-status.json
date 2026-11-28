@@ -13107,10 +13107,12 @@
         "src/financial_brain/forward_edge/modes.py and tests/test_forward_edge_f00.py (every session mode denies physical orders; only LIVE_PAPER may emit simulated fills)",
         "tests/test_forward_edge_session_runner.py::test_forward_paper_intent_cannot_reach_broker_with_forged_live_flags (forged flags, broker method, request transport, and HTTP opener traps)",
         "tests/test_phase5_intraday_runner.py::test_live_paper_and_replay_never_call_physical_broker_even_with_forged_flags (live-paper/replay broker and transport traps)",
-        "8 targeted import/runtime/network/integration tests passed; Ruff and git diff --check passed"
+        "8 targeted import/runtime/network/integration tests passed; Ruff and git diff --check passed",
+        "docs/edge-program/broker-isolation-and-order-transport-contract.md (implementation contract and scope documentation)",
+        "docs/edge-program/SL-00-11-broker-isolation-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 abe6da53888f6f3cb422ea446aee0759d068a72feb3a5a674086ea3e676be721)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T08:17:51+00:00",
+      "last_audited_at_utc": "2026-11-28T16:14:37Z",
       "commit": "89cf052f",
       "test_evidence": [
         "tests/test_source_inventory.py",
@@ -13118,7 +13120,13 @@
         "tests/test_forward_edge_session_runner.py",
         "tests/test_phase5_intraday_runner.py"
       ],
-      "test_result": "8 targeted broker-isolation and source-graph tests passed with forged flags; physical broker place/request methods and urllib HTTP transport were trapped."
+      "test_result": "7 passed in 65.73s; verified scope and limits are documented.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-00-11-broker-isolation-acceptance-2026-11-28.json",
+          "sha256": "abe6da53888f6f3cb422ea446aee0759d068a72feb3a5a674086ea3e676be721"
+        }
+      ]
     },
     {
       "id": "SL-00-12",
@@ -16778,15 +16786,23 @@
       "status": "COMPLETE",
       "evidence": [
         "src/financial_brain/forward_edge/champion_governance.py::automatic_rollback (SQLite hash-chain safe-hold rollback; no network/GPU dependency)",
-        "tests/test_forward_edge_champion_governance.py::test_automatic_rollback_enters_safe_hold_and_blocks_new_orders"
+        "tests/test_forward_edge_champion_governance.py::test_automatic_rollback_enters_safe_hold_and_blocks_new_orders",
+        "docs/edge-program/rollback-safe-hold-contract.md (implementation contract and scope documentation)",
+        "docs/edge-program/SL-14-18-safe-hold-rollback-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 ca225f48d3a017239c80f63389b494e693dd8651a53080cb5272f3f760103a3c)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-28T16:14:37Z",
       "commit": "73a7d8f4",
       "test_evidence": [
         "tests/test_forward_edge_champion_governance.py::test_automatic_rollback_enters_safe_hold_and_blocks_new_orders (DRIFT, OUTAGE, ACCOUNTING_MISMATCH, MANUAL_PAUSE; persistence verified after restart)"
       ],
-      "test_result": "tests/test_forward_edge_champion_governance.py::test_automatic_rollback_enters_safe_hold_and_blocks_new_orders (DRIFT, OUTAGE, ACCOUNTING_MISMATCH, MANUAL_PAUSE; persistence verified after restart)"
+      "test_result": "4 passed in 3.13s; verified scope and limits are documented.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-14-18-safe-hold-rollback-acceptance-2026-11-28.json",
+          "sha256": "ca225f48d3a017239c80f63389b494e693dd8651a53080cb5272f3f760103a3c"
+        }
+      ]
     },
     {
       "id": "SL-15-01",
