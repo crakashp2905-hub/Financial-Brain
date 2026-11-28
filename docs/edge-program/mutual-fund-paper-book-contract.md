@@ -2,11 +2,20 @@
 
 This document records the repository's local mutual-fund paper-book behavior. It does not claim a live registrar, AMC, bank, exchange, or broker integration. External order acceptance, NAV publication, payment realization, and scheme-rule completeness require source-backed observations; simulated events remain labeled assumptions.
 
-## Orders and payment evidence — FB-0701/02/03
+## Orders and share-class identity — FB-0701/02/03 and FB-1308
+
+A scheme code alone does not identify a mutual-fund share class. The canonical identity preserves plan, option, and ISIN separately, so direct and regular plans of the same scheme remain distinct; effective-dated versions keep identity stable as of historical dates.
+
 
 `MFOrder` is immutable and binds synthetic paper account/folio, scheme/plan/option, transaction kind, amount or units, request time, and a canonical digest. Order states distinguish REQUESTED, ACKNOWLEDGED, ACCEPTED, and REJECTED; effective acceptance time is separate from receipt time and platform validity comes from a source-bounded scheme business calendar. Purchase payments keep initiation, scheme credit, and funds-available timestamps separate; missing events remain missing and observed events require their own source evidence.
 
 Evidence: `src/financial_brain/kernel/mf_order.py`; `src/financial_brain/paper/mf_order_book.py`; `src/financial_brain/kernel/mf_purchase_payment.py`.
+
+## NAV returns and TER — FB-1314
+
+Published NAV-ratio returns are labeled TER already reflected and cannot be reduced by TER again. TER may be used separately only for a forward gross-return projection; IDCW cash and reinvestment flows are independent.
+
+Evidence: `src/financial_brain/research/mf_return_accounting.py`; `tests/test_mf_return_accounting.py`.
 
 ## Eligible NAV and allotment — FB-0705/06
 

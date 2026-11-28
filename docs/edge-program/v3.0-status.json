@@ -4406,14 +4406,23 @@
       "status": "COMPLETE",
       "evidence": [
         "src/financial_brain/providers/mf_scheme_master.py and tests/test_mf_scheme_master.py::test_plan_option_and_isin_are_all_part_of_the_canonical_identity prove plan/option/ISIN are distinct identity components for the same scheme code; effective-dated version tests preserve as-known identity.",
-        "Focused validation command across OMS, ForwardSessionRunner, disaster stress, options quote/surface/vertical, ETF valuation/pricing/returns, MF scheme/terms, payment, NAV eligibility, redemption and lot-book suites: **168 passed in 428.45s**."
+        "Focused validation command across OMS, ForwardSessionRunner, disaster stress, options quote/surface/vertical, ETF valuation/pricing/returns, MF scheme/terms, payment, NAV eligibility, redemption and lot-book suites: **168 passed in 428.45s**.",
+        "docs/edge-program/mutual-fund-paper-book-contract.md (domain contract documentation)",
+        "docs/edge-program/FB-1308-mf-share-class-identity-acceptance-2026-11-28.json (focused test-backed acceptance snapshot; SHA-256 1dcb02e6512c2972a49df5929547ac460b55f785912aa5d2202491823e661dba)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T14:23:16Z",
+      "last_audited_at_utc": "2026-11-28T17:00:14Z",
       "commit": "d0d6fc04",
       "test_evidence": [
-        "Focused validation command across OMS, ForwardSessionRunner, disaster stress, options quote/surface/vertical, ETF valuation/pricing/returns, MF scheme/terms, payment, NAV eligibility, redemption and lot-book suites: **168 passed in 428.45s**."
-      ]
+        "tests/test_mf_scheme_master.py"
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-1308-mf-share-class-identity-acceptance-2026-11-28.json",
+          "sha256": "1dcb02e6512c2972a49df5929547ac460b55f785912aa5d2202491823e661dba"
+        }
+      ],
+      "test_result": "Eight focused share-class, NAV/TER, product-scope and hostile OMS tests passed; live order submission remains disabled."
     },
     {
       "id": "FB-1309",
@@ -4502,14 +4511,23 @@
       "status": "COMPLETE",
       "evidence": [
         "src/financial_brain/paper/mf_return_accounting.py and tests/test_mf_return_accounting.py explicitly tag observed NAV-ratio returns as TER already reflected and apply TER separately only to forward projections; regression tests reject double TER deduction.",
-        "Focused validation command across OMS, ForwardSessionRunner, disaster stress, options quote/surface/vertical, ETF valuation/pricing/returns, MF scheme/terms, payment, NAV eligibility, redemption and lot-book suites: **168 passed in 428.45s**."
+        "Focused validation command across OMS, ForwardSessionRunner, disaster stress, options quote/surface/vertical, ETF valuation/pricing/returns, MF scheme/terms, payment, NAV eligibility, redemption and lot-book suites: **168 passed in 428.45s**.",
+        "docs/edge-program/mutual-fund-paper-book-contract.md (domain contract documentation)",
+        "docs/edge-program/FB-1314-mf-ter-accounting-acceptance-2026-11-28.json (focused test-backed acceptance snapshot; SHA-256 3a468d6cb00a6ae3241a789ec04b3a018d092a1faff41cb4cda02c4b086620b9)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T14:23:16Z",
+      "last_audited_at_utc": "2026-11-28T17:00:14Z",
       "commit": "d0d6fc04",
       "test_evidence": [
-        "Focused validation command across OMS, ForwardSessionRunner, disaster stress, options quote/surface/vertical, ETF valuation/pricing/returns, MF scheme/terms, payment, NAV eligibility, redemption and lot-book suites: **168 passed in 428.45s**."
-      ]
+        "tests/test_mf_return_accounting.py"
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-1314-mf-ter-accounting-acceptance-2026-11-28.json",
+          "sha256": "3a468d6cb00a6ae3241a789ec04b3a018d092a1faff41cb4cda02c4b086620b9"
+        }
+      ],
+      "test_result": "Eight focused share-class, NAV/TER, product-scope and hostile OMS tests passed; live order submission remains disabled."
     },
     {
       "id": "FB-1315",
@@ -4566,14 +4584,26 @@
       "status": "COMPLETE",
       "evidence": [
         "src/financial_brain/execution/order_policy.py, forward mode denial, legacy Kite OMS denial, tests/test_oms.py::test_shared_physical_order_lock_blocks_legacy_writes_even_when_every_legacy_lock_is_open and tests/test_forward_edge_session_runner.py::test_forward_paper_intent_cannot_reach_broker_with_forged_live_flags prove the central physical-order lock blocks legacy and forward paths despite forged enablement inputs.",
-        "Focused validation command across OMS, ForwardSessionRunner, disaster stress, options quote/surface/vertical, ETF valuation/pricing/returns, MF scheme/terms, payment, NAV eligibility, redemption and lot-book suites: **168 passed in 428.45s**."
+        "Focused validation command across OMS, ForwardSessionRunner, disaster stress, options quote/surface/vertical, ETF valuation/pricing/returns, MF scheme/terms, payment, NAV eligibility, redemption and lot-book suites: **168 passed in 428.45s**.",
+        "docs/edge-program/broker-isolation-and-order-transport-contract.md (domain contract documentation)",
+        "docs/edge-program/FB-1318-physical-order-denial-acceptance-2026-11-28.json (focused test-backed acceptance snapshot; SHA-256 c06e4b8b2d5d0134375342ca31d43a6dbbb67135aee5ca06f342eb26d1776dd1)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T14:23:16Z",
+      "last_audited_at_utc": "2026-11-28T17:00:14Z",
       "commit": "d0d6fc04",
       "test_evidence": [
-        "Focused validation command across OMS, ForwardSessionRunner, disaster stress, options quote/surface/vertical, ETF valuation/pricing/returns, MF scheme/terms, payment, NAV eligibility, redemption and lot-book suites: **168 passed in 428.45s**."
-      ]
+        "tests/test_product_charter.py",
+        "tests/test_oms.py",
+        "tests/test_forward_edge_session_runner.py",
+        "tests/test_phase5_intraday_runner.py"
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-1318-physical-order-denial-acceptance-2026-11-28.json",
+          "sha256": "c06e4b8b2d5d0134375342ca31d43a6dbbb67135aee5ca06f342eb26d1776dd1"
+        }
+      ],
+      "test_result": "Eight focused share-class, NAV/TER, product-scope and hostile OMS tests passed; live order submission remains disabled."
     },
     {
       "id": "FB-1319",
