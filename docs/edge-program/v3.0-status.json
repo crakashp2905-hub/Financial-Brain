@@ -25,17 +25,25 @@
         "src/financial_brain/forward_edge/fixture_adapter.py and tests/test_forward_edge_pipeline_compat.py (fixture-only provenance removes synthetic checkout-specific report drift; tests/test_forward_edge_pipeline_compat.py plus tests/test_forward_edge_session_runner.py: 66 passed)",
         "Hosted CI run 44898633158: reproducibility jobs and all pre-test freshness gates passed on Ubuntu and Windows; 3,735 tests passed but four fixture-permission tests failed on both platforms.",
         "Commit d6008d1d gives those synthetic fixture tests explicit frozen fixture opt-in or a test-only PAPER_SIMULATION permission; tests/test_forward_edge_checkpoints.py plus tests/test_forward_edge_integrity_gates.py: 7 passed locally.",
-        "GitHub Actions run 44900645078 on commit 0bf2a13d: clean Ubuntu and Windows test jobs, 3,742 passed / 3 skipped / 0 failures / 0 errors per OS; both locked-environment reproducibility jobs passed; CI reports and artifacts uploaded."
+        "GitHub Actions run 44900645078 on commit 0bf2a13d: clean Ubuntu and Windows test jobs, 3,742 passed / 3 skipped / 0 failures / 0 errors per OS; both locked-environment reproducibility jobs passed; CI reports and artifacts uploaded.",
+        "docs/edge-program/FB-0001-checklist-baseline-acceptance-2026-11-28.json (test-backed baseline acceptance snapshot; SHA-256 a16542f96b25920054681ff83b63be3cb4ead762f906681da203f54beeb96ca4)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T12:13:18+00:00",
+      "last_audited_at_utc": "2026-11-28T15:28:23Z",
       "commit": "0bf2a13d",
       "test_evidence": [
-        "GitHub Actions run 44900645078: test (ubuntu-24.04) and test (windows-latest) completed successfully; each reported 3,742 passed, 3 skipped, 0 failures and 0 errors.",
-        "GitHub Actions run 44900645078: reproducibility (ubuntu-24.04) and reproducibility (windows-2022) completed successfully.",
-        "pytest-results artifacts: Ubuntu 14705709005; Windows 14705174861. Coverage artifacts: Ubuntu 14705729024; Windows 14706620429."
+        "python -m pytest tests/test_checklist_baseline.py -q --basetemp .pytest-fb0001-acceptance: 1 passed.",
+        "python scripts/audit_checklist_baseline.py: passed.",
+        "python scripts/trial_preservation_audit.py --check: passed; 9 protected artifacts verify."
       ],
-      "test_result": "Fresh hosted run 44900645078 passed on both operating systems with locked-environment reproducibility, lint, types, migration checks, test artifacts, critical-module coverage, 94% chart-pattern package coverage, and pip-audit. Each OS reported 3,742 passed, 3 skipped, 0 failures/errors. The later commits on this branch only update checklist documentation and external branch-protection evidence; follow-up run 44901944665 is verifying the current PR head."
+      "test_result": "Frozen commit/tree/lock hashes, test-collection identity, recorded CI status and dedicated feature branch validate. The historical CI conclusion remains failure. Protected trial pins are unchanged.",
+      "artifact_hash": "a16542f96b25920054681ff83b63be3cb4ead762f906681da203f54beeb96ca4",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0001-checklist-baseline-acceptance-2026-11-28.json",
+          "sha256": "a16542f96b25920054681ff83b63be3cb4ead762f906681da203f54beeb96ca4"
+        }
+      ]
     },
     {
       "id": "FB-0002",

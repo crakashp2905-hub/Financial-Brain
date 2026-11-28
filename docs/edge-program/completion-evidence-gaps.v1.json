@@ -9,15 +9,9 @@
     "rule": "A module existing in the repository is not acceptance evidence by itself."
   },
   "complete_items": 90,
-  "items_with_evidence_gaps": 78,
-  "gap_count": 155,
+  "items_with_evidence_gaps": 77,
+  "gap_count": 154,
   "gaps": [
-    {
-      "id": "FB-0001",
-      "gaps": [
-        "missing_hashed_acceptance_artifact"
-      ]
-    },
     {
       "id": "FB-0009",
       "gaps": [
