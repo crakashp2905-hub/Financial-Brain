@@ -1044,18 +1044,23 @@
       "evidence": [
         "src/financial_brain/providers/amfi.py::fetch_authorized_history_windows routes all injected history-adapter requests through bounded_history_windows(), which partitions inclusive dates into contiguous requests capped at 90 calendar days.",
         "The history fetch runner checks that the adapter's declared source matches the permission source and fails before adapter access unless current source-specific RESEARCH and RETENTION permissions are supplied; it retries only retryable FetchError failures and spaces calls using an explicit caller policy.",
-        "No endpoint or source rights are inferred by the runner; FB-0305 remains PARTIAL until an authorized AMFI history adapter and actual history acquisition are provided."
+        "No endpoint or source rights are inferred by the runner; FB-0305 remains PARTIAL until an authorized AMFI history adapter and actual history acquisition are provided.",
+        "docs/edge-program/data-observation-and-signal-contracts.md (data and signal contract documentation)",
+        "docs/edge-program/FB-0306-amfi-history-window-acceptance-2026-11-28.json (current focused acceptance snapshot; SHA-256 7baedb82b31eb0f756b7d7dd35f592e5d9cd9683847469d07f8e771e85dffd15)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T21:41:23+00:00",
+      "last_audited_at_utc": "2026-11-28T16:52:01Z",
       "commit": "68467da7",
       "test_evidence": [
-        "python -m pytest --basetemp .pytest-mf0306-final tests/test_amfi_history_windows.py -q: 10 passed",
-        "Ruff: passed for AMFI provider and history-window tests",
-        "mypy src/financial_brain/providers/amfi.py: passed",
-        "git diff --check: passed"
+        "tests/test_amfi_history_windows.py"
       ],
-      "test_result": "Every request made through the authorization-gated history runner is generated from contiguous windows of at most 90 days; missing source permissions fail before any request, transient retries and rate spacing are tested, and terminal failures are not retried."
+      "test_result": "10 passed in 1.28s; Ruff and mypy passed; scope limits are explicit.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0306-amfi-history-window-acceptance-2026-11-28.json",
+          "sha256": "7baedb82b31eb0f756b7d7dd35f592e5d9cd9683847469d07f8e771e85dffd15"
+        }
+      ]
     },
     {
       "id": "FB-0307",
@@ -1276,17 +1281,23 @@
       "evidence": [
         "src/financial_brain/research/mf_return_accounting.py computes observed NAV-ratio returns without any TER input and labels the result TER_ALREADY_REFLECTED.",
         "The separate forward_net_projection() accepts TER only for a forward gross-return assumption and marks the output FORWARD_ONLY; TER_APPLIED_SEPARATELY.",
-        "The API prevents accidentally deducting TER a second time from the observed NAV calculation; IDCW cash/reinvestment flows are accounted separately under FB-0316."
+        "The API prevents accidentally deducting TER a second time from the observed NAV calculation; IDCW cash/reinvestment flows are accounted separately under FB-0316.",
+        "docs/edge-program/data-observation-and-signal-contracts.md (data and signal contract documentation)",
+        "docs/edge-program/FB-0317-mf-ter-accounting-acceptance-2026-11-28.json (current focused acceptance snapshot; SHA-256 6ec15d6cc604e00ab9224c65118b571bde9da434a4076784584011eb9a323273)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T17:00:31+00:00",
+      "last_audited_at_utc": "2026-11-28T16:52:01Z",
       "commit": "e3e9c6f3",
       "test_evidence": [
-        "python -m pytest --basetemp .pytest-mf-return tests/test_mf_return_accounting.py -q: 3 passed",
-        "Ruff: passed",
-        "python -m mypy src/financial_brain/research/mf_return_accounting.py: passed"
+        "tests/test_mf_return_accounting.py"
       ],
-      "test_result": "Published NAV changes are reported without a second TER deduction; future net projections apply TER separately and are explicitly labeled as projections."
+      "test_result": "3 passed in 1.21s; Ruff and mypy passed; scope limits are explicit.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0317-mf-ter-accounting-acceptance-2026-11-28.json",
+          "sha256": "6ec15d6cc604e00ab9224c65118b571bde9da434a4076784584011eb9a323273"
+        }
+      ]
     },
     {
       "id": "FB-0318",
@@ -1316,17 +1327,23 @@
       "evidence": [
         "src/financial_brain/kernel/trader_signal.py defines an immutable, slotted typed TraderSignal with every required field: signal UUID, desk, strategy ID/version/hash, instrument, side, as-of/decision/expiry timestamps, evidence tier, and source hash.",
         "The constructor validates UUID and SHA-256 formats, enum domains, required identity, timezone-aware clocks, no future as-of timestamp, and expiry strictly after decision time.",
-        "The signal envelope is intentionally a data contract; wiring individual strategy emitters to it is covered by later checklist requirements."
+        "The signal envelope is intentionally a data contract; wiring individual strategy emitters to it is covered by later checklist requirements.",
+        "docs/edge-program/data-observation-and-signal-contracts.md (data and signal contract documentation)",
+        "docs/edge-program/FB-0401-trader-signal-contract-acceptance-2026-11-28.json (current focused acceptance snapshot; SHA-256 9f2bdf4182938a06fdcf89e75e79db86e41d14dcb2fc822f0a5567842487f117)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T17:24:00+00:00",
+      "last_audited_at_utc": "2026-11-28T16:52:01Z",
       "commit": "1aceca29",
       "test_evidence": [
-        "python -m pytest --basetemp .pytest-trader-signal tests/test_trader_signal.py -q: 8 passed",
-        "Ruff: passed",
-        "python -m mypy src/financial_brain/kernel/trader_signal.py: passed"
+        "tests/test_trader_signal.py"
       ],
-      "test_result": "Valid signals preserve immutable typed identity and provenance; malformed IDs/hashes, missing timezone, temporal lookahead, and blank instruments are rejected."
+      "test_result": "26 passed in 1.39s; Ruff and mypy passed; scope limits are explicit.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-0401-trader-signal-contract-acceptance-2026-11-28.json",
+          "sha256": "9f2bdf4182938a06fdcf89e75e79db86e41d14dcb2fc822f0a5567842487f117"
+        }
+      ]
     },
     {
       "id": "FB-0402",
