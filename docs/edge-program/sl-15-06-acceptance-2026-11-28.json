@@ -1,0 +1,26 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-15-06",
+  "title": "Apply proper scoring rules (CRPS, pinball, PIT, calibration, sharpness) against stationary bootstrap nulls.",
+  "verified_at_utc": "2026-11-28T17:35:00Z",
+  "verification_commit": "06dd4dd1",
+  "verification": [
+    {
+      "command": "python -m pytest -q --basetemp .pytest-evidence-learning-package tests/test_phase5_forecasting.py tests/test_phase5_walkforward.py",
+      "exit_code": 0,
+      "result": "Combined focused acceptance run: 252 passed in 267.27s. Ruff passed for all listed learning, portfolio, forecasting and release files. Scoped mypy passed for 14 source modules.",
+      "covers": [
+        "tests/test_phase5_forecasting.py",
+        "tests/test_phase5_walkforward.py"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "docs/edge-program/learning-evaluation-and-policy-governance.md": "f8b7b5647301466cef3d40e733f3fcc0456dc26cbaaeb58d55c1fbdbfe9eb8ee",
+    "src/financial_brain/forecasting/calibration.py": "db17e8209b7d8514a0aac31a9ddfedf3fb7fcfa16d86a4fbe181a4580e64afaf",
+    "src/financial_brain/forecasting/null.py": "83ab0683295799e4a6916a7c4ac46b697763afeed323a3010ad064aa69f2685d",
+    "tests/test_phase5_forecasting.py": "c3c1c0f7eee9d17065c28e7abc884b99bdd4c5720115e7167757e5acaad5866b",
+    "tests/test_phase5_walkforward.py": "d71f005ad9c037bcda2f7c4ad3ac485c4688983d652bbec21d785d8f0daa97a4"
+  },
+  "acceptance": "Repository behavior verified for the listed source and test files. This does not establish out-of-sample profitability, provider completeness, independent custody, or live trading readiness."
+}

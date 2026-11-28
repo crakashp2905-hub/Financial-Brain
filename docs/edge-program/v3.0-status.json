@@ -5656,15 +5656,24 @@
         "CharterRegistry.register() requires both complete evaluation identity and preregistration before a protected charter can enter the registry; legacy serialized unregistered charters remain readable without changing their historical hashes.",
         "src/financial_brain/forward_edge/trials.py::protected_trial_scope_sha256 rejects a charter without preregistration before generating the approval scope. assert_new_protected_trial_allowed() requires the exact charter and schedule, so missing/changed design cannot receive valid protected-trial approval.",
         "tests/test_evaluation_identity.py verifies required fields, pre-start cutoff, risk budget, benchmark comparisons, positive sample size, serialization/hash binding, missing-design rejection and registry denial. tests/test_forward_edge_f00.py verifies the protected-trial scope rejects missing preregistration and exact approval scopes remain enforced.",
-        "Verification: preregistration/charter/protected-trial/preservation regression sets passed 85 tests, then 71 tests after protected-scope enforcement; Ruff and targeted mypy passed. Source inventory, capability ownership, dependency graph, capability matrix, protected-trial preservation audit and checklist export validators passed."
+        "Verification: preregistration/charter/protected-trial/preservation regression sets passed 85 tests, then 71 tests after protected-scope enforcement; Ruff and targeted mypy passed. Source inventory, capability ownership, dependency graph, capability matrix, protected-trial preservation audit and checklist export validators passed.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T16:27:00Z",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "0f2467b5",
       "test_evidence": [
         "python -m pytest -q tests/test_evaluation_identity.py tests/test_forward_edge_f00.py tests/test_trial_preservation_audit.py: 71 passed in 6.54s after protected-scope enforcement.",
         "python -m pytest -q tests/test_evaluation_identity.py tests/test_forward_edge_f00.py tests/test_forward_edge_parameter_freeze.py tests/test_forward_edge_champion_governance.py tests/test_forward_edge_champion_challenger.py tests/test_trial_preservation_audit.py: 85 passed before the final scope-gate addition.",
-        "Ruff and targeted mypy passed. Generated source inventory, capability ownership, forward dependency graph, capability matrix and protected trial preservation validators passed."
+        "Ruff and targeted mypy passed. Generated source inventory, capability ownership, forward dependency graph, capability matrix and protected trial preservation validators passed.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/fb-2201-acceptance-2026-11-28.json"
+      ],
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/fb-2201-acceptance-2026-11-28.json",
+          "sha256": "e99874c8aad786274d71503733aa6fdd8c19f624b2f48f862f7ecdfdfce2bf64"
+        }
       ]
     },
     {
@@ -17304,15 +17313,23 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/forecasting/calibration.py implements fair CRPS, pinball, PIT, coverage/calibration, sharpness and same-sample CRPS skill; forecasting/null.py supplies stationary bootstrap reference."
+        "src/financial_brain/forecasting/calibration.py implements fair CRPS, pinball, PIT, coverage/calibration, sharpness and same-sample CRPS skill; forecasting/null.py supplies stationary bootstrap reference.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "0b489da3",
       "test_evidence": [
-        "tests/test_phase5_forecasting.py; tests/test_phase5_walkforward.py; current focused run: 68 passed."
+        "tests/test_phase5_forecasting.py; tests/test_phase5_walkforward.py; current focused run: 68 passed.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-15-06-acceptance-2026-11-28.json"
       ],
-      "test_result": "tests/test_phase5_forecasting.py; tests/test_phase5_walkforward.py; current focused run: 68 passed."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-15-06-acceptance-2026-11-28.json",
+          "sha256": "52b4c3abc7b103715db13e6c54603a2be8da61ebeac5e71b28dc9f9fde6eb41c"
+        }
+      ]
     },
     {
       "id": "SL-15-07",
@@ -17596,18 +17613,26 @@
       "status": "COMPLETE",
       "evidence": [
         "src/financial_brain/learning/hierarchy.py::available_global_actions always includes CASH and WAIT, and adds CLOSE for every open position independently of alpha candidates; OPEN candidates are additive.",
-        "Hierarchy decision chain contracts pin strategy/regime router hashes and require safe candidate-independent actions after a rejected risk projection."
+        "Hierarchy decision chain contracts pin strategy/regime router hashes and require safe candidate-independent actions after a rejected risk projection.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T17:52:00+00:00",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "07c28a82",
       "test_evidence": [
         "tests/test_learning_hierarchy.py::test_safe_actions_are_available_without_any_alpha_candidates",
         "tests/test_learning_hierarchy.py::test_global_safe_actions_remain_when_alpha_candidates_exist",
         "tests/test_learning_hierarchy.py::test_rejected_risk_projection_cannot_leave_an_open_action",
-        "Focused learning suite: 33 passed; Ruff and mypy passed."
+        "Focused learning suite: 33 passed; Ruff and mypy passed.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-16-06-acceptance-2026-11-28.json"
       ],
-      "test_result": "Focused learning suite: 33 passed; Ruff and mypy passed."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-16-06-acceptance-2026-11-28.json",
+          "sha256": "05ef9e20bd8212ff258fae3cb502caf6dfd4021d411fb78414524871ca9bd35e"
+        }
+      ]
     },
     {
       "id": "SL-16-07",
@@ -17871,16 +17896,24 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "PrequentialJournal::record_shadow_update rejects every mode other than SHADOW_ONLY; online update records cannot be labeled live-cash changes."
+        "PrequentialJournal::record_shadow_update rejects every mode other than SHADOW_ONLY; online update records cannot be labeled live-cash changes.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "5840e6b1",
       "test_evidence": [
         "tests/test_learning_prequential.py::test_update_requires_settled_outcomes_and_shadow_only_mode",
-        "All journal updates are restricted to SHADOW_ONLY; no live-cash weight mutation API is exposed."
+        "All journal updates are restricted to SHADOW_ONLY; no live-cash weight mutation API is exposed.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-17-05-acceptance-2026-11-28.json"
       ],
-      "test_result": "Focused prequential/learning suite: 39 passed; Ruff and mypy passed."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-17-05-acceptance-2026-11-28.json",
+          "sha256": "06507b227dafb0b9e7bf4501c0e9c4dc339cd6441fa34d399d60cacf7fad857e"
+        }
+      ]
     },
     {
       "id": "SL-17-06",
@@ -18032,18 +18065,26 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "PrequentialJournal stores append-only, hash-pinned shadow updates with parent checkpoint hash, changed-parameter hash, cited settled outcomes, update time, version and reason."
+        "PrequentialJournal stores append-only, hash-pinned shadow updates with parent checkpoint hash, changed-parameter hash, cited settled outcomes, update time, version and reason.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "5840e6b1",
       "test_evidence": [
         "tests/test_learning_prequential.py::test_prequential_order_prediction_then_realized_outcome_then_shadow_update",
         "tests/test_learning_prequential.py::test_journal_rows_are_append_only",
         "tests/test_learning_prequential.py::test_duplicate_prediction_and_duplicate_model_update_are_rejected",
-        "Focused prequential/learning suite: 39 passed; Ruff and mypy passed."
+        "Focused prequential/learning suite: 39 passed; Ruff and mypy passed.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-17-15-acceptance-2026-11-28.json"
       ],
-      "test_result": "Focused prequential/learning suite: 39 passed; Ruff and mypy passed."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-17-15-acceptance-2026-11-28.json",
+          "sha256": "688792a18fb502a08eebb89f724a76e22cc4f6197c65b69c42a6e0ec8803ec34"
+        }
+      ]
     },
     {
       "id": "SL-17-16",
@@ -18197,17 +18238,25 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "`paper/zoo_edges.py::h_targets` implements the fixed H005 baseline: top three eligible industries by six-month return, minimum industry breadth, top 20 names by 12-1 momentum, equal weights; industry is now selected point-in-time."
+        "`paper/zoo_edges.py::h_targets` implements the fixed H005 baseline: top three eligible industries by six-month return, minimum industry breadth, top 20 names by 12-1 momentum, equal weights; industry is now selected point-in-time.",
+        "docs/edge-program/portfolio-and-strategy-reference-controls.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "57529d79",
       "test_evidence": [
         "tests/test_zoo_h_targets.py::test_h003_and_h005_pick_twenty_equal_weighted_names",
         "tests/test_zoo_h_targets.py::test_h005_skips_industries_with_fewer_than_eight_names",
-        "tests/test_zoo_h_targets.py::test_h005_uses_only_industry_membership_known_at_rebalance"
+        "tests/test_zoo_h_targets.py::test_h005_uses_only_industry_membership_known_at_rebalance",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-18-07-acceptance-2026-11-28.json"
       ],
-      "test_result": "H candidate audit; stock-only/PIT H-target tests passed (12); Ruff and mypy passed for changed files."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-18-07-acceptance-2026-11-28.json",
+          "sha256": "81b5464a1b9dd1a18a18ada378508b813d9ac328acf7eee57f0ccf8bfca3baf1"
+        }
+      ]
     },
     {
       "id": "SL-18-08",
@@ -18408,15 +18457,24 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "`forward_edge.release.highest_label` requires independent custody and a promotion-grade verdict with at least 60 verified sessions for FORWARD_VERIFIED, then broker rehearsal/compliance and owner approval for live release; physical orders must remain disabled for PAPER_READY."
+        "`forward_edge.release.highest_label` requires independent custody and a promotion-grade verdict with at least 60 verified sessions for FORWARD_VERIFIED, then broker rehearsal/compliance and owner approval for live release; physical orders must remain disabled for PAPER_READY.",
+        "docs/edge-program/portfolio-and-strategy-reference-controls.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "57529d79",
       "test_evidence": [
-        "Source audit of forward_edge/release.py; release label tests in tests/test_forward_edge*.py."
+        "Source audit of forward_edge/release.py; release label tests in tests/test_forward_edge*.py.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-18-20-acceptance-2026-11-28.json",
+        "tests/test_forward_edge_integrity_gates.py::release label and live-promotion boundary cases."
       ],
-      "test_result": "Source audit; see cited code/test evidence."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-18-20-acceptance-2026-11-28.json",
+          "sha256": "6ba4bd6933d60d08f0da15aac136b2fd33c249821f4978b26c3bc1600f6a0c84"
+        }
+      ]
     },
     {
       "id": "SL-19-01",
@@ -19325,15 +19383,23 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "Added `portfolio/constraints.py::project_feasible_weights`, with per-sleeve lower/upper bounds, long-only or short-enabled signed weights, cash-feasible zero bounds, gross/net exposure budgets and long/short exposure reporting. Seven focused tests cover projection and fail-closed invalid limits."
+        "Added `portfolio/constraints.py::project_feasible_weights`, with per-sleeve lower/upper bounds, long-only or short-enabled signed weights, cash-feasible zero bounds, gross/net exposure budgets and long/short exposure reporting. Seven focused tests cover projection and fail-closed invalid limits.",
+        "docs/edge-program/portfolio-and-strategy-reference-controls.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T18:41:44Z",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "013b0640",
       "test_evidence": [
-        "Portfolio allocation verification: 33 passed across tests/test_portfolio_constraints.py, test_phase5_risk_controls.py, test_capital_allocator.py, test_forward_edge_capital_allocation.py and test_portfolio_stress.py; Ruff and mypy passed for portfolio/constraints.py."
+        "Portfolio allocation verification: 33 passed across tests/test_portfolio_constraints.py, test_phase5_risk_controls.py, test_capital_allocator.py, test_forward_edge_capital_allocation.py and test_portfolio_stress.py; Ruff and mypy passed for portfolio/constraints.py.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-22-01-acceptance-2026-11-28.json"
       ],
-      "test_result": "Portfolio controls suite: 33 passed; Ruff and targeted mypy passed for the new projection."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-22-01-acceptance-2026-11-28.json",
+          "sha256": "a0c5f7f0947abc27d91bc17bd1137181cd1dd5e94104969b6449a5adc82089ca"
+        }
+      ]
     },
     {
       "id": "SL-22-02",
@@ -19908,15 +19974,23 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "Regime v3 returns `REGIME_UNKNOWN` immediately for missing/non-finite required features; `forward_edge/risk_throttle.py` assigns unknown labels the frozen unknown multiplier (default 0) and reports `UNKNOWN_REGIME_NO_RISK`. Tests verify immediate fallback, no hysteresis delay, and zero-risk throttle behavior."
+        "Regime v3 returns `REGIME_UNKNOWN` immediately for missing/non-finite required features; `forward_edge/risk_throttle.py` assigns unknown labels the frozen unknown multiplier (default 0) and reports `UNKNOWN_REGIME_NO_RISK`. Tests verify immediate fallback, no hysteresis delay, and zero-risk throttle behavior.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T18:58:57Z",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "56b0fe8f",
       "test_evidence": [
-        "Regime/guard verification: 13 passed in tests/test_phase1_regime.py and tests/test_forward_edge_risk_throttle.py; after pinning the test to the explicit REGIME_UNKNOWN state, the targeted unknown-regime throttle test passed (1 passed). Ruff and mypy passed for regime/brain.py."
+        "Regime/guard verification: 13 passed in tests/test_phase1_regime.py and tests/test_forward_edge_risk_throttle.py; after pinning the test to the explicit REGIME_UNKNOWN state, the targeted unknown-regime throttle test passed (1 passed). Ruff and mypy passed for regime/brain.py.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-23-16-acceptance-2026-11-28.json"
       ],
-      "test_result": "Regime and unknown-risk fallback verified; 13 paired regime/guard tests passed and explicit REGIME_UNKNOWN guard test passed."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-23-16-acceptance-2026-11-28.json",
+          "sha256": "d537ba698a3ad45aba7b1fff556175245a38ed4f0d18b6616284d979123cb3d6"
+        }
+      ]
     },
     {
       "id": "SL-23-17",
@@ -19996,15 +20070,23 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "The OPE evaluator checks target-action positivity, reports effective sample size/max weights, uses a default minimum ESS of 30, and returns NO_VALID_OPE with no estimates for missing propensities, unsupported actions or inadequate weighted support. Tests cover each denial."
+        "The OPE evaluator checks target-action positivity, reports effective sample size/max weights, uses a default minimum ESS of 30, and returns NO_VALID_OPE with no estimates for missing propensities, unsupported actions or inadequate weighted support. Tests cover each denial.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T19:04:33Z",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "16899e7f",
       "test_evidence": [
-        "OPE/learning verification: 24 passed across tests/test_learning_off_policy.py, test_learning_trajectory.py, test_family_validation.py, test_forward_edge_champion_challenger.py and test_phase2_replay.py; Ruff and mypy passed for learning/off_policy.py."
+        "OPE/learning verification: 24 passed across tests/test_learning_off_policy.py, test_learning_trajectory.py, test_family_validation.py, test_forward_edge_champion_challenger.py and test_phase2_replay.py; Ruff and mypy passed for learning/off_policy.py.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-24-03-acceptance-2026-11-28.json"
       ],
-      "test_result": "OPE and existing evaluation controls: 24 tests passed; Ruff and targeted mypy passed for the OPE module."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-24-03-acceptance-2026-11-28.json",
+          "sha256": "fb3521b6c32fa1334fb3a1da0746fc70a04c5602c7100dee1f52789f7941249b"
+        }
+      ]
     },
     {
       "id": "SL-24-04",
@@ -20076,15 +20158,23 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "`learning/trajectory.py` explicitly labels HISTORICAL_REPLAY/DETERMINISTIC_FIXTURE and rejects OBSERVED_FILL outcomes for those evidence classes; replay tests assert the relabel attempt fails."
+        "`learning/trajectory.py` explicitly labels HISTORICAL_REPLAY/DETERMINISTIC_FIXTURE and rejects OBSERVED_FILL outcomes for those evidence classes; replay tests assert the relabel attempt fails.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T19:04:33Z",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "16899e7f",
       "test_evidence": [
-        "OPE/learning verification: 24 passed across tests/test_learning_off_policy.py, test_learning_trajectory.py, test_family_validation.py, test_forward_edge_champion_challenger.py and test_phase2_replay.py; Ruff and mypy passed for learning/off_policy.py."
+        "OPE/learning verification: 24 passed across tests/test_learning_off_policy.py, test_learning_trajectory.py, test_family_validation.py, test_forward_edge_champion_challenger.py and test_phase2_replay.py; Ruff and mypy passed for learning/off_policy.py.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-24-08-acceptance-2026-11-28.json"
       ],
-      "test_result": "OPE and existing evaluation controls: 24 tests passed; Ruff and targeted mypy passed for the OPE module."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-24-08-acceptance-2026-11-28.json",
+          "sha256": "0e86a60526a86aef430457d696543f435af251f78c7410afc4c8677d68d7d9d6"
+        }
+      ]
     },
     {
       "id": "SL-24-09",
@@ -20204,15 +20294,23 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "`evaluate_logged_policy` returns `NO_VALID_OPE` and empty estimates for missing behavior propensities, target actions outside behavior support, all-zero weighted support or ESS below its predeclared minimum; no unsupported returns are emitted."
+        "`evaluate_logged_policy` returns `NO_VALID_OPE` and empty estimates for missing behavior propensities, target actions outside behavior support, all-zero weighted support or ESS below its predeclared minimum; no unsupported returns are emitted.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T19:04:33Z",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "16899e7f",
       "test_evidence": [
-        "OPE/learning verification: 24 passed across tests/test_learning_off_policy.py, test_learning_trajectory.py, test_family_validation.py, test_forward_edge_champion_challenger.py and test_phase2_replay.py; Ruff and mypy passed for learning/off_policy.py."
+        "OPE/learning verification: 24 passed across tests/test_learning_off_policy.py, test_learning_trajectory.py, test_family_validation.py, test_forward_edge_champion_challenger.py and test_phase2_replay.py; Ruff and mypy passed for learning/off_policy.py.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-24-16-acceptance-2026-11-28.json"
       ],
-      "test_result": "OPE and existing evaluation controls: 24 tests passed; Ruff and targeted mypy passed for the OPE module."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-24-16-acceptance-2026-11-28.json",
+          "sha256": "c6f6e4b42459fce5ab4d55d3b1546697205c55fdf6e478f11480a9e49d8d2f00"
+        }
+      ]
     },
     {
       "id": "SL-24-17",
@@ -20284,15 +20382,23 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "Added SQLite `learning/policy_registry.py::PolicyRegistry` with the requested append-only CANDIDATE/OOS_PASSED/SHADOW/FORWARD_UNPROVEN/REVIEW_ELIGIBLE/RETIRED/BLOCKED lifecycle. Update/delete triggers and hash-chain verification protect the transition history; tests cover legal and terminal transitions."
+        "Added SQLite `learning/policy_registry.py::PolicyRegistry` with the requested append-only CANDIDATE/OOS_PASSED/SHADOW/FORWARD_UNPROVEN/REVIEW_ELIGIBLE/RETIRED/BLOCKED lifecycle. Update/delete triggers and hash-chain verification protect the transition history; tests cover legal and terminal transitions.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T19:15:26Z",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "5e649584",
       "test_evidence": [
-        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry."
+        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-25-01-acceptance-2026-11-28.json"
       ],
-      "test_result": "Policy registry/champion governance: 35 tests passed; Ruff and targeted mypy passed for the registry."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-25-01-acceptance-2026-11-28.json",
+          "sha256": "59d5d85edb4f50ffc3ac3af255ca91d648a3509806d0548c54277546a3ff4b5c"
+        }
+      ]
     },
     {
       "id": "SL-25-02",
@@ -20300,15 +20406,23 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "Immutable `PolicyArtifact` binds code, weights, reward definition, training data, feature versions, risk caps, source-rights evidence and evaluation protocol hashes. Duplicate policy IDs cannot change the artifact; all fields participate in the artifact digest."
+        "Immutable `PolicyArtifact` binds code, weights, reward definition, training data, feature versions, risk caps, source-rights evidence and evaluation protocol hashes. Duplicate policy IDs cannot change the artifact; all fields participate in the artifact digest.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T19:15:26Z",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "5e649584",
       "test_evidence": [
-        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry."
+        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-25-02-acceptance-2026-11-28.json"
       ],
-      "test_result": "Policy registry/champion governance: 35 tests passed; Ruff and targeted mypy passed for the registry."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-25-02-acceptance-2026-11-28.json",
+          "sha256": "8ada98a862580a0d07988b886a8c83ac59f8f901a4d99f4a71b33ddc3caa3154"
+        }
+      ]
     },
     {
       "id": "SL-25-03",
@@ -20428,15 +20542,23 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "Registry transitions reject GENERATOR actors; REVIEW_ELIGIBLE requires a HUMAN_REVIEWER plus approval SHA-256. Tests prove candidate agents cannot promote their output and evaluator-only approval is refused."
+        "Registry transitions reject GENERATOR actors; REVIEW_ELIGIBLE requires a HUMAN_REVIEWER plus approval SHA-256. Tests prove candidate agents cannot promote their output and evaluator-only approval is refused.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T19:15:26Z",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "5e649584",
       "test_evidence": [
-        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry."
+        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-25-10-acceptance-2026-11-28.json"
       ],
-      "test_result": "Policy registry/champion governance: 35 tests passed; Ruff and targeted mypy passed for the registry."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-25-10-acceptance-2026-11-28.json",
+          "sha256": "f211f58e53f997319ed88724cbb480e6fa696f0614e566710e4c6b04d4de073a"
+        }
+      ]
     },
     {
       "id": "SL-25-11",
@@ -20524,15 +20646,23 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "Policy registry archives every immutable candidate artifact and append-only status/reason/evidence event, including BLOCKED/RETIRED candidates. The artifact records code, weights, reward, training data, features, risk caps, rights and evaluation hashes; tests verify immutability and retained rejection reason."
+        "Policy registry archives every immutable candidate artifact and append-only status/reason/evidence event, including BLOCKED/RETIRED candidates. The artifact records code, weights, reward, training data, features, risk caps, rights and evaluation hashes; tests verify immutability and retained rejection reason.",
+        "docs/edge-program/learning-evaluation-and-policy-governance.md (scope and implementation mapping)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-24T19:15:26Z",
+      "last_audited_at_utc": "2026-11-28T17:35:00Z",
       "commit": "5e649584",
       "test_evidence": [
-        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry."
+        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry.",
+        "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-25-16-acceptance-2026-11-28.json"
       ],
-      "test_result": "Policy registry/champion governance: 35 tests passed; Ruff and targeted mypy passed for the registry."
+      "test_result": "Combined focused acceptance run: 252 passed in 267.27s; Ruff and scoped mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/sl-25-16-acceptance-2026-11-28.json",
+          "sha256": "ad8dba5214eece6a303f58ab0dfccfaafb8ef3c8b5f6f1aae6a55bf799eabe53"
+        }
+      ]
     },
     {
       "id": "SL-25-17",

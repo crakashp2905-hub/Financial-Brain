@@ -4,8 +4,8 @@
   "as_of_utc": "2026-11-27T17:45:33Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "dde05a4d9bad0943d7e9c98f54274347e8746db06f3753d1b4572c1d78b652b1",
-  "audit_export_sha256": "2f9f917375fa8fd0fccd272a4f7218a9a03e07daa0731378c5e36932dd4e9ae2",
+  "status_ledger_sha256": "92488beeb59f17da25dd84f6e41053c13dbde87bcb29a054ab523b967732ed34",
+  "audit_export_sha256": "1fecfa27b112ab956aac9f1c0158b2051ec1223a5b981fb213bdcb7ac831586e",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 90,
@@ -1730,10 +1730,12 @@
           "commit": "013b0640",
           "blocker": null,
           "evidence": [
-            "Added `portfolio/constraints.py::project_feasible_weights`, with per-sleeve lower/upper bounds, long-only or short-enabled signed weights, cash-feasible zero bounds, gross/net exposure budgets and long/short exposure reporting. Seven focused tests cover projection and fail-closed invalid limits."
+            "Added `portfolio/constraints.py::project_feasible_weights`, with per-sleeve lower/upper bounds, long-only or short-enabled signed weights, cash-feasible zero bounds, gross/net exposure budgets and long/short exposure reporting. Seven focused tests cover projection and fail-closed invalid limits.",
+            "docs/edge-program/portfolio-and-strategy-reference-controls.md (scope and implementation mapping)"
           ],
           "tests": [
-            "Portfolio allocation verification: 33 passed across tests/test_portfolio_constraints.py, test_phase5_risk_controls.py, test_capital_allocator.py, test_forward_edge_capital_allocation.py and test_portfolio_stress.py; Ruff and mypy passed for portfolio/constraints.py."
+            "Portfolio allocation verification: 33 passed across tests/test_portfolio_constraints.py, test_phase5_risk_controls.py, test_capital_allocator.py, test_forward_edge_capital_allocation.py and test_portfolio_stress.py; Ruff and mypy passed for portfolio/constraints.py.",
+            "Combined focused acceptance on 2026-11-28: 252 passed; Ruff and scoped mypy passed. See docs/edge-program/sl-22-01-acceptance-2026-11-28.json"
           ]
         },
         {
@@ -3619,5 +3621,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "3761d61c58fb6d15ce246e2005d2789e4549c835752619eae6d59cc0ec1b6443"
+  "report_sha256": "99c7a45ecf3d1108c111cac5d74ddec064a2ba78a9246ed18bf3eb3dc36f2254"
 }
