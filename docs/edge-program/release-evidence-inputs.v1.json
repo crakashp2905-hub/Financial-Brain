@@ -39,6 +39,7 @@
     "docs/edge-program/market-data-use-matrix.v1.json",
     "docs/edge-program/ci-check-matrix.v1.json",
     "docs/edge-program/critical-invariant-coverage-policy.md",
+    "docs/edge-program/PA-17-14-cross-platform-ci-acceptance-2026-11-29.json",
     "docs/edge-program/SL-26-15-backtest-output-verifier-acceptance-2026-11-29.json",
     "docs/edge-program/reproducible-install-audit.md",
     "docs/edge-program/source-inventory.v2.json",
