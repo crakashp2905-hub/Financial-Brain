@@ -18,14 +18,15 @@ SOURCE_SHA = "a" * 64
 
 
 def _quote(strike: float, *, call=True, price=None, observed_at=AS_OF, available_at=AS_OF,
-           bid_qty=10, ask_qty=10, spread=0.001):
-    t = (EXPIRY - AS_OF).total_seconds() / (365 * 24 * 60 * 60)
+           bid_qty=10, ask_qty=10, spread=0.001, expiry=EXPIRY, oi=None,
+           oi_observed_at=None, oi_available_at=None):
+    t = (expiry - AS_OF).total_seconds() / (365 * 24 * 60 * 60)
     mid = price if price is not None else bsm_price(100, strike, t, 0.05, 0.25, call)
     return OptionSurfaceQuote(
-        f"q-{strike}-{'C' if call else 'P'}", "KITE_FIXTURE", SOURCE_SHA, "NSE:NIFTY",
-        f"NFO:NIFTY-{strike}-{'CE' if call else 'PE'}", EXPIRY, strike,
+        f"q-{expiry.isoformat()}-{strike}-{'C' if call else 'P'}", "KITE_FIXTURE", SOURCE_SHA, "NSE:NIFTY",
+        f"NFO:NIFTY-{strike}-{'CE' if call else 'PE'}", expiry, strike,
         "CE" if call else "PE", observed_at, available_at,
-        mid - spread / 2, mid + spread / 2, bid_qty, ask_qty,
+        mid - spread / 2, mid + spread / 2, bid_qty, ask_qty, oi, oi_observed_at, oi_available_at,
     )
 
 
@@ -64,7 +65,7 @@ def test_surface_excludes_wide_quote_when_clean_strikes_still_support_checks():
                         _quote(110), _quote(120)))
     result = build_option_surface(replace(request, max_spread_bps=2000))
     assert result["coverage_status"] == "DEGRADED"
-    assert result["excluded_quotes"] == [{"quote_id": "q-90-C", "reason": "SPREAD_EXCEEDS_POLICY"}]
+    assert result["excluded_quotes"][0]["reason"] == "SPREAD_EXCEEDS_POLICY"
     assert len(result["points"]) == 4
     assert result["arbitrage_checks"][0]["call_monotonicity"] == "PASS"
 
@@ -108,3 +109,43 @@ def test_option_surface_refuses_nonfinite_greeks_from_any_pricer(monkeypatch):
     monkeypatch.setattr(surface, "greeks", lambda *_args: {"delta": float("nan"), "gamma": 0.0})
     with pytest.raises(OptionSurfaceError, match="Greek values must be finite"):
         build_option_surface(_request())
+
+
+def test_option_surface_reports_side_specific_greeks_skew_term_structure_and_observed_oi():
+    expiry2 = AS_OF + timedelta(days=60)
+    quotes = []
+    for expiry in (EXPIRY, expiry2):
+        for strike in (90, 95, 100, 105, 110):
+            for call in (True, False):
+                quotes.append(_quote(strike, call=call, expiry=expiry, oi=100 + strike,
+                                     oi_observed_at=AS_OF, oi_available_at=AS_OF))
+    result = build_option_surface(_request(quotes))
+    assert result["schema"] == "fb.option-iv-surface.v2"
+    assert len(result["points"]) == 20
+    assert {point["option_type"] for point in result["points"]} == {"CE", "PE"}
+    assert all("delta" in point["greeks"] for point in result["points"])
+    assert len(result["expiry_summaries"]) == 2
+    assert len(result["term_structure"]) == 1
+    first = result["expiry_summaries"][0]
+    assert first["open_interest_status"] == "COMPLETE"
+    assert first["call_open_interest"] == sum(100 + strike for strike in (90, 95, 100, 105, 110))
+    assert first["put_call_oi_ratio"] == 1.0
+    assert first["risk_reversal_25d"] is not None
+
+
+def test_option_surface_marks_missing_or_partial_oi_without_inventing_values():
+    quotes = [_quote(strike) for strike in (90, 100, 110)]
+    missing = build_option_surface(_request(quotes))
+    assert missing["expiry_summaries"][0]["open_interest_status"] == "MISSING"
+    assert missing["expiry_summaries"][0]["call_open_interest"] is None
+    quotes[0] = _quote(90, oi=50, oi_observed_at=AS_OF, oi_available_at=AS_OF)
+    partial = build_option_surface(_request(quotes))
+    assert partial["expiry_summaries"][0]["open_interest_status"] == "PARTIAL"
+    assert partial["expiry_summaries"][0]["put_call_oi_ratio"] is None
+
+
+def test_option_surface_rejects_oi_without_valid_asof_provenance():
+    quote = _quote(90, oi=50, oi_observed_at=AS_OF + timedelta(seconds=1),
+                   oi_available_at=AS_OF + timedelta(seconds=1))
+    with pytest.raises(OptionSurfaceError, match="open interest"):
+        build_option_surface(_request((quote, _quote(100), _quote(110))))
