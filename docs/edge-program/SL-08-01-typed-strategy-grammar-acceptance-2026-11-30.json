@@ -1,0 +1,24 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-08-01",
+  "assessment": "COMPLETE",
+  "feature_commit": "da3f084f1ac51a9382b0b16d37aeb960840e6e8a",
+  "delivered": [
+    "Added immutable typed strategy grammar fields for venue/instrument scope, event trigger, feature transforms, bounded lookback, forecast horizon, entry, exit, maximum holding period, and allowed order-action mask.",
+    "Construction rejects unknown transforms/operators/actions, non-finite values, duplicate feature outputs, unscoped instruments, and lookbacks exceeding the declared bound.",
+    "Added canonical fb.strategy_grammar.v1 JSON with stable SHA-256 plus documentation that separates candidate shape from economic validation, data availability, risk, and execution."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_strategy_grammar.py -q --basetemp=.pytest-sl08-01",
+    "result": "4 passed",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_grammar.py tests/test_strategy_grammar.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_grammar.py: passed",
+    "diff_check": "git diff --check: passed before acceptance record"
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_grammar.py": "23081a137260cd49a8bddf2b022edb6aace9e4c6029951aaf0e2931666fe968b",
+    "tests/test_strategy_grammar.py": "20b1412e520023296f5346ea5b12bbd30eeac456e735c7ffc264fce2e222e981",
+    "docs/research/strategy-grammar-v1.md": "686c9ce844f57e9df6d90d054c5debf8a0546637846297e24562671d268eec1d"
+  },
+  "remaining": []
+}

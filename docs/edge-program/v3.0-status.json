@@ -16891,12 +16891,28 @@
     {
       "id": "SL-08-01",
       "text": "Build typed strategy grammar with instrument scope, event trigger, lookback, feature transform, forecast horizon, entry, exit and allowed order action.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "Implemented src/financial_brain/research/strategy_grammar.py with typed scope, trigger, feature transforms, lookback, horizon, entry/exit, holding limit and allowed-action mask.",
+        "The specification is immutable, allow-listed, bounded, canonically serialized and content-hashed; documentation and acceptance artifact: docs/edge-program/SL-08-01-typed-strategy-grammar-acceptance-2026-11-30.json."
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-29T23:50:12Z",
+      "commit": "da3f084f1ac51a9382b0b16d37aeb960840e6e8a",
+      "test_evidence": [
+        "python -m pytest tests/test_strategy_grammar.py -q --basetemp=.pytest-sl08-01: 4 passed.",
+        "python -m ruff check src/financial_brain/research/strategy_grammar.py tests/test_strategy_grammar.py: passed.",
+        "python -m mypy src/financial_brain/research/strategy_grammar.py: passed."
+      ],
+      "test_result": "Typed grammar construction, canonical identity, action mask, lookback bounds, allow-list and malformed-value rejection pass focused tests.",
+      "artifact_hash": "bdb6105a15fe5650b5d363c57e7ebc27d57bb3a497ef9d19d77472fbbb2b52fd",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-08-01-typed-strategy-grammar-acceptance-2026-11-30.json",
+          "sha256": "bdb6105a15fe5650b5d363c57e7ebc27d57bb3a497ef9d19d77472fbbb2b52fd"
+        }
+      ]
     },
     {
       "id": "SL-08-02",
@@ -24157,7 +24173,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T23:46:41Z",
+    "as_of_utc": "2026-11-29T23:50:12Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25009,6 +25025,7 @@
       "SL-07-16",
       "SL-07-17",
       "SL-07-18",
+      "SL-08-01",
       "SL-10-01",
       "SL-10-02",
       "SL-10-03",
@@ -25322,15 +25339,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1162,
+    "audited_count": 1163,
     "status_counts": {
-      "COMPLETE": 130,
+      "COMPLETE": 131,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 1021,
-      "UNASSESSED": 216
+      "UNASSESSED": 215
     },
-    "verified_complete_count": 130,
+    "verified_complete_count": 131,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -25485,13 +25502,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-07-18 marked COMPLETE: repository learning datasets are classified by suitability for supervised prediction, one-step bandits, offline RL/sequential OPE, or software-only use. No populated end-to-end offline-RL cohort is currently evidenced."
+    "evidence_update": "SL-08-01 marked COMPLETE with typed bounded strategy scope, trigger, transform, entry/exit, horizon and action mask grammar plus canonical content hash."
   },
   "counts_by_status": {
-    "COMPLETE": 130,
+    "COMPLETE": 131,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 1021,
-    "UNASSESSED": 216
+    "UNASSESSED": 215
   }
 }
