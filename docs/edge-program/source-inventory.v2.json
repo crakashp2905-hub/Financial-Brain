@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 827,
+  "source_count": 828,
   "sources": [
     {
       "capability_ids": [],
@@ -67,8 +67,33 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "base64",
+        "cryptography.exceptions",
+        "cryptography.hazmat.primitives.asymmetric.ed25519",
         "dataclasses",
+        "datetime",
         "hashlib",
+        "json",
+        "re",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/independent_reproduction.py",
+      "source_sha256": "3fc932335a0e55ea2b96f404489fe72f96c945c82baf3df570c323519752d68b",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "forward_edge.approvals",
+        "hashlib",
+        "independent_reproduction",
         "json",
         "typing"
       ],
@@ -76,7 +101,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_campaign.py",
-      "source_sha256": "47d9613b94cf76ea74f7dececdf9001afd904a9a7e7049e3cd42a1c8a679e700",
+      "source_sha256": "f43e756e22766443b758241c93ce1f5e96295a8a754764c8f4294aa61613cab2",
       "test_paths": []
     },
     {
@@ -265,6 +290,7 @@
         "__future__",
         "agents",
         "agents.evaluate",
+        "agents.independent_reproduction",
         "agents.research_campaign",
         "agents.research_outcome_archive",
         "argparse",
@@ -343,7 +369,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "b108680153cab4b469190bfffb0044f3256c1376b2aafde9210d218047c1b92b",
+      "source_sha256": "07cb37385675bf5a4e42bd91c7c800e107014739ca811f0792fb3dec83123904",
       "test_paths": [
         "tests/test_mf_decisions.py"
       ]
@@ -4005,7 +4031,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/approvals.py",
-      "source_sha256": "f529ed843669a6f324e9b3a1b26cce243859bd262378b6c85e972ce1f6076db9",
+      "source_sha256": "7a96a74b7396a4c8d476da27b6d9c1ed7bf35fd2349b2ecc248d3dd250c86e3b",
       "test_paths": []
     },
     {
@@ -15010,6 +15036,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 797,
-  "unassigned_role_count": 488
+  "unassessed_count": 798,
+  "unassigned_role_count": 489
 }

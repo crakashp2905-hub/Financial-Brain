@@ -186,6 +186,71 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
         return 2
 
 
+def cmd_research_campaign_novelty(args: argparse.Namespace) -> int:
+    """Require an externally signed baseline reproduction before novelty review."""
+    from pathlib import Path
+
+    from .agents.independent_reproduction import (
+        BaselineEvidence,
+        CandidateIdentity,
+        EvaluatorTrustRoot,
+        IndependentReproductionReceipt,
+    )
+    from .agents.research_campaign import Campaign
+
+    try:
+        claim = json.loads(Path(args.claim).read_text(encoding="utf-8"))
+        roots_payload = json.loads(Path(args.trust_roots).read_text(encoding="utf-8"))
+        if not isinstance(claim, dict) or set(claim) != {"schema", "candidate", "baseline", "reproduction"}:
+            raise ValueError("claim must contain exactly schema, candidate, baseline and reproduction")
+        if claim["schema"] != "fb.independent-novelty-claim.v1":
+            raise ValueError("unsupported independent novelty claim schema")
+        if not all(isinstance(claim[key], dict) for key in ("candidate", "baseline", "reproduction")):
+            raise ValueError("candidate, baseline and reproduction must be JSON objects")
+        if not isinstance(roots_payload, dict) or set(roots_payload) != {"schema", "trust_roots"}:
+            raise ValueError("trust roots must contain exactly schema and trust_roots")
+        if roots_payload["schema"] != "fb.independent-evaluator-trust-roots.v1":
+            raise ValueError("unsupported evaluator trust-root schema")
+        if not isinstance(roots_payload["trust_roots"], list):
+            raise ValueError("trust_roots must be a list")
+
+        candidate = CandidateIdentity(**claim["candidate"])
+        baseline = BaselineEvidence(**claim["baseline"])
+        receipt = IndependentReproductionReceipt(**claim["reproduction"])
+        trust_roots: dict[tuple[str, str], EvaluatorTrustRoot] = {}
+        for raw_root in roots_payload["trust_roots"]:
+            if not isinstance(raw_root, dict):
+                raise ValueError("each evaluator trust root must be an object")
+            root = EvaluatorTrustRoot(**raw_root)
+            identity = (root.evaluator_id, root.key_id)
+            if identity in trust_roots:
+                raise ValueError("duplicate evaluator trust-root identity")
+            trust_roots[identity] = root
+
+        campaign = Campaign()
+        report = campaign.assess_novelty(candidate=candidate, baseline=baseline,
+                                         receipt=receipt, trust_roots=trust_roots)
+        report["trace"] = campaign.events
+        report["trace_verified"] = campaign.verify_trace()
+        if not report["trace_verified"]:
+            raise ValueError("independent novelty gate trace failed integrity verification")
+        rendered = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
+        if args.output:
+            output = Path(args.output)
+            if output.resolve() in {Path(args.claim).resolve(), Path(args.trust_roots).resolve()}:
+                raise ValueError("report output must not overwrite the claim or trust-root input")
+            output.parent.mkdir(parents=True, exist_ok=True)
+            temporary = output.with_name(output.name + ".tmp")
+            temporary.write_text(rendered, encoding="utf-8", newline="\n")
+            temporary.replace(output)
+        else:
+            print(rendered, end="")
+        return 0 if report["baseline_reproduction_verified"] else 1
+    except (OSError, json.JSONDecodeError, TypeError, ValueError, KeyError) as exc:
+        print(f"independent novelty gate failed: {exc}", file=sys.stderr)
+        return 2
+
+
 def cmd_reconcile_source_events(args: argparse.Namespace) -> int:
     """Compare a normalized statement JSON file against the canonical event ledger."""
     from dataclasses import asdict, fields
@@ -3024,6 +3089,14 @@ def main(argv: list[str] | None = None) -> int:
     rehearsal.add_argument("--output", help="write the rehearsal report without modifying the fixture")
     rehearsal.add_argument("--archive", help="append NO_EDGE_FOUND/REJECTED evidence to this SQLite archive")
     rehearsal.set_defaults(fn=cmd_research_campaign_rehearse)
+    novelty = campaign_sub.add_parser(
+        "assess-novelty", help="require a pinned independent baseline reproduction before human novelty review"
+    )
+    novelty.add_argument("--claim", required=True, help="fb.independent-novelty-claim.v1 JSON file")
+    novelty.add_argument("--trust-roots", required=True,
+                         help="externally provisioned fb.independent-evaluator-trust-roots.v1 JSON file")
+    novelty.add_argument("--output", help="write the auditable novelty-gate report without modifying inputs")
+    novelty.set_defaults(fn=cmd_research_campaign_novelty)
 
     g = sub.add_parser("inverse", help="read-only inverse-policy research")
     g.add_argument("--synthetic")
