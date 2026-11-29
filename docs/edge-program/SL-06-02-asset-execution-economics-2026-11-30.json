@@ -1,0 +1,30 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-06-02",
+  "title": "Shared asset-specific execution economics contract",
+  "status": "PARTIAL",
+  "implemented": [
+    "Added one typed execution-terms contract for EQUITY, ETF, OPTION, FUTURE and MUTUAL_FUND with explicit effective dates, quantity increments, minimum intended notional, maximum participation, per-order and per-quantity cost floors, configured execution delay, and evidence hash.",
+    "Execution receipt keeps intended notional, participation, modeled cost, minimum conservative cost and modeled delay as separate quantities with a deterministic digest.",
+    "Equity/ETF liquidity is explicitly traded units, derivatives liquidity uses contract units, and mutual fund liquidity uses subscription capacity; mismatched liquidity basis is rejected.",
+    "Missing, stale, below-minimum, out-of-lot, unsupported participation and over-capacity requests fail closed."
+  ],
+  "remaining_scope": [
+    "The contract is not yet wired to ForwardSessionRunner, OMS, cost schedule resolution or each asset-class adapter; per-instrument terms and observed evidence must be produced by those systems.",
+    "Mutual-fund subscription capacity and per-asset delay assumptions require scheme-specific operational source data; configured delay is not yet measured end-to-end latency.",
+    "Minimum cost floors are conservative configuration inputs; posted charges remain the accounting source of truth and need matched OMS reconciliation."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_asset_execution_terms.py tests/test_forward_edge_instrument_cost_rules.py tests/test_forward_edge_capacity.py -q",
+    "result": "20 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/forward_edge/asset_execution_terms.py": "4a3e172e4ce5ea5225462a65fd7debb58788da1a168682f7d02197a792e6bb1a",
+    "tests/test_asset_execution_terms.py": "4bec3715ba6fc96bd5f0a73e0b525146cc5315c90cd758ee3266bf94af45431b"
+  }
+}
