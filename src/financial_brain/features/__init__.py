@@ -17,6 +17,12 @@ from .neutralization import (
 )
 from .price_series import PriceAction, PriceSeriesError, RawClose, reconcile_price_series
 from .snapshot import FeatureSnapshot, FeatureSnapshotError, FeatureSourceHash, FeatureValue
+from .temporal_guards import (
+    SessionPolicy,
+    TemporalFeatureError,
+    TemporalFeatureUse,
+    validate_temporal_feature,
+)
 
 __all__ = ["CausalFeatureFamily", "FeatureDefinition", "FeatureDefinitionError", "FeatureInput",
            "FeatureRegistry", "ConstituentReturn", "ConstituentSnapshot", "IndexContextError",
@@ -25,3 +31,5 @@ __all__ = ["CausalFeatureFamily", "FeatureDefinition", "FeatureDefinitionError",
            "NeutralizationObservation", "PastOnlyNeutralizer", "fit_past_only_neutralizer",
            "PriceAction", "PriceSeriesError", "RawClose", "reconcile_price_series"]
 __all__ += ["FeatureSnapshot", "FeatureSnapshotError", "FeatureSourceHash", "FeatureValue"]
+__all__ += ["SessionPolicy", "TemporalFeatureError", "TemporalFeatureUse",
+            "validate_temporal_feature"]

@@ -1,0 +1,44 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-10",
+  "title": "Guard stale features, expired forward-filled contracts, and session-boundary leakage",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T00:00:00Z",
+  "acceptance": [
+    "A fail-closed temporal-use validator enforces aware observation, availability, and decision clocks.",
+    "Stale and future/unavailable inputs are rejected using explicit maximum age.",
+    "Same-session and completed-session policies require explicit session and close evidence.",
+    "Expired derivative contracts and forward-filled contracts without expiry evidence are rejected.",
+    "Focused tests, Ruff, and mypy pass for the validator."
+  ],
+  "source_sha256": {
+    "src/financial_brain/features/temporal_guards.py": "ec3e77ef1340e8a5b2afebf00e4b58a8d1f23c853e275e4a388720c11b19f174",
+    "src/financial_brain/features/__init__.py": "ff60404b81024fd43da46fa3fc7bc628c79fd2cd0081aac9832eb3c73b131a11",
+    "tests/test_temporal_feature_guards.py": "5e8131bfd19b34198bd94f5ac6d70a36b5eae1bf4eb7aafad42612d4d7adcb79",
+    "docs/research/feature-temporal-use-contract-v1.md": "3ce9561b73a284e61f76d01b95477bf7024be444331c70be25b3393f366f9082"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_temporal_feature_guards.py -q",
+      "exit_code": 0,
+      "result": "15 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/features/temporal_guards.py src/financial_brain/features/__init__.py tests/test_temporal_feature_guards.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/features/temporal_guards.py src/financial_brain/features/__init__.py tests/test_temporal_feature_guards.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files."
+    }
+  ],
+  "limitations": [
+    "Not yet integrated with all feature builders, quote caches, replay, or ForwardSessionRunner.",
+    "Exchange-calendar correctness, feature-specific policies, and end-to-end close/open leakage audit remain unverified.",
+    "The validator cannot establish that callers supplied truthful source timestamps or applied the guard universally."
+  ],
+  "research_note": "docs/research/feature-temporal-use-contract-v1.md"
+}

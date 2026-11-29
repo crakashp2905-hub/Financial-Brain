@@ -14502,12 +14502,29 @@
     {
       "id": "SL-02-10",
       "text": "Guard against stale indicator values, forward-filled expired contracts and all market-close-to-open boundary leakage.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/features/temporal_guards.py: fail-closed feature freshness, timestamp availability, session-policy, completed-session close, derivative-expiry and forward-fill guards.",
+        "docs/research/feature-temporal-use-contract-v1.md documents contract semantics and integration limits.",
+        "Focused unit tests and static checks recorded in docs/edge-program/SL-02-10-temporal-guards-acceptance-2026-11-29.json."
+      ],
+      "blocker": "Universal integration into feature builders, quote caches, replay and ForwardSessionRunner; exchange-calendar session validation; end-to-end boundary-leakage audit remain incomplete.",
+      "last_audited_at_utc": "2026-11-29T00:00:00Z",
+      "commit": null,
+      "test_evidence": [
+        "python -m pytest tests/test_temporal_feature_guards.py -q: 15 passed.",
+        "python -m ruff check src/financial_brain/features/temporal_guards.py src/financial_brain/features/__init__.py tests/test_temporal_feature_guards.py: passed.",
+        "python -m mypy src/financial_brain/features/temporal_guards.py src/financial_brain/features/__init__.py tests/test_temporal_feature_guards.py --follow-imports=skip: passed."
+      ],
+      "test_result": "The standalone temporal-use contract rejects stale, unavailable, cross-session, invalid-close and expired-contract feature uses; universal system integration is unverified.",
+      "artifact_hash": "ff168fc61d48c61013ccad30f1b13c8ec0da2726ad55a0ceedeaa9afdcedc3d3",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-02-10-temporal-guards-acceptance-2026-11-29.json",
+          "sha256": "ff168fc61d48c61013ccad30f1b13c8ec0da2726ad55a0ceedeaa9afdcedc3d3"
+        }
+      ]
     },
     {
       "id": "SL-02-11",
@@ -23910,6 +23927,7 @@
       "SL-02-07",
       "SL-02-08",
       "SL-02-09",
+      "SL-02-10",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24297,13 +24315,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1135,
+    "audited_count": 1136,
     "status_counts": {
       "COMPLETE": 120,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 1004,
-      "UNASSESSED": 243
+      "PARTIAL": 1005,
+      "UNASSESSED": 242
     },
     "verified_complete_count": 120,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -24466,7 +24484,7 @@
     "COMPLETE": 120,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 1004,
-    "UNASSESSED": 243
+    "PARTIAL": 1005,
+    "UNASSESSED": 242
   }
 }
