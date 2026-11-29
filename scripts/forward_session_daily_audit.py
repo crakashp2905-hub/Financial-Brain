@@ -273,31 +273,31 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
     exposure_records: dict[str, dict[str, Any]] = {}
     resolved_exposures: set[str] = set()
 
-    for row in records:
-        kind, body = row["kind"], row["record"]
+    for record_row in records:
+        kind, body = record_row["kind"], record_row["record"]
         if kind == "market_event":
             event = body.get("event")
             if not isinstance(event, dict) or not isinstance(event.get("event_id"), str):
-                issues.append(f"{row['record_id']}: raw market event missing identity")
+                issues.append(f"{record_row['record_id']}: raw market event missing identity")
                 lineage_valid = False
                 continue
             event_id = event["event_id"]
             if event_id in events:
-                issues.append(f"{row['record_id']}: duplicate raw market event ID {event_id}")
+                issues.append(f"{record_row['record_id']}: duplicate raw market event ID {event_id}")
                 lineage_valid = False
                 continue
             event_sha = digest(event)
             if body.get("event_sha256") != event_sha:
-                issues.append(f"{row['record_id']}: embedded market event hash mismatch")
+                issues.append(f"{record_row['record_id']}: embedded market event hash mismatch")
                 lineage_valid = False
             if not _aware(event.get("available_at")):
-                issues.append(f"{row['record_id']}: market event availability clock is missing/naive")
+                issues.append(f"{record_row['record_id']}: market event availability clock is missing/naive")
                 lineage_valid = False
             events[event_id] = {"event": event, "sha256": event_sha}
         elif kind == "decision":
             decision_id = body.get("decision_id")
             if not isinstance(decision_id, str) or decision_id in decisions:
-                issues.append(f"{row['record_id']}: missing or duplicate decision identity")
+                issues.append(f"{record_row['record_id']}: missing or duplicate decision identity")
                 lineage_valid = False
                 continue
             decisions[decision_id] = body
@@ -305,17 +305,17 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
             decision_id = body.get("decision_id")
             manifest = body.get("manifest")
             if not isinstance(decision_id, str) or not isinstance(manifest, dict):
-                issues.append(f"{row['record_id']}: malformed decision manifest")
+                issues.append(f"{record_row['record_id']}: malformed decision manifest")
                 lineage_valid = False
                 continue
             if digest(manifest) != body.get("manifest_sha256"):
-                issues.append(f"{row['record_id']}: decision manifest hash mismatch")
+                issues.append(f"{record_row['record_id']}: decision manifest hash mismatch")
                 lineage_valid = False
             manifests[decision_id] = manifest
         elif kind == "execution_receipt":
             order_id = body.get("order_id")
             if not isinstance(order_id, str) or order_id in receipts:
-                issues.append(f"{row['record_id']}: missing or duplicate execution receipt identity")
+                issues.append(f"{record_row['record_id']}: missing or duplicate execution receipt identity")
                 lineage_valid = False
                 continue
             receipts[order_id] = body
@@ -469,16 +469,16 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
     day_end = session_close.get("day_end_reconciliation") if isinstance(session_close, dict) else None
     missing_fill_order_ids: list[str] = []
     for order_id in intents:
-        receipt = receipts.get(order_id)
+        fill_receipt = receipts.get(order_id)
         try:
-            quantity = int(receipt.get("filled_quantity", 0) or 0) if receipt else 0
+            quantity = int(fill_receipt.get("filled_quantity", 0) or 0) if fill_receipt else 0
         except (TypeError, ValueError, OverflowError):
             quantity = 0
         try:
             requested = int(intents[order_id].get("quantity", 0) or 0)
         except (TypeError, ValueError, OverflowError):
             requested = 0
-        if (receipt is None or receipt.get("status") not in {"FILLED", "PARTIAL"}
+        if (fill_receipt is None or fill_receipt.get("status") not in {"FILLED", "PARTIAL"}
                 or quantity <= 0 or requested <= 0 or quantity < requested):
             missing_fill_order_ids.append(order_id)
     missing_fill_order_ids.sort()
@@ -487,7 +487,7 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
     charges = _decimal_or_none(day_end.get("charges_inr")) if isinstance(day_end, dict) else None
     gross_pnl = realized_gross + unrealized_gross if realized_gross is not None and unrealized_gross is not None else None
     net_pnl = (gross_pnl - charges if gross_pnl is not None and charges is not None
-               and day_end.get("fees_reconciled") is True else None)
+               and isinstance(day_end, dict) and day_end.get("fees_reconciled") is True else None)
     blocked_signals = sum(
         1 for decision_id, decision in decisions.items()
         if decision.get("outcome") in {"WITHHELD", "DATA_UNUSABLE"}
@@ -527,7 +527,7 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
     unsupported_fill_order_ids.sort()
     close_body = ({key: value for key, value in session_close.items() if key != "report_sha256"}
                   if isinstance(session_close, dict) else None)
-    close_report_hash_valid = (isinstance(close_body, dict)
+    close_report_hash_valid = (isinstance(session_close, dict) and isinstance(close_body, dict)
                                and session_close.get("report_sha256") == digest(close_body))
     operational_checks = {
         "unaccounted_open_orders_zero": len(unaccounted_order_ids) == 0,
@@ -556,25 +556,25 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
         strategy_id = decision.get("strategy_id")
         if not isinstance(strategy_id, str) or not strategy_id:
             strategy_id = "UNKNOWN"
-        row = strategy_rows.setdefault(strategy_id, {
+        strategy_counts = strategy_rows.setdefault(strategy_id, {
             "decision_count": 0, "generated_signal_count": 0, "matched_fill_order_count": 0,
             "missing_fill_order_count": 0,
         })
-        row["decision_count"] += 1
+        strategy_counts["decision_count"] += 1
         if decision.get("outcome") == "TRADE":
-            row["generated_signal_count"] += 1
+            strategy_counts["generated_signal_count"] += 1
         for order_id in intents_by_decision.get(decision_id, []):
-            receipt = receipts.get(order_id)
+            fill_receipt = receipts.get(order_id)
             try:
-                quantity = int(receipt.get("filled_quantity", 0) or 0) if receipt else 0
+                quantity = int(fill_receipt.get("filled_quantity", 0) or 0) if fill_receipt else 0
                 requested = int(intents[order_id].get("quantity", 0) or 0)
             except (TypeError, ValueError, OverflowError):
                 quantity, requested = 0, 0
-            if receipt and quantity > 0:
-                row["matched_fill_order_count"] += 1
-            if (receipt is None or quantity <= 0 or requested <= 0 or quantity < requested
-                    or receipt.get("status") not in {"FILLED", "PARTIAL"}):
-                row["missing_fill_order_count"] += 1
+            if fill_receipt and quantity > 0:
+                strategy_counts["matched_fill_order_count"] += 1
+            if (fill_receipt is None or quantity <= 0 or requested <= 0 or quantity < requested
+                    or fill_receipt.get("status") not in {"FILLED", "PARTIAL"}):
+                strategy_counts["missing_fill_order_count"] += 1
     performance_dimensions = {
         "by_strategy": {key: strategy_rows[key] for key in sorted(strategy_rows)},
         "by_asset_class": None,
