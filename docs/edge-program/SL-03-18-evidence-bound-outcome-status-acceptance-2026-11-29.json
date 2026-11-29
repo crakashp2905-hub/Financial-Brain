@@ -1,0 +1,36 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-03-18",
+  "title": "Evidence-bound research outcome statuses",
+  "status": "PARTIAL",
+  "statuses": [
+    "FAIL",
+    "NO_EDGE",
+    "CANDIDATE",
+    "INSUFFICIENT_EVIDENCE",
+    "PAPER_CONFIRMED"
+  ],
+  "enforced_claim_rules": [
+    "All outcome records require explicit reason codes, timezone-aware evaluation clocks, and typed immutable evidence references with validated hashes and availability times.",
+    "INSUFFICIENT_EVIDENCE requires explicit missing-evidence codes.",
+    "Fixture-only evidence cannot establish CANDIDATE.",
+    "PAPER_CONFIRMED requires LOCAL_PAPER or ATTESTED_FORWARD provenance.",
+    "Every machine record states promotion_authority=false and carries a canonical record SHA-256."
+  ],
+  "remaining_scope": [
+    "Research campaign, experiment evaluator, policy registry, and durable archive are not yet unified on the new type.",
+    "Evidence tiers require integration with trusted runtime custody before the system can independently validate source class."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_research_outcomes.py",
+    "result": "8 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "outcomes.py": "ada02f2806ecdeac0a234b9869697bf6d4cb1c719e9e707c699430c61665cb0d",
+    "test_research_outcomes.py": "47cdfabd418609bf96254f81fafd6d74cc2a4b898bde957e1d3e8caa0c0c920b"
+  }
+}

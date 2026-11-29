@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 863,
+  "source_count": 864,
   "sources": [
     {
       "capability_ids": [],
@@ -128,6 +128,25 @@
       "parse_status": "ok",
       "source": "src/financial_brain/agents/independent_reproduction.py",
       "source_sha256": "3fc932335a0e55ea2b96f404489fe72f96c945c82baf3df570c323519752d68b",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "contracts",
+        "dataclasses",
+        "datetime",
+        "enum",
+        "hashlib",
+        "json"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/outcomes.py",
+      "source_sha256": "ada02f2806ecdeac0a234b9869697bf6d4cb1c719e9e707c699430c61665cb0d",
       "test_paths": []
     },
     {
@@ -15789,6 +15808,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 828,
+  "unassessed_count": 829,
   "unassigned_role_count": 492
 }
