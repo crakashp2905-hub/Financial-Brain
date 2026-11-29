@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "item": "SL-24-06",
+  "title": "Sequential trajectory/per-decision IS with variance and abstention gates",
+  "audited_at_utc": "2026-11-29T11:03:00Z",
+  "implementation": [
+    "Added sequential trajectory importance sampling, per-decision importance sampling, and per-decision self-normalized IS over complete logged episodes with full target and behavior distributions at every action.",
+    "The evaluator checks exact action support and propensity positivity at every step, finite rewards, causal outcome maturity, unique ordered decisions and terminal episode structure.",
+    "Cumulative weights are not clipped; excessive ratios, insufficient episodes/effective sample size, and excessive empirical-Bernstein uncertainty abstain with NO_VALID_OPE.",
+    "Results include per-depth ESS and an episode-level empirical-Bernstein interval for PDIS, bounded by frozen horizon, weight and reward limits. The component is research-only."
+  ],
+  "test_evidence": [
+    "python -m pytest tests/test_sequential_ope.py -q: 6 passed.",
+    "Ruff and scoped mypy passed for the evaluator and tests; git diff --check passed."
+  ],
+  "source_sha256": {
+    "src/financial_brain/learning/sequential_ope.py": "401333f30060ec9d9282843489fb4dd9fa75562a4ad642d9ea52f36202c77d4f",
+    "tests/test_sequential_ope.py": "2102ea6f2a8e54482d3943355b0d06c8848ea5f665c5ce715afb7fb4c3b90576",
+    "docs/research/sequential-off-policy-evaluation-v1.md": "8e2ce54dcf882302465bea81d694659e758397961adf3351d4559317e2330d26"
+  },
+  "limitations": [
+    "The interval assumes independent episodes; clustering by session/instrument and multiplicity adjustment remain required at the study layer.",
+    "Target/behavior distributions, support, evidence class and source hashes are caller supplied and not independently authenticated.",
+    "No RL trainer, paper-session prospective cohort or promotion gate consumes this evaluator; no profitability claim is established. SL-24-06 remains PARTIAL."
+  ],
+  "status": "PARTIAL"
+}

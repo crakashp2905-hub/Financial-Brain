@@ -1,8 +1,12 @@
 from datetime import date, datetime, timedelta, timezone
+from dataclasses import replace
+import base64
 
 import pytest
 
-from financial_brain.forward_edge.approvals import Approval, ApprovalError
+from financial_brain.forward_edge.approvals import (
+    Approval, ApprovalError, ApprovalReceiptStore, approval_signed_payload,
+)
 from financial_brain.forward_edge.options_risk import (
     OptionLegQuote, OptionsRiskError, evaluate_defined_risk_legs,
     options_risk_review_scope_sha256,
@@ -86,3 +90,66 @@ def test_approval_scope_rejects_non_finite_json() -> None:
 
     with pytest.raises(ApprovalError):
         approval_scope_sha256({"bad": float("nan")})
+
+
+def _signed_approval(private_key, *, kind: str, subject: str, scope: str) -> Approval:
+    unsigned = _approval(kind, subject, scope)
+    signature = private_key.sign(approval_signed_payload(unsigned))
+    return replace(unsigned, signature_b64=base64.b64encode(signature).decode("ascii"))
+
+
+def test_signed_approval_receipt_is_durable_and_scope_bound(tmp_path) -> None:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    private_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    receipt = _signed_approval(private_key, kind="DATA_SOURCE_ENROLLMENT",
+                               subject="NSE:bhavcopy_cm", scope="a" * 64)
+    path = tmp_path / "approvals.sqlite3"
+    store = ApprovalReceiptStore(path, trusted_actor_keys={"owner-42": public_key})
+    digest = store.append(receipt, now=NOW)
+    assert len(digest) == 64
+    store.close()
+
+    reopened = ApprovalReceiptStore(path, trusted_actor_keys={"owner-42": public_key})
+    assert reopened.find(kind=receipt.kind, subject=receipt.subject,
+                         scope_sha256=receipt.scope_sha256, now=NOW) == receipt
+    assert reopened.find(kind=receipt.kind, subject=receipt.subject,
+                         scope_sha256="b" * 64, now=NOW) is None
+    assert reopened.find(kind=receipt.kind, subject=receipt.subject,
+                         scope_sha256=receipt.scope_sha256,
+                         now=receipt.expires_at_utc) is None
+    reopened.close()
+
+
+def test_signed_approval_receipt_fails_closed_for_untrusted_or_tampered_data(tmp_path) -> None:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    private_key = Ed25519PrivateKey.generate()
+    other_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    other_public = other_key.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    receipt = _signed_approval(private_key, kind="CAPITAL", subject="strategy-1",
+                               scope="c" * 64)
+    path = tmp_path / "approvals.sqlite3"
+
+    untrusted = ApprovalReceiptStore(path, trusted_actor_keys={"owner-42": other_public})
+    with pytest.raises(ApprovalError, match="signature is invalid"):
+        untrusted.append(receipt, now=NOW)
+    untrusted.close()
+
+    store = ApprovalReceiptStore(path, trusted_actor_keys={"owner-42": public_key})
+    with pytest.raises(ApprovalError, match="unsigned"):
+        store.append(replace(receipt, signature_b64=None), now=NOW)
+    store.append(receipt, now=NOW)
+    store._con.execute("DROP TRIGGER approval_receipts_no_update")
+    store._con.execute("UPDATE approval_receipts SET body_json='{}'")
+    with pytest.raises(ApprovalError, match="chain is broken|hash is invalid"):
+        store.find(kind=receipt.kind, subject=receipt.subject,
+                   scope_sha256=receipt.scope_sha256, now=NOW)
+    store.close()
