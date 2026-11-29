@@ -239,6 +239,16 @@ class TrajectorySnapshot:
 
 
 @dataclass(frozen=True, slots=True)
+class ParquetTrajectorySnapshot:
+    parquet_path: str
+    manifest_path: str
+    row_count: int
+    parquet_sha256: str
+    manifest_sha256: str
+    schema_sha256: str
+
+
+@dataclass(frozen=True, slots=True)
 class TransitionRewardEligibility:
     """Point-in-time reward/data-rights gate bound to one immutable transition hash."""
 
@@ -561,6 +571,192 @@ def write_trajectory_snapshot(snapshot: TrajectorySnapshot, path: str | Path) ->
     return snapshot.sha256
 
 
+def _atomic_write_bytes(path: Path, payload: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.",
+                                         suffix=".tmp", delete=False) as handle:
+            temporary_path = handle.name
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary_path, path)
+    finally:
+        if temporary_path is not None and os.path.exists(temporary_path):
+            os.unlink(temporary_path)
+
+
+def write_trajectory_parquet_snapshot(snapshot: TrajectorySnapshot,
+                                      path: str | Path) -> ParquetTrajectorySnapshot:
+    """Write the eligible training partition to Parquet with a content/schema manifest.
+
+    The writer reads only the already-built local snapshot and makes no network calls.
+    Excluded audit episodes stay in the JSON source snapshot referenced by its hash.
+    """
+    if not isinstance(snapshot, TrajectorySnapshot):
+        raise TrajectoryError("a validated trajectory snapshot is required")
+    if hashlib.sha256(snapshot.payload).hexdigest() != snapshot.sha256:
+        raise TrajectoryError("snapshot payload hash mismatch")
+    if not snapshot.training_ready or snapshot.eligible_transition_count < 1:
+        raise TrajectoryError("Parquet export requires at least one eligible training transition")
+    try:
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+    except ImportError as exc:
+        raise TrajectoryError("pyarrow is required for Parquet trajectory export") from exc
+
+    try:
+        document = json.loads(snapshot.payload)
+        episodes = document["training_episodes"]
+        records = []
+        for episode in episodes:
+            identity = episode["episode"]
+            for row in episode["transitions"]:
+                records.append({
+                    "dataset_version": identity["dataset_version"],
+                    "instrument_id": identity["instrument_id"],
+                    "session_id": identity["session_id"],
+                    "strategy_id": identity["strategy_id"],
+                    "behavior_policy_version": identity["behavior_policy_version"],
+                    "account_id": identity["account_id"],
+                    "episode_id": identity["episode_id"],
+                    "decision_id": row["decision_id"],
+                    "action_decision_ts": row["action_decision_ts"],
+                    "state_available_at": row["state_available_at"],
+                    "first_eligible_fill_ts": row["first_eligible_fill_ts"],
+                    "state_json": json.dumps(row["state"], sort_keys=True, separators=(",", ":")),
+                    "eligible_actions_json": json.dumps(row["eligible_actions"], separators=(",", ":")),
+                    "chosen_action": row["chosen_action"],
+                    "propensity_status": row["propensity_status"],
+                    "action_probability": row["action_probability"],
+                    "outcome_status": row["outcome_status"],
+                    "fill_json": (None if row["fill"] is None else
+                                  json.dumps(row["fill"], sort_keys=True, separators=(",", ":"))),
+                    "reward": row["reward"],
+                    "next_state_json": (None if row["next_state"] is None else
+                                         json.dumps(row["next_state"], sort_keys=True,
+                                                    separators=(",", ":"))),
+                    "next_state_available_at": row["next_state_available_at"],
+                    "done": row["done"],
+                    "evidence": row["evidence"],
+                    "provenance_sha256": row["provenance_sha256"],
+                    "source_event_sha256": row["source_event_sha256"],
+                    "rejected_reason_codes_json": json.dumps(row["rejected_reason_codes"],
+                                                               separators=(",", ":")),
+                    "row_sha256": row["row_sha256"],
+                })
+    except (KeyError, TypeError, json.JSONDecodeError) as exc:
+        raise TrajectoryError("trajectory snapshot payload is malformed") from exc
+    if len(records) != snapshot.eligible_transition_count:
+        raise TrajectoryError("eligible transition count does not match snapshot payload")
+
+    schema = pa.schema([
+        pa.field(name, pa.string(), nullable=False) for name in (
+            "dataset_version", "instrument_id", "session_id", "strategy_id",
+            "behavior_policy_version", "account_id", "episode_id", "decision_id",
+            "action_decision_ts", "state_available_at", "first_eligible_fill_ts",
+            "state_json", "eligible_actions_json", "chosen_action", "propensity_status",
+            "outcome_status",
+        )
+    ] + [
+        pa.field("action_probability", pa.float64(), nullable=True),
+        pa.field("fill_json", pa.string(), nullable=True),
+        pa.field("reward", pa.float64(), nullable=True),
+        pa.field("next_state_json", pa.string(), nullable=True),
+        pa.field("next_state_available_at", pa.string(), nullable=True),
+        pa.field("done", pa.bool_(), nullable=False),
+        pa.field("evidence", pa.string(), nullable=False),
+        pa.field("provenance_sha256", pa.string(), nullable=False),
+        pa.field("source_event_sha256", pa.string(), nullable=False),
+        pa.field("rejected_reason_codes_json", pa.string(), nullable=False),
+        pa.field("row_sha256", pa.string(), nullable=False),
+    ])
+    try:
+        table = pa.Table.from_pylist(records, schema=schema)
+        sink = pa.BufferOutputStream()
+        pq.write_table(table, sink, compression="zstd", use_dictionary=False,
+                       write_statistics=True, data_page_version="1.0")
+        parquet_bytes = sink.getvalue().to_pybytes()
+    except (pa.ArrowException, TypeError, ValueError) as exc:
+        raise TrajectoryError("Parquet trajectory serialization failed") from exc
+
+    destination = Path(path)
+    manifest_path = destination.with_suffix(destination.suffix + ".manifest.json")
+    parquet_hash = hashlib.sha256(parquet_bytes).hexdigest()
+    schema_rows = [{"name": field.name, "type": str(field.type), "nullable": field.nullable}
+                   for field in schema]
+    schema_bytes = json.dumps(schema_rows, sort_keys=True, separators=(",", ":"),
+                              ensure_ascii=True).encode("utf-8")
+    schema_hash = hashlib.sha256(schema_bytes).hexdigest()
+    manifest_body = {
+        "schema": "fb.learning.trajectory_parquet_manifest.v1",
+        "parquet_file": destination.name,
+        "parquet_sha256": parquet_hash,
+        "source_snapshot_sha256": snapshot.sha256,
+        "schema_sha256": schema_hash,
+        "columns": schema_rows,
+        "row_count": len(records),
+        "excluded_episode_count": snapshot.excluded_episode_count,
+        "network_independent": True,
+    }
+    manifest_hash = hashlib.sha256(json.dumps(
+        manifest_body, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+    ).encode("utf-8")).hexdigest()
+    manifest = dict(manifest_body, manifest_sha256=manifest_hash)
+    manifest_bytes = (json.dumps(manifest, ensure_ascii=True, indent=2) + "\n").encode("utf-8")
+    _atomic_write_bytes(destination, parquet_bytes)
+    _atomic_write_bytes(manifest_path, manifest_bytes)
+    return ParquetTrajectorySnapshot(str(destination), str(manifest_path), len(records),
+                                     parquet_hash, manifest_hash, schema_hash)
+
+
+def verify_trajectory_parquet_snapshot(parquet_path: str | Path,
+                                       manifest_path: str | Path | None = None) -> ParquetTrajectorySnapshot:
+    """Verify Parquet bytes, schema, manifest, and row counts without network access."""
+    parquet = Path(parquet_path)
+    manifest_file = (Path(manifest_path) if manifest_path is not None else
+                     parquet.with_suffix(parquet.suffix + ".manifest.json"))
+    try:
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+        manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+        parquet_hash = hashlib.sha256(parquet.read_bytes()).hexdigest()
+    except (ImportError, OSError, json.JSONDecodeError) as exc:
+        raise TrajectoryError("Parquet snapshot or manifest cannot be read") from exc
+    if not isinstance(manifest, dict):
+        raise TrajectoryError("Parquet manifest must be a JSON object")
+    body = {key: value for key, value in manifest.items() if key != "manifest_sha256"}
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode()
+    manifest_hash = hashlib.sha256(canonical).hexdigest()
+    if manifest.get("schema") != "fb.learning.trajectory_parquet_manifest.v1":
+        raise TrajectoryError("unknown Parquet trajectory manifest schema")
+    if manifest.get("parquet_sha256") != parquet_hash:
+        raise TrajectoryError("Parquet bytes do not match the manifest")
+    if manifest.get("manifest_sha256") != manifest_hash:
+        raise TrajectoryError("Parquet manifest hash mismatch")
+    if manifest.get("parquet_file") != parquet.name:
+        raise TrajectoryError("Parquet file name does not match the manifest")
+    _hash(str(manifest.get("source_snapshot_sha256", "")), "source_snapshot_sha256")
+    try:
+        table = pq.read_table(parquet)
+    except (pa.ArrowException, OSError) as exc:
+        raise TrajectoryError("Parquet snapshot payload cannot be decoded") from exc
+    fields = [{"name": field.name, "type": str(field.type), "nullable": field.nullable}
+              for field in table.schema]
+    schema_hash = hashlib.sha256(json.dumps(
+        fields, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+    ).encode("utf-8")).hexdigest()
+    if fields != manifest.get("columns") or schema_hash != manifest.get("schema_sha256"):
+        raise TrajectoryError("Parquet schema does not match the manifest")
+    if table.num_rows != manifest.get("row_count") or manifest.get("network_independent") is not True:
+        raise TrajectoryError("Parquet row count or offline replay contract is invalid")
+    return ParquetTrajectorySnapshot(str(parquet), str(manifest_file), table.num_rows,
+                                     parquet_hash, manifest_hash, schema_hash)
+
+
 __all__ = ["EpisodeKey", "PropensityStatus", "TrajectoryError", "TransitionRewardEligibility",
-           "TrajectorySnapshot", "Transition", "TransitionEvidence", "build_trajectory_snapshot",
-           "evaluate_transition_reward_eligibility", "write_trajectory_snapshot"]
+           "ParquetTrajectorySnapshot", "TrajectorySnapshot", "Transition", "TransitionEvidence",
+           "build_trajectory_snapshot", "evaluate_transition_reward_eligibility",
+           "verify_trajectory_parquet_snapshot", "write_trajectory_parquet_snapshot",
+           "write_trajectory_snapshot"]

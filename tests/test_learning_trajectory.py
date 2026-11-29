@@ -15,6 +15,8 @@ from financial_brain.learning.trajectory import (
     TransitionEvidence,
     build_trajectory_snapshot,
     evaluate_transition_reward_eligibility,
+    verify_trajectory_parquet_snapshot,
+    write_trajectory_parquet_snapshot,
     write_trajectory_snapshot,
 )
 
@@ -222,6 +224,39 @@ def test_snapshot_excludes_bad_episode_but_keeps_valid_episode_trainable(tmp_pat
     assert len(document["training_episodes"]) == 1
     assert document["training_episodes"][0]["episode"]["episode_id"] == "ep-1"
     assert document["excluded_episodes"][0]["episode"]["episode_id"] == "ep-2"
+
+
+def test_parquet_snapshot_is_schema_manifest_bound_and_offline_verifiable(tmp_path):
+    first, second = _resolved_pair()
+    snapshot = build_trajectory_snapshot(
+        (first, second),
+        reward_eligibility=(_reward_gate(first, tmp_path), _reward_gate(second, tmp_path)),
+    )
+
+    written = write_trajectory_parquet_snapshot(snapshot, tmp_path / "training.parquet")
+    copied = write_trajectory_parquet_snapshot(snapshot, tmp_path / "training-copy.parquet")
+    verified = verify_trajectory_parquet_snapshot(written.parquet_path)
+
+    assert written.row_count == verified.row_count == 2
+    assert written.parquet_sha256 == copied.parquet_sha256
+    assert written.schema_sha256 == verified.schema_sha256
+    assert verified.manifest_sha256 == written.manifest_sha256
+    assert json.loads((tmp_path / "training.parquet.manifest.json").read_text())[
+        "network_independent"] is True
+
+    with open(written.parquet_path, "ab") as handle:
+        handle.write(b"tampered")
+    with pytest.raises(TrajectoryError, match="bytes do not match"):
+        verify_trajectory_parquet_snapshot(written.parquet_path)
+
+
+def test_parquet_export_refuses_snapshot_with_no_eligible_episode(tmp_path):
+    pending = row()
+    snapshot = build_trajectory_snapshot(
+        (pending,), reward_eligibility=(_reward_gate(pending, tmp_path),))
+
+    with pytest.raises(TrajectoryError, match="at least one eligible"):
+        write_trajectory_parquet_snapshot(snapshot, tmp_path / "blocked.parquet")
 
 
 def test_reward_gate_blocks_unresolved_fill_thin_quotes_and_missing_rights(tmp_path):
