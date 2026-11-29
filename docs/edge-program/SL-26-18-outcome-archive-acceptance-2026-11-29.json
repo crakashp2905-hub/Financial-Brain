@@ -1,0 +1,37 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-26-18",
+  "title": "Durable append-only archive for negative research outcomes",
+  "verified_at_utc": "2026-11-28T23:40:30Z",
+  "verification_commit": "7cb59702b42f492ebd4ac4c0c5d2a0615d7f5a31",
+  "source_sha256": {
+    "src/financial_brain/agents/research_outcome_archive.py": "7605fbcaad7af4c990d8744130ee92f32818fa7934acd7a23ec6616f840bef11",
+    "src/financial_brain/cli.py": "bde1e63e8c9a01a59f4224bde88361e113b0be646afc388abd2ff9aca5b9149a",
+    "tests/test_research_outcome_archive.py": "8894749a33530eb9b3d198815c9de3c5db6c5a87fc30bc621d10522580679488",
+    "tests/test_research_campaign_cli.py": "708c4e206daf57cdb42f826aa59016ea064a6d0ebdd08322da8dc3ac83a672d8",
+    "docs/research/campaign-outcome-archive-v1.md": "e9484f183dbb71a732e81d339afb1140476fab46ecb2043a6900a677b5eb89ea",
+    "docs/research/campaign-rehearsal-v1.md": "3b2234042cf2c74b79fdfdcd5264bd39a7c78529cd09d1b6ae464d62eb6f60c5"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_research_outcome_archive.py tests/test_research_campaign_cli.py tests/test_research_campaign.py -q --basetemp .pytest-sl2618-final",
+      "exit_code": 0,
+      "result": "17 passed; NO_EDGE_FOUND and REJECTED archival, idempotent retry, conflicting-result rejection, update/delete refusal, tamper detection, fixture provenance and CLI integration covered."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/research_outcome_archive.py src/financial_brain/cli.py tests/test_research_outcome_archive.py tests/test_research_campaign_cli.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/research_outcome_archive.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    }
+  ],
+  "acceptance": [
+    "The campaign CLI can append NO_EDGE_FOUND and REJECTED results to a caller-selected SQLite archive, preserving candidate lineage, outcome, sealed contract hash, fixture byte hash, metrics, critique, and trace hash.",
+    "Archive rows form a verifiable hash chain; SQLite rejects UPDATE and DELETE; identical retries are idempotent; changed evidence under the same hypothesis ID is rejected.",
+    "Only supplied fixture evidence is archived. This does not authenticate the source dataset or prove strategy validity; database-file replacement by an administrator remains outside the immutability boundary."
+  ]
+}
