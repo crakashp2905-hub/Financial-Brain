@@ -15998,13 +15998,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Ledger and protection tests preserve adverse marks and idempotent receipts in components; no adversarial learner reward tests for fake wins, crash/reopen, deferred losses and ignored open marks."
+        "Adversarial tests reject fabricated reported P&L, ensure adverse open marks produce negative canonical rewards, block unmarked positions, and verify durable reward replay after event-store reopen.",
+        "Fixed equity reconciliation event reconstruction to preserve position_action so explicit-fill payload hashes validate.",
+        "Acceptance artifact: docs/edge-program/SL-05-15-adversarial-reward-invariants-2026-11-30.json."
       ],
-      "blocker": "Integrated reward/episode recovery tests absent.",
-      "last_audited_at_utc": "2026-11-24T20:42:00Z",
-      "commit": "caf6490e",
+      "blocker": "Tests cover canonical reconciliation and durable reward storage but are not integrated with paper-session episode recovery, learner updates, or deferred-loss crash points.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "92473956",
       "test_evidence": [
-        "Source audit of portfolio alpha, paper accounting, strategy attribution, canonical ledger, options/MF/futures accounting and trade-admissibility modules; no RL reward pipeline found."
+        "python -m pytest tests/test_learning_valuation_reward.py tests/test_canonical_portfolio_ledger.py -q: 29 passed.",
+        "ruff check src/financial_brain/portfolio/equity_reconciliation.py tests/test_learning_valuation_reward.py: passed.",
+        "mypy src/financial_brain/portfolio/equity_reconciliation.py tests/test_learning_valuation_reward.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-05-15-adversarial-reward-invariants-2026-11-30.json",
+          "sha256": "ce196612fc26dbccaabc62c99db34b75d5475faae89ee4c569ec0b644ace30fa"
+        }
       ]
     },
     {
