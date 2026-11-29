@@ -19599,17 +19599,28 @@
       "id": "SL-21-18",
       "text": "Publish combined capital allocation report excluding incomparable hypothetical returns and duplicated exposure.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "No combined capital-allocation report was found that deduplicates underlying exposures and suppresses incomparable hypothetical desk returns."
+        "Added src/financial_brain/portfolio/capital_allocation_report.py: deterministic report groups observed-paper returns by exact period and return-basis hash, excludes hypothetical/unverified totals, deduplicates identical stable capital/return/position IDs, rejects conflicting identity reuse, nets signed exposures, preserves gross and unresolved amounts, and hashes the output.",
+        "Documentation: docs/research/combined-capital-allocation-report-v1.md. Report explicitly says caller-supplied data, no source authentication, and no account reconciliation.",
+        "Acceptance record docs/edge-program/SL-21-18-combined-capital-allocation-acceptance-2026-11-29.json; SHA-256 6d49117b595274b96412cc489fa8416077dd31c698f8803b287f14a015c6c83a."
       ],
-      "blocker": "The required governed cross-desk capital report has not been implemented.",
-      "last_audited_at_utc": "2026-11-24T18:37:08Z",
-      "commit": "101b1bdd",
+      "blocker": "Not integrated with a complete authoritative canonical portfolio snapshot or governed desk-return sources; input evidence classes, IDs and source hashes are caller-supplied and not independently authenticated. End-to-end completeness and account reconciliation are unverified.",
+      "last_audited_at_utc": "2026-11-29T10:51:52Z",
+      "commit": null,
       "test_evidence": [
-        "Desk-focused verification: 34 passed in 181.74s across tests/test_etf_valuation.py, test_etf_pricing.py, test_etf_cross_asset_rotation.py, test_mf_decisions.py, test_forward_edge_futures_roll.py and test_kernel_accounting_extra.py. The MF decision panel test was made date-relative after it failed against a hard-coded 2026-11-24 as-of date on 2026-11-25 Asia/Kolkata; isolated rerun passed, then all six modules passed."
+        "python -m pytest tests/test_capital_allocation_report.py -q: 7 passed.",
+        "ruff check src/financial_brain/portfolio/capital_allocation_report.py tests/test_capital_allocation_report.py: passed.",
+        "mypy src/financial_brain/portfolio/capital_allocation_report.py: passed."
       ],
-      "test_result": "Representative ETF/MF/futures suite: 34 passed after correcting the date-relative MF decision panel test."
+      "test_result": "The report contract tests prove exclusion/grouping/deduplication and conflict rejection on supplied fixtures. No claim is made about live desk books, account completeness, reconciliation or profitability.",
+      "artifact_hash": "6d49117b595274b96412cc489fa8416077dd31c698f8803b287f14a015c6c83a",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-21-18-combined-capital-allocation-acceptance-2026-11-29.json",
+          "sha256": "6d49117b595274b96412cc489fa8416077dd31c698f8803b287f14a015c6c83a"
+        }
+      ]
     },
     {
       "id": "SL-22-01",
@@ -22935,7 +22946,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T10:39:42Z",
+    "as_of_utc": "2026-11-29T10:51:52Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -24066,9 +24077,9 @@
     "audited_count": 1125,
     "status_counts": {
       "COMPLETE": 118,
-      "PARTIAL": 992,
+      "PARTIAL": 993,
+      "NOT_STARTED": 7,
       "EXTERNAL_BLOCKED": 7,
-      "NOT_STARTED": 8,
       "UNASSESSED": 253
     },
     "verified_complete_count": 118,
@@ -24230,8 +24241,8 @@
   },
   "counts_by_status": {
     "COMPLETE": 118,
-    "PARTIAL": 992,
-    "NOT_STARTED": 8,
+    "PARTIAL": 993,
+    "NOT_STARTED": 7,
     "EXTERNAL_BLOCKED": 7,
     "UNASSESSED": 253
   }

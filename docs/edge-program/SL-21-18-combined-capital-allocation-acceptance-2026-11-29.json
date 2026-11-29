@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "item": "SL-21-18",
+  "title": "Combined capital allocation report with evidence and position deduplication",
+  "audited_at_utc": "2026-11-29T10:51:52Z",
+  "implementation": [
+    "Added a deterministic combined paper capital and exposure report builder with exact-period and return-basis grouping.",
+    "Hypothetical and unverified returns, capital and positions are excluded from observed-paper aggregate totals and listed separately.",
+    "Repeated return, capital-allocation and position IDs are deduplicated only when their normalized evidence agrees; conflicting ID reuse is rejected. Signed exposures net by canonical key while distinct gross positions remain summed.",
+    "Unresolved gross is preserved, and the report explicitly labels itself as data supplied and not account reconciled."
+  ],
+  "test_evidence": [
+    "python -m pytest tests/test_capital_allocation_report.py -q: 7 passed.",
+    "Ruff and scoped mypy passed for the report implementation; git diff --check passed."
+  ],
+  "source_sha256": {
+    "src/financial_brain/portfolio/capital_allocation_report.py": "4627fb67f79513672ae6534d174cb02a8a5860246dfa71d80210924bc82f4c10",
+    "tests/test_capital_allocation_report.py": "c5a8b5902e6f2a42be879637287115f27b8384462a76547f70ae12780f77a323",
+    "docs/research/combined-capital-allocation-report-v1.md": "4393925481ed94cdeaa19700442cbd3efb55ff8716ea8b802832908c664f67ec"
+  },
+  "limitations": [
+    "This is not wired to canonical portfolio snapshots or all live desk books; completeness and reconciliation are not established.",
+    "Return evidence classes, position IDs, source hashes and return-basis identities are supplied by callers and not independently authenticated.",
+    "This report is not an account statement or profitability evidence; SL-21-18 remains PARTIAL until governed production source integration and completeness verification."
+  ],
+  "status": "PARTIAL"
+}

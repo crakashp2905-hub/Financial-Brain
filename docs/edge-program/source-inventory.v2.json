@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 835,
+  "source_count": 836,
   "sources": [
     {
       "capability_ids": [],
@@ -12271,6 +12271,25 @@
       "imports": [
         "__future__",
         "dataclasses",
+        "datetime",
+        "decimal",
+        "hashlib",
+        "json",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/portfolio/capital_allocation_report.py",
+      "source_sha256": "4627fb67f79513672ae6534d174cb02a8a5860246dfa71d80210924bc82f4c10",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
         "decimal",
         "financial_brain.forward_edge.exposure_limits",
         "financial_brain.kernel.oms",
@@ -15227,6 +15246,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 800,
-  "unassigned_role_count": 484
+  "unassessed_count": 801,
+  "unassigned_role_count": 485
 }
