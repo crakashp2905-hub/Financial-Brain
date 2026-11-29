@@ -4,7 +4,7 @@
   "title": "Use one event-sourced learning state machine from HYPOTHESIS through RETIRED",
   "status": "PARTIAL",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-29T16:37:22Z",
+  "verified_at_utc": "2026-11-29T16:53:07Z",
   "acceptance": [
     "A frozen trial identity and initial HYPOTHESIS event are persisted atomically.",
     "The exact sequential REGISTERED, TRAINED, OOS_TESTED, SHADOW, FORWARD_CANDIDATE, REVIEWED and RETIRED path is enforced; authorized early retirement is terminal.",
@@ -15,7 +15,7 @@
   ],
   "source_sha256": {
     "src/financial_brain/learning/lifecycle.py": "4408a1e501b4f883fc2162c807e5bd16156388df41217c8c2d9c058198fc91ea",
-    "src/financial_brain/learning/__init__.py": "c7545e3545f682254c3138808695ee479bc8a96fa28e21b69ebf6c490f95171f",
+    "src/financial_brain/learning/__init__.py": "a6763b97f16360b680388f30d7d304f3879025807b03cc24785fb0955164e7f2",
     "tests/test_learning_lifecycle.py": "af6f47719af92a75186a0b4497b2265658430af234e19b76141f363266b16f52",
     "docs/research/learning-lifecycle-state-machine-v1.md": "dd9f624b70ea13ca00ab9bd4e1fa111af6c430c3f91d93ad7ae18f5e964a5b8f"
   },

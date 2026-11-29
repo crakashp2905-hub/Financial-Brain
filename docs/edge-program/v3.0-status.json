@@ -14773,7 +14773,7 @@
         "src/financial_brain/learning/lifecycle.py defines one append-only, hash-chained trial lifecycle with immutable trial identity and the exact requested HYPOTHESIS through RETIRED path.",
         "The lifecycle enforces role-specific transitions, no skips/backdating/replay conflicts, human receipt on REVIEWED, terminal retirement, and replay verification.",
         "docs/research/learning-lifecycle-state-machine-v1.md documents the independent evidence from tests and explicitly identifies that existing PolicyRegistry/campaign/executor/paper-book paths are not yet integrated, so the full one-source-of-truth requirement is not complete.",
-        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 c90c8f04e9a2119d5e8783e6e6066454cedc9521dee0499b8d7401d06df1de40)"
+        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 4650bacbf4993e6b358d15988e9831762a30f0da4048183f2b21b4610b7c699c)"
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-29T16:20:12Z",
@@ -14788,7 +14788,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json",
-          "sha256": "c90c8f04e9a2119d5e8783e6e6066454cedc9521dee0499b8d7401d06df1de40"
+          "sha256": "4650bacbf4993e6b358d15988e9831762a30f0da4048183f2b21b4610b7c699c"
         }
       ]
     },
@@ -14911,12 +14911,25 @@
     {
       "id": "SL-03-08",
       "text": "Add freeze windows: retraining cannot mutate currently deployed policy weights, state definitions or reward functions during a session.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-03-08-policy-session-freeze-acceptance-2026-11-29.json (SHA-256 3e14a316fc89aac01620ad3112dd3a7f49f0e812fb04baeaaab1cd8e1573b3af)"
+      ],
+      "blocker": "Session runner and deployed-policy loader do not yet enforce per-event frozen snapshot checks.",
+      "last_audited_at_utc": "2026-11-29T16:53:07Z",
+      "commit": null,
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-03-08-policy-session-freeze-acceptance-2026-11-29.json",
+          "sha256": "3e14a316fc89aac01620ad3112dd3a7f49f0e812fb04baeaaab1cd8e1573b3af"
+        }
+      ],
+      "test_evidence": [
+        "python -m pytest -q tests/test_policy_freeze.py: 7 passed",
+        "Ruff passed",
+        "mypy passed"
+      ]
     },
     {
       "id": "SL-03-09",
@@ -24175,6 +24188,7 @@
       "SL-03-05",
       "SL-03-06",
       "SL-03-07",
+      "SL-03-08",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24562,13 +24576,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1151,
+    "audited_count": 1152,
     "status_counts": {
       "COMPLETE": 124,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 1016,
-      "UNASSESSED": 227
+      "PARTIAL": 1017,
+      "UNASSESSED": 226
     },
     "verified_complete_count": 124,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -24731,7 +24745,7 @@
     "COMPLETE": 124,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 1016,
-    "UNASSESSED": 227
+    "PARTIAL": 1017,
+    "UNASSESSED": 226
   }
 }
