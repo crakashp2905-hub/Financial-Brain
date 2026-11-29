@@ -15695,13 +15695,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "PortfolioAlpha reports benchmark return and net alpha separately; no learner objective contract ensures benchmark excess is distinct from risk utility through training/selection."
+        "Added BenchmarkObjective: requires net portfolio return, matched benchmark return, frozen explicit risk penalty and evidence hash; reports net alpha and risk utility independently.",
+        "Rejects benchmark-already-deducted and risk-penalty-already-embedded inputs to prevent double subtraction.",
+        "Acceptance artifact: docs/edge-program/SL-05-03-matched-benchmark-objective-2026-11-30.json."
       ],
-      "blocker": "Reward/objective semantics are not implemented for learning.",
-      "last_audited_at_utc": "2026-11-24T20:42:00Z",
-      "commit": "caf6490e",
+      "blocker": "Objective is not integrated into the learner transition/reward pipeline; canonical matched benchmark provenance and prospective coefficient controls remain absent.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of portfolio alpha, paper accounting, strategy attribution, canonical ledger, options/MF/futures accounting and trade-admissibility modules; no RL reward pipeline found."
+        "python -m pytest -q tests/test_benchmark_objective.py: 8 passed.",
+        "python -m ruff check src/financial_brain/learning/benchmark_objective.py tests/test_benchmark_objective.py: passed.",
+        "python -m mypy src/financial_brain/learning/benchmark_objective.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-05-03-matched-benchmark-objective-2026-11-30.json",
+          "sha256": "27a42d132189360c077e439271f1c22a51ab4a5bd758a3b47fe6c25680490c83"
+        }
       ]
     },
     {
