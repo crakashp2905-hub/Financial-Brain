@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 866,
+  "source_count": 867,
   "sources": [
     {
       "capability_ids": [],
@@ -10424,6 +10424,31 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "collections.abc",
+        "dataclasses",
+        "datetime",
+        "enum",
+        "financial_brain.forward_edge.market_events",
+        "hashlib",
+        "json",
+        "math",
+        "pathlib",
+        "sqlite3",
+        "types",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/learning/event_stream.py",
+      "source_sha256": "3c339630a7778ba7278999f1cf9ccd70042c71e20a54c448bda42c7996c35dd0",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
         "dataclasses",
         "datetime",
         "execution_reward",
@@ -15850,6 +15875,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 831,
-  "unassigned_role_count": 494
+  "unassessed_count": 832,
+  "unassigned_role_count": 495
 }

@@ -2889,6 +2889,12 @@
       "module_owner": "src/financial_brain/learning/episodes.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/event_stream.py",
+      "path": "src/financial_brain/learning/event_stream.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/event_stream.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/execution_bandit.py",
       "path": "src/financial_brain/learning/execution_bandit.py",
       "module_role": "offline_learning_or_bandit",
