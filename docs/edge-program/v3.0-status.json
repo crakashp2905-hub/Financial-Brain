@@ -16350,13 +16350,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Cost models itemize brokerage, exchange charges, STT, stamp, GST, impact/slippage and reports attribute several components; market movement and fill-level full attribution are not reconciled across the ledger."
+        "Costed paper fills now produce a hash-bound quote-to-fill bridge for spread, market movement, displayed-depth impact and simulator slippage plus named fee components.",
+        "Attribution SHA-256 is linked from both canonical FILL and FEE event metadata; integration test verifies ledger linkage.",
+        "Uncosted or insufficiently evidenced receipts are marked unavailable instead of treated as zero.",
+        "Acceptance artifact: docs/edge-program/SL-06-11-transaction-cost-attribution-2026-11-30.json."
       ],
-      "blocker": "One full receipt-to-ledger attribution chain missing.",
-      "last_audited_at_utc": "2026-11-24T21:10:00Z",
-      "commit": "4bd28f7e",
+      "blocker": "Legacy fills without itemized cost schedules or decision quote evidence remain unattributed; tariff inputs are caller-configured and paper fills are not exchange executions.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "a0f478c7",
       "test_evidence": [
-        "Source audit of effective cost schedules, execution feasibility/scenarios, cost sensitivity, capacity, execution receipts, cost models, capital scaling and portfolio accounting; no new SL-06 implementation claimed."
+        "Costed receipt-to-ledger integration, attribution and shortfall tests: 13 passed.",
+        "ruff check attribution and session runner modules/tests: passed.",
+        "mypy transaction cost attribution and session runner: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-06-11-transaction-cost-attribution-2026-11-30.json",
+          "sha256": "41b1a9eec9791541dd7dba255ceca40be2e4b9b4b6b4d33be1fc3075dca33fca"
+        }
       ]
     },
     {
