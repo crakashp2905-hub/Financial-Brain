@@ -15427,7 +15427,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/strategies/execution_rules.py",
-      "source_sha256": "5d5dee5be45f088ad1b240cfca591f963b4364547d82a6b69310309d0326a070",
+      "source_sha256": "3eddd042dd641dc46b1fa5766bb7db4a9643754d612f0e6c1eaf9b7b90098558",
       "test_paths": []
     },
     {

@@ -1,0 +1,28 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-12",
+  "title": "Non-guaranteed gap/halt stop execution",
+  "status": "PARTIAL",
+  "implemented": [
+    "resolve_gap_halt_stop() fills only observed executable quantity at the adverse session-open gap price or stop price.",
+    "Exchange halts and zero observed depth produce UNEXECUTABLE with the entire position retained as residual exposure.",
+    "Partial executable depth reports the filled quantity, residual open quantity and RESIDUAL_OPEN_RISK reason instead of treating the stop as fully closed.",
+    "Tests cover halt, no-depth and partial-depth gap stop outcomes."
+  ],
+  "remaining_scope": [
+    "The function is not yet wired into ForwardSessionRunner/OMS/learner transitions, so live paper positions do not universally consume this contract.",
+    "Executable quantity and halt status must be sourced from a complete decision-time exchange feed and reconciled to actual paper fills."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_algo_structure_exec.py",
+    "result": "21 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/strategies/execution_rules.py": "3eddd042dd641dc46b1fa5766bb7db4a9643754d612f0e6c1eaf9b7b90098558",
+    "tests/test_algo_structure_exec.py": "6d48340e78db8fcb9614fb2b5a493408e875fd2f9a2daa67ff19176dffd5d2eb"
+  }
+}

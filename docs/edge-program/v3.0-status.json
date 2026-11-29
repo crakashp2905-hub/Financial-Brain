@@ -15408,13 +15408,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Exit replay models adverse gap-through-stop fills; session health and halt events exist. Halted/unexecutable open risk is not represented in a common learning environment."
+        "src/financial_brain/strategies/execution_rules.py adds resolve_gap_halt_stop(): stop closure uses the adverse open/stop price but is capped by observed executable quantity.",
+        "An exchange halt or zero depth returns UNEXECUTABLE and preserves the full residual position; partial depth preserves unfilled risk explicitly.",
+        "tests/test_algo_structure_exec.py: 21 passed, including halt, no-depth and partial-depth residual exposure; Ruff and mypy passed.",
+        "docs/edge-program/SL-04-12-gap-halt-stop-risk-2026-11-29.json records implementation and runner/data integration gaps."
       ],
-      "blocker": "Gap/halt exposure management not integrated with learner state transitions.",
-      "last_audited_at_utc": "2026-11-24T18:10:00Z",
-      "commit": "2b34a2f8",
+      "blocker": "The outcome contract is not wired through ForwardSessionRunner, OMS and learning transitions; executable quantity and halt state need complete sourced feed evidence and reconciliation to paper fills.",
+      "last_audited_at_utc": "2026-11-29T18:45:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of market event, forward runner, durable journal, execution scenario, exit replay, portfolio ledger and trade-admissibility modules; no new implementation claimed."
+        "python -m pytest -q tests/test_algo_structure_exec.py: 21 passed.",
+        "python -m ruff check src/financial_brain/strategies/execution_rules.py tests/test_algo_structure_exec.py: passed.",
+        "python -m mypy src/financial_brain/strategies/execution_rules.py --follow-imports=silent: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-04-12-gap-halt-stop-risk-2026-11-29.json",
+          "sha256": "f3f2f075062a58369e736b1a51e86a7938a283db12d830990e2e47ef994f71fa"
+        }
       ]
     },
     {

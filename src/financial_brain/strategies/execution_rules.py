@@ -139,6 +139,44 @@ class Outcome:
     notes: list[str] = field(default_factory=list)
 
 
+@dataclass(frozen=True, slots=True)
+class StopExitOutcome:
+    """Observed or blocked stop exit, retaining risk for every unclosed share/contract."""
+
+    status: str
+    requested_quantity: int
+    filled_quantity: int
+    residual_quantity: int
+    fill_price: float | None
+    reason: str | None
+
+
+def resolve_gap_halt_stop(*, open_price: float, stop: float, side: str,
+                          position_quantity: int, executable_quantity: int,
+                          exchange_halted: bool) -> StopExitOutcome:
+    """Model a stop as non-guaranteed at a session gap or exchange halt.
+
+    Only observed executable quantity may close the position. Halts and zero depth keep
+    the entire position open; partial depth leaves the residual exposure explicit.
+    """
+    if (decision_inputs_ok([open_price, stop]) != "OK" or side not in {"LONG", "SHORT"}
+            or type(position_quantity) is not int or position_quantity < 1
+            or type(executable_quantity) is not int or executable_quantity < 0
+            or type(exchange_halted) is not bool):
+        raise ValueError("invalid gap/halt stop inputs")
+    if exchange_halted:
+        return StopExitOutcome("UNEXECUTABLE", position_quantity, 0, position_quantity,
+                               None, "EXCHANGE_HALTED")
+    filled = min(position_quantity, executable_quantity)
+    if filled == 0:
+        return StopExitOutcome("UNEXECUTABLE", position_quantity, 0, position_quantity,
+                               None, "NO_OBSERVED_EXECUTABLE_DEPTH")
+    price = stop_fill_price(open_price, stop, side=side)
+    residual = position_quantity - filled
+    return StopExitOutcome("PARTIAL" if residual else "FILLED", position_quantity,
+                           filled, residual, price, "RESIDUAL_OPEN_RISK" if residual else None)
+
+
 def realised_pnl(outcome: Outcome) -> float:
     """Realised P&L is only defined when the outcome has a fill (ALG-084)."""
     if outcome.fill is None or outcome.realised is None:

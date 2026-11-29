@@ -17,6 +17,7 @@ from financial_brain.strategies.execution_rules import (
     NoFillRecord,
     Outcome,
     Signal,
+    resolve_gap_halt_stop,
     coverage_score,
     monte_carlo_drill,
     must_flat,
@@ -154,6 +155,25 @@ def test_gap_through_stop_fills_at_the_adverse_open() -> None:  # ALG-087
     assert stop_fill_price(open_=94.0, stop=97.0, side="LONG") == 94.0
     assert stop_fill_price(open_=106.0, stop=97.0, side="SHORT") == 106.0
     assert round_to_tick(100.07, 0.05, direction="down") == 100.05
+
+
+def test_gap_stop_is_not_guaranteed_and_halt_preserves_open_risk() -> None:
+    halted = resolve_gap_halt_stop(open_price=94, stop=97, side="LONG",
+                                   position_quantity=10, executable_quantity=10,
+                                   exchange_halted=True)
+    assert (halted.status, halted.filled_quantity, halted.residual_quantity,
+            halted.fill_price, halted.reason) == (
+                "UNEXECUTABLE", 0, 10, None, "EXCHANGE_HALTED")
+    no_depth = resolve_gap_halt_stop(open_price=94, stop=97, side="LONG",
+                                     position_quantity=10, executable_quantity=0,
+                                     exchange_halted=False)
+    assert no_depth.residual_quantity == 10 and no_depth.fill_price is None
+    partial = resolve_gap_halt_stop(open_price=94, stop=97, side="LONG",
+                                    position_quantity=10, executable_quantity=4,
+                                    exchange_halted=False)
+    assert (partial.status, partial.filled_quantity, partial.residual_quantity,
+            partial.fill_price, partial.reason) == (
+                "PARTIAL", 4, 6, 94, "RESIDUAL_OPEN_RISK")
 
 
 def test_participation_cap_reports_unfilled_quantity() -> None:  # ALG-088
