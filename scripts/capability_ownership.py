@@ -41,7 +41,7 @@ CAPABILITIES = [
      "boundary": "Research-only per-action contextual execution-cost model with explicit support/propensity logs and fill-based shortfall, fee, partial-fill and missed-alpha costs. It is in-memory, has no paper-runner or durable OMS integration, no authenticated support source, and no prospective performance evidence."},
     {"id": "evidence_aware_combined_capital_report", "category": "portfolio",
      "owner": "src/financial_brain/portfolio/capital_allocation_report.py", "owner_symbol": "build_capital_allocation_report",
-     "implementations": ["src/financial_brain/portfolio/cross_desk_overlap.py", "tests/test_capital_allocation_report.py", "docs/research/combined-capital-allocation-report-v1.md"],
+     "implementations": ["src/financial_brain/portfolio/cross_desk_overlap.py", "scripts/build_capital_allocation_report.py", "tests/test_capital_allocation_report.py", "docs/research/combined-capital-allocation-report-v1.md"],
      "boundary": "Deterministic report contract groups observed-paper returns by exact period and basis, excludes hypothetical/unverified records, and deduplicates stable capital/position IDs. Inputs are caller supplied; no complete book reconciliation, source authentication or account statement claim is provided."},
     {"id": "strategy_identity_lifecycle", "category": "strategy", "owner": "src/financial_brain/forward_edge/registry.py",
      "owner_symbol": "StrategySpec", "implementations": ["src/financial_brain/forward_edge/strategy_adapter.py", "src/financial_brain/forward_edge/parameter_freeze.py"],

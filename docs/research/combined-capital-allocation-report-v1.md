@@ -7,6 +7,10 @@ builds a deterministic, hash-bound report from supplied per-desk capital, return
 position records. It is a reporting contract; it does not fetch books, attest records, or
 assert that every account or desk was supplied.
 
+`python scripts/build_capital_allocation_report.py INPUT.json OUTPUT.json` validates the
+strict `fb.capital_allocation_input.v1` JSON shape and writes the reproducible report. The
+command refuses to overwrite the frozen input.
+
 ## Consolidation rules
 
 - Only rows classified `OBSERVED_PAPER` enter observed-paper capital totals or exposure
@@ -32,7 +36,8 @@ assert that every account or desk was supplied.
 `tests/test_capital_allocation_report.py` exercises comparable and incomparable periods,
 return bases, hypothetical/unverified exclusions, duplicate and conflicting capital,
 return and position IDs, signed-net/gross exposure behavior, unresolved positions, invalid
-periods and source hashes.
+periods and source hashes, strict CLI schema validation, reproducible rendering, and
+input-overwrite refusal.
 
 ## Remaining work
 

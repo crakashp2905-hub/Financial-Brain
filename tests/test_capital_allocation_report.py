@@ -8,6 +8,7 @@ from financial_brain.portfolio.capital_allocation_report import (
     CapitalAllocationInput, CapitalAllocationReportError, PositionExposure,
     build_capital_allocation_report,
 )
+from scripts.build_capital_allocation_report import build_report, main
 
 BASIS = "a" * 64
 SOURCE_A = "b" * 64
@@ -133,3 +134,48 @@ def test_unresolved_position_is_included_once_and_report_marks_reconciliation_li
     assert exposure["duplicate_position_records_removed"] == 1
     assert report["report_status"] == "DATA_SUPPLIED_REPORT_NOT_ACCOUNT_RECONCILED"
     assert len(report["report_sha256"]) == 64
+
+
+def payload() -> dict[str, object]:
+    return {"schema": "fb.capital_allocation_input.v1", "report_id": "frozen-2026-01",
+            "allocations": [{
+                "desk_id": "equity", "capital_allocation_id": "paper-capital-equity",
+                "allocated_capital_inr": "1000", "return_record_id": "equity-return-1",
+                "period_start": "2026-01-01", "period_end": "2026-01-31",
+                "return_basis_sha256": BASIS, "evidence_class": "OBSERVED_PAPER",
+                "net_pnl_inr": "25", "source_sha256": SOURCE_A,
+                "positions": [{"position_id": "position-1", "exposure_key": "issuer:reliance",
+                               "signed_inr": "100", "gross_inr": "100",
+                               "source_ref": "ledger://position-1",
+                               "source_sha256": POSITION_SOURCE}],
+                "unresolved_gross_inr": "0", "unresolved_position_id": None,
+                "unresolved_source_ref": None,
+            }]}
+
+
+def test_cli_schema_is_strict_and_report_reproducible() -> None:
+    data = payload()
+    result_a = build_report(data)
+    result_b = build_report(data)
+    assert result_a == result_b
+    with pytest.raises(ValueError, match="exactly schema"):
+        build_report({**data, "extra": True})
+    with pytest.raises(ValueError, match="unsupported"):
+        build_report({**data, "schema": "unknown"})
+    bad = payload()
+    bad["allocations"] = [{**bad["allocations"][0], "unexpected": 1}]
+    with pytest.raises(ValueError, match="documented allocation fields"):
+        build_report(bad)
+
+
+def test_cli_writes_report_and_refuses_to_overwrite_input(tmp_path) -> None:
+    source = tmp_path / "input.json"
+    target = tmp_path / "out" / "report.json"
+    import json
+
+    source.write_text(json.dumps(payload()), encoding="utf-8")
+    assert main([str(source), str(target)]) == 0
+    rendered = target.read_text(encoding="utf-8")
+    assert '"report_status": "DATA_SUPPLIED_REPORT_NOT_ACCOUNT_RECONCILED"' in rendered
+    with pytest.raises(ValueError, match="cannot overwrite"):
+        main([str(source), str(source)])

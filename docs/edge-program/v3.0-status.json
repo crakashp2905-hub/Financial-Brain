@@ -19603,22 +19603,23 @@
       "evidence": [
         "Added src/financial_brain/portfolio/capital_allocation_report.py: deterministic report groups observed-paper returns by exact period and return-basis hash, excludes hypothetical/unverified totals, deduplicates identical stable capital/return/position IDs, rejects conflicting identity reuse, nets signed exposures, preserves gross and unresolved amounts, and hashes the output.",
         "Documentation: docs/research/combined-capital-allocation-report-v1.md. Report explicitly says caller-supplied data, no source authentication, and no account reconciliation.",
-        "Acceptance record docs/edge-program/SL-21-18-combined-capital-allocation-acceptance-2026-11-29.json; SHA-256 6d49117b595274b96412cc489fa8416077dd31c698f8803b287f14a015c6c83a."
+        "Acceptance record docs/edge-program/SL-21-18-combined-capital-allocation-acceptance-2026-11-29.json; SHA-256 a5dca2835e1760a62cc71e0b87527900c47a0f6d281b7df656efc457d9338f76."
       ],
       "blocker": "Not integrated with a complete authoritative canonical portfolio snapshot or governed desk-return sources; input evidence classes, IDs and source hashes are caller-supplied and not independently authenticated. End-to-end completeness and account reconciliation are unverified.",
-      "last_audited_at_utc": "2026-11-29T10:51:52Z",
+      "last_audited_at_utc": "2026-11-29T10:56:54Z",
       "commit": null,
       "test_evidence": [
-        "python -m pytest tests/test_capital_allocation_report.py -q: 7 passed.",
-        "ruff check src/financial_brain/portfolio/capital_allocation_report.py tests/test_capital_allocation_report.py: passed.",
-        "mypy src/financial_brain/portfolio/capital_allocation_report.py: passed."
+        "python -m pytest tests/test_capital_allocation_report.py -q: 9 passed, including strict CLI schema and deterministic output tests.",
+        "python -m pytest tests/test_capital_allocation_report.py tests/test_cross_desk_overlap.py tests/test_capability_ownership.py -q: 18 passed.",
+        "ruff check src/financial_brain/portfolio/capital_allocation_report.py scripts/build_capital_allocation_report.py tests/test_capital_allocation_report.py scripts/capability_ownership.py: passed.",
+        "mypy src/financial_brain/portfolio/capital_allocation_report.py scripts/build_capital_allocation_report.py: passed."
       ],
-      "test_result": "The report contract tests prove exclusion/grouping/deduplication and conflict rejection on supplied fixtures. No claim is made about live desk books, account completeness, reconciliation or profitability.",
-      "artifact_hash": "6d49117b595274b96412cc489fa8416077dd31c698f8803b287f14a015c6c83a",
+      "test_result": "The report and CLI verify grouping/exclusions/deduplication and strict deterministic input/output on supplied fixtures. No live-book completeness, reconciliation or profitability claim is made.",
+      "artifact_hash": "a5dca2835e1760a62cc71e0b87527900c47a0f6d281b7df656efc457d9338f76",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-21-18-combined-capital-allocation-acceptance-2026-11-29.json",
-          "sha256": "6d49117b595274b96412cc489fa8416077dd31c698f8803b287f14a015c6c83a"
+          "sha256": "a5dca2835e1760a62cc71e0b87527900c47a0f6d281b7df656efc457d9338f76"
         }
       ]
     },
@@ -22946,7 +22947,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T10:51:52Z",
+    "as_of_utc": "2026-11-29T10:56:54Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",

@@ -98,6 +98,7 @@
       "owner_symbol": "build_capital_allocation_report",
       "implementations": [
         "src/financial_brain/portfolio/cross_desk_overlap.py",
+        "scripts/build_capital_allocation_report.py",
         "tests/test_capital_allocation_report.py",
         "docs/research/combined-capital-allocation-report-v1.md"
       ],
