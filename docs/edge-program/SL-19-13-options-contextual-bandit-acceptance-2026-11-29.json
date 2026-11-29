@@ -1,0 +1,31 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "item": "SL-19-13",
+  "title": "Risk-aware horizon-specific contextual bandit for option contract versus NO_TRADE",
+  "audited_at_utc": "2026-11-29T10:26:48Z",
+  "implementation": [
+    "Added a research-only, fixed-feature ridge contextual policy with an independent model and maturity count per holding horizon.",
+    "Action support always contains NO_TRADE; option actions require fresh observed two-sided quotes, depth, spread, premium-loss and stress-loss gates, and a risk-adjusted net-alpha score above the frozen hurdle.",
+    "Decision receipts bind every candidate snapshot, quote event hash, model/config hashes, action support and behavior propensities. Exploration is deterministic per seed and decision ID.",
+    "Cold-start seeding and online updates require exact-horizon, prospective quote-backed outcomes; training uses clipped inverse propensity weights. Fixed-policy one-step OPE reuses the repository support checker."
+  ],
+  "test_evidence": [
+    "python -m pytest tests/test_options_bandit.py -q: 12 passed.",
+    "Combined option bandit, off-policy, trajectory, paper option runner, option ranker and capability ownership suites: 41 passed.",
+    "Ruff and targeted mypy passed for the option bandit module and tests."
+  ],
+  "source_sha256": {
+    "src/financial_brain/learning/options_bandit.py": "8d4972c9e46a6a14b88549888e99859173132981f94fac1d9a57e1545c7a53d1",
+    "tests/test_options_bandit.py": "12764644acedcf397c868b506718ed21b0ef1363b57f325be6511143d2cdbb92",
+    "docs/research/options-contextual-bandit-v1.md": "d1d462d91f5f3e954041f42e13ae6fd4b5af2cccf05b4149f57a9bc6c7d7c467",
+    "scripts/capability_ownership.py": "7a6f2c0ce2403873810ed58ffed0fa2f0f0644a3d33a1e6ab59533c8eb9a87c2"
+  },
+  "limitations": [
+    "Prototype state and receipts are in-memory only; no crash recovery or paper-runner/OMS integration is implemented.",
+    "Quote hashes and prospective evidence labels are caller supplied; provider origin, data rights and source authenticity are not independently verified.",
+    "Risk loss, stress loss and forecast net alpha are supplied inputs; this component does not independently calculate option payoff, Greeks, settlement, taxes or execution costs.",
+    "The assumed reward-noise scale is a frozen modeling assumption, not calibrated uncertainty. OPE reports point estimates without dependence-aware intervals or family-wide promotion gates.",
+    "No clean authorized prospective option cohort exists, so this artifact contains no empirical claim or profitability evidence."
+  ],
+  "status": "PARTIAL"
+}

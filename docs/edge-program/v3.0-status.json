@@ -6216,14 +6216,21 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Existing append-only forward session and option records provide partial immutable provenance; no unified forecast event schema for this strategy.",
-        "Related repository implementations exist, but the index-specific checklist acceptance path is not integrated; see the source audit in docs/edge-program/V3.0_PROGRESS.md."
+        "src/financial_brain/forecasting/index_journal.py now persists forecast/index identities, bar cutoff and source clocks, model/feature/config hashes, prediction probabilities, option quote snapshot, expected cost, and explicit paper eligibility/refusal reason in an append-only event.",
+        "Paper-eligible events require observed source-hashed bid/ask/depth evidence, valid observation/availability chronology and quote freshness; stale or absent option quotes cannot be marked eligible.",
+        "connect() migrates existing journals without rewriting old event rows; historical evidence fields remain explicit UNKNOWN_LEGACY and old entries remain ineligible.",
+        "Acceptance record docs/edge-program/FB-2421-index-forecast-event-evidence-acceptance-2026-11-29.json; focused journal suite 8 passed and combined index journal/forecast/market suite 31 passed; Ruff and mypy passed."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
+      "blocker": "The actual index forecast runtime is not wired to append every valid decision event, and no permissioned live quote/cost source evidence is integrated.",
+      "last_audited_at_utc": "2026-11-29T11:47:28Z",
       "commit": null,
-      "test_evidence": [],
-      "test_result": null
+      "test_evidence": [
+        "python -m pytest tests/test_forecasting_index_journal.py tests/test_forecasting_index_15m.py tests/test_forecasting_index_market.py -q: 31 passed",
+        "python -m ruff check src/financial_brain/forecasting/index_journal.py tests/test_forecasting_index_journal.py: passed",
+        "python -m mypy src/financial_brain/forecasting/index_journal.py: success, no issues found"
+      ],
+      "test_result": "Forecast event evidence and legacy-schema migration verified with 31 focused tests; runtime automatic append path remains unintegrated.",
+      "artifact_sha256": "b2386f341a0b402445a0728e0cb17dc6ceace432ef56ac87e58eb6ad057488e9"
     },
     {
       "id": "FB-2422",
@@ -7254,12 +7261,14 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "scripts/research/four_node_grid.py defines discovery (2016-2021), validation (2022-2023) and test (2024 onward) periods.",
-        "docs/strategies/four_node/results/README.md documents that TEST results for all 128 variants are exposed and contaminated. The Four-Node runner does not establish purge/embargo of overlapping targets or trading-day grouped independent counts, so the acceptance is not met."
+        "scripts/research/four_node_grid.py now truncates pre-test discovery/validation input before 2024, applies Holm correction across all 128 discovery variants, and evaluates TEST only for one candidate with positive discovery and validation net returns and Holm-adjusted discovery p <= 0.05.",
+        "The TEST pass evaluates only that selected variant and its frozen exit configuration; no qualifying candidate means TEST is not evaluated. tests/test_four_node_grid.py and tests/test_four_node_backtest.py cover period isolation, single-variant selection, and restricted exit outcomes.",
+        "docs/strategies/four_node/results/README.md and docs/strategies/four_node/README.md preserve the historical contamination warning and distinguish the new process control from clean empirical evidence.",
+        "The simulator now returns the exit bar for every requested outcome configuration. The per-symbol/session runner suppresses re-entry until the previous selected trade exits; the 15 focused grid/backtest tests cover this behavior."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-24T20:47:15Z",
-      "commit": null,
+      "blocker": "The committed historical 2024+ results remain contaminated for all 128 variants. No clean authorized cohort is available to rerun, and the full required walk-forward purge/embargo and independent trading-day evidence report are still absent.",
+      "last_audited_at_utc": "2026-11-29T10:02:00Z",
+      "commit": "d9b1ba3b",
       "test_evidence": [
         "scripts/research/four_node_grid.py defines discovery (2016-2021), validation (2022-2023) and test (2024 onward) periods.",
         "docs/strategies/four_node/results/README.md documents that TEST results for all 128 variants are exposed and contaminated. The Four-Node runner does not establish purge/embargo of overlapping targets or trading-day grouped independent counts, so the acceptance is not met."
@@ -7269,15 +7278,29 @@
       "id": "FB-2538",
       "text": "Benchmark against simple N2 breakout, opening-range breakout, random-entry matched-exposure, and no-trade baselines. **Acceptance:** Report incremental net alpha and uncertainty.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "Audited scripts/research/four_node_grid.py and docs/strategies/four_node/results/README.md. The committed result reports Four-Node variants only and contains no incremental comparison against N2-only, opening-range, matched-exposure random-entry or no-trade baselines.",
-        "No qualifying benchmark report or baseline runner was found; the requested baseline comparison work is not started."
+        "src/financial_brain/evaluation/matched_baselines.py compares frozen daily cost-net returns for FOUR_NODE against N2_BREAKOUT, OPENING_RANGE, RANDOM_MATCHED and NO_TRADE arms, requiring fixed-capital basis, exact session pairing and gross notional INR-minute random exposure matching.",
+        "Paired incremental net bps and familywise intervals use a five-session moving-block bootstrap with Bonferroni adjustment across all four controls; inputs bind dataset, candidate, cost-schedule, protocol and canonical session-arm-row hashes.",
+        "scripts/research/compare_matched_baselines.py writes a hashed report and refuses to overwrite its frozen input; docs/research/matched-baseline-comparison-v1.md specifies the data contract and limitations.",
+        "docs/strategies/four_node/results/README.md records that the prior 2024+ test period was exposed to all 128 variants and that its NPZ market inputs are absent; no contaminated result is represented as a clean baseline comparison.",
+        "docs/edge-program/FB-2538-matched-baseline-engine-acceptance-2026-11-29.json (hashed acceptance record; synthetic tests only)."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-24T20:47:15Z",
-      "commit": null,
-      "test_evidence": []
+      "blocker": "A permitted frozen session-level market cohort and independently validated net-return outputs for all five arms are absent. The old four-node holdout is contaminated; the evaluator cannot reconstruct raw fills/costs or grant data permissions.",
+      "last_audited_at_utc": "2026-11-29T09:40:26Z",
+      "commit": "ae1191f5",
+      "test_evidence": [
+        "python -m pytest tests/test_matched_baselines.py -q: 5 passed, including paired inference reproducibility, missing-arm rejection, random exposure matching, no-trade semantics and CLI report hashing; inputs are synthetic fixtures.",
+        "Ruff, targeted mypy and compileall passed for the new evaluator and CLI."
+      ],
+      "test_result": "A deterministic, dependence-aware, cost-net baseline comparison engine and CLI are implemented, but no real-market report is available. FB-2538 remains PARTIAL until a clean permitted cohort and verified N2, opening-range, matched-random and no-trade outcomes are supplied.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-2538-matched-baseline-engine-acceptance-2026-11-29.json",
+          "sha256": "3df6e5929ff26ccf2cee1418ed4d11c57a2890154bc7317906d58f1f0c597ba6"
+        }
+      ],
+      "artifact_hash": "3df6e5929ff26ccf2cee1418ed4d11c57a2890154bc7317906d58f1f0c597ba6"
     },
     {
       "id": "FB-2539",
@@ -18879,17 +18902,21 @@
       "id": "SL-19-13",
       "text": "Build horizon-specific risk-aware contextual bandit for contract/no-trade choice before introducing full sequential RL.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "Source inventory found no contextual-bandit implementation in the learning package for horizon-specific option contract/no-trade selection."
+        "src/financial_brain/learning/options_bandit.py implements a horizon-specific ridge contextual policy for exact long-option CE/PE contract choices versus explicit NO_TRADE, with fresh two-sided quote/depth gates, premium/stress loss limits, a frozen net-reward/cost basis, model uncertainty penalty, deterministic epsilon-greedy action propensities, and source-hashed decision receipts.",
+        "Cold-start seeding and online updates accept only exact-horizon, prospective quote-backed outcomes; updates use bounded inverse-propensity weights. evaluate_policy() reuses support-checked one-step OPE. Historical replay and synthetic data cannot train the model.",
+        "docs/research/options-contextual-bandit-v1.md and docs/edge-program/SL-19-13-options-contextual-bandit-acceptance-2026-11-29.json record the algorithm contract, SHA-256 source manifest, 12 focused tests and 41 combined related tests."
       ],
-      "blocker": "No contextual policy, logged action support, risk constraints or OPE for options.",
-      "last_audited_at_utc": "2026-11-24T18:09:21Z",
-      "commit": "ee2fbc20",
+      "blocker": "Prototype state is in-memory only and is not connected to the paper options runner/OMS. Quote source rights/authenticity, cost and risk-input calibration, independent prospective options cohorts, dependence-aware uncertainty, and a promotion gate remain unverified; no profitability claim is supported.",
+      "last_audited_at_utc": "2026-11-29T10:28:08Z",
+      "commit": "96547a76",
       "test_evidence": [
-        "Focused options verification: 56 passed (tests/test_paper_options_plan.py, test_paper_options_runner.py, test_forward_edge_options_risk.py, test_forward_edge_options_spread.py, test_option_surface.py, test_options_vertical.py, test_phase3_kite.py)."
+        "python -m pytest tests/test_options_bandit.py -q: 12 passed.",
+        "python -m pytest tests/test_options_bandit.py tests/test_learning_off_policy.py tests/test_learning_trajectory.py tests/test_paper_options_runner.py tests/test_paper_option_ranker.py tests/test_capability_ownership.py -q: 41 passed.",
+        "Ruff and targeted mypy passed for src/financial_brain/learning/options_bandit.py and tests/test_options_bandit.py."
       ],
-      "test_result": "Focused existing option tests: 56 passed; see test_evidence for exact files."
+      "test_result": "A risk-aware, horizon-specific contextual contract/NO_TRADE research policy and explicit propensity/OPE path now exist. SL-19-13 remains PARTIAL pending durability, runner integration, source authentication, calibrated data, and forward evidence."
     },
     {
       "id": "SL-19-14",
@@ -19135,17 +19162,29 @@
       "id": "SL-20-09",
       "text": "Train contextual bandit for timing/limit choices with realistic late/no-fill outcomes and explicit action support.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "`execution/exec_study.py` contains Bayesian and Q-learning scheduling studies, but no contextual execution bandit with logged action support and realistic late/no-fill outcomes was found."
+        "Added src/financial_brain/learning/execution_bandit.py: per-action contextual ridge policy records explicit supported/unsupported action decisions, behavior propensities, fresh quote provenance hash, and the missed-parent penalty; cold actions receive logged exploratory support.",
+        "Matured selected-action outcomes use execution_reward.score_execution, so costs include arrival shortfall, fees, partial-fill residual and alpha decay on no-fill. Replay/fixture updates, stale quotes, unsupported actions, duplicate outcomes and outcomes before the execution deadline are rejected.",
+        "The component explicitly reports in-memory only, no paper-runner integration and no promotion authority. Documentation: docs/research/contextual-execution-bandit-v1.md.",
+        "Acceptance record docs/edge-program/SL-20-09-contextual-execution-bandit-acceptance-2026-11-29.json; SHA-256 e9b2d05591fb603fa9c2ff5c3cd39b2796ab8676851a24ddc1615b5bd7c3ff34."
       ],
-      "blocker": "A contextual bandit, action-support record and prospective evaluator are absent.",
-      "last_audited_at_utc": "2026-11-24T18:14:54Z",
-      "commit": "1945de5d",
+      "blocker": "No durable decision/outcome ledger, parent-order/forward paper-runner adapter, independently authenticated quote/support evidence, prospective execution cohort or protected cost/capacity evaluation. The action-feature semantics and frozen cost schedule also need governed registration.",
+      "last_audited_at_utc": "2026-11-29T10:39:42Z",
+      "commit": null,
       "test_evidence": [
-        "Execution validation: 105 passed across tests/test_learning_execution_reward.py, test_execution_feasibility.py, test_forward_edge_execution_scenario.py, test_forward_edge_order_journal.py, test_forward_edge_order_blotter.py, test_kernel_oms.py, test_kernel_execution_tools.py, test_kernel_execution_model.py, test_paper_execution_audit.py, test_oms_shortfall_contract.py, test_oms.py, test_phase4_execution.py, and test_phase5_execution_attr.py; Ruff and mypy passed for learning/execution_reward.py."
+        "python -m pytest tests/test_execution_bandit.py tests/test_learning_execution_reward.py tests/test_learning_off_policy.py -q: 20 passed.",
+        "ruff check src/financial_brain/learning/execution_bandit.py tests/test_execution_bandit.py: passed.",
+        "mypy src/financial_brain/learning/execution_bandit.py: passed."
       ],
-      "test_result": "Execution-focused verification: 105 passed; Ruff and targeted mypy passed for the new reward component."
+      "test_result": "Research-only contextual execution policy and fill-based reward integration pass focused tests, Ruff and scoped mypy. Prospective training, durable recovery, forward paper integration and empirical execution advantage remain unverified.",
+      "artifact_hash": "e9b2d05591fb603fa9c2ff5c3cd39b2796ab8676851a24ddc1615b5bd7c3ff34",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-20-09-contextual-execution-bandit-acceptance-2026-11-29.json",
+          "sha256": "e9b2d05591fb603fa9c2ff5c3cd39b2796ab8676851a24ddc1615b5bd7c3ff34"
+        }
+      ]
     },
     {
       "id": "SL-20-10",
@@ -19567,17 +19606,29 @@
       "id": "SL-21-18",
       "text": "Publish combined capital allocation report excluding incomparable hypothetical returns and duplicated exposure.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "No combined capital-allocation report was found that deduplicates underlying exposures and suppresses incomparable hypothetical desk returns."
+        "Added src/financial_brain/portfolio/capital_allocation_report.py: deterministic report groups observed-paper returns by exact period and return-basis hash, excludes hypothetical/unverified totals, deduplicates identical stable capital/return/position IDs, rejects conflicting identity reuse, nets signed exposures, preserves gross and unresolved amounts, and hashes the output.",
+        "Documentation: docs/research/combined-capital-allocation-report-v1.md. Report explicitly says caller-supplied data, no source authentication, and no account reconciliation.",
+        "Acceptance record docs/edge-program/SL-21-18-combined-capital-allocation-acceptance-2026-11-29.json; SHA-256 a5dca2835e1760a62cc71e0b87527900c47a0f6d281b7df656efc457d9338f76."
       ],
-      "blocker": "The required governed cross-desk capital report has not been implemented.",
-      "last_audited_at_utc": "2026-11-24T18:37:08Z",
-      "commit": "101b1bdd",
+      "blocker": "Not integrated with a complete authoritative canonical portfolio snapshot or governed desk-return sources; input evidence classes, IDs and source hashes are caller-supplied and not independently authenticated. End-to-end completeness and account reconciliation are unverified.",
+      "last_audited_at_utc": "2026-11-29T10:56:54Z",
+      "commit": null,
       "test_evidence": [
-        "Desk-focused verification: 34 passed in 181.74s across tests/test_etf_valuation.py, test_etf_pricing.py, test_etf_cross_asset_rotation.py, test_mf_decisions.py, test_forward_edge_futures_roll.py and test_kernel_accounting_extra.py. The MF decision panel test was made date-relative after it failed against a hard-coded 2026-11-24 as-of date on 2026-11-25 Asia/Kolkata; isolated rerun passed, then all six modules passed."
+        "python -m pytest tests/test_capital_allocation_report.py -q: 9 passed, including strict CLI schema and deterministic output tests.",
+        "python -m pytest tests/test_capital_allocation_report.py tests/test_cross_desk_overlap.py tests/test_capability_ownership.py -q: 18 passed.",
+        "ruff check src/financial_brain/portfolio/capital_allocation_report.py scripts/build_capital_allocation_report.py tests/test_capital_allocation_report.py scripts/capability_ownership.py: passed.",
+        "mypy src/financial_brain/portfolio/capital_allocation_report.py scripts/build_capital_allocation_report.py: passed."
       ],
-      "test_result": "Representative ETF/MF/futures suite: 34 passed after correcting the date-relative MF decision panel test."
+      "test_result": "The report and CLI verify grouping/exclusions/deduplication and strict deterministic input/output on supplied fixtures. No live-book completeness, reconciliation or profitability claim is made.",
+      "artifact_hash": "a5dca2835e1760a62cc71e0b87527900c47a0f6d281b7df656efc457d9338f76",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-21-18-combined-capital-allocation-acceptance-2026-11-29.json",
+          "sha256": "a5dca2835e1760a62cc71e0b87527900c47a0f6d281b7df656efc457d9338f76"
+        }
+      ]
     },
     {
       "id": "SL-22-01",
@@ -20094,17 +20145,22 @@
       "id": "SL-23-11",
       "text": "Compare fixed champion, online bandit, meta learner and regime router over same stress matrix.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "No common stress harness compares fixed champion, online bandit, meta learner and regime router on the same frozen stress matrix; the online bandit arm is absent."
+        "src/financial_brain/learning/stress_comparison.py requires FIXED_CHAMPION, ONLINE_BANDIT, META_LEARNER and REGIME_ROUTER to cover every case exactly once on a single content-hashed synthetic stress matrix.",
+        "Policy versions are pinned across the same matrix; common costs, liquidity multipliers, instrument universe and gross-exposure cap are enforced. Deterministic case-wise net P&L and cost reports are content-hashed.",
+        "docs/research/common-policy-stress-matrix-v1.md documents scope and remaining adapter, calibration, path-replay and prospective-cohort work.",
+        "Acceptance evidence: tests/test_stress_comparison.py (7 passed), Ruff and mypy passed."
       ],
-      "blocker": "Required comparative policies and shared test cohort are not registered.",
-      "last_audited_at_utc": "2026-11-24T18:58:57Z",
-      "commit": "56b0fe8f",
+      "blocker": "Actual policy adapters and a protected historical/prospective stress cohort are not integrated; synthetic case-wise scores are not policy performance evidence.",
+      "last_audited_at_utc": "2026-11-29T11:32:26Z",
       "test_evidence": [
-        "Regime/guard verification: 13 passed in tests/test_phase1_regime.py and tests/test_forward_edge_risk_throttle.py; after pinning the test to the explicit REGIME_UNKNOWN state, the targeted unknown-regime throttle test passed (1 passed). Ruff and mypy passed for regime/brain.py."
+        "python -m pytest tests/test_stress_comparison.py -q: 7 passed",
+        "python -m ruff check src/financial_brain/learning/stress_comparison.py tests/test_stress_comparison.py: passed",
+        "python -m mypy src/financial_brain/learning/stress_comparison.py: success, no issues found"
       ],
-      "test_result": "Regime and unknown-risk fallback verified; 13 paired regime/guard tests passed and explicit REGIME_UNKNOWN guard test passed."
+      "test_result": "Common four-family synthetic stress comparison contract verified; 7 focused tests passed, Ruff and mypy passed. Actual policy adapter integration and empirical cohort remain incomplete.",
+      "artifact_sha256": "ca931ee010e4fe0544b109a835ab5561200d3b701e85304e130f2acbd3b87706"
     },
     {
       "id": "SL-23-12",
@@ -20326,17 +20382,29 @@
       "id": "SL-24-06",
       "text": "For sequential RL implement appropriate trajectory or per-decision importance weights with variance bounds; abstain when variance explodes.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "Trajectory records represent sequential transitions, but no per-decision/trajectory importance estimator, variance bound or sequential-OPE abstention gate was found."
+        "Added src/financial_brain/learning/sequential_ope.py: complete-episode trajectory IS, per-decision IS and per-decision SNIS from full step-level target/behavior distributions; reports per-depth ESS and a bounded episode-level empirical-Bernstein PDIS interval.",
+        "Unsupported actions, cumulative weight explosions, inadequate ESS, wide confidence radius, malformed episode ordering, invalid propensity, causal timestamp and reward-bound violations fail closed or abstain with NO_VALID_OPE. Replay labels remain explicit and results cannot promote policies.",
+        "Documentation: docs/research/sequential-off-policy-evaluation-v1.md.",
+        "Acceptance record docs/edge-program/SL-24-06-sequential-ope-acceptance-2026-11-29.json; SHA-256 fa6acc5552686fd4371ce0fafd333eaf6ca3eb2a8116e2736c11fde3e558ac0e."
       ],
-      "blocker": "Sequential RL off-policy estimator and variance controls are absent.",
-      "last_audited_at_utc": "2026-11-24T19:04:33Z",
-      "commit": "16899e7f",
+      "blocker": "Episode-independence assumption is not suitable for unclustered market sequences without higher-level session/instrument dependence controls. Input propensities, support, evidence labels and source hashes are caller-supplied and unauthenticated; no conservative RL/paper-runner promotion path consumes the report, and no prospective cohort is evaluated.",
+      "last_audited_at_utc": "2026-11-29T11:03:00Z",
+      "commit": null,
       "test_evidence": [
-        "OPE/learning verification: 24 passed across tests/test_learning_off_policy.py, test_learning_trajectory.py, test_family_validation.py, test_forward_edge_champion_challenger.py and test_phase2_replay.py; Ruff and mypy passed for learning/off_policy.py."
+        "python -m pytest tests/test_sequential_ope.py -q: 6 passed.",
+        "ruff check src/financial_brain/learning/sequential_ope.py tests/test_sequential_ope.py: passed.",
+        "mypy src/financial_brain/learning/sequential_ope.py: passed."
       ],
-      "test_result": "OPE and existing evaluation controls: 24 tests passed; Ruff and targeted mypy passed for the OPE module."
+      "test_result": "Sequential estimators, support checks, ESS/uncertainty abstention and trajectory invariants pass focused tests; no policy advantage, clustered confidence or prospective RL evidence is claimed.",
+      "artifact_hash": "fa6acc5552686fd4371ce0fafd333eaf6ca3eb2a8116e2736c11fde3e558ac0e",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-24-06-sequential-ope-acceptance-2026-11-29.json",
+          "sha256": "fa6acc5552686fd4371ce0fafd333eaf6ca3eb2a8116e2736c11fde3e558ac0e"
+        }
+      ]
     },
     {
       "id": "SL-24-07",
@@ -20782,17 +20850,29 @@
       "id": "SL-25-12",
       "text": "Separate scheduled retraining from performance-triggered retraining and count each as a new selection decision.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "No scheduled-versus-performance-triggered retraining policy with separate selection-decision accounting was found."
+        "Added src/financial_brain/learning/retraining_decisions.py: append-only FULL-synchronous SQLite WAL separates SCHEDULED and PERFORMANCE_TRIGGERED events, requires schedule or alert reference, eligible-data cutoff and dataset/protocol/evidence hashes, validates the named threshold breach, rejects duplicate trigger reuse and counts each accepted retrain as one policy-family selection.",
+        "Exact retries are idempotent; conflicting decision IDs fail. Global chain verification detects tampering and state survives restart. Documentation: docs/research/retraining-selection-decision-ledger-v1.md.",
+        "Acceptance record docs/edge-program/SL-25-12-retraining-selection-ledger-acceptance-2026-11-29.json; SHA-256 8d19ac58ae0d2e839ae338eae51f40199ae608f5103510a2c52211c6c0bd38a4."
       ],
-      "blocker": "Retraining triggers/cadence and multiplicity records are absent.",
-      "last_audited_at_utc": "2026-11-24T19:15:26Z",
-      "commit": "5e649584",
+      "blocker": "Scheduled cadence generation, live performance monitoring and trainer invocation are not wired to this ledger; global selection-family multiplicity and external retrainer run reconciliation remain outstanding. Evidence hashes/trigger sources are caller supplied and unauthenticated.",
+      "last_audited_at_utc": "2026-11-29T11:13:11Z",
+      "commit": null,
       "test_evidence": [
-        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry."
+        "python -m pytest tests/test_retraining_decisions.py -q: 9 passed.",
+        "python -m pytest tests/test_retraining_decisions.py tests/test_learning_policy_registry.py tests/test_sequential_ope.py -q: 19 passed.",
+        "ruff check src/financial_brain/learning/retraining_decisions.py tests/test_retraining_decisions.py scripts/capability_ownership.py: passed.",
+        "mypy src/financial_brain/learning/retraining_decisions.py: passed."
       ],
-      "test_result": "Policy registry/champion governance: 35 tests passed; Ruff and targeted mypy passed for the registry."
+      "test_result": "Scheduled/performance trigger distinction, selection counts, threshold/cutoff gates, idempotency, duplicate prevention, restart, hash-chain integrity and append-only guarantees pass focused tests. Trainer integration and complete multiplicity accounting remain unverified.",
+      "artifact_hash": "8d19ac58ae0d2e839ae338eae51f40199ae608f5103510a2c52211c6c0bd38a4",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-25-12-retraining-selection-ledger-acceptance-2026-11-29.json",
+          "sha256": "8d19ac58ae0d2e839ae338eae51f40199ae608f5103510a2c52211c6c0bd38a4"
+        }
+      ]
     },
     {
       "id": "SL-25-13",
@@ -21110,18 +21190,28 @@
         "src/financial_brain/forward_edge/source_enrollment.py: source identity, product, license basis, permitted use, storage and redistribution policy are bound to exact-scope human approval.",
         "src/financial_brain/forward_edge/options_risk.py: unbounded or undefined short-option risk requires exact-scope human approval; the receipt is explicitly research-only.",
         "Existing governance.py authorize_economic_change, trials.py budget amendment gates, and capital_scaling.py approval gate cover leverage, changed trial budgets and capital changes.",
-        "Remaining: source enrollment is not yet enforced across every provider factory/ingestion path; approval receipts are not durable or cryptographically authenticated; options review is not wired into all strategy and paper-book paths."
+        "Remaining: source enrollment is not yet enforced across every provider factory/ingestion path; approval receipts are not durable or cryptographically authenticated; options review is not wired into all strategy and paper-book paths.",
+        "src/financial_brain/forward_edge/approvals.py: ApprovalReceiptStore persists signed Ed25519 approvals in a FULL-synchronous SQLite WAL with immutable-row triggers, a hash-linked receipt sequence, exact-scope/expiry checks and lookup against deployment-supplied actor keys.",
+        "docs/edge-program/SL-26-11-signed-approval-store-2026-11-29.json records source hashes, verification and unresolved identity/deployment boundaries."
       ],
-      "blocker": "Human-review contracts exist for the named changes, but provider-wide enforcement, durable approval storage/authentication, and end-to-end options path integration remain outstanding.",
-      "last_audited_at_utc": "2026-11-29T05:41:20Z",
-      "commit": "c362eee2",
+      "blocker": "Trusted actor identity/key provisioning, key rotation/revocation, external journal anchoring and backup/restore remain unimplemented; source enrollment is not enforced across every provider/ingestion path, and high-risk option review is not wired through every strategy and paper-book path.",
+      "last_audited_at_utc": "2026-11-29T09:05:08Z",
+      "commit": "373e5e31",
       "test_evidence": [
         "39 focused human-review, options-risk, governance, capital-scaling and trial-integrity tests passed.",
         "tests/test_source_inventory.py: 5 passed; source inventory and forward-engine dependency graph freshness checks passed.",
         "tests/test_capability_ownership.py: 3 passed; capability ownership inventory verified (29 contracts, 588 modules).",
-        "Ruff, compileall, strict COMPLETE-claim gate and checklist audit-export freshness checks passed."
+        "Ruff, compileall, strict COMPLETE-claim gate and checklist audit-export freshness checks passed.",
+        "tests/test_forward_edge_human_review.py: 7 passed including durable receipt reopen, trusted-key verification, exact-scope lookup, expiry, unsigned/untrusted rejection and journal-tamper detection.",
+        "Ruff, targeted mypy and compileall passed for the signed approval store."
       ],
-      "test_result": "39 focused behavior tests, 5 source inventory tests and 3 capability ownership tests passed; Ruff, compileall and checklist gates passed. SL-26-11 remains PARTIAL because provider-wide enforcement, durable authenticated approvals and complete strategy/paper integration remain outstanding."
+      "test_result": "Signed approvals can now be durably recorded and verified against deployment-supplied actor keys; the append-only SQLite hash chain and fail-closed lookup are tested. SL-26-11 remains PARTIAL because deployment identity/key governance and provider-wide/options-path enforcement are not established.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-11-signed-approval-store-2026-11-29.json",
+          "sha256": "7dad21090dcbce6c0f054ace49dab950b2b76e93792eca51498ac13a191b6aaf"
+        }
+      ]
     },
     {
       "id": "SL-26-12",
@@ -22893,7 +22983,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T04:34:50Z",
+    "as_of_utc": "2026-11-29T11:47:28Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -24024,9 +24114,9 @@
     "audited_count": 1125,
     "status_counts": {
       "COMPLETE": 118,
-      "PARTIAL": 989,
       "EXTERNAL_BLOCKED": 7,
-      "NOT_STARTED": 11,
+      "NOT_STARTED": 4,
+      "PARTIAL": 996,
       "UNASSESSED": 253
     },
     "verified_complete_count": 118,
@@ -24188,9 +24278,9 @@
   },
   "counts_by_status": {
     "COMPLETE": 118,
-    "PARTIAL": 989,
     "EXTERNAL_BLOCKED": 7,
-    "NOT_STARTED": 11,
+    "NOT_STARTED": 4,
+    "PARTIAL": 996,
     "UNASSESSED": 253
   }
 }

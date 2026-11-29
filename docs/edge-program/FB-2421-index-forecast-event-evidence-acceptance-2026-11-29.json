@@ -1,0 +1,25 @@
+{
+  "schema": "financial-brain.fb-2421-acceptance.v1",
+  "checklist_id": "FB-2421",
+  "status": "PARTIAL",
+  "accepted_at_utc": "2026-11-29T11:47:28Z",
+  "implementation": "src/financial_brain/forecasting/index_journal.py",
+  "tests": [
+    "tests/test_forecasting_index_journal.py: 8 passed",
+    "Combined index journal, 15-minute forecast, and market tests: 31 passed",
+    "Ruff passed",
+    "mypy passed"
+  ],
+  "evidence": [
+    "Append-only records now persist forecast_id and index_id; bar cutoff and source-data clocks; model, feature, and strategy/config hashes; probabilities; option quote snapshots; expected cost; and explicit paper eligibility/refusal reason.",
+    "Observed option quote snapshots require a source snapshot hash, bid/ask, displayed depth, observed/available clocks, chronology, and freshness before paper eligibility.",
+    "Legacy SQLite journals migrate with explicit UNKNOWN_LEGACY and paper-ineligible values rather than fabricated evidence.",
+    "Database update/delete triggers continue to enforce append-only journal rows; stable forecast identity includes index, interval, model, and strategy/config versions."
+  ],
+  "limitations": [
+    "The production/index forecast decision path is not wired to append every valid issue automatically.",
+    "No observed permissioned option-quote feed or independently verified paper-eligibility source is provided by this journal contract.",
+    "Expected cost is a supplied estimate; this package does not calibrate it from fills."
+  ],
+  "research_note": "docs/research/index-forecast-decision-evidence-v1.md"
+}
