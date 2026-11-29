@@ -7,6 +7,8 @@ or when the scope hash no longer matches (a stale approval for an older charter)
 from __future__ import annotations
 
 import re
+import hashlib
+import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -14,7 +16,7 @@ APPROVAL_KINDS = frozenset({
     "STRATEGY_ENROLLMENT", "ACCOUNT", "VENUE", "LEVERAGE", "CAPITAL", "LIVE_CASH_ENABLE",
     "PROTECTED_TRIAL", "TRIAL_BUDGET_AMENDMENT", "Q1_PROTOCOL_AMENDMENT",
     "MICRO_RISK_BUDGET", "DISARM_RESET", "DATA_EXCLUSION_REVIEW", "HOLDOUT_ACCESS",
-    "SCIENTIFIC_NOVELTY",
+    "SCIENTIFIC_NOVELTY", "DATA_SOURCE_ENROLLMENT", "HIGH_RISK_DERIVATIVE",
 })
 #: Actor identifiers that name software, not a person. Matched case-insensitively at the start of the id.
 _AGENT_ID = re.compile(r"^(agent|ai|llm|bot|claude|gpt|assistant|system|automation|cron|ci|script|model)([:/_\- ]|$)",
@@ -24,6 +26,16 @@ _SHA = re.compile(r"^[0-9a-f]{64}$")
 
 class ApprovalError(ValueError):
     pass
+
+
+def approval_scope_sha256(scope: dict) -> str:
+    """Return a deterministic digest for the exact JSON-compatible scope being approved."""
+    try:
+        encoded = json.dumps(scope, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                             allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ApprovalError("approval scope must be finite JSON-compatible data") from exc
+    return hashlib.sha256(encoded).hexdigest()
 
 
 @dataclass(frozen=True)
