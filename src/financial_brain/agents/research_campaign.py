@@ -114,6 +114,28 @@ _LINEAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 
 
 @dataclass(frozen=True)
+class CandidateCitation:
+    """A typed rationale claim linked to a frozen research-context record."""
+
+    claim_type: str
+    record_id: str
+    difference: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.claim_type not in {
+            "DATA_AVAILABILITY", "ECONOMIC_MECHANISM", "FAILED_VERSION_DIFFERENCE",
+        }:
+            raise ValueError("unsupported candidate rationale claim type")
+        if not isinstance(self.record_id, str) or not _LINEAGE_ID.fullmatch(self.record_id):
+            raise ValueError("rationale citation record_id must be a stable identifier")
+        if self.claim_type == "FAILED_VERSION_DIFFERENCE":
+            if not isinstance(self.difference, str) or not self.difference.strip():
+                raise ValueError("failed-version citation must describe the candidate difference")
+        elif self.difference is not None:
+            raise ValueError("difference is only valid for failed-version citations")
+
+
+@dataclass(frozen=True)
 class Candidate:
     hypothesis_id: str
     parent_hypothesis_id: str
@@ -124,6 +146,18 @@ class Candidate:
     mechanism: str
     distinction_from_failures: str
     evaluation_contract: dict[str, Any]
+    rationale_citations: tuple[CandidateCitation, ...] = ()
+
+    def __post_init__(self) -> None:
+        citations = self.rationale_citations
+        if isinstance(citations, (list, tuple)):
+            normalized = tuple(
+                item if isinstance(item, CandidateCitation)
+                else CandidateCitation(**item) if isinstance(item, dict)
+                else item
+                for item in citations
+            )
+            object.__setattr__(self, "rationale_citations", normalized)
 
     def validate(self) -> None:
         for name in ("hypothesis_id", "parent_hypothesis_id", "family_id", "title", "proposal",
@@ -136,6 +170,21 @@ class Candidate:
         if not isinstance(self.evaluation_contract, dict) or not self.evaluation_contract:
             raise ValueError("sealed evaluation contract is required")
         _canonical(self.evaluation_contract)
+        if not isinstance(self.rationale_citations, tuple) or any(
+            not isinstance(citation, CandidateCitation) for citation in self.rationale_citations
+        ):
+            raise ValueError("rationale citations must be an immutable tuple of citations")
+        claims = {citation.claim_type for citation in self.rationale_citations}
+        required_claims = {
+            "DATA_AVAILABILITY", "ECONOMIC_MECHANISM", "FAILED_VERSION_DIFFERENCE",
+        }
+        if not required_claims.issubset(claims):
+            missing = ", ".join(sorted(required_claims - claims))
+            raise ValueError(f"candidate must cite data, economic mechanism and failed versions; missing {missing}")
+        if len({(citation.claim_type, citation.record_id) for citation in self.rationale_citations}) != len(
+            self.rationale_citations
+        ):
+            raise ValueError("rationale citations must be unique")
 
 
 def _canonical(value: Any) -> str:
@@ -368,6 +417,7 @@ class Campaign:
     def run_fixture(self, candidate: Candidate, fixture: dict[str, Any]) -> dict[str, Any]:
         """Validate a sealed fixture record without running candidate-provided code."""
         candidate.validate()
+        self._validate_rationale_citations(candidate)
         if not self.authorize("RUN_FIXTURE_BACKTEST"):
             raise PermissionError("fixture backtest action denied")
         digest = seal_contract(candidate.evaluation_contract)
@@ -389,6 +439,58 @@ class Campaign:
                   "execution_allowed": False}
         self._record("FIXTURE_EVALUATED", result)
         return result
+
+    def _validate_rationale_citations(self, candidate: Candidate) -> None:
+        """Resolve rationale claims against the campaign's frozen source catalog."""
+        if self.context_catalog is None:
+            raise ValueError("a frozen research context catalog is required to verify candidate citations")
+        records = {record.record_id: record for record in self.context_catalog.records}
+        allowed_record_ids = {
+            record_id for identifiers in self.allowed_context.values() for record_id in identifiers
+        }
+        expected_categories = {
+            "DATA_AVAILABILITY": {"DATASET_CATALOG"},
+            "ECONOMIC_MECHANISM": {"ECONOMIC_RESEARCH", "RESEARCH_NOTE"},
+            "FAILED_VERSION_DIFFERENCE": {"FAILED_TRIAL"},
+        }
+        resolved: dict[str, list[ResearchContextRecord]] = {}
+        for citation in candidate.rationale_citations:
+            if citation.record_id not in allowed_record_ids:
+                raise PermissionError(
+                    f"candidate citation {citation.record_id} is outside the declared context allowlist"
+                )
+            record = records.get(citation.record_id)
+            if record is None:
+                raise ValueError(f"candidate citation {citation.record_id} is not in the frozen context catalog")
+            if record.category not in expected_categories[citation.claim_type]:
+                raise ValueError(
+                    f"candidate citation {citation.record_id} has category {record.category}, "
+                    f"not valid for {citation.claim_type}"
+                )
+            if citation.claim_type == "DATA_AVAILABILITY" and record.available_at_utc is None:
+                raise ValueError("data-availability citation lacks point-in-time availability")
+            resolved.setdefault(citation.claim_type, []).append(record)
+        dataset_id = candidate.evaluation_contract.get("dataset")
+        if not any(record.record_id == dataset_id for record in resolved["DATA_AVAILABILITY"]):
+            raise ValueError("evaluation dataset must match a cited point-in-time dataset catalog record")
+        if not resolved.get("ECONOMIC_MECHANISM"):
+            raise ValueError("candidate must cite an economic mechanism source")
+        if not resolved.get("FAILED_VERSION_DIFFERENCE"):
+            raise ValueError("candidate must cite at least one failed prior version")
+        self._record("RATIONALE_CITATIONS_VERIFIED", {
+            "catalog_sha256": self.context_catalog.snapshot_sha256,
+            "citations": [
+                {
+                    "claim_type": citation.claim_type,
+                    "record_id": citation.record_id,
+                    "category": records[citation.record_id].category,
+                    "content_sha256": records[citation.record_id].content_sha256,
+                    "available_at_utc": records[citation.record_id].available_at_utc,
+                    "difference": citation.difference,
+                }
+                for citation in candidate.rationale_citations
+            ],
+        })
 
     def rehearse(self, candidate: Candidate, fixture: dict[str, Any]) -> dict[str, Any]:
         candidate.validate()

@@ -153,7 +153,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_campaign.py",
-      "source_sha256": "eb49e380942e4c6a02809f303cc0bf915cdb68b51ff6d54690619b7bcd1d552c",
+      "source_sha256": "0b5778fa8ca60e3a2ae1e97aa436d3000deaf0891637704c1f6153389317a875",
       "test_paths": []
     },
     {
@@ -371,6 +371,7 @@
         "agents.independent_reproduction",
         "agents.research_budget",
         "agents.research_campaign",
+        "agents.research_context",
         "agents.research_outcome_archive",
         "agents.research_strategy_dsl",
         "argparse",
@@ -452,7 +453,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "62b5cc794c5953b997549bca3cdb1f83e097b7ce67c1b67e595bd73bb8a3764c",
+      "source_sha256": "c9eb36b370bb4a50686b1c4ef3415521ce9b3d6dbf61fa32ec280194472e20a7",
       "test_paths": [
         "tests/test_mf_decisions.py",
         "tests/test_oci_sandbox.py",

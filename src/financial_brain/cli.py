@@ -123,7 +123,8 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
     """Run a deterministic, fixture-only research campaign contract rehearsal."""
     from pathlib import Path
 
-    from .agents.research_campaign import Campaign, Candidate
+    from .agents.research_campaign import Campaign, Candidate, CandidateCitation
+    from .agents.research_context import ResearchContextCatalog, ResearchContextRecord
     from .agents.research_outcome_archive import ResearchOutcomeArchive
 
     try:
@@ -144,15 +145,30 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
         if not isinstance(payload["candidate"], dict) or not isinstance(payload["fixture"], dict):
             raise ValueError("candidate and fixture must be JSON objects")
         context = payload["context"]
-        if not isinstance(context, dict) or set(context) != {"catalog_id", "items"}:
-            raise ValueError("context must contain exactly catalog_id and items")
+        if not isinstance(context, dict) or set(context) != {"catalog_id", "items", "records"}:
+            raise ValueError("context must contain exactly catalog_id, items and records")
         if not isinstance(context["catalog_id"], str) or not isinstance(context["items"], list) or not all(
             isinstance(item, str) for item in context["items"]
         ):
             raise ValueError("context catalog_id and items must be a string and string list")
+        if not isinstance(context["records"], list) or any(
+            not isinstance(record, dict) for record in context["records"]
+        ):
+            raise ValueError("context records must be a list of frozen research source records")
 
-        candidate = Candidate(**payload["candidate"])
-        campaign = Campaign(allowed_context={context["catalog_id"]: tuple(context["items"])})
+        candidate_payload = dict(payload["candidate"])
+        citations = candidate_payload.get("rationale_citations")
+        if not isinstance(citations, list) or any(not isinstance(item, dict) for item in citations):
+            raise ValueError("candidate rationale_citations must be a list of typed citation objects")
+        candidate_payload["rationale_citations"] = tuple(
+            CandidateCitation(**item) for item in citations
+        )
+        candidate = Candidate(**candidate_payload)
+        catalog = ResearchContextCatalog(tuple(
+            ResearchContextRecord(**record) for record in context["records"]
+        ))
+        campaign = Campaign(allowed_context={context["catalog_id"]: tuple(context["items"])},
+                            context_catalog=catalog)
         campaign.register_baseline_hypothesis(
             payload["baseline"]["hypothesis_id"], payload["baseline"]["family_id"]
         )
