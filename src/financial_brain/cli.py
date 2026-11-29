@@ -311,6 +311,34 @@ def cmd_research_clean_room_prepare(args: argparse.Namespace) -> int:
         return 2
 
 
+def cmd_research_sandbox_run(args: argparse.Namespace) -> int:
+    """Run a declared research handler in a resource-bounded OCI child process."""
+    from pathlib import Path
+
+    from .research.oci_sandbox import SandboxError, SandboxLimits, SandboxRequest, run_sandboxed
+
+    try:
+        raw = json.loads(Path(args.request).read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            raise ValueError("sandbox request must be a JSON object")
+        limits = SandboxLimits(**raw.get("limits", {}))
+        request = SandboxRequest(
+            image=raw["image"], module=raw["module"], handler=raw["handler"],
+            payload=raw.get("payload", {}),
+            input_files=tuple(Path(value) for value in raw.get("input_files", [])),
+            import_allowlist=tuple(raw.get("import_allowlist", ("json", "math"))),
+            limits=limits,
+        )
+        result = run_sandboxed(request, runtime=args.runtime)
+        print(json.dumps({"status": result.status, "return_code": result.return_code,
+                          "result": result.result}, indent=2, sort_keys=True,
+                          ensure_ascii=False, allow_nan=False))
+        return 0
+    except (OSError, json.JSONDecodeError, TypeError, ValueError, KeyError, SandboxError) as exc:
+        print(f"research sandbox failed closed: {exc}", file=sys.stderr)
+        return 2
+
+
 def cmd_research_campaign_novelty(args: argparse.Namespace) -> int:
     """Require an externally signed baseline reproduction before novelty review."""
     from pathlib import Path
@@ -3208,6 +3236,13 @@ def main(argv: list[str] | None = None) -> int:
     prepare.add_argument("--agent-id", required=True, help="registered agent identifier")
     prepare.add_argument("--output", help="manifest path outside both worktree and protected data")
     prepare.set_defaults(fn=cmd_research_clean_room_prepare)
+
+    g = sub.add_parser("research-sandbox", help="execute a declared worker in a bounded OCI sandbox")
+    sandbox_sub = g.add_subparsers(dest="research_sandbox_action", required=True)
+    sandbox_run = sandbox_sub.add_parser("run", help="run an allowlisted handler; no unsandboxed fallback")
+    sandbox_run.add_argument("--request", required=True, help="sandbox worker request JSON")
+    sandbox_run.add_argument("--runtime", default="docker", help="Docker or compatible OCI runtime")
+    sandbox_run.set_defaults(fn=cmd_research_sandbox_run)
 
     g = sub.add_parser("inverse", help="read-only inverse-policy research")
     g.add_argument("--synthetic")
