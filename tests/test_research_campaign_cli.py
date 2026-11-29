@@ -46,3 +46,20 @@ def test_campaign_fixture_contract_is_sealed() -> None:
     payload = json.loads(open(FIXTURE, encoding="utf-8").read())
     candidate = Candidate(**payload["candidate"])
     assert payload["fixture"]["contract_sha256"] == seal_contract(candidate.evaluation_contract)
+
+
+def test_campaign_cli_archives_negative_outcome_idempotently(capsys, tmp_path) -> None:
+    from financial_brain.agents.research_outcome_archive import ResearchOutcomeArchive
+
+    archive = tmp_path / "research-outcomes.sqlite"
+    argv = ["research-campaign", "rehearse", "--fixture", FIXTURE, "--archive", str(archive)]
+    assert main(argv) == 0
+    first = json.loads(capsys.readouterr().out)
+    assert first["archive"]["verified"] is True
+    assert first["archive"]["created"] is True
+    assert main(argv) == 0
+    second = json.loads(capsys.readouterr().out)
+    assert second["archive"]["created"] is False
+    stored = ResearchOutcomeArchive(archive)
+    assert stored.verify()
+    assert stored.records()[0]["outcome"] == "NO_EDGE_FOUND"
