@@ -92,6 +92,17 @@
       "blockers": ["Prior-evidence and information-gain scores are researcher-declared and require review", "Historical search totals remain incomplete and are not imported into the prospective ledger", "Allocated abstract units are not measured CPU, GPU, human-hours, or cloud spend"]
     },
     {
+      "id": "restricted-research-strategy-dsl",
+      "owner_role": "Research",
+      "maturity": "local_tested",
+      "execution_mode": "RESEARCH_REPLAY",
+      "fidelity": "Static registered JSON expression interpreter over caller-supplied numeric fixtures; no arbitrary Python, market access, fills, or P&L computation.",
+      "evidence": ["tests/test_research_strategy_dsl.py"],
+      "source": ["src/financial_brain/agents/research_strategy_dsl.py", "src/financial_brain/cli.py"],
+      "tests": ["tests/test_research_strategy_dsl.py"],
+      "blockers": ["Does not provide OS process isolation or host resource limits", "Caller-provided feature entitlement and point-in-time provenance are not authenticated"]
+    },
+    {
       "id": "shadow-mode-policy",
       "owner_role": "Execution",
       "maturity": "partial",

@@ -223,6 +223,73 @@ def cmd_research_campaign_allocate_budget(args: argparse.Namespace) -> int:
         return 2
 
 
+def cmd_research_dsl_compile(args: argparse.Namespace) -> int:
+    """Compile restricted expression syntax into a signed-by-hash JSON DSL record."""
+    from pathlib import Path
+
+    from .agents.research_strategy_dsl import compile_strategy_dsl
+
+    try:
+        program = compile_strategy_dsl(
+            strategy_id=args.strategy_id,
+            entry_expression=args.entry,
+            exit_expression=args.exit,
+            evaluation_contract_sha256=args.contract_sha256,
+        )
+        rendered = json.dumps(program, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
+        if args.output:
+            output = Path(args.output)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            temporary = output.with_name(output.name + ".tmp")
+            temporary.write_text(rendered, encoding="utf-8", newline="\n")
+            temporary.replace(output)
+        else:
+            print(rendered, end="")
+        return 0
+    except (OSError, TypeError, ValueError, KeyError) as exc:
+        print(f"research DSL compilation failed: {exc}", file=sys.stderr)
+        return 2
+
+
+def cmd_research_dsl_evaluate(args: argparse.Namespace) -> int:
+    """Evaluate only registered DSL nodes over a caller-provided numeric fixture."""
+    from pathlib import Path
+
+    from .agents.research_strategy_dsl import DATA_SCHEMA, evaluate_strategy_dsl
+
+    try:
+        program_path = Path(args.program)
+        data_path = Path(args.data)
+        program = json.loads(program_path.read_text(encoding="utf-8"))
+        data = json.loads(data_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or set(data) != {"schema", "columns"} or data["schema"] != DATA_SCHEMA:
+            raise ValueError("data file must exactly match fb.research-dsl-data.v1")
+        result = evaluate_strategy_dsl(program, data["columns"])
+        entry = result.pop("entry_mask")
+        exit_signal = result.pop("exit_mask")
+        report = {
+            "schema": "fb.research-dsl-evaluation.v1",
+            **result,
+            "entry_signal_count": sum(entry),
+            "exit_signal_count": sum(exit_signal),
+        }
+        rendered = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
+        if args.output:
+            output = Path(args.output)
+            if output.resolve() in {program_path.resolve(), data_path.resolve()}:
+                raise ValueError("evaluation output must not overwrite the program or data snapshot")
+            output.parent.mkdir(parents=True, exist_ok=True)
+            temporary = output.with_name(output.name + ".tmp")
+            temporary.write_text(rendered, encoding="utf-8", newline="\n")
+            temporary.replace(output)
+        else:
+            print(rendered, end="")
+        return 0
+    except (OSError, json.JSONDecodeError, TypeError, ValueError, KeyError) as exc:
+        print(f"research DSL evaluation failed: {exc}", file=sys.stderr)
+        return 2
+
+
 def cmd_research_campaign_novelty(args: argparse.Namespace) -> int:
     """Require an externally signed baseline reproduction before novelty review."""
     from pathlib import Path
@@ -3091,6 +3158,22 @@ def main(argv: list[str] | None = None) -> int:
                          help="externally provisioned fb.independent-evaluator-trust-roots.v1 JSON file")
     novelty.add_argument("--output", help="write the auditable novelty-gate report without modifying inputs")
     novelty.set_defaults(fn=cmd_research_campaign_novelty)
+
+    g = sub.add_parser("research-dsl", help="restricted, no-code-execution strategy DSL")
+    dsl_sub = g.add_subparsers(dest="research_dsl_action", required=True)
+    dsl_compile = dsl_sub.add_parser("compile", help="compile expressions into pinned JSON DSL")
+    dsl_compile.add_argument("--strategy-id", required=True)
+    dsl_compile.add_argument("--contract-sha256", required=True,
+                             help="hash of the sealed evaluation contract")
+    dsl_compile.add_argument("--entry", required=True, help="entry boolean expression over registered features")
+    dsl_compile.add_argument("--exit", required=True, help="exit boolean expression over registered features")
+    dsl_compile.add_argument("--output", help="write the compiled JSON program to this path")
+    dsl_compile.set_defaults(fn=cmd_research_dsl_compile)
+    dsl_evaluate = dsl_sub.add_parser("evaluate", help="evaluate a DSL program over a numeric JSON snapshot")
+    dsl_evaluate.add_argument("--program", required=True, help="fb.research-strategy-dsl.v1 program JSON")
+    dsl_evaluate.add_argument("--data", required=True, help="fb.research-dsl-data.v1 numeric snapshot JSON")
+    dsl_evaluate.add_argument("--output", help="write counts and hashes, without P&L, to this path")
+    dsl_evaluate.set_defaults(fn=cmd_research_dsl_evaluate)
 
     g = sub.add_parser("inverse", help="read-only inverse-policy research")
     g.add_argument("--synthetic")
