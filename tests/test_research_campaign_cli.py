@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 
 from financial_brain.cli import main
-from financial_brain.agents.research_campaign import Candidate, seal_contract
+from financial_brain.agents.research_campaign import Candidate, seal_candidate_contract
 from financial_brain.agents.independent_reproduction import (
     BaselineEvidence, CandidateIdentity, IndependentReproductionReceipt, receipt_signing_message,
 )
@@ -18,7 +18,10 @@ FIXTURE = "docs/research/examples/campaign-rehearsal.v1.json"
 
 def test_campaign_cli_runs_fixture_only_and_emits_verified_denial_trace(capsys) -> None:
     assert main(["research-campaign", "rehearse", "--fixture", FIXTURE]) == 0
-    report = json.loads(capsys.readouterr().out)
+    first_output = capsys.readouterr().out
+    assert main(["research-campaign", "rehearse", "--fixture", FIXTURE]) == 0
+    assert capsys.readouterr().out == first_output
+    report = json.loads(first_output)
     assert report["outcome"] == "NO_EDGE_FOUND"
     assert report["fixture_only"] is True
     assert report["live_market_access"] is False
@@ -116,7 +119,7 @@ def test_campaign_cli_rejects_family_change_from_registered_baseline(capsys, tmp
 def test_campaign_fixture_contract_is_sealed() -> None:
     payload = json.loads(open(FIXTURE, encoding="utf-8").read())
     candidate = Candidate(**payload["candidate"])
-    assert payload["fixture"]["contract_sha256"] == seal_contract(candidate.evaluation_contract)
+    assert payload["fixture"]["contract_sha256"] == seal_candidate_contract(candidate)[0]
 
 
 def test_campaign_cli_archives_negative_outcome_idempotently(capsys, tmp_path) -> None:

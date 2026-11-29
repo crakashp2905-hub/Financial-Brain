@@ -44,6 +44,20 @@
       "boundary": "Requires cited author assessments for lookahead, costs, multiple testing, survivorship, capacity and novelty; links each to category-appropriate frozen records and records source hashes. Every result remains REVIEW_REQUIRED; self-critique cannot clear a risk or substitute for an independent evaluator."
     },
     {
+      "id": "sealed_independent_evaluation_receipts",
+      "category": "research",
+      "owner": "src/financial_brain/agents/independent_evaluation.py",
+      "owner_symbol": "IndependentEvaluator/verify_independent_evaluation",
+      "implementations": [
+        "src/financial_brain/agents/research_campaign.py",
+        "src/financial_brain/cli.py",
+        "tests/test_independent_evaluation.py",
+        "tests/test_research_campaign.py",
+        "docs/research/campaign-rehearsal-v1.md"
+      ],
+      "boundary": "Seals and traces the test contract before requesting signed evaluator metrics; verifies candidate binding, post-seal timing, evaluator/author separation, metric digest and a caller-pinned Ed25519 key before exposing outcome. The bundled deterministic key is public demo-only; production service, trust-root governance and access isolation remain external."
+    },
+    {
       "id": "typed_campaign_tool_permissions",
       "category": "research",
       "owner": "src/financial_brain/agents/research_campaign.py",

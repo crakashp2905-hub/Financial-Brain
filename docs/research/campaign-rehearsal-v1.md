@@ -39,3 +39,21 @@ This is an in-process contract rehearsal. It is not an operating-system sandbox,
 not prove isolation against hostile Python or process code, and does not replace
 independent evaluation. Arbitrary candidate execution and protected data access remain
 outside this command.
+
+## Sealed evaluator result boundary
+
+The campaign now records `EVALUATION_CONTRACT_SEALED` before calling an
+`IndependentEvaluator`. The evaluator receives a `SealedEvaluationContract` that contains
+the candidate ID, author ID, contract hash, and seal time, but no outcome metrics. The
+signed receipt binds the candidate, contract digest, metrics digest, terminal outcome,
+evaluator/key IDs, and seal/attestation times. Metrics are returned to the campaign only
+after a caller-pinned Ed25519 key verifies, the evaluator differs from the candidate
+author, and the attestation follows the seal. The trace stores the evaluator key digest,
+signature, metric digest, and result after verification.
+
+The bundled CLI uses a deterministic, publicly derivable demo key and an in-process
+fixture adapter to keep the rehearsal reproducible. That key is forgeable by design and
+is not a trusted independent evaluator. Production still needs a separately operated
+evaluator service, external trust-root governance, access isolation, and operational
+proof that candidate authors cannot obtain outcomes before sealing. SL-26-07 therefore
+remains PARTIAL until that deployment evidence exists.

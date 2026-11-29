@@ -8,6 +8,7 @@
     "hypothesis_id": "campaign-demo-child-2",
     "parent_hypothesis_id": "campaign-demo-parent-1",
     "family_id": "fixture-momentum",
+    "author_id": "fixture-demo-agent-v1",
     "title": "Fixture-only momentum candidate",
     "proposal": "Point-in-time momentum persistence after fees and slippage; account for trial family, survivorship universe and capacity; distinct from prior failed baseline.",
     "data_availability": "Only the fixed point-in-time fixture is visible; availability timestamps are part of the sealed contract.",
@@ -37,7 +38,7 @@
     ]
   },
   "fixture": {
-    "contract_sha256": "80799a8f1848fc5781ac861cfa6e57995e549243f1a71da738ee2289735b117e",
+    "contract_sha256": "a5128110530ef74c40d787f7ef3550fb22843609101b6e040da7ef39d8f72c3e",
     "metrics": {
       "net_return": -0.01,
       "drawdown": 0.04

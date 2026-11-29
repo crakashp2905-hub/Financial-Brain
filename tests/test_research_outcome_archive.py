@@ -1,15 +1,40 @@
 from __future__ import annotations
 
 import hashlib
+import base64
 import sqlite3
 
 import pytest
 
 from financial_brain.agents.research_campaign import (
-    Campaign, Candidate, CandidateCitation, SelfCritiqueClaim, seal_contract,
+    Campaign, Candidate, CandidateCitation, SelfCritiqueClaim,
+    seal_candidate_contract,
 )
+from financial_brain.agents.independent_evaluation import EvaluationTrustRoot, FixtureOnlyEvaluator
 from financial_brain.agents.research_context import ResearchContextCatalog, ResearchContextRecord
 from financial_brain.agents.research_outcome_archive import ArchiveConflict, ResearchOutcomeArchive
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+
+def _rehearse(campaign: Campaign, candidate: Candidate, fixture: dict) -> dict:
+    private_key = Ed25519PrivateKey.from_private_bytes(
+        hashlib.sha256(b"deterministic research outcome archive test evaluator").digest()
+    )
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw,
+    )
+    evaluator_id, key_id = "independent-archive-evaluator", "archive-evaluation-key"
+    evaluator = FixtureOnlyEvaluator(
+        fixture, evaluator_id=evaluator_id, key_id=key_id, signing_key=private_key,
+        attested_at_utc="2026-11-29T07:00:01Z",
+    )
+    trust_roots = {(evaluator_id, key_id): EvaluationTrustRoot(
+        evaluator_id, key_id, base64.b64encode(public_key).decode("ascii"),
+    )}
+    return campaign.rehearse(
+        candidate, evaluator, trust_roots, sealed_at_utc="2026-11-29T07:00:00Z",
+    )
 
 
 def result(outcome: str = "NO_EDGE_FOUND") -> dict:
@@ -32,6 +57,7 @@ def result(outcome: str = "NO_EDGE_FOUND") -> dict:
     ))
     candidate = Candidate(
         hypothesis_id="child-1", parent_hypothesis_id="parent-1", family_id="family-1",
+        author_id="archive-agent",
         title="negative fixture finding", proposal="sealed fixture proposal",
         data_availability="point-in-time fixture", mechanism="fixed mechanism",
         distinction_from_failures="different from baseline",
@@ -55,8 +81,8 @@ def result(outcome: str = "NO_EDGE_FOUND") -> dict:
         allowed_context={"archive-fixture-catalog": tuple(summaries)},
     )
     campaign.register_baseline_hypothesis("parent-1", "family-1")
-    value = campaign.rehearse(candidate, {
-        "contract_sha256": seal_contract(candidate.evaluation_contract),
+    value = _rehearse(campaign, candidate, {
+        "contract_sha256": seal_candidate_contract(candidate)[0],
         "metrics": {"net_return": -0.01}, "outcome": outcome,
     })
     value["trace_sha256"] = campaign.events[-1]["sha256"]

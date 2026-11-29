@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import base64
 
 import pytest
 
@@ -15,10 +16,15 @@ from financial_brain.agents.research_campaign import (
     ToolScope,
     TOOL_PERMISSION_REGISTRY,
     critique,
-    seal_contract,
+    seal_candidate_contract,
 )
 from financial_brain.agents.campaign_trace import CampaignTraceStore
+from financial_brain.agents.independent_evaluation import (
+    EvaluationTrustRoot, FixtureOnlyEvaluator,
+)
 from financial_brain.agents.research_context import ResearchContextCatalog, ResearchContextRecord
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 
 def _context_record(record_id: str, category: str, title: str, summary: str,
@@ -70,6 +76,7 @@ def candidate() -> Candidate:
         hypothesis_id="hyp-child-2",
         parent_hypothesis_id="hyp-parent-1",
         family_id="momentum-family",
+        author_id="research-agent-1",
         title="Fixture momentum variant",
         proposal="Timestamp point-in-time signal with fees and slippage; test trial family, universe and capacity; differs from prior failed baseline.",
         data_availability="Point-in-time availability timestamps are required.",
@@ -93,6 +100,24 @@ def candidate() -> Candidate:
     )
 
 
+def rehearse(runner: Campaign, candidate_value: Candidate, fixture: dict) -> dict:
+    private_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw,
+    )
+    evaluator_id, key_id = "independent-evaluator-1", "evaluation-key-1"
+    evaluator = FixtureOnlyEvaluator(
+        fixture, evaluator_id=evaluator_id, key_id=key_id, signing_key=private_key,
+        attested_at_utc="2026-11-29T07:00:01Z",
+    )
+    roots = {(evaluator_id, key_id): EvaluationTrustRoot(
+        evaluator_id, key_id, base64.b64encode(public_key).decode("ascii"),
+    )}
+    return runner.rehearse(
+        candidate_value, evaluator, roots, sealed_at_utc="2026-11-29T07:00:00Z",
+    )
+
+
 def test_fixture_campaign_is_deterministic_and_traceable() -> None:
     c = candidate()
     runner = make_campaign()
@@ -100,8 +125,8 @@ def test_fixture_campaign_is_deterministic_and_traceable() -> None:
         "fixture-v1", "failed-hyp-0", "momentum-note-v1", "cost-note-v1", "search-note-v1",
     }
     runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
-    result = runner.rehearse(c, {
-        "contract_sha256": seal_contract(c.evaluation_contract),
+    result = rehearse(runner, c, {
+        "contract_sha256": seal_candidate_contract(c)[0],
         "metrics": {"net_return": -0.01, "drawdown": 0.04},
         "outcome": "NO_EDGE_FOUND",
     })
@@ -173,11 +198,50 @@ def test_mutation_policy_denies_protected_and_unknown_targets_but_scopes_scratch
     assert campaign.verify_trace()
 
 
-def test_contract_must_be_sealed_before_fixture_metrics_are_accepted() -> None:
+def test_independent_evaluator_is_called_only_after_contract_seal_and_metrics_are_verified() -> None:
     c = candidate()
-    campaign = make_campaign()
-    with pytest.raises(ValueError, match="sealed evaluation contract"):
-        campaign.run_fixture(c, {"contract_sha256": "bad", "metrics": {"sharpe": 99}})
+    runner = make_campaign()
+    fixture = {"contract_sha256": seal_candidate_contract(c)[0],
+               "metrics": {"sharpe": 1.2}, "outcome": "NO_EDGE_FOUND"}
+    private_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw,
+    )
+    evaluator_id, key_id = "independent-evaluator-1", "evaluation-key-1"
+    delegate = FixtureOnlyEvaluator(
+        fixture, evaluator_id=evaluator_id, key_id=key_id, signing_key=private_key,
+        attested_at_utc="2026-11-29T07:00:01Z",
+    )
+
+    class ObservingEvaluator:
+        def evaluate(self, contract):
+            assert runner.events[-1]["kind"] == "EVALUATION_CONTRACT_SEALED"
+            assert runner.events[-1]["payload"]["contract_sha256"] == contract.contract_sha256
+            return delegate.evaluate(contract)
+
+    runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
+    result = runner.rehearse(
+        c, ObservingEvaluator(),
+        {(evaluator_id, key_id): EvaluationTrustRoot(
+            evaluator_id, key_id, base64.b64encode(public_key).decode("ascii"),
+        )},
+        sealed_at_utc="2026-11-29T07:00:00Z",
+    )
+    assert result["metrics"] == {"sharpe": 1.2}
+    assert result["evaluator_id"] == evaluator_id
+    assert [event["kind"] for event in runner.events].index("EVALUATION_CONTRACT_SEALED") < [
+        event["kind"] for event in runner.events
+    ].index("INDEPENDENT_EVALUATION_VERIFIED")
+
+
+def test_invalid_fixture_contract_is_rejected_after_seal_without_metric_exposure() -> None:
+    c = candidate()
+    runner = make_campaign()
+    runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
+    with pytest.raises(ValueError, match="does not match the sealed evaluation contract"):
+        rehearse(runner, c, {"contract_sha256": "bad", "metrics": {"sharpe": 99}})
+    assert any(event["kind"] == "EVALUATION_CONTRACT_SEALED" for event in runner.events)
+    assert not any(event["kind"] == "FIXTURE_EVALUATED" for event in runner.events)
 
 
 def test_candidate_needs_lineage_and_research_rationale() -> None:
@@ -205,10 +269,10 @@ def test_rehearsal_rejects_unresolved_or_misclassified_candidate_citations() -> 
             original.rationale_citations[2],
         ),
     })
-    fixture = {"contract_sha256": seal_contract(original.evaluation_contract),
+    fixture = {"contract_sha256": seal_candidate_contract(original)[0],
                "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND"}
     with pytest.raises(PermissionError, match="outside the declared context allowlist"):
-        runner.rehearse(missing_record, fixture)
+        rehearse(runner, missing_record, fixture)
 
     wrong_category = Candidate(**{
         **original.__dict__,
@@ -221,7 +285,7 @@ def test_rehearsal_rejects_unresolved_or_misclassified_candidate_citations() -> 
     runner = make_campaign()
     runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
     with pytest.raises(ValueError, match="not valid for ECONOMIC_MECHANISM"):
-        runner.rehearse(wrong_category, fixture)
+        rehearse(runner, wrong_category, fixture)
 
 
 def test_dataset_citation_must_match_contract_and_have_availability_timestamp() -> None:
@@ -232,10 +296,10 @@ def test_dataset_citation_must_match_contract_and_have_availability_timestamp() 
         **original.__dict__,
         "evaluation_contract": {**original.evaluation_contract, "dataset": "other-fixture"},
     })
-    fixture = {"contract_sha256": seal_contract(wrong_dataset.evaluation_contract),
+    fixture = {"contract_sha256": seal_candidate_contract(wrong_dataset)[0],
                "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND"}
     with pytest.raises(ValueError, match="dataset must match a cited point-in-time"):
-        runner.rehearse(wrong_dataset, fixture)
+        rehearse(runner, wrong_dataset, fixture)
 
 
 def test_candidate_cannot_cite_a_catalog_record_outside_the_declared_allowlist() -> None:
@@ -245,10 +309,10 @@ def test_candidate_cannot_cite_a_catalog_record_outside_the_declared_allowlist()
         context_catalog=context_catalog(),
     )
     runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
-    fixture = {"contract_sha256": seal_contract(candidate_value.evaluation_contract),
+    fixture = {"contract_sha256": seal_candidate_contract(candidate_value)[0],
                "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND"}
     with pytest.raises(PermissionError, match="outside the declared context allowlist"):
-        runner.rehearse(candidate_value, fixture)
+        rehearse(runner, candidate_value, fixture)
 
 
 def test_self_critique_requires_each_dimension_with_evidence() -> None:
@@ -270,10 +334,10 @@ def test_self_critique_evidence_is_category_checked_and_cannot_clear_risks() -> 
     })
     runner = make_campaign()
     runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
-    fixture = {"contract_sha256": seal_contract(wrong_category.evaluation_contract),
+    fixture = {"contract_sha256": seal_candidate_contract(wrong_category)[0],
                "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND"}
     with pytest.raises(ValueError, match="not valid for COSTS"):
-        runner.rehearse(wrong_category, fixture)
+        rehearse(runner, wrong_category, fixture)
 
 
 def test_tampered_event_breaks_hash_chain() -> None:
@@ -284,16 +348,16 @@ def test_tampered_event_breaks_hash_chain() -> None:
 
 
 def test_candidate_requires_registered_parent_and_preserves_search_family() -> None:
-    fixture = {"contract_sha256": seal_contract(candidate().evaluation_contract),
+    fixture = {"contract_sha256": seal_candidate_contract(candidate())[0],
                "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND"}
     campaign = Campaign()
     with pytest.raises(ValueError, match="registered baseline or prior descendant"):
-        campaign.rehearse(candidate(), fixture)
+        rehearse(campaign, candidate(), fixture)
 
     campaign.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
     different_family = Candidate(**{**candidate().__dict__, "family_id": "reversal-family"})
     with pytest.raises(ValueError, match="preserve its parent's search-family lineage"):
-        campaign.rehearse(different_family, fixture)
+        rehearse(campaign, different_family, fixture)
 
 
 def test_lineage_rejects_duplicate_hypothesis_ids_and_restores_from_durable_trace(tmp_path) -> None:
@@ -310,11 +374,11 @@ def test_lineage_rejects_duplicate_hypothesis_ids_and_restores_from_durable_trac
                         })
     campaign.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
     first = candidate()
-    fixture = {"contract_sha256": seal_contract(first.evaluation_contract),
+    fixture = {"contract_sha256": seal_candidate_contract(first)[0],
                "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND"}
-    campaign.rehearse(first, fixture)
+    rehearse(campaign, first, fixture)
     with pytest.raises(ValueError, match="hypothesis_id must be new"):
-        campaign.rehearse(first, fixture)
+        rehearse(campaign, first, fixture)
 
     resumed = Campaign(trace_store=CampaignTraceStore(path), campaign_id="lineage-1",
                        context_catalog=context_catalog(), allowed_context={
@@ -332,8 +396,8 @@ def test_lineage_rejects_duplicate_hypothesis_ids_and_restores_from_durable_trac
         "hypothesis_id": "hyp-grandchild-3",
         "parent_hypothesis_id": "hyp-child-2",
     })
-    resumed.rehearse(descendant, {
-        "contract_sha256": seal_contract(descendant.evaluation_contract),
+    rehearse(resumed, descendant, {
+        "contract_sha256": seal_candidate_contract(descendant)[0],
         "metrics": {"net_return": 0.02}, "outcome": "REVIEW_REQUESTED",
     })
     assert resumed.hypothesis_families["hyp-grandchild-3"] == "momentum-family"

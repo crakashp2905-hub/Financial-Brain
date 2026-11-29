@@ -21041,16 +21041,27 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/research_campaign.py seals the full canonical candidate manifest, records EVALUATION_CONTRACT_SEALED, then passes that manifest to an IndependentEvaluator protocol; the trace ordering test observes the seal before evaluator invocation.",
+        "src/financial_brain/agents/independent_evaluation.py validates author/evaluator separation, exact candidate-manifest digest, receipt binding, post-seal timestamp, metric digest and Ed25519 signature against caller-pinned trust roots before exposing result metrics.",
+        "The fixture adapter and CLI exercise this boundary only in-process with a deterministic public demo key. Production process isolation, evaluator identity/trust-root governance and trusted timestamp evidence remain absent.",
+        "Acceptance record: docs/edge-program/SL-26-07-independent-evaluator-acceptance-2026-11-29.json."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "blocker": "Production independence requires separately controlled evaluator process/service, enforceable outcome-data access isolation, governed evaluator identities and trust-root rotation, and a trusted timestamp or equivalent attestation. The current deterministic fixture key is public and not a production trust root.",
+      "last_audited_at_utc": "2026-11-29T08:16:12Z",
+      "commit": "6fc4ee17",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "pytest -q tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_independent_evaluation.py tests/test_campaign_trace_store.py tests/test_research_context.py tests/test_capability_ownership.py: 50 passed.",
+        "Ruff passed; targeted mypy passed for independent_evaluation.py and research_campaign.py; compileall and deterministic fixture CLI rehearsal passed.",
+        "Source inventory, forward dependency graph and capability ownership checks passed."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "The fixture-only contract and signed receipt boundary are implemented and regression-tested, but signer timestamps are claims, the evaluator is not process-isolated from author inputs, and demo trust keys are public; SL-26-07 remains PARTIAL.",
+      "artifact_hash": "76d505ad9fa59ac70e5d1036567576b5206052c1c52b9ddb14c5676a475a254c",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-07-independent-evaluator-acceptance-2026-11-29.json",
+          "sha256": "76d505ad9fa59ac70e5d1036567576b5206052c1c52b9ddb14c5676a475a254c"
+        }
+      ]
     },
     {
       "id": "SL-26-08",

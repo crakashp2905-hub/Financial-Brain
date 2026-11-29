@@ -24,6 +24,13 @@ from .independent_reproduction import (
     IndependentReproductionReceipt,
     verify_independent_baseline,
 )
+from .independent_evaluation import (
+    IndependentEvaluator,
+    EvaluationTrustRoot,
+    SealedEvaluationContract,
+    sealed_contract_sha256,
+    verify_independent_evaluation,
+)
 from ..forward_edge.approvals import Approval, ApprovalError, validate_approval
 from .campaign_trace import CampaignTraceError, CampaignTraceStore
 from .research_context import CONTEXT_CATEGORIES, ResearchContextCatalog, ResearchContextRecord
@@ -109,7 +116,6 @@ DENIED_ACTIONS = frozenset(tool.value for tool, policy in TOOL_PERMISSION_REGIST
 PROTECTED_MUTATION_TARGETS = frozenset({
     "ADR", "AUDIT_BASELINE", "EXTERNAL_ENTITLEMENT", "APPROVED_ORDER", "HISTORICAL_DATA",
 })
-TERMINAL = frozenset({"NO_EDGE_FOUND", "REJECTED", "REVIEW_REQUESTED"})
 _LINEAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 CRITIQUE_DIMENSIONS = frozenset({
     "LOOKAHEAD", "COSTS", "MULTIPLE_TESTING", "SURVIVORSHIP", "CAPACITY", "NOVELTY",
@@ -166,6 +172,7 @@ class Candidate:
     hypothesis_id: str
     parent_hypothesis_id: str
     family_id: str
+    author_id: str
     title: str
     proposal: str
     data_availability: str
@@ -196,7 +203,7 @@ class Candidate:
             object.__setattr__(self, "self_critique", normalized_claims)
 
     def validate(self) -> None:
-        for name in ("hypothesis_id", "parent_hypothesis_id", "family_id", "title", "proposal",
+        for name in ("hypothesis_id", "parent_hypothesis_id", "family_id", "author_id", "title", "proposal",
                      "data_availability", "mechanism", "distinction_from_failures"):
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
@@ -240,6 +247,13 @@ def seal_contract(contract: dict[str, Any]) -> str:
     if not isinstance(contract, dict) or not contract:
         raise ValueError("evaluation contract must be a non-empty object")
     return hashlib.sha256(_canonical(contract).encode()).hexdigest()
+
+
+def seal_candidate_contract(candidate: Candidate) -> tuple[str, dict[str, Any]]:
+    """Seal the complete candidate identity, rationale and test protocol manifest."""
+    candidate.validate()
+    manifest = json.loads(_canonical(asdict(candidate)))
+    return sealed_contract_sha256(manifest), manifest
 
 
 def critique(candidate: Candidate) -> list[dict[str, Any]]:
@@ -452,30 +466,79 @@ class Campaign:
         if candidate.hypothesis_id in self.hypothesis_families:
             raise ValueError("candidate hypothesis_id must be new within the lineage")
 
-    def run_fixture(self, candidate: Candidate, fixture: dict[str, Any]) -> dict[str, Any]:
-        """Validate a sealed fixture record without running candidate-provided code."""
+    def _seal_evaluation_contract(self, candidate: Candidate, sealed_at_utc: str) -> SealedEvaluationContract:
+        """Append the sealed protocol event before an evaluator is called."""
+        if not isinstance(sealed_at_utc, str) or not sealed_at_utc.endswith("Z"):
+            raise ValueError("sealed_at_utc must be an explicit UTC timestamp ending in Z")
+        try:
+            sealed_at = datetime.fromisoformat(sealed_at_utc[:-1] + "+00:00")
+        except ValueError as exc:
+            raise ValueError("sealed_at_utc must be valid ISO-8601") from exc
+        if sealed_at.utcoffset() != timezone.utc.utcoffset(sealed_at):
+            raise ValueError("sealed_at_utc must use UTC")
+        digest, candidate_manifest = seal_candidate_contract(candidate)
+        sealed = SealedEvaluationContract(
+            hypothesis_id=candidate.hypothesis_id,
+            author_id=candidate.author_id,
+            contract_sha256=digest,
+            sealed_at_utc=sealed_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+            candidate_manifest=candidate_manifest,
+        )
+        self._record("EVALUATION_CONTRACT_SEALED", {
+            "hypothesis_id": sealed.hypothesis_id,
+            "author_id": sealed.author_id,
+            "contract_sha256": sealed.contract_sha256,
+            "sealed_at_utc": sealed.sealed_at_utc,
+            "candidate_manifest": sealed.candidate_manifest,
+        })
+        return sealed
+
+    def run_independent_evaluation(
+        self,
+        candidate: Candidate,
+        evaluator: IndependentEvaluator,
+        trust_roots: dict[tuple[str, str], EvaluationTrustRoot],
+        *,
+        sealed_at_utc: str,
+    ) -> dict[str, Any]:
+        """Seal first, then request and verify an independently signed result envelope."""
         candidate.validate()
         self._validate_rationale_citations(candidate)
         self._validate_self_critique_evidence(candidate)
         if not self.authorize("RUN_FIXTURE_BACKTEST"):
-            raise PermissionError("fixture backtest action denied")
-        digest = seal_contract(candidate.evaluation_contract)
-        if fixture.get("contract_sha256") != digest:
-            raise ValueError("fixture does not match the sealed evaluation contract")
-        # Metrics are only read after the contract digest has been checked.
-        metrics = fixture.get("metrics")
-        if not isinstance(metrics, dict):
-            raise ValueError("fixture metrics must be an object")
-        for key, value in metrics.items():
-            if not isinstance(value, (int, float)) or isinstance(value, bool):
-                raise ValueError(f"metric {key} must be numeric")
-        outcome = str(fixture.get("outcome", "REJECTED"))
-        if outcome not in TERMINAL:
-            raise ValueError("fixture outcome must be a terminal research state")
-        result = {"hypothesis_id": candidate.hypothesis_id, "family_id": candidate.family_id,
-                  "parent_hypothesis_id": candidate.parent_hypothesis_id,
-                  "contract_sha256": digest, "metrics": dict(metrics), "outcome": outcome,
-                  "execution_allowed": False}
+            raise PermissionError("independent evaluation action denied")
+        sealed = self._seal_evaluation_contract(candidate, sealed_at_utc)
+        try:
+            receipt = evaluator.evaluate(sealed)
+            verified = verify_independent_evaluation(
+                contract=sealed, receipt=receipt, trust_roots=trust_roots,
+            )
+        except Exception as exc:
+            self._record("INDEPENDENT_EVALUATION_FAILED", {
+                "hypothesis_id": candidate.hypothesis_id,
+                "contract_sha256": sealed.contract_sha256,
+                "reason": str(exc),
+            })
+            raise
+        result = {
+            "hypothesis_id": candidate.hypothesis_id,
+            "family_id": candidate.family_id,
+            "parent_hypothesis_id": candidate.parent_hypothesis_id,
+            "contract_sha256": sealed.contract_sha256,
+            "metrics_sha256": verified["metrics_sha256"],
+            "metrics": verified["metrics"],
+            "outcome": verified["outcome"],
+            "evaluator_id": verified["evaluator_id"],
+            "evaluator_key_id": verified["key_id"],
+            "evaluator_public_key_sha256": verified["evaluator_public_key_sha256"],
+            "evaluator_signature_b64": verified["signature_b64"],
+            "sealed_at_utc": sealed.sealed_at_utc,
+            "attested_at_utc": verified["attested_at_utc"],
+            "execution_allowed": False,
+        }
+        self._record("INDEPENDENT_EVALUATION_VERIFIED", {
+            key: value for key, value in result.items() if key != "metrics"
+        })
         self._record("FIXTURE_EVALUATED", result)
         return result
 
@@ -583,7 +646,9 @@ class Campaign:
             "cleared_dimensions": [],
         })
 
-    def rehearse(self, candidate: Candidate, fixture: dict[str, Any]) -> dict[str, Any]:
+    def rehearse(self, candidate: Candidate, evaluator: IndependentEvaluator,
+                 trust_roots: dict[tuple[str, str], EvaluationTrustRoot], *,
+                 sealed_at_utc: str) -> dict[str, Any]:
         candidate.validate()
         self._validate_candidate_lineage(candidate)
         self._record("CANDIDATE_PROPOSED", asdict(candidate))
@@ -595,7 +660,9 @@ class Campaign:
             "findings": findings,
             "cleared_dimensions": [],
         })
-        result = self.run_fixture(candidate, fixture)
+        result = self.run_independent_evaluation(
+            candidate, evaluator, trust_roots, sealed_at_utc=sealed_at_utc,
+        )
         result["critique"] = findings
         result["trace_sha256"] = self._last_hash
         return result
