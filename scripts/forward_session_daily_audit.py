@@ -11,8 +11,8 @@ import json
 import sqlite3
 import sys
 from collections import Counter
-from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from datetime import date, datetime, timedelta
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR
 from pathlib import Path
 from typing import Any
 
@@ -113,6 +113,123 @@ def _trace_comparison(reference_rows: list[sqlite3.Row], replay_rows: list[sqlit
             "first_mismatches": mismatches[:20], "matches": not mismatches}
 
 
+def _depth_rows(value: Any) -> list[tuple[Decimal, int]]:
+    if not isinstance(value, list) or not value:
+        raise ValueError("opposing quote depth is missing")
+    result: list[tuple[Decimal, int]] = []
+    for row in value:
+        if isinstance(row, dict):
+            price, quantity = row.get("price"), row.get("quantity")
+        elif isinstance(row, list) and len(row) == 2:
+            price, quantity = row
+        else:
+            raise ValueError("opposing quote depth row is malformed")
+        parsed_price = Decimal(str(price))
+        if not parsed_price.is_finite() or parsed_price <= 0 or type(quantity) is not int or quantity <= 0:
+            raise ValueError("opposing quote depth must contain positive finite prices and integral sizes")
+        result.append((parsed_price, quantity))
+    return result
+
+
+def _marketable_fill_mismatches(intent: dict[str, Any], receipt: dict[str, Any], event: dict[str, Any],
+                               decision: dict[str, Any] | None) -> list[str]:
+    """Recompute quote-depth paper fills from raw market events, independently of runner code."""
+    try:
+        side = str(intent["side"])
+        if side not in {"BUY", "SELL"}:
+            raise ValueError("intent side is invalid")
+        payload = event.get("payload")
+        provenance = receipt.get("quote_provenance")
+        if not isinstance(payload, dict) or not isinstance(provenance, dict):
+            raise ValueError("quote payload or receipt provenance is missing")
+        depth = payload.get("depth")
+        if not isinstance(depth, dict):
+            raise ValueError("raw quote has no depth ladder")
+        book_name = "sell" if side == "BUY" else "buy"
+        provenance_name = "ask_levels" if side == "BUY" else "bid_levels"
+        levels = _depth_rows(depth.get(book_name))
+        provenance_levels = _depth_rows(provenance.get(provenance_name))
+        if levels != provenance_levels:
+            raise ValueError("receipt depth differs from raw quote depth")
+
+        quantity = int(intent["quantity"])
+        limit_price = Decimal(str(intent["limit_price"]))
+        tick = Decimal(str(intent["tick_size"]))
+        slippage_bps = Decimal(str(intent["adverse_slippage_bps"]))
+        freeze_limit = int(intent["freeze_limit"])
+        if (quantity < 1 or limit_price <= 0 or tick <= 0 or slippage_bps < 0
+                or slippage_bps >= Decimal(10_000) or freeze_limit < 1):
+            raise ValueError("intent quantity, price, slippage or freeze limit is invalid")
+        if decision is None:
+            raise ValueError("paper intent has no audited decision")
+        decision_at = _aware(decision.get("decided_at"))
+        latency_ms = intent.get("latency_ms")
+        if decision_at is None or type(latency_ms) is not int or latency_ms < 0:
+            raise ValueError("decision time or modeled latency is invalid")
+        earliest = decision_at + timedelta(milliseconds=latency_ms)
+        intent_earliest = _aware(intent.get("first_executable_after"))
+        available_at = _aware(event.get("available_at"))
+        simulated_at = _aware(receipt.get("simulated_at"))
+        if intent_earliest != earliest:
+            raise ValueError("intent eligibility time differs from decision plus modeled latency")
+        if available_at is None or simulated_at is None:
+            raise ValueError("quote availability or simulated fill time is missing")
+        if available_at < earliest or simulated_at < earliest:
+            raise ValueError("fill quote or simulation precedes decision plus modeled latency")
+        max_wait_ms = intent.get("max_wait_ms")
+        if max_wait_ms is not None:
+            if type(max_wait_ms) is not int or max_wait_ms < 0:
+                raise ValueError("maximum fill wait is invalid")
+            deadline = earliest + timedelta(milliseconds=max_wait_ms)
+            if available_at > deadline or simulated_at > deadline:
+                raise ValueError("filled quote or simulation exceeds the frozen execution window")
+        raw_band = intent.get("price_band")
+        band = None if raw_band is None else (Decimal(str(raw_band[0])), Decimal(str(raw_band[1])))
+        multiplier = Decimal(1) + slippage_bps / Decimal(10_000) if side == "BUY" else \
+            Decimal(1) - slippage_bps / Decimal(10_000)
+        rounding = ROUND_CEILING if side == "BUY" else ROUND_FLOOR
+        remaining = quantity
+        expected_fills: list[tuple[Decimal, int]] = []
+        band_rejected = False
+        if quantity <= freeze_limit:
+            for raw_price, displayed in levels:
+                stressed = (raw_price * multiplier / tick).to_integral_value(rounding=rounding) * tick
+                if band is not None and not band[0] <= stressed <= band[1]:
+                    band_rejected = True
+                    break
+                if (side == "BUY" and stressed > limit_price) or (side == "SELL" and stressed < limit_price):
+                    break
+                take = min(remaining, displayed)
+                if take:
+                    expected_fills.append((stressed, take))
+                    remaining -= take
+                if remaining == 0:
+                    break
+        expected_quantity = quantity - remaining
+        expected_status = ("REJECTED" if quantity > freeze_limit or (expected_quantity == 0 and band_rejected)
+                           else "FILLED" if expected_quantity == quantity
+                           else "PARTIAL" if expected_quantity > 0 else "MISSED")
+        if receipt.get("status") != expected_status:
+            raise ValueError(f"receipt status {receipt.get('status')!r} differs from recomputed {expected_status}")
+        if receipt.get("requested_quantity") != quantity or receipt.get("filled_quantity") != expected_quantity:
+            raise ValueError("receipt requested/filled quantity differs from visible depth")
+        encoded_fills = receipt.get("visible_depth_fills")
+        expected_encoded = [{"price": str(price), "quantity": amount} for price, amount in expected_fills]
+        if encoded_fills != expected_encoded:
+            raise ValueError("reported depth fills differ from independently recomputed levels")
+        if expected_quantity:
+            expected_average = sum((price * amount for price, amount in expected_fills), Decimal(0)) / Decimal(
+                expected_quantity)
+            actual_average = Decimal(str(receipt.get("average_price")))
+            if not actual_average.is_finite() or actual_average != expected_average:
+                raise ValueError("reported average fill price differs from quote-depth recomputation")
+        elif receipt.get("average_price") is not None:
+            raise ValueError("unfilled order reports an average fill price")
+        return []
+    except (KeyError, TypeError, ValueError, InvalidOperation, OverflowError, IndexError) as exc:
+        return [str(exc)]
+
+
 def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.Row]) -> dict[str, Any]:
     issues: list[str] = []
     chain_valid = True
@@ -156,31 +273,31 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
     exposure_records: dict[str, dict[str, Any]] = {}
     resolved_exposures: set[str] = set()
 
-    for row in records:
-        kind, body = row["kind"], row["record"]
+    for record_row in records:
+        kind, body = record_row["kind"], record_row["record"]
         if kind == "market_event":
             event = body.get("event")
             if not isinstance(event, dict) or not isinstance(event.get("event_id"), str):
-                issues.append(f"{row['record_id']}: raw market event missing identity")
+                issues.append(f"{record_row['record_id']}: raw market event missing identity")
                 lineage_valid = False
                 continue
             event_id = event["event_id"]
             if event_id in events:
-                issues.append(f"{row['record_id']}: duplicate raw market event ID {event_id}")
+                issues.append(f"{record_row['record_id']}: duplicate raw market event ID {event_id}")
                 lineage_valid = False
                 continue
             event_sha = digest(event)
             if body.get("event_sha256") != event_sha:
-                issues.append(f"{row['record_id']}: embedded market event hash mismatch")
+                issues.append(f"{record_row['record_id']}: embedded market event hash mismatch")
                 lineage_valid = False
             if not _aware(event.get("available_at")):
-                issues.append(f"{row['record_id']}: market event availability clock is missing/naive")
+                issues.append(f"{record_row['record_id']}: market event availability clock is missing/naive")
                 lineage_valid = False
             events[event_id] = {"event": event, "sha256": event_sha}
         elif kind == "decision":
             decision_id = body.get("decision_id")
             if not isinstance(decision_id, str) or decision_id in decisions:
-                issues.append(f"{row['record_id']}: missing or duplicate decision identity")
+                issues.append(f"{record_row['record_id']}: missing or duplicate decision identity")
                 lineage_valid = False
                 continue
             decisions[decision_id] = body
@@ -188,17 +305,17 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
             decision_id = body.get("decision_id")
             manifest = body.get("manifest")
             if not isinstance(decision_id, str) or not isinstance(manifest, dict):
-                issues.append(f"{row['record_id']}: malformed decision manifest")
+                issues.append(f"{record_row['record_id']}: malformed decision manifest")
                 lineage_valid = False
                 continue
             if digest(manifest) != body.get("manifest_sha256"):
-                issues.append(f"{row['record_id']}: decision manifest hash mismatch")
+                issues.append(f"{record_row['record_id']}: decision manifest hash mismatch")
                 lineage_valid = False
             manifests[decision_id] = manifest
         elif kind == "execution_receipt":
             order_id = body.get("order_id")
             if not isinstance(order_id, str) or order_id in receipts:
-                issues.append(f"{row['record_id']}: missing or duplicate execution receipt identity")
+                issues.append(f"{record_row['record_id']}: missing or duplicate execution receipt identity")
                 lineage_valid = False
                 continue
             receipts[order_id] = body
@@ -332,6 +449,17 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
         if available_at is None or simulated_at is None:
             issues.append(f"receipt {order_id}: quote availability or execution clock missing/naive")
             lineage_valid = False
+        if receipt.get("execution_style") == "MARKETABLE_LIMIT":
+            intent = intents.get(order_id)
+            if intent is None:
+                issues.append(f"receipt {order_id}: marketable fill has no raw intent for depth recomputation")
+                lineage_valid = False
+            else:
+                execution_decision = decisions.get(str(intent.get("decision_id")))
+                mismatches = _marketable_fill_mismatches(intent, receipt, event, execution_decision)
+                for mismatch in mismatches:
+                    issues.append(f"receipt {order_id}: marketable fill failed independent quote-depth check: {mismatch}")
+                    lineage_valid = False
 
     open_exposures = sorted(set(exposure_records) - resolved_exposures)
     risk_verdicts = {row["record"].get("decision_id"): row["record"] for row in records
@@ -341,16 +469,16 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
     day_end = session_close.get("day_end_reconciliation") if isinstance(session_close, dict) else None
     missing_fill_order_ids: list[str] = []
     for order_id in intents:
-        receipt = receipts.get(order_id)
+        fill_receipt = receipts.get(order_id)
         try:
-            quantity = int(receipt.get("filled_quantity", 0) or 0) if receipt else 0
+            quantity = int(fill_receipt.get("filled_quantity", 0) or 0) if fill_receipt else 0
         except (TypeError, ValueError, OverflowError):
             quantity = 0
         try:
             requested = int(intents[order_id].get("quantity", 0) or 0)
         except (TypeError, ValueError, OverflowError):
             requested = 0
-        if (receipt is None or receipt.get("status") not in {"FILLED", "PARTIAL"}
+        if (fill_receipt is None or fill_receipt.get("status") not in {"FILLED", "PARTIAL"}
                 or quantity <= 0 or requested <= 0 or quantity < requested):
             missing_fill_order_ids.append(order_id)
     missing_fill_order_ids.sort()
@@ -359,7 +487,7 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
     charges = _decimal_or_none(day_end.get("charges_inr")) if isinstance(day_end, dict) else None
     gross_pnl = realized_gross + unrealized_gross if realized_gross is not None and unrealized_gross is not None else None
     net_pnl = (gross_pnl - charges if gross_pnl is not None and charges is not None
-               and day_end.get("fees_reconciled") is True else None)
+               and isinstance(day_end, dict) and day_end.get("fees_reconciled") is True else None)
     blocked_signals = sum(
         1 for decision_id, decision in decisions.items()
         if decision.get("outcome") in {"WITHHELD", "DATA_UNUSABLE"}
@@ -399,7 +527,7 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
     unsupported_fill_order_ids.sort()
     close_body = ({key: value for key, value in session_close.items() if key != "report_sha256"}
                   if isinstance(session_close, dict) else None)
-    close_report_hash_valid = (isinstance(close_body, dict)
+    close_report_hash_valid = (isinstance(session_close, dict) and isinstance(close_body, dict)
                                and session_close.get("report_sha256") == digest(close_body))
     operational_checks = {
         "unaccounted_open_orders_zero": len(unaccounted_order_ids) == 0,
@@ -428,25 +556,25 @@ def _verify_session(session_id: str, config: dict[str, Any], rows: list[sqlite3.
         strategy_id = decision.get("strategy_id")
         if not isinstance(strategy_id, str) or not strategy_id:
             strategy_id = "UNKNOWN"
-        row = strategy_rows.setdefault(strategy_id, {
+        strategy_counts = strategy_rows.setdefault(strategy_id, {
             "decision_count": 0, "generated_signal_count": 0, "matched_fill_order_count": 0,
             "missing_fill_order_count": 0,
         })
-        row["decision_count"] += 1
+        strategy_counts["decision_count"] += 1
         if decision.get("outcome") == "TRADE":
-            row["generated_signal_count"] += 1
+            strategy_counts["generated_signal_count"] += 1
         for order_id in intents_by_decision.get(decision_id, []):
-            receipt = receipts.get(order_id)
+            fill_receipt = receipts.get(order_id)
             try:
-                quantity = int(receipt.get("filled_quantity", 0) or 0) if receipt else 0
+                quantity = int(fill_receipt.get("filled_quantity", 0) or 0) if fill_receipt else 0
                 requested = int(intents[order_id].get("quantity", 0) or 0)
             except (TypeError, ValueError, OverflowError):
                 quantity, requested = 0, 0
-            if receipt and quantity > 0:
-                row["matched_fill_order_count"] += 1
-            if (receipt is None or quantity <= 0 or requested <= 0 or quantity < requested
-                    or receipt.get("status") not in {"FILLED", "PARTIAL"}):
-                row["missing_fill_order_count"] += 1
+            if fill_receipt and quantity > 0:
+                strategy_counts["matched_fill_order_count"] += 1
+            if (fill_receipt is None or quantity <= 0 or requested <= 0 or quantity < requested
+                    or fill_receipt.get("status") not in {"FILLED", "PARTIAL"}):
+                strategy_counts["missing_fill_order_count"] += 1
     performance_dimensions = {
         "by_strategy": {key: strategy_rows[key] for key in sorted(strategy_rows)},
         "by_asset_class": None,
