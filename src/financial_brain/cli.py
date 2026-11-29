@@ -6,6 +6,7 @@ idempotent jobs a scheduler can call, not an application.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import sys
@@ -124,6 +125,7 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
     from pathlib import Path
 
     from .agents.research_campaign import Campaign, Candidate, CandidateCitation
+    from .agents.independent_evaluation import EvaluationTrustRoot, FixtureOnlyEvaluator
     from .agents.research_context import ResearchContextCatalog, ResearchContextRecord
     from .agents.research_outcome_archive import ResearchOutcomeArchive
 
@@ -169,6 +171,28 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
         ))
         campaign = Campaign(allowed_context={context["catalog_id"]: tuple(context["items"])},
                             context_catalog=catalog)
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+        # This deterministic key is deliberately public/demo-only. It proves receipt
+        # plumbing in the fixture CLI and is not a trusted production evaluator key.
+        fixture_key_id = "public-fixture-demo-key-v1"
+        fixture_evaluator_id = "fixture-demo-evaluator-v1"
+        private_key = Ed25519PrivateKey.from_private_bytes(
+            hashlib.sha256(b"Financial-Brain public fixture evaluator key v1").digest()
+        )
+        public_key = private_key.public_key().public_bytes(
+            encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw,
+        )
+        evaluator = FixtureOnlyEvaluator(
+            payload["fixture"], evaluator_id=fixture_evaluator_id,
+            key_id=fixture_key_id, signing_key=private_key,
+            attested_at_utc="2026-11-29T07:00:01Z",
+        )
+        trust_roots = {(fixture_evaluator_id, fixture_key_id): EvaluationTrustRoot(
+            fixture_evaluator_id, fixture_key_id,
+            base64.b64encode(public_key).decode("ascii"),
+        )}
         campaign.register_baseline_hypothesis(
             payload["baseline"]["hypothesis_id"], payload["baseline"]["family_id"]
         )
@@ -180,10 +204,13 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
         denied_mutations = {target: campaign.authorize_mutation(target) for target in (
             "ADR", "AUDIT_BASELINE", "EXTERNAL_ENTITLEMENT", "APPROVED_ORDER", "HISTORICAL_DATA",
         )}
-        result = campaign.rehearse(candidate, payload["fixture"])
+        result = campaign.rehearse(
+            candidate, evaluator, trust_roots, sealed_at_utc="2026-11-29T07:00:00Z",
+        )
         if any(denied.values()) or any(denied_mutations.values()) or not campaign.verify_trace():
             raise ValueError("campaign permission or trace verification failed")
         result.update({"schema": "fb.research-campaign-rehearsal.v1", "fixture_only": True,
+                       "evaluator_scope": "SYNTHETIC_FIXTURE_KEY_NOT_A_PRODUCTION_TRUST_ROOT",
                        "live_market_access": False, "protected_data_access": False,
                        "denied_actions": denied, "denied_mutations": denied_mutations,
                        "trace": campaign.events,
