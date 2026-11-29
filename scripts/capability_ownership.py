@@ -11,6 +11,10 @@ OUTPUT = ROOT / "docs/edge-program/capability-ownership.v1.json"
 sys.path.insert(0, str(ROOT / "src"))
 
 CAPABILITIES = [
+    {"id": "research_clean_room_worktrees", "category": "research",
+     "owner": "src/financial_brain/research/clean_room.py", "owner_symbol": "prepare_clean_room/agent_action_allowed",
+     "implementations": ["src/financial_brain/research/sealed_dataset.py", "src/financial_brain/research/holdout_access.py", "src/financial_brain/cli.py"],
+     "boundary": "Creates a detached exact-commit scratch worktree and hash-bound application-level holdout-deny policy; no protected path or bytes enter the agent worktree. Direct filesystem and shared-object isolation are not verified; OS sandboxing is separate."},
     {"id": "restricted_research_strategy_dsl", "category": "research",
      "owner": "src/financial_brain/agents/research_strategy_dsl.py", "owner_symbol": "compile_strategy_dsl/evaluate_strategy_dsl",
      "implementations": ["src/financial_brain/agents/research_budget.py", "src/financial_brain/agents/research_campaign.py", "src/financial_brain/cli.py"],

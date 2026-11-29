@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 830,
+  "source_count": 831,
   "sources": [
     {
       "capability_ids": [],
@@ -336,6 +336,7 @@
       "capability_ids": [
         "mf-action-decision-journal",
         "prospective-research-budget-allocation",
+        "research-clean-room-worktrees",
         "restricted-research-strategy-dsl"
       ],
       "human_owner": null,
@@ -407,6 +408,7 @@
         "regime",
         "research",
         "research.backtest_output_verifier",
+        "research.clean_room",
         "research.history_audit",
         "research.inverse_strategy",
         "research.workstation",
@@ -425,10 +427,11 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "4cd60c34918cb625fc69dedb9cbf277cab4675fedc81d908ec05cbdeed65099c",
+      "source_sha256": "99e754c9441036f404c8c1dac38fe20e5b9cf343a79c414081bcf0a20e4db87d",
       "test_paths": [
         "tests/test_mf_decisions.py",
         "tests/test_research_budget.py",
+        "tests/test_research_clean_room.py",
         "tests/test_research_strategy_dsl.py"
       ]
     },
@@ -13366,6 +13369,29 @@
       "source": "src/financial_brain/research/chronological_split.py",
       "source_sha256": "2f0b1c6449669b40f40447da75bf72dd424e9b6548081029a7a7b7f1d78bdd26",
       "test_paths": []
+    },
+    {
+      "capability_ids": [
+        "research-clean-room-worktrees"
+      ],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "pathlib",
+        "re",
+        "subprocess",
+        "typing"
+      ],
+      "maturity": "locally_mapped",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/research/clean_room.py",
+      "source_sha256": "8199fdf7244de695a38a660550cba292b5a66c6beeebe3585e92f31bd0340b41",
+      "test_paths": [
+        "tests/test_research_clean_room.py"
+      ]
     },
     {
       "capability_ids": [],
