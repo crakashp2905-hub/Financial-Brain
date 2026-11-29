@@ -1,0 +1,43 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-15",
+  "title": "Store timestamped instrument eligibility and exclusion reasons for no-trade learning",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T00:00:00Z",
+  "acceptance": [
+    "A durable append-only SQLite journal records strategy/instrument eligibility for each assessment timestamp, with explicit observed, available and decided clocks.",
+    "Excluded instruments require reason codes; eligible instruments cannot carry exclusion reasons.",
+    "The current market-data DataGateResult can be converted to a reason-coded eligibility record.",
+    "As-of reads preserve prior decisions, idempotent retries are safe, and conflicting ID reuse is rejected.",
+    "Focused tests, Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/eligibility_journal.py": "3ed0c1766c9f513b885e1330466d862891326bfbac542840394950ea6135982a",
+    "tests/test_instrument_eligibility_journal.py": "0534c98a7fe7a54a004fcb48811eadc8b04f414b410caea6b447663431a9fc21",
+    "docs/research/instrument-eligibility-journal-v1.md": "558000ff9e8f5a0f623d14f4fd67edafeb8e93a39961237243e93d70eb422e82"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_instrument_eligibility_journal.py -q",
+      "exit_code": 0,
+      "result": "11 passed in 3.88s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/forward_edge/eligibility_journal.py tests/test_instrument_eligibility_journal.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/forward_edge/eligibility_journal.py tests/test_instrument_eligibility_journal.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "limitations": [
+    "Not yet wired into ForwardSessionRunner, all strategy/data/risk gates, or learner materialization.",
+    "A complete scheduled market-wide instrument denominator and exclusion coverage audit are not supplied by this journal.",
+    "No prospective verification yet proves all eligible and excluded instruments were recorded."
+  ],
+  "research_note": "docs/research/instrument-eligibility-journal-v1.md"
+}

@@ -15,6 +15,13 @@ from .neutralization import (
     PastOnlyNeutralizer,
     fit_past_only_neutralizer,
 )
+from .proxy_leakage import (
+    AdjustmentBasis,
+    LeakageMechanism,
+    ProxyLeakageError,
+    ProxyLeakageUse,
+    audit_proxy_leakage,
+)
 from .price_series import PriceAction, PriceSeriesError, RawClose, reconcile_price_series
 from .schema_lineage import (
     CorrectionInvalidation,
@@ -53,3 +60,5 @@ __all__ += ["CorrectionInvalidation", "FeatureLineageIndex", "FeatureMigrationRe
             "MigrationReceipt"]
 __all__ += ["FeatureObservation", "FeatureStabilityError", "FeatureStabilityPolicy",
             "evaluate_feature_stability"]
+__all__ += ["AdjustmentBasis", "LeakageMechanism", "ProxyLeakageError",
+            "ProxyLeakageUse", "audit_proxy_leakage"]

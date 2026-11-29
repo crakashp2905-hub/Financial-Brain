@@ -1,0 +1,44 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-14",
+  "title": "Detect proxy leakage in revised constituent weights, event publication clocks and corporate-action price adjustments",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T00:00:00Z",
+  "acceptance": [
+    "Constituent membership and vintage timestamps are checked against each decision cutoff.",
+    "Published-event features require publication and source-availability clocks, reject backdated prepublication features and future information.",
+    "Adjusted prices declare basis and corporate-action source/timestamps; future adjustment-factor use is flagged.",
+    "Missing provenance is classified INDETERMINATE rather than a clean pass.",
+    "Focused tests, Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/features/proxy_leakage.py": "f805d13b73f218b64864987eac8c557f27df367adc018951d36d61581dbf3db7",
+    "src/financial_brain/features/__init__.py": "3aa17e4250b01f1da881bb1ad9e1eedc5ecf0765b50b52a804f0c89f8eb2b35c",
+    "tests/test_proxy_leakage.py": "5c112d40ee3bfa17879fa9c15245f3b787c418ae7891e9346a6f039100c91ef3",
+    "docs/research/proxy-leakage-audit-v1.md": "a348a3c7252618cb81487fe28f203d12e96ed03613078863d63d3ad09af37227"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_proxy_leakage.py -q",
+      "exit_code": 0,
+      "result": "11 passed in 2.86s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/features/proxy_leakage.py src/financial_brain/features/__init__.py tests/test_proxy_leakage.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/features/proxy_leakage.py src/financial_brain/features/__init__.py tests/test_proxy_leakage.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files."
+    }
+  ],
+  "limitations": [
+    "The validator is not yet integrated with repository feature builders, source adapters, price-series materialization or research gates.",
+    "It depends on truthful caller-supplied timestamps and flags and does not scan raw datasets or code automatically.",
+    "Historical provider-wide audit and production evidence remain unverified."
+  ],
+  "research_note": "docs/research/proxy-leakage-audit-v1.md"
+}
