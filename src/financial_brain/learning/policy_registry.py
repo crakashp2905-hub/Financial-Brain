@@ -15,6 +15,8 @@ from types import MappingProxyType
 from pathlib import Path
 from typing import Mapping
 
+from financial_brain.agents.permissions import WriteDomain, authorize_write
+
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _STATUSES = frozenset({"CANDIDATE", "OOS_PASSED", "SHADOW", "FORWARD_UNPROVEN",
                        "REVIEW_ELIGIBLE", "RETIRED", "BLOCKED"})
@@ -120,6 +122,7 @@ class PolicyRegistry:
     def register(self, artifact: PolicyArtifact, *, event_id: str, actor_id: str, reason: str,
                  actor_type: str, evidence_sha256: str, occurred_at: datetime) -> bool:
         """Register exactly one immutable artifact in CANDIDATE state."""
+        authorize_write(actor_type, WriteDomain.RESEARCH_EVIDENCE)
         if not all(value.strip() for value in (event_id, actor_id, reason)):
             raise PolicyRegistryError("event_id, actor_id and reason are required")
         if actor_type not in {"RESEARCHER", "GENERATOR"}:
@@ -137,6 +140,7 @@ class PolicyRegistry:
     def transition(self, policy_id: str, *, status: str, event_id: str, actor_id: str, reason: str,
                    actor_type: str, evidence_sha256: str, occurred_at: datetime,
                    approval_sha256: str | None = None) -> bool:
+        authorize_write(actor_type, WriteDomain.RESEARCH_EVIDENCE)
         if status not in _STATUSES or status == "CANDIDATE":
             raise PolicyRegistryError("transition target status is invalid")
         if actor_type not in {"EVALUATOR", "HUMAN_REVIEWER", "SYSTEM_SAFETY"}:

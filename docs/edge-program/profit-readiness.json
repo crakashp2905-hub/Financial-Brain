@@ -4,18 +4,18 @@
   "as_of_utc": "2026-11-29T16:20:12Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "240a676dd5cf29c619001220227fc11a5405e711c5ef03c01d049ee830b114df",
-  "audit_export_sha256": "59cbad40cff8ce6b37c6ae93d17f1a49f4a90f76fb2c926c1a69923877bc17f0",
+  "status_ledger_sha256": "23392f0b6ccdf06570911fb55f73dee9c20ce8111701132d6cf18c24c630bc35",
+  "audit_export_sha256": "4bff9822261e8ba9a9c76bfc512f06d820971b44efd421c64de07ec77cc5f152",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 122,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 1014,
-    "UNASSESSED": 231
+    "PARTIAL": 1015,
+    "UNASSESSED": 230
   },
-  "assessed_count": 1147,
-  "unassessed_count": 231,
+  "assessed_count": 1148,
+  "unassessed_count": 230,
   "verified_complete_count": 122,
   "gate_policy": {
     "green": "all source checklist items in the gate are COMPLETE",
@@ -3653,5 +3653,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "5958e301c1031ad20332203b83d6858aa5f4314fab4b0a6703fa21917c1751f5"
+  "report_sha256": "875ef1463cad2fb0b1525b75cbdbcdf887480f563bf2bca38cefa290faa57447"
 }

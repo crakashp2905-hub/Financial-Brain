@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 855,
+  "source_count": 856,
   "sources": [
     {
       "capability_ids": [],
@@ -18,13 +18,14 @@
       "capability_ids": [],
       "human_owner": null,
       "imports": [
-        "contracts"
+        "contracts",
+        "permissions"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/__init__.py",
-      "source_sha256": "78b3ebc0c9dd3becef01e3c5196ab71dbb376d3aed8d5fd1c8ef4fe591eac418",
+      "source_sha256": "0fa933cb96ffa1a784b74f399c87c62eceaf864d453ba6d47a4aaafa2fee9f7b",
       "test_paths": []
     },
     {
@@ -102,6 +103,20 @@
       "parse_status": "ok",
       "source": "src/financial_brain/agents/independent_reproduction.py",
       "source_sha256": "3fc932335a0e55ea2b96f404489fe72f96c945c82baf3df570c323519752d68b",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "enum"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/permissions.py",
+      "source_sha256": "eb3ca73b1be5f292f56c2991eff82211c8e557b1b9683d2911b7ef81bb6a8f02",
       "test_paths": []
     },
     {
@@ -10334,6 +10349,7 @@
         "__future__",
         "dataclasses",
         "datetime",
+        "financial_brain.agents.permissions",
         "hashlib",
         "json",
         "pathlib",
@@ -10345,7 +10361,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/learning/lifecycle.py",
-      "source_sha256": "4882c136a0bb94a31ec0a0b1e8d37683cfe709c6641b87dabcfb1e86d569a430",
+      "source_sha256": "3de86db6e3aa6112797f6794151a59b5835454cd02b7816521cc98709ba96218",
       "test_paths": []
     },
     {
@@ -10394,6 +10410,7 @@
         "__future__",
         "dataclasses",
         "datetime",
+        "financial_brain.agents.permissions",
         "hashlib",
         "json",
         "pathlib",
@@ -10406,7 +10423,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/learning/policy_registry.py",
-      "source_sha256": "1f887bdf9b9f49bf40ee909030732163675094a3c4c3f9a8c07071c658beca08",
+      "source_sha256": "f813e7369e91c30c1d35715c84d86dcc8cc45381a08f15cd05885cfe71b6d6c9",
       "test_paths": []
     },
     {
@@ -15632,6 +15649,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 820,
+  "unassessed_count": 821,
   "unassigned_role_count": 490
 }

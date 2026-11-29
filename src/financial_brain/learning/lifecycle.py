@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
+from financial_brain.agents.permissions import WriteDomain, authorize_write
+
 LearningState = Literal[
     "HYPOTHESIS", "REGISTERED", "TRAINED", "OOS_TESTED", "SHADOW",
     "FORWARD_CANDIDATE", "REVIEWED", "RETIRED",
@@ -138,6 +140,7 @@ class LearningLifecycle:
         """Record the immutable identity and initial HYPOTHESIS event atomically."""
         if not isinstance(identity, TrialIdentity):
             raise LearningLifecycleError("a frozen TrialIdentity is required")
+        authorize_write(actor_type, WriteDomain.LEARNING_STATE)
         if actor_type not in {"RESEARCH_AGENT", "HUMAN_RESEARCHER"}:
             raise LearningLifecycleError("hypotheses require a research agent or human researcher")
         self._validate_common(event_id, actor_id, reason, evidence_sha256, occurred_at)
@@ -171,6 +174,7 @@ class LearningLifecycle:
                 actor_id: str, actor_type: str, reason: str, evidence_sha256: str,
                 occurred_at: datetime, approval_sha256: str | None = None) -> bool:
         """Append one permitted lifecycle transition; REVIEWED always needs human approval."""
+        authorize_write(actor_type, WriteDomain.LEARNING_STATE)
         _text(trial_id, "trial_id")
         _text(state, "state")
         self._validate_common(event_id, actor_id, reason, evidence_sha256, occurred_at)

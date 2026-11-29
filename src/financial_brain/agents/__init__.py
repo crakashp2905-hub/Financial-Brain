@@ -22,11 +22,13 @@ from .contracts import (
     RiskRequest,
     RiskVerdict,
 )
+from .permissions import AgentPermissionError, WriteDomain, authorize_write, capabilities_for
 
 __all__ = [
     "AgentContractError", "AgentReport", "AuditRequest", "Auditor", "EvaluationResult",
     "Evaluator", "EvidenceRef", "ExperimentExecutor", "ExperimentReceipt", "ExperimentRequest",
     "HypothesisGenerator", "HypothesisProposal", "PaperOperation", "PaperOperator",
     "PolicyRegistry", "ResearchAgent", "ResearchRequest", "RiskGovernor", "RiskRequest",
+    "AgentPermissionError", "WriteDomain", "authorize_write", "capabilities_for",
     "RiskVerdict",
 ]

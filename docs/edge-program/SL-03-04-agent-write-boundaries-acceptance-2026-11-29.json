@@ -1,0 +1,46 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-03-04",
+  "title": "Separate learning-state writes from portfolio-state writes; research agents must not change cash, fills, ledger balances or release policy",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T16:37:22Z",
+  "acceptance": [
+    "Define a fail-closed actor-to-write-domain capability matrix.",
+    "Enforce learning-state authorization in lifecycle create and transition writes.",
+    "Enforce research-evidence authorization in policy registry registration and transition writes.",
+    "Tests reject research/evaluation writes to paper portfolio and release policy domains; guarded paths pass existing lifecycle and registry tests.",
+    "Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/agents/permissions.py": "eb3ca73b1be5f292f56c2991eff82211c8e557b1b9683d2911b7ef81bb6a8f02",
+    "src/financial_brain/agents/__init__.py": "106f79c07f31e61b3a18e6e03954c80d71042e92ad059a1d4a519c66a22d9566",
+    "src/financial_brain/learning/lifecycle.py": "4408a1e501b4f883fc2162c807e5bd16156388df41217c8c2d9c058198fc91ea",
+    "src/financial_brain/learning/policy_registry.py": "31bf0dd9fc3a91c48fe350bc32d262fa40c70c60ece1912b6ae626855d61553c",
+    "tests/test_agent_permissions.py": "70732c5e7ec440f27e86810fdfbef6b27dfb123161392bac4ed9400b255f5762",
+    "tests/test_learning_lifecycle.py": "af6f47719af92a75186a0b4497b2265658430af234e19b76141f363266b16f52",
+    "tests/test_learning_policy_registry.py": "c1c6c314ae92bc40a1ad1cfd60a73054c2dc9f17f40bb88c58b0316118b69311",
+    "docs/research/agent-write-boundaries-v1.md": "850722d3a4800c281fd2102c408a13d9dad34369e2e54dae275a742799e2bf37"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_agent_permissions.py tests/test_learning_lifecycle.py tests/test_learning_policy_registry.py",
+      "exit_code": 0,
+      "result": "30 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/permissions.py src/financial_brain/agents/__init__.py src/financial_brain/learning/lifecycle.py src/financial_brain/learning/policy_registry.py tests/test_agent_permissions.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/permissions.py src/financial_brain/learning/lifecycle.py src/financial_brain/learning/policy_registry.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files."
+    }
+  ],
+  "limitations": [
+    "Cash, fills, inventory, and balance write adapters do not yet enforce these permissions.",
+    "The guard is in-process and does not constrain arbitrary code with direct filesystem/database access; isolated agent workers and credential/path separation are still required."
+  ]
+}

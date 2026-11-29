@@ -14773,7 +14773,7 @@
         "src/financial_brain/learning/lifecycle.py defines one append-only, hash-chained trial lifecycle with immutable trial identity and the exact requested HYPOTHESIS through RETIRED path.",
         "The lifecycle enforces role-specific transitions, no skips/backdating/replay conflicts, human receipt on REVIEWED, terminal retirement, and replay verification.",
         "docs/research/learning-lifecycle-state-machine-v1.md documents the independent evidence from tests and explicitly identifies that existing PolicyRegistry/campaign/executor/paper-book paths are not yet integrated, so the full one-source-of-truth requirement is not complete.",
-        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 ae42707b868d0461c00f412fd2d7e3dd0d36dd54ed15c2efe18d0cfea2beea3a)"
+        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 c90c8f04e9a2119d5e8783e6e6066454cedc9521dee0499b8d7401d06df1de40)"
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-29T16:20:12Z",
@@ -14788,7 +14788,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json",
-          "sha256": "ae42707b868d0461c00f412fd2d7e3dd0d36dd54ed15c2efe18d0cfea2beea3a"
+          "sha256": "c90c8f04e9a2119d5e8783e6e6066454cedc9521dee0499b8d7401d06df1de40"
         }
       ]
     },
@@ -14799,7 +14799,7 @@
       "status": "COMPLETE",
       "evidence": [
         "src/financial_brain/learning/lifecycle.py and tests/test_learning_lifecycle.py (frozen typed identity, immutability and rejection tests)",
-        "docs/edge-program/SL-03-03-trial-identity-acceptance-2026-11-29.json (SHA-256 fda404f597c8a90da00d029091ce77c317e1e1f8f1f0e0d0ebc81f95353534af)"
+        "docs/edge-program/SL-03-03-trial-identity-acceptance-2026-11-29.json (SHA-256 e4a5e756faccce03302d21fbc944fa186d4a8d1dd246ae5fd7a0bc652d1fefda)"
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-29T16:31:37Z",
@@ -14812,19 +14812,32 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-03-trial-identity-acceptance-2026-11-29.json",
-          "sha256": "fda404f597c8a90da00d029091ce77c317e1e1f8f1f0e0d0ebc81f95353534af"
+          "sha256": "e4a5e756faccce03302d21fbc944fa186d4a8d1dd246ae5fd7a0bc652d1fefda"
         }
       ]
     },
     {
       "id": "SL-03-04",
       "text": "Separate learning-state writes from portfolio-state writes; research agents must not change cash, fills, ledger balances or release policy.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-03-04-agent-write-boundaries-acceptance-2026-11-29.json (SHA-256 e444510d285f402e43baf39b59463bb4c135dad03b06358c9ef79f685fb2d280)"
+      ],
+      "blocker": "Paper cash/fill/inventory adapters do not enforce the guard; in-process research agents are not isolated from direct database/file access.",
+      "last_audited_at_utc": "2026-11-29T16:37:22Z",
+      "commit": null,
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-03-04-agent-write-boundaries-acceptance-2026-11-29.json",
+          "sha256": "e444510d285f402e43baf39b59463bb4c135dad03b06358c9ef79f685fb2d280"
+        }
+      ],
+      "test_evidence": [
+        "python -m pytest -q tests/test_agent_permissions.py tests/test_learning_lifecycle.py tests/test_learning_policy_registry.py: 30 passed",
+        "Ruff passed",
+        "mypy passed"
+      ]
     },
     {
       "id": "SL-03-05",
@@ -24119,6 +24132,7 @@
       "SL-03-01",
       "SL-03-02",
       "SL-03-03",
+      "SL-03-04",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24506,13 +24520,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1147,
+    "audited_count": 1148,
     "status_counts": {
       "COMPLETE": 122,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 1014,
-      "UNASSESSED": 231
+      "PARTIAL": 1015,
+      "UNASSESSED": 230
     },
     "verified_complete_count": 122,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -24675,7 +24689,7 @@
     "COMPLETE": 122,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 1014,
-    "UNASSESSED": 231
+    "PARTIAL": 1015,
+    "UNASSESSED": 230
   }
 }
