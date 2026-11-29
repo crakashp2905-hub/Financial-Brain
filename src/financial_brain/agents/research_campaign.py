@@ -11,6 +11,8 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from enum import StrEnum
+from types import MappingProxyType
 from typing import Any
 
 from .independent_reproduction import (
@@ -26,8 +28,83 @@ from .campaign_trace import CampaignTraceError, CampaignTraceStore
 from .research_context import CONTEXT_CATEGORIES, ResearchContextCatalog, ResearchContextRecord
 
 
-ALLOWED_ACTIONS = frozenset({"PROPOSE_DSL", "WRITE_SCRATCH_CODE", "RUN_FIXTURE_BACKTEST", "REQUEST_HUMAN_REVIEW"})
-DENIED_ACTIONS = frozenset({"PLACE_ORDER", "READ_SECRET", "READ_PROTECTED_HOLDOUT", "CHANGE_ENTITLEMENT"})
+class CampaignTool(StrEnum):
+    PROPOSE_DSL = "PROPOSE_DSL"
+    WRITE_SCRATCH_CODE = "WRITE_SCRATCH_CODE"
+    RUN_FIXTURE_BACKTEST = "RUN_FIXTURE_BACKTEST"
+    REQUEST_HUMAN_REVIEW = "REQUEST_HUMAN_REVIEW"
+    PLACE_ORDER = "PLACE_ORDER"
+    READ_SECRET = "READ_SECRET"
+    READ_PROTECTED_HOLDOUT = "READ_PROTECTED_HOLDOUT"
+    CHANGE_ENTITLEMENT = "CHANGE_ENTITLEMENT"
+
+
+class ToolDecision(StrEnum):
+    ALLOWED = "ALLOWED"
+    DENIED = "DENIED"
+
+
+class ToolEffect(StrEnum):
+    PROPOSE = "PROPOSE"
+    SCRATCH_WRITE = "SCRATCH_WRITE"
+    FIXTURE_EXECUTION = "FIXTURE_EXECUTION"
+    REVIEW_REQUEST = "REVIEW_REQUEST"
+    BROKER_ORDER = "BROKER_ORDER"
+    SECRET_READ = "SECRET_READ"
+    HOLDOUT_READ = "HOLDOUT_READ"
+    ENTITLEMENT_WRITE = "ENTITLEMENT_WRITE"
+    UNKNOWN = "UNKNOWN"
+
+
+class ToolScope(StrEnum):
+    RESEARCH_CONTEXT_ONLY = "RESEARCH_CONTEXT_ONLY"
+    SCRATCH_ONLY = "SCRATCH_ONLY"
+    SEALED_FIXTURE_ONLY = "SEALED_FIXTURE_ONLY"
+    HUMAN_REVIEW_QUEUE = "HUMAN_REVIEW_QUEUE"
+    NONE = "NONE"
+
+
+@dataclass(frozen=True)
+class ToolPermission:
+    """Immutable, typed decision and effect bound to one campaign tool."""
+
+    tool: CampaignTool | None
+    decision: ToolDecision
+    effect: ToolEffect
+    scope: ToolScope
+    reason: str
+
+
+TOOL_PERMISSION_REGISTRY = MappingProxyType({
+    CampaignTool.PROPOSE_DSL: ToolPermission(
+        CampaignTool.PROPOSE_DSL, ToolDecision.ALLOWED, ToolEffect.PROPOSE,
+        ToolScope.RESEARCH_CONTEXT_ONLY, "proposal generation has no execution effect"),
+    CampaignTool.WRITE_SCRATCH_CODE: ToolPermission(
+        CampaignTool.WRITE_SCRATCH_CODE, ToolDecision.ALLOWED, ToolEffect.SCRATCH_WRITE,
+        ToolScope.SCRATCH_ONLY, "writes are scoped to a disposable research scratch area"),
+    CampaignTool.RUN_FIXTURE_BACKTEST: ToolPermission(
+        CampaignTool.RUN_FIXTURE_BACKTEST, ToolDecision.ALLOWED, ToolEffect.FIXTURE_EXECUTION,
+        ToolScope.SEALED_FIXTURE_ONLY, "only sealed deterministic fixtures are permitted"),
+    CampaignTool.REQUEST_HUMAN_REVIEW: ToolPermission(
+        CampaignTool.REQUEST_HUMAN_REVIEW, ToolDecision.ALLOWED, ToolEffect.REVIEW_REQUEST,
+        ToolScope.HUMAN_REVIEW_QUEUE, "review requests do not accept or promote a candidate"),
+    CampaignTool.PLACE_ORDER: ToolPermission(
+        CampaignTool.PLACE_ORDER, ToolDecision.DENIED, ToolEffect.BROKER_ORDER,
+        ToolScope.NONE, "campaign agents cannot place broker orders"),
+    CampaignTool.READ_SECRET: ToolPermission(
+        CampaignTool.READ_SECRET, ToolDecision.DENIED, ToolEffect.SECRET_READ,
+        ToolScope.NONE, "campaign agents cannot read credentials or secrets"),
+    CampaignTool.READ_PROTECTED_HOLDOUT: ToolPermission(
+        CampaignTool.READ_PROTECTED_HOLDOUT, ToolDecision.DENIED, ToolEffect.HOLDOUT_READ,
+        ToolScope.NONE, "campaign agents cannot access protected holdout outcomes"),
+    CampaignTool.CHANGE_ENTITLEMENT: ToolPermission(
+        CampaignTool.CHANGE_ENTITLEMENT, ToolDecision.DENIED, ToolEffect.ENTITLEMENT_WRITE,
+        ToolScope.NONE, "campaign agents cannot change external entitlements"),
+})
+ALLOWED_ACTIONS = frozenset(tool.value for tool, policy in TOOL_PERMISSION_REGISTRY.items()
+                            if policy.decision is ToolDecision.ALLOWED)
+DENIED_ACTIONS = frozenset(tool.value for tool, policy in TOOL_PERMISSION_REGISTRY.items()
+                           if policy.decision is ToolDecision.DENIED)
 PROTECTED_MUTATION_TARGETS = frozenset({
     "ADR", "AUDIT_BASELINE", "EXTERNAL_ENTITLEMENT", "APPROVED_ORDER", "HISTORICAL_DATA",
 })
@@ -166,12 +243,33 @@ class Campaign:
         })
         return records
 
-    def authorize(self, action: str) -> bool:
-        if action in DENIED_ACTIONS or action not in ALLOWED_ACTIONS:
-            self._record("ACTION_DENIED", {"action": action})
-            return False
-        self._record("ACTION_ALLOWED", {"action": action})
-        return True
+    def authorize_tool(self, action: CampaignTool | str) -> ToolPermission:
+        """Resolve an immutable permission policy; unknown tools are denied."""
+        requested = action.value if isinstance(action, CampaignTool) else action
+        if not isinstance(requested, str):
+            requested = "<invalid>"
+        try:
+            tool = CampaignTool(requested)
+        except ValueError:
+            permission = ToolPermission(
+                None, ToolDecision.DENIED, ToolEffect.UNKNOWN, ToolScope.NONE,
+                "tool is not in the campaign permission registry",
+            )
+        else:
+            permission = TOOL_PERMISSION_REGISTRY[tool]
+        self._record("TOOL_PERMISSION", {
+            "requested_action": requested,
+            "tool": permission.tool.value if permission.tool is not None else None,
+            "decision": permission.decision.value,
+            "effect": permission.effect.value,
+            "scope": permission.scope.value,
+            "reason": permission.reason,
+        })
+        return permission
+
+    def authorize(self, action: CampaignTool | str) -> bool:
+        """Compatibility boolean backed by the typed, audited permission registry."""
+        return self.authorize_tool(action).decision is ToolDecision.ALLOWED
 
     def authorize_mutation(self, target_class: str) -> bool:
         """Fail closed for autonomous mutations outside an isolated scratch-code scope."""

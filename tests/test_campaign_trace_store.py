@@ -95,7 +95,7 @@ def test_research_campaign_actions_persist_and_rehydrate(tmp_path):
     reopened = Campaign(trace_store=CampaignTraceStore(path), campaign_id="research-7")
     assert reopened.events == campaign.events
     assert reopened.verify_trace()
-    assert [event["kind"] for event in reopened.events] == ["ACTION_DENIED", "ACTION_ALLOWED"]
+    assert [event["kind"] for event in reopened.events] == ["TOOL_PERMISSION", "TOOL_PERMISSION"]
     assert reopened.authorize("READ_SECRET") is False
     assert Campaign(trace_store=CampaignTraceStore(path), campaign_id="research-7").events == (
         campaign.events + [reopened.events[-1]]

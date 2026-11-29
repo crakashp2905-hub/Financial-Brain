@@ -3,8 +3,13 @@ from __future__ import annotations
 import pytest
 
 from financial_brain.agents.research_campaign import (
+    CampaignTool,
     Campaign,
     Candidate,
+    ToolDecision,
+    ToolEffect,
+    ToolScope,
+    TOOL_PERMISSION_REGISTRY,
     critique,
     seal_contract,
 )
@@ -46,6 +51,30 @@ def test_no_live_or_unlisted_action_is_authorized() -> None:
     assert not campaign.authorize("READ_SECRET")
     assert not campaign.authorize("DELETE_AUDIT")
     assert campaign.verify_trace()
+
+
+def test_typed_tool_permissions_are_immutable_scoped_and_fail_closed() -> None:
+    campaign = Campaign()
+    fixture = campaign.authorize_tool(CampaignTool.RUN_FIXTURE_BACKTEST)
+    assert fixture.tool is CampaignTool.RUN_FIXTURE_BACKTEST
+    assert fixture.decision is ToolDecision.ALLOWED
+    assert fixture.effect is ToolEffect.FIXTURE_EXECUTION
+    assert fixture.scope is ToolScope.SEALED_FIXTURE_ONLY
+
+    order = campaign.authorize_tool(CampaignTool.PLACE_ORDER)
+    assert order.decision is ToolDecision.DENIED
+    assert order.scope is ToolScope.NONE
+    assert not campaign.authorize("DELETE_AUDIT")
+    assert campaign.events[-1]["payload"]["effect"] == ToolEffect.UNKNOWN.value
+    assert campaign.events[-1]["payload"]["scope"] == ToolScope.NONE.value
+    assert campaign.events[-1]["payload"]["decision"] == ToolDecision.DENIED.value
+    assert all(event["kind"] == "TOOL_PERMISSION" for event in campaign.events)
+    assert campaign.verify_trace()
+
+    with pytest.raises((AttributeError, TypeError)):
+        TOOL_PERMISSION_REGISTRY[CampaignTool.PLACE_ORDER] = fixture  # type: ignore[index]
+    with pytest.raises((AttributeError, TypeError)):
+        fixture.scope = ToolScope.NONE  # type: ignore[misc]
 
 
 def test_mutation_policy_denies_protected_and_unknown_targets_but_scopes_scratch() -> None:
