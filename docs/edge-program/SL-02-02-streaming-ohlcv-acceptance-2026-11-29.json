@@ -1,0 +1,27 @@
+{
+  "schema": "financial-brain.sl-02-02-acceptance.v1",
+  "checklist_id": "SL-02-02",
+  "status": "COMPLETE",
+  "accepted_at_utc": "2026-11-29T12:04:46Z",
+  "implementation": "src/financial_brain/features/streaming_bars.py",
+  "tests": [
+    "tests/test_streaming_bars.py: 7 passed",
+    "Ruff passed",
+    "mypy passed"
+  ],
+  "evidence": [
+    "Session-scoped streaming aggregator emits 1m, 5m, 15m, 30m, 1h and 1d OHLCV bars anchored at supplied exchange session open/close.",
+    "Bars emit only after a monotonic event-time watermark reaches interval end; future-unavailable source events are omitted and missing-minute timestamps are explicit.",
+    "No missing OHLCV or volume is forward-filled. Empty/incomplete bars have null OHLC, observed/missing counts, source IDs, availability and finalized clocks.",
+    "Nominal and actual durations plus session_stub distinguish a shortened final exchange-session bucket from a full nominal interval.",
+    "Exact source-event retries are idempotent; reused IDs, conflicting duplicate events/minutes, and post-watermark late arrivals are refused.",
+    "Every bar digest commits to each contributing source-minute payload hash, not only provider event IDs.",
+    "Seven tests cover every requested interval across a 375-minute session, gaps, finalization, availability, idempotency, late data, source-content hashes, and invalid input."
+  ],
+  "limitations": [
+    "The aggregator consumes normalized one-minute OHLCV; a Kite quote/trade-to-minute adapter and paper-runner wiring are separate requirements.",
+    "The caller chooses and enforces its late-data allowance before advancing the watermark.",
+    "Historical correction/revision invalidation and streaming/offline parity are covered by separate checklist requirements."
+  ],
+  "research_note": "docs/research/streaming-ohlcv-aggregation-v1.md"
+}
