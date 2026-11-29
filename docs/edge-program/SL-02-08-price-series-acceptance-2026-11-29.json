@@ -1,0 +1,50 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-08",
+  "title": "Separate raw, split-adjusted and dividend-inclusive return tracks",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T14:06:10Z",
+  "acceptance": [
+    "Raw closes remain an unchanged output alongside split/bonus-adjusted close values.",
+    "A separate dividend-inclusive total-return index and rebased total-return price are calculated with explicit split/bonus share multipliers and ex-date cash dividends.",
+    "Period reconciliation reports raw previous/current close, share multiplier, cash dividend, split-adjusted return, total return and a reconciled flag.",
+    "Invalid ratios, impossible dividends, unsupported actions, out-of-order prices, and actions without matching ex-date closes fail closed."
+  ],
+  "source_sha256": {
+    "src/financial_brain/features/price_series.py": "d96ec501f335e2163332f4c1ecfe72c4044ea35e6c30ba59eed9a1e7ed7439bc",
+    "src/financial_brain/features/__init__.py": "e8a95f30c8231bdee36f0f5103c97a86ca0b52efe1f2c388f59c4251c039932e",
+    "tests/test_price_series_reconciliation.py": "b89b2608ca5014338fd7201febd14c9103b5ed0468cfde5eff533b924ab5aac8",
+    "tests/test_phase1_corpact.py": "ae70b0de6bd815b6483bed39d8011e80980e91a0894fbae686596669a1319b11",
+    "tests/test_chronological_split.py": "5c965b1f3ffd8430ae4d567501594e32c180ee58f599375413fe88727352505b",
+    "docs/research/price-series-separation-v1.md": "f49fa072c5451bb895c939e4a9aa7034536e9ad5b31ab5ba65e25738140ad686"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest --basetemp=<short-path> tests/test_price_series_reconciliation.py tests/test_phase1_corpact.py tests/test_chronological_split.py -q",
+      "exit_code": 0,
+      "result": "42 passed in 75.37s."
+    },
+    {
+      "command": "python -m pytest tests/test_price_series_reconciliation.py -q",
+      "exit_code": 0,
+      "result": "10 passed in 4.26s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/features/price_series.py src/financial_brain/features/__init__.py tests/test_price_series_reconciliation.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/features/price_series.py src/financial_brain/features/__init__.py tests/test_price_series_reconciliation.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files."
+    }
+  ],
+  "limitations": [
+    "The new calculator is not integrated into or replacing the production DuckDB adjusted-price builder.",
+    "Existing `close_adj` still combines split/bonus and cash-dividend factors and applies later corporate-action knowledge to historical closes.",
+    "Action coverage, historical availability, rights/merger/spin-off economics, taxes and dividend reinvestment are not established; no forward portfolio feature uses these tracks yet."
+  ],
+  "research_note": "docs/research/price-series-separation-v1.md"
+}
