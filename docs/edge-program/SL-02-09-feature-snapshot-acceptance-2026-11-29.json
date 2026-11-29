@@ -1,0 +1,44 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-09",
+  "title": "Immutable point-in-time FeatureSnapshot with versions, source hashes and missingness",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T14:11:50Z",
+  "acceptance": [
+    "Each scalar feature is bound to its canonical FeatureDefinition version and identity SHA-256.",
+    "Each feature carries observed/available timestamps, source IDs and source content hashes, declared data type and explicit missingness reason.",
+    "Snapshot serialization is deterministic and content-addressed; a complete boolean missingness mask is generated.",
+    "Feature and snapshot constructors reject future/unavailable observations, bad source hashes, duplicate identities, malformed types and missing values without a reason."
+  ],
+  "source_sha256": {
+    "src/financial_brain/features/snapshot.py": "dbdea92aa50c938c0c1c9d324c38ef53f31a973d2e6e082dabca95224eeae354",
+    "src/financial_brain/features/__init__.py": "1ebe54647b76da04f40bfa086ea4335352dcd99d851fcc2e5b1f953a4d3d2f59",
+    "tests/test_feature_snapshot.py": "18eacdc58e4609477aa507e0551bbf921bb7a2e7acf7106a289f201db945052d",
+    "tests/test_feature_definition.py": "85fb47d00a84a8a27054a9c8ad2202a7ca8d772a017b0c6be581f7f44baefda5",
+    "docs/research/feature-snapshot-contract-v1.md": "4be57ad006017e78a73dcab8bb892dad4561d4b791885ec4688c9799b2ca6bd0"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_feature_snapshot.py tests/test_feature_definition.py -q",
+      "exit_code": 0,
+      "result": "21 passed in 4.49s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/features/snapshot.py src/financial_brain/features/__init__.py tests/test_feature_snapshot.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/features/snapshot.py src/financial_brain/features/__init__.py tests/test_feature_snapshot.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files."
+    }
+  ],
+  "limitations": [
+    "FeatureSnapshot is currently an in-memory contract and is not integrated into feature builders or ForwardSessionRunner.",
+    "Durable append-only storage, replay/live parity, correction invalidation and decision-manifest integration remain open.",
+    "The caller supplies source hashes and feature completeness; the contract does not independently verify provider authority or completeness."
+  ],
+  "research_note": "docs/research/feature-snapshot-contract-v1.md"
+}
