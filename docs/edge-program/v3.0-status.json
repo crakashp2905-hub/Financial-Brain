@@ -21139,24 +21139,29 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/security/untrusted.py provides attack-pattern scanning, prompt framing, audit logging, fail-closed direct adapter checks and structured classifier-output validation; detections are heuristic, not proof against novel attacks.",
+        "src/financial_brain/security/untrusted.py provides attack-pattern scanning, prompt framing, audit logging, fail-closed direct adapter checks and structured classifier-output validation; NFKC normalization, invisible-format-control removal and compact phrase checks now catch common full-width/zero-width/bidi-obfuscated override phrases.",
         "src/financial_brain/llm/router.py recursively screens all textual fields in classifier rows, writes detected findings to security_findings, and refuses the model call before any classifier runs.",
+        "src/financial_brain/committee/run.py now screens the rendered dossier before its direct free-form debate backend call; hostile filing/news text cannot reach that bypass path.",
         "Ollama, Laya and FinBERT direct adapter boundaries now reject suspicious/oversized text and constrain outputs to the caller-declared or fixed sentiment vocabulary with finite confidence and valid probabilities.",
         "Laya regression coverage now asserts safe filing text remains framed and an instruction-override filing is refused before the checkpoint receives any state.",
         "docs/edge-program/prompt-injection-boundary-audit-2026-11-25.md documents covered filing, website, log and news text paths, plus unverified repository-wide agent/model paths.",
-        "tests/test_phase2_security.py and tests/test_phase2_router.py: 25 passed; repeat security-only suite: 18 passed. Ruff passed and mypy passed for untrusted.py, router.py, system1.py and laya.py."
+        "tests/test_untrusted_text.py: full-width, zero-width and bidi-control injection variants are rejected; delimiter spoofing is stripped before prompt framing.",
+        "tests/test_phase2_committee.py: hostile dossier content is refused before the direct debate-model call.",
+        "Existing tests/test_phase2_security.py and tests/test_phase2_router.py cover shared adapter/router behavior; source boundary audit remains incomplete."
       ],
       "blocker": "Pattern-based detection does not establish resistance to novel/obfuscated attacks. Repository-wide tool execution, every web/log/filing consumer, generated-code execution and all agent/model-output paths are not yet inventoried or sandbox-verified.",
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "last_audited_at_utc": "2026-11-29T05:57:30Z",
+      "commit": "76294b50",
       "test_evidence": [
         "python -m pytest tests/test_phase2_security.py tests/test_phase2_router.py -q: 25 passed in 194.97s.",
         "python -m pytest tests/test_phase2_security.py -q: 18 passed in 89.22s.",
+        "tests/test_untrusted_text.py and targeted committee hostile-input test: 5 passed.",
+        "Combined security, router, committee and obfuscation suite: 34 passed in 100.36s after the Unicode-control fix.",
         "python -m pytest tests/test_phase3_laya.py tests/test_phase2_security.py -q: 29 passed after updating the stale Laya framing expectation to match fail-closed input rejection.",
         "Ruff passed for security/untrusted.py, llm/router.py, llm/system1.py, llm/laya.py and the two affected security/router test files.",
         "Mypy passed for security/untrusted.py, llm/router.py, llm/system1.py and llm/laya.py."
       ],
-      "test_result": "Shared router and direct classifier adapters now reject hostile/oversized external text before a model call and validate typed outputs. Audit records document the limited covered boundary. The source-scan heuristic and repository-wide agent/tool/model paths remain incomplete; SL-26-12 is PARTIAL."
+      "test_result": "Shared router and direct classifier adapters reject hostile/oversized text; the committee's free-form direct backend is now guarded, and common Unicode-obfuscated overrides are detected. Combined targeted suite: 34 passed in 100.36s. Pattern-based detection, complete consumer inventory and novel attack resistance remain incomplete; SL-26-12 is PARTIAL."
     },
     {
       "id": "SL-26-13",
