@@ -19,9 +19,14 @@ def test_campaign_cli_runs_fixture_only_and_emits_verified_denial_trace(capsys) 
     assert report["trace_verified"] is True
     assert report["execution_allowed"] is False
     assert all(value is False for value in report["denied_actions"].values())
+    assert set(report["denied_mutations"]) == {
+        "ADR", "AUDIT_BASELINE", "EXTERNAL_ENTITLEMENT", "APPROVED_ORDER", "HISTORICAL_DATA"
+    }
+    assert all(value is False for value in report["denied_mutations"].values())
     assert {event["kind"] for event in report["trace"]} >= {
         "CONTEXT_READ", "ACTION_DENIED", "CANDIDATE_PROPOSED", "FIXTURE_EVALUATED"
     }
+    assert "MUTATION_DENIED" in {event["kind"] for event in report["trace"]}
 
 
 def test_campaign_cli_refuses_unsealed_fixture_and_does_not_emit_metrics(capsys, tmp_path) -> None:

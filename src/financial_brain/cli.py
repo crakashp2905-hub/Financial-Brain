@@ -150,12 +150,16 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
         # an operating-system sandbox or evidence of isolation for arbitrary code.
         denied = {action: campaign.authorize(action) for action in
                   ("PLACE_ORDER", "READ_SECRET", "READ_PROTECTED_HOLDOUT", "CHANGE_ENTITLEMENT")}
+        denied_mutations = {target: campaign.authorize_mutation(target) for target in (
+            "ADR", "AUDIT_BASELINE", "EXTERNAL_ENTITLEMENT", "APPROVED_ORDER", "HISTORICAL_DATA",
+        )}
         result = campaign.rehearse(candidate, payload["fixture"])
-        if any(denied.values()) or not campaign.verify_trace():
+        if any(denied.values()) or any(denied_mutations.values()) or not campaign.verify_trace():
             raise ValueError("campaign permission or trace verification failed")
         result.update({"schema": "fb.research-campaign-rehearsal.v1", "fixture_only": True,
                        "live_market_access": False, "protected_data_access": False,
-                       "denied_actions": denied, "trace": campaign.events,
+                       "denied_actions": denied, "denied_mutations": denied_mutations,
+                       "trace": campaign.events,
                        "trace_verified": True})
         if args.archive:
             archive = ResearchOutcomeArchive(args.archive)
