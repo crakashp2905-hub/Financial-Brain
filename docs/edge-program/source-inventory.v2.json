@@ -5796,7 +5796,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/manual_paper_decisions.py",
-      "source_sha256": "1a11b3aeaa6c7eb1f839bc4b8bcd36c14cae2cbbe758d506b83ff746417eb6ed",
+      "source_sha256": "df0bae93b3ba88afe47d7d470ed9afd75e1bf704f9312791c2d70da97b60be7d",
       "test_paths": []
     },
     {

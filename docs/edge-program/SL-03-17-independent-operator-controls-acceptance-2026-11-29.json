@@ -1,0 +1,28 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-03-17",
+  "title": "Independent kill-switch and manual intervention controls",
+  "status": "PARTIAL",
+  "available_without_learning_services": [
+    "PersistentKillSwitch is a standalone SQLite WAL/hash-chain component; reset requires a current scope-bound human approval.",
+    "Manual paper decisions are recorded by a CLI command in an independent SQLite journal and are candidate-bound, human-attributed, expiring, paper-only, and do not authorize physical orders.",
+    "Journal reads verify every canonical decision digest and return a deterministic audit head."
+  ],
+  "remaining_scope": [
+    "ManualPaperDecisionJournal is not a mandatory candidate approval gate in ForwardSessionRunner paper execution.",
+    "Legacy desks and the forward runner do not yet share one cross-domain control plane."
+  ],
+  "tests": {
+    "command": "python -m pytest -q tests/test_forward_edge_manual_paper_decisions.py tests/test_forward_edge_persistent_killswitch.py",
+    "result": "14 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "manual_paper_decisions.py": "67bd476d2319039bf868f007b15afce41cac5a32435c56aaf9fbd1081dd8cad8",
+    "test_forward_edge_manual_paper_decisions.py": "df00c8e0eab9c015782c6dc7aed19c605dc729cabb3ae0762544eeefd5f2d378",
+    "test_forward_edge_persistent_killswitch.py": "d4c72c2f60ae72e99467974324faa6a4a0a0595d14a5cc6c23a2b7354c71fff0"
+  }
+}

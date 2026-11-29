@@ -145,7 +145,26 @@ class ManualPaperDecisionJournal:
         self._con.commit()
         return True
 
+    def audit(self) -> dict[str, str | int]:
+        """Verify every persisted manual intervention against its canonical digest."""
+        rows = self._con.execute(
+            "SELECT decision_id,digest,body FROM manual_paper_decisions ORDER BY decision_id"
+        ).fetchall()
+        head = "0" * 64
+        for decision_id, stored_digest, body in rows:
+            try:
+                decoded = json.loads(body)
+                canonical = json.dumps(decoded, sort_keys=True, separators=(",", ":"), allow_nan=False)
+            except (TypeError, ValueError, json.JSONDecodeError) as exc:
+                raise ManualPaperDecisionError("manual decision journal contains invalid canonical JSON") from exc
+            observed_digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            if observed_digest != stored_digest or decoded.get("decision_id") != decision_id:
+                raise ManualPaperDecisionError("manual decision journal digest or identity mismatch")
+            head = hashlib.sha256((head + observed_digest).encode("ascii")).hexdigest()
+        return {"decisions": len(rows), "head_sha256": head, "integrity": "VALID"}
+
     def session_decisions(self, session_id: str) -> tuple[dict[str, str | bool], ...]:
+        self.audit()
         rows = self._con.execute(
             "SELECT body FROM manual_paper_decisions WHERE json_extract(body,'$.session_id')=? "
             "ORDER BY json_extract(body,'$.decided_at'),decision_id", [session_id]
