@@ -23,7 +23,7 @@ import numpy as np
 
 from financial_brain.costs.india import CostModel, Segment
 from financial_brain.strategies.four_node.backtest import (
-    all_variants, events_for, outcome, takes, variant_code,
+    BARS, all_variants, events_for, outcome, takes, variant_code,
 )
 
 PERIODS = (("DISCOVERY", "2016-01-01", "2021-12-31"),
@@ -84,7 +84,7 @@ def run_one(path: str, *, periods: tuple[str, ...] = RESEARCH_PERIODS,
             if not takes(ev, variant):
                 continue
             entry_bar = ev.bar + 1
-            if entry_bar >= 75 or entry_bar <= last_exit_bar[code].get(ev.day, -1):
+            if entry_bar >= BARS or entry_bar <= last_exit_bar[code].get(ev.day, -1):
                 continue
             net_return, r_multiple, exit_bar = outcome(ev, variant)
             out[code].append((sym, day, net_return, r_multiple, entry_bar, exit_bar))
