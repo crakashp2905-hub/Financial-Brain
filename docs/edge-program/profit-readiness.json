@@ -1,21 +1,21 @@
 {
   "schema": "fb.profit_readiness.v1",
   "generated_by": "scripts/profit_readiness.py",
-  "as_of_utc": "2026-11-29T13:13:06Z",
+  "as_of_utc": "2026-11-29T13:23:47Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "5d82d3819645c248a5decd1ed63b7ab817cf00fdbb00a89eb20f57121a4453d6",
-  "audit_export_sha256": "3710a1a91efbb2148f9dddd26d4d8d74e3bb61afcc129c8a92a9e8b3515c922c",
+  "status_ledger_sha256": "31221a16bdde73ef756210c5e6348c3406c3b39cba320e81444d71f21b47c3f0",
+  "audit_export_sha256": "d7ab06f79cef3acb6f5af7b4f8d98217a1e095b63cdd8516670c0e62d283285a",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 120,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 998,
-    "UNASSESSED": 249
+    "PARTIAL": 999,
+    "UNASSESSED": 248
   },
-  "assessed_count": 1129,
-  "unassessed_count": 249,
+  "assessed_count": 1130,
+  "unassessed_count": 248,
   "verified_complete_count": 120,
   "gate_policy": {
     "green": "all source checklist items in the gate are COMPLETE",
@@ -3653,5 +3653,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "77378a3a6bc9cb05416672792dbdb1dcd408dce629c539f97ece71356d11f2fb"
+  "report_sha256": "33307702be09c09a368185b31139b46df1c6c529057327b049bbf3db6bf1bc2b"
 }

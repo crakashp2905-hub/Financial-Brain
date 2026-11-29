@@ -5651,7 +5651,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/option_surface.py",
-      "source_sha256": "d56d30312c12bea76e19298ab3fb23d966493f1b20dee26c1f7ac5358f3009d0",
+      "source_sha256": "4a1524158d94ab864db5f2a8038ebbd59feb9971518dcb8acb8816232a9e448c",
       "test_paths": []
     },
     {

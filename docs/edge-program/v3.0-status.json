@@ -14332,12 +14332,30 @@
     {
       "id": "SL-02-04",
       "text": "Add options IV surface, skew, term structure, Greeks and OI features only where observed quotes/contracts support estimation.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/forward_edge/option_surface.py now emits side-specific IV/Greeks and point-in-time provenance, supported 25-delta risk reversal and adjacent-expiry ATM-IV changes.",
+        "OI is optional and timestamp-gated; call/put OI totals and PCR appear only when every usable contract side has complete OI. Missing/partial OI remains explicit and null.",
+        "tests/test_option_surface.py covers two expiries, both option sides, supported skew, complete/missing/partial OI, provenance rejection, IV/Greeks and existing quote/static-arbitrage controls.",
+        "docs/research/option-surface-features-v2.md documents formulas, assumptions and operational limitations; acceptance artifact binds current source/test hashes and verification."
+      ],
+      "blocker": "The feature builder is not connected to a production Kite option-chain acquisition and reconciliation path; historic OI/chain availability and observed/available timestamps need proven coverage. Calendar-spread arbitrage, forward variance, live/portfolio Greek integration, and prospective predictive validation are also open.",
+      "last_audited_at_utc": "2026-11-29T13:23:47Z",
+      "commit": null,
+      "test_evidence": [
+        "python -m pytest tests/test_option_surface.py tests/test_options_quotes.py tests/test_kernel_options.py tests/test_kernel_options_extra.py tests/test_forward_edge_options_risk.py tests/test_forward_edge_options_spread.py -q: 59 passed in 14.87s.",
+        "python -m ruff check src/financial_brain/forward_edge/option_surface.py tests/test_option_surface.py: passed.",
+        "python -m mypy src/financial_brain/forward_edge/option_surface.py tests/test_option_surface.py --follow-imports=skip: success, no issues found in 2 source files."
+      ],
+      "test_result": "The options surface, quote archive, option kernels and forward-edge options risk/spread tests pass (59 total). Status remains PARTIAL because verified production option-chain coverage and live/portfolio integration are absent.",
+      "artifact_sha256": "f676ac8cc63bcf12389bd75a76adbe0ccdeac27567852257ddaeb9dcaaf3a0d3",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-02-04-option-surface-features-acceptance-2026-11-29.json",
+          "sha256": "f676ac8cc63bcf12389bd75a76adbe0ccdeac27567852257ddaeb9dcaaf3a0d3"
+        }
+      ]
     },
     {
       "id": "SL-02-05",
@@ -23049,7 +23067,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T13:13:06Z",
+    "as_of_utc": "2026-11-29T13:23:47Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23794,6 +23812,7 @@
       "SL-02-01",
       "SL-02-02",
       "SL-02-03",
+      "SL-02-04",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24181,13 +24200,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1129,
+    "audited_count": 1130,
     "status_counts": {
       "COMPLETE": 120,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 998,
-      "UNASSESSED": 249
+      "PARTIAL": 999,
+      "UNASSESSED": 248
     },
     "verified_complete_count": 120,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -24350,7 +24369,7 @@
     "COMPLETE": 120,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 998,
-    "UNASSESSED": 249
+    "PARTIAL": 999,
+    "UNASSESSED": 248
   }
 }
