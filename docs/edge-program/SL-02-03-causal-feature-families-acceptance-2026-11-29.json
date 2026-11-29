@@ -1,0 +1,59 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-03",
+  "title": "Separate causal market-feature family inventory",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T13:13:06Z",
+  "implemented_families": [
+    "price_return",
+    "volatility",
+    "range",
+    "trend",
+    "volume_participation",
+    "gap",
+    "session_vwap",
+    "breadth",
+    "liquidity"
+  ],
+  "acceptance": [
+    "Canonical family inventory exposes all nine requested feature families as distinct FeatureDefinition identities.",
+    "Each family records its formula, bar window, market, horizon, input schema hash and lineage, lag, output type, output fields, implementation refs, current source hashes and leakage-test references.",
+    "Referenced implementation files and named test functions are checked at inventory construction time.",
+    "Existing backward-window, adjusted-price future-perturbation, post-10:30 intraday future-perturbation, cross-sectional breadth and liquidity tests are linked by family."
+  ],
+  "source_sha256": {
+    "src/financial_brain/features/families.py": "83d6885e7fc43554f53cb18a03e54470e7c2f6f6665c8a95386eeb3d49ee5d74",
+    "src/financial_brain/features/definition.py": "6fc245ca134999fabdfd6e3213d21e27c70bd0e3caa889311d5f74c737761a22",
+    "src/financial_brain/features/__init__.py": "f76bbd47b2fab90d0fb30210258b977efdd30f5a90f01ab91aaaf63f1b4dc6b4",
+    "tests/test_causal_feature_families.py": "2865faa36872370996185e6a28a0542606a2e3766a23a208cfc1b1983a1fb237",
+    "tests/test_phase2_features.py": "2ecd6168a5b9b3979663bf2a8738bc05018c39cecd5e7271b0989d453fa63172",
+    "tests/test_phase5_intraday.py": "90e6e0162a52103ea0a89786b3a5591889c4430557f671199e136dc4b3a8c7b5",
+    "tests/test_phase5_quote_archive.py": "eee36d00c37b2f6ecd4b29bd653692207e316171cf136e64f2793ba9ab355baf",
+    "tests/test_etf_liquidity.py": "d04a1fe0be7af348cdffa637dd90cb8c79737df98494e93582dd3f76c76e162f",
+    "docs/research/causal-feature-families-v1.md": "396f7cdcba215b85be0c3cef923eb895a6441f202db70a8861407d3be8f7cbe0"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_causal_feature_families.py tests/test_phase2_features.py tests/test_phase3_technical.py tests/test_phase5_intraday.py tests/test_phase5_quote_archive.py tests/test_etf_liquidity.py -q",
+      "exit_code": 0,
+      "result": "27 passed in 48.06s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/features/families.py src/financial_brain/features/__init__.py tests/test_causal_feature_families.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/features/families.py src/financial_brain/features/__init__.py tests/test_causal_feature_families.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files."
+    }
+  ],
+  "limitations": [
+    "The catalog binds existing feature implementations; it does not migrate every feature builder to a shared runtime API or connect all families to ForwardSessionRunner.",
+    "Minute bars and archived quote schemas do not carry the required per-observation provider availability/receipt timestamps, so intraday live point-in-time causality cannot yet be proven.",
+    "Point-in-time universe, data rights/coverage, research/live parity, and fully tested calculations for every catalog output remain open."
+  ],
+  "research_note": "docs/research/causal-feature-families-v1.md"
+}
