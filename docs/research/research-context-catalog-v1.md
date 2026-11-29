@@ -11,8 +11,9 @@ that exposes five allowlisted research domains to campaign code:
 - `RESEARCH_NOTE`: other cited research notes.
 
 Every record has a stable ID, safe relative reference, SHA-256 digest, title and
-screened summary. Dataset entries require an explicit UTC availability time. Catalog
-records and results are immutable; snapshot hashes are deterministic. Campaign reads
+screened summary. Dataset entries require an explicit UTC availability time. Record
+titles, summaries, and aggregate catalog size are bounded. Catalog records and results
+are immutable; snapshot hashes are deterministic. Campaign reads
 are recorded in the campaign event trace with the selected category, record summaries,
 source hashes and catalog digest.
 

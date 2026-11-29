@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 
 import pytest
 
@@ -93,3 +93,12 @@ def test_catalog_rejects_duplicate_ids_invalid_hash_and_unknown_category():
         ResearchContextRecord(**{**first.__dict__, "content_sha256": "not-a-digest"})
     with pytest.raises(ResearchContextError, match="unsupported research context category"):
         ResearchContextRecord(**{**first.__dict__, "category": "BROKER_ORDERS"})
+
+
+def test_catalog_enforces_aggregate_trace_payload_limit():
+    records = tuple(
+        replace(record("RESEARCH_NOTE", f"note-{index}"), summary="x" * 12_000)
+        for index in range(40)
+    )
+    with pytest.raises(ResearchContextError, match="aggregate size limit"):
+        ResearchContextCatalog(records)

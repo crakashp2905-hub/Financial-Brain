@@ -170,7 +170,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_context.py",
-      "source_sha256": "498da4341f443bd86553225de7662a38237a2270fb29a5c229deeecdc9ef7779",
+      "source_sha256": "94cffa96b55c8ef06df579751ae065bec0535b0fd60975a483392012e61913bd",
       "test_paths": []
     },
     {

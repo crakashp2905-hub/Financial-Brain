@@ -26,6 +26,8 @@ _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 _SOURCE_REF = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,511}$")
 MAX_SUMMARY_CHARS = 12_000
+MAX_TITLE_CHARS = 512
+MAX_CATALOG_BYTES = 400_000
 
 
 class ResearchContextError(ValueError):
@@ -70,6 +72,8 @@ class ResearchContextRecord:
             value = getattr(self, field_name)
             if not isinstance(value, str) or not value.strip():
                 raise ResearchContextError(f"{field_name} is required")
+        if len(self.title) > MAX_TITLE_CHARS:
+            raise ResearchContextError("context title exceeds the size limit")
         if len(self.summary) > MAX_SUMMARY_CHARS:
             raise ResearchContextError("context summary exceeds the size limit")
         for field_name in ("title", "summary"):
@@ -104,9 +108,12 @@ class ResearchContextCatalog:
         ids = [record.record_id for record in self.records]
         if len(ids) != len(set(ids)):
             raise ResearchContextError("catalog record IDs must be unique")
-        object.__setattr__(self, "records", tuple(sorted(
+        ordered = tuple(sorted(
             self.records, key=lambda record: (record.category, record.record_id)
-        )))
+        ))
+        if len(_canonical([asdict(record) for record in ordered]).encode("utf-8")) > MAX_CATALOG_BYTES:
+            raise ResearchContextError("catalog exceeds the aggregate size limit")
+        object.__setattr__(self, "records", ordered)
 
     @property
     def snapshot_sha256(self) -> str:
