@@ -1,0 +1,90 @@
+{
+  "schema": "fb.checklist.partial_implementation.v1",
+  "requirement_id": "SL-26-10",
+  "status": "PARTIAL",
+  "title": "Execute research workers in an isolated child process with resource, file, and import allowlists",
+  "verified_at_utc": "2026-11-29T04:58:32Z",
+  "verification_commit": "a2b76169bda138e0698f74a6d9bd0eaac78d359a",
+  "source_sha256": {
+    ".github/workflows/ci.yml": "75060675d01aeabdc000d5582826a97cc63a00081293e3b0bfd773fc1d00a473",
+    "src/financial_brain/research/oci_sandbox.py": "af2f5f26f1a8c3dd2d7230bebc57a9ef22b87074af6e024d8c4648f4e16f5e8b",
+    "src/financial_brain/research/sandbox_worker.py": "5a6a65fe2a3a37debad065a59e6db4f8f35fd2c69bccb8a86a1c7b2681414f60",
+    "src/financial_brain/cli.py": "bd845a343b3c5a4cda072fffe9a7ad8e73e8a283fd99c8b88814faadc3ba533a",
+    "tests/test_oci_sandbox.py": "e005cb544c66c90b5d7f0f4dfed3230c3c80c371b5626dff6ddbebb8cf5836be",
+    "tests/test_oci_sandbox_integration.py": "ac7435b1deb0bd0dbeafc9f24789c11dd802ac05b84675ee9942a6db8599b900",
+    "tests/oci_sandbox/Dockerfile": "3eb5993302519f8d3bd13e4f5c00e326603a439b1bc2206968afacdb14193a5c",
+    "tests/oci_sandbox/sandbox_probe.py": "1cce749c1c8e93b3b77327d9938017f5c9c4a2cceeadabb17d6956f8b6a53336",
+    "docs/research/clean-room-v1.md": "b1439ffeb5b5558b7fab1897a4dfff4b00d3d9d7df7fda0fbecab3b21de1d7f4",
+    "docs/audits/capability-matrix.v2.json": "6ceaac7749a41c7007e6ecee6555e4628a9b8f86b467cb9a310b0ea67b0cbaf2",
+    "scripts/capability_ownership.py": "22a86df85c4557727c2838d7f96177d9fae1d048131478a98691e30196c0005e",
+    "docs/edge-program/capability-ownership.v1.json": "f597d0a113768e4fd7316dcb7fcb44b5d1104ae6352bf7979793bd82d6f9dbeb",
+    "docs/edge-program/source-inventory.v2.json": "74c8fc3cfd68d7246895a83b16e0f12acae3647e6f02c7bdbc1017a22ba689d0",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "ebd2812428bf877ebdbda8a61ffb30bbfbcc338da93054ab052cfe2b038fd804"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_oci_sandbox.py -q --tb=short",
+      "exit_code": 0,
+      "result": "13 passed, 1 skipped. Tests cover digest-pinned image enforcement, no-network/read-only OCI command construction, bounded resources, exact input mounts, fail-closed missing runtime, worker import allowlisting, JSON response handling, payload/output limits. The symlink test is skipped when the Windows host cannot create symlinks."
+    },
+    {
+      "command": "python -m pytest tests/test_oci_sandbox.py tests/test_research_clean_room.py tests/test_sealed_holdout_consumers.py tests/test_research_campaign.py -q --tb=short --basetemp .pytest-sl26-10",
+      "exit_code": 0,
+      "result": "34 passed, 4 skipped in 34.35 seconds. Three real-container tests were skipped locally because no OCI image/runtime is provisioned; the symlink test also skips where the Windows host cannot create symlinks. A default pytest temp path under the Codex sandbox failed two existing sealed-holdout fixture-copy tests because its redirected path did not exist; the same tests passed with an explicit worktree-local basetemp."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/research/oci_sandbox.py src/financial_brain/research/sandbox_worker.py src/financial_brain/cli.py tests/test_oci_sandbox.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/research/oci_sandbox.py src/financial_brain/research/sandbox_worker.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    },
+    {
+      "command": "python scripts/validate_capability_matrix.py",
+      "exit_code": 0,
+      "result": "Capability matrix paths and conservative statuses verified."
+    },
+    {
+      "command": "python scripts/validate_ci_check_matrix.py",
+      "exit_code": 0,
+      "result": "CI check matrix matches the workflow; chart-pattern CI steps are unique. The new sandbox-integration job is included in the workflow and will be verified by hosted CI before merge."
+    },
+    {
+      "command": "python scripts/capability_ownership.py --check",
+      "exit_code": 0,
+      "result": "Capability ownership inventory verified (29 contracts, 587 modules)."
+    },
+    {
+      "command": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check",
+      "exit_code": 0,
+      "result": "831 Python files; 796 unassessed; 481 role-unassigned; inventory current."
+    },
+    {
+      "command": "python scripts/forward_engine_graph.py --check",
+      "exit_code": 0,
+      "result": "Forward-engine dependency graph verified."
+    },
+    {
+      "command": "Get-Command docker,podman,wsl,nerdctl,containerd -ErrorAction SilentlyContinue",
+      "exit_code": 0,
+      "result": "Only wsl.exe was present; Docker, Podman, nerdctl, and containerd were unavailable. No OCI runtime integration could be executed locally."
+    }
+  ],
+  "implemented": [
+    "Adds a Docker-compatible OCI command builder requiring a sha256-pinned image already present locally; image pulling is disabled.",
+    "Runs with no network, a read-only root, non-root identity, dropped capabilities, no-new-privileges, bounded CPU, memory/swap, pids, ephemeral scratch, host wall-clock, payload, and stdout/stderr limits.",
+    "Mounts only individually declared regular files as read-only inputs; scratch is bounded tmpfs. Process invocation uses argv with shell disabled and fails closed when the runtime is missing or execution fails.",
+    "Adds a JSON worker entrypoint with a declared module import allowlist and a CLI surface at fb research-sandbox run.",
+    "Documents the OS isolation boundary and its unverified deployment requirements; capability inventory remains conservative."
+  ],
+  "unmet_requirements": [
+    "No Docker-compatible runtime or approved digest-pinned worker image is installed in the development environment, so the real-container integration tests could not run locally. Ubuntu CI is configured to build an isolated fixture image and run those tests on the host.",
+    "Linux and Windows adversarial tests must verify direct filesystem denial, resource enforcement, timeout termination, output containment, and runtime-specific mount behavior.",
+    "The protected holdout store must be provisioned outside all agent-visible roots and protected by independently verified OS ACLs; no protected portfolio dataset has been seeded or accessed.",
+    "The import guard is defense in depth inside the worker; the OCI process/container and host storage ACLs are the security boundary. A deployment must not rely on the Python import hook alone."
+  ],
+  "disposition": "PARTIAL; advance NOT_STARTED to PARTIAL, and do not claim verified OS isolation or end-to-end holdout denial."
+}
