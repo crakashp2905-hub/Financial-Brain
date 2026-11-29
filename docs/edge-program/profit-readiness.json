@@ -1,11 +1,11 @@
 {
   "schema": "fb.profit_readiness.v1",
   "generated_by": "scripts/profit_readiness.py",
-  "as_of_utc": "2026-11-29T21:30:00Z",
+  "as_of_utc": "2026-11-29T23:11:20Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "3365a0a1f299bd5d04584ea0b60d97f1cd3727363edda43d863a62903a9eb4c6",
-  "audit_export_sha256": "75ef0b02528cb7970298bba1f496a9af335169821d6f3c9563ef23fa283141fd",
+  "status_ledger_sha256": "fad2d54161814d55503b1565a5b916e85a1b9dc67703a76d344bd4244ef00e33",
+  "audit_export_sha256": "944b328392750854ce97d2bfd10857a32dc749854df27cd4201d4cc7766e17f5",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 128,
@@ -3653,5 +3653,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "71118e46c3c81d96d6bbaf8fc55209d81b73f1fc76a14c21d6b582fe46ccd51e"
+  "report_sha256": "59c2eae32f1a440e2bb778563add63219fb48cf256e832b97671ac2bedbd6390"
 }

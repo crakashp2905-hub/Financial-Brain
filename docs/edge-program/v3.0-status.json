@@ -16532,13 +16532,25 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Canonical ledger and paper accounting reconstruct balances from raw source/receipt events and expose unresolved positions; daily final P&L is not universally reproduced from one canonical event stream for all desks."
+        "Added replay_raw_ledger_pnl in src/financial_brain/portfolio/equity_reconciliation.py. It verifies canonical event hashes and reconstructs opening/closing equity, external flows, realized/unrealized changes, distributions, fees and other cash flows without a supplied report P&L or model text.",
+        "Replay blocks incomplete projections, unresolved positions, stale marks, unverified event hashes and futures whose settlement basis is not represented by the current schema. Acceptance evidence: docs/edge-program/SL-06-18-raw-ledger-pnl-replay-acceptance-2026-11-30.json."
       ],
-      "blocker": "All-books migration and cross-asset cost reconciliation remain incomplete.",
-      "last_audited_at_utc": "2026-11-24T21:10:00Z",
-      "commit": "4bd28f7e",
+      "blocker": "All-books paper-runner integration and cross-asset cost reconciliation remain incomplete. Current schema cannot reproduce futures variation-margin basis; such replays fail closed.",
+      "last_audited_at_utc": "2026-11-29T23:11:20Z",
+      "commit": "17433f03e48c98e87dad13b2f4a4f4d7db0cc3a4",
       "test_evidence": [
-        "Source audit of effective cost schedules, execution feasibility/scenarios, cost sensitivity, capacity, execution receipts, cost models, capital scaling and portfolio accounting; no new SL-06 implementation claimed."
+        "python -m pytest tests/test_portfolio_equity_reconciliation.py -q --basetemp=.pytest-sl06-18-module: 18 passed.",
+        "Focused raw-ledger tests: 3 passed (reproducibility, incomplete/unresolved projection, unsupported futures basis).",
+        "python -m ruff check src/financial_brain/portfolio/equity_reconciliation.py tests/test_portfolio_equity_reconciliation.py: passed.",
+        "python -m mypy src/financial_brain/portfolio/equity_reconciliation.py: passed."
+      ],
+      "test_result": "Raw-event P&L replay is implemented and verified for supported complete INR equity books; all-books integration and futures settlement replay remain pending.",
+      "artifact_hash": "63cd7f0c2f3ad35829197d0533bfdf9fcad502f9ada0f66171aee86c06a94ebd",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-06-18-raw-ledger-pnl-replay-acceptance-2026-11-30.json",
+          "sha256": "63cd7f0c2f3ad35829197d0533bfdf9fcad502f9ada0f66171aee86c06a94ebd"
+        }
       ]
     },
     {
@@ -24090,7 +24102,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T21:30:00Z",
+    "as_of_utc": "2026-11-29T23:11:20Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25418,7 +25430,7 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-03-02 advanced to PARTIAL: an append-only event-sourced lifecycle now enforces the requested trial states, human review receipt, immutability, retry safety, time ordering, and replay verification. Integration with the existing policy registry, research campaign, experiment executor/evaluator and paper operations remains open."
+    "evidence_update": "SL-06-18 advanced to PARTIAL: verified raw-ledger P&L replay implemented with explicit fail-closed blockers for incomplete projections and unsupported futures settlement basis; broad paper-book integration remains open."
   },
   "counts_by_status": {
     "COMPLETE": 128,
