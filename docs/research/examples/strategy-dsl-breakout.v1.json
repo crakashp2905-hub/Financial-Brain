@@ -43,8 +43,8 @@
     }
   },
   "language_version": "1.0",
-  "program_sha256": "5ef18441b1c598c6cf419015b676b5b7565134a089f37b84c1c495e457e6eaf8",
-  "registry_sha256": "eefa72dbca3e7a2e0c4886e58850a9d787b85cdab26998003b9b36aa2e3255f7",
+  "program_sha256": "1952a477afe11a5395ee68fc345c0f863c011c0f3f0bbe7c694d194ffbd1d6f0",
+  "registry_sha256": "8a0929a90d0c3981ab4d0da44b729546937f758d0a041ee0fba5491ee3ccf650",
   "schema": "fb.research-strategy-dsl.v1",
   "strategy_id": "demo-breakout-v1"
 }

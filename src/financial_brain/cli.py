@@ -270,8 +270,8 @@ def cmd_research_dsl_evaluate(args: argparse.Namespace) -> int:
         report = {
             "schema": "fb.research-dsl-evaluation.v1",
             **result,
-            "entry_signal_count": int(entry.sum()),
-            "exit_signal_count": int(exit_signal.sum()),
+            "entry_signal_count": sum(entry),
+            "exit_signal_count": sum(exit_signal),
         }
         rendered = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
         if args.output:

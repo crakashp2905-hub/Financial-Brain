@@ -1,9 +1,9 @@
 """Pure-data strategy DSL compiler/interpreter with a pinned primitive registry.
 
 The parser accepts expressions, not Python modules. It emits a small JSON tree and the
-interpreter evaluates only registered NumPy operations over caller-supplied numeric
-columns. There is no ``eval``, ``exec``, import, filesystem, environment, network, broker,
-or credential API in this module.
+interpreter evaluates only registered standard-library operations over caller-supplied
+numeric columns. There is no ``eval``, ``exec``, dynamic import, filesystem, environment,
+network, broker, or credential API in this module.
 """
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ import operator
 import re
 from typing import Any
 
-import numpy as np
 
 
 SCHEMA = "fb.research-strategy-dsl.v1"
@@ -54,7 +53,7 @@ _COMPARE_AST = {
 }
 _UNARY_AST = {ast.UAdd: "pos", ast.USub: "neg", ast.Not: "not"}
 _FUNCTIONS = frozenset({"abs", "min", "max"})
-STATIC_IMPORTS = {"numpy": np.__version__, "operator": "python-standard-library"}
+STATIC_IMPORTS = {"operator": "python-standard-library"}
 _REGISTRY = {
     "language_version": LANGUAGE_VERSION,
     "static_imports": STATIC_IMPORTS,
@@ -258,7 +257,35 @@ def compile_strategy_dsl(
     return validate_program(program)
 
 
-def _evaluate_node(node: dict[str, Any], columns: dict[str, np.ndarray]) -> Any:
+def _is_vector(value: Any) -> bool:
+    return isinstance(value, list)
+
+
+def _checked_result(value: Any) -> Any:
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and not _finite_number(value):
+        raise ResearchDSLValidationError("DSL arithmetic produced a non-finite value")
+    return value
+
+
+def _map_binary(function: Any, left: Any, right: Any) -> Any:
+    if _is_vector(left) and _is_vector(right):
+        if len(left) != len(right):
+            raise ResearchDSLValidationError("internal feature vectors are misaligned")
+        return [_checked_result(function(a, b)) for a, b in zip(left, right, strict=True)]
+    if _is_vector(left):
+        return [_checked_result(function(value, right)) for value in left]
+    if _is_vector(right):
+        return [_checked_result(function(left, value)) for value in right]
+    return _checked_result(function(left, right))
+
+
+def _map_unary(function: Any, value: Any) -> Any:
+    if _is_vector(value):
+        return [_checked_result(function(item)) for item in value]
+    return _checked_result(function(value))
+
+
+def _evaluate_node(node: dict[str, Any], columns: dict[str, list[float]]) -> Any:
     kind = node["kind"]
     if kind == "literal":
         return node["value"]
@@ -267,42 +294,53 @@ def _evaluate_node(node: dict[str, Any], columns: dict[str, np.ndarray]) -> Any:
     if kind == "binary":
         left = _evaluate_node(node["left"], columns)
         right = _evaluate_node(node["right"], columns)
-        binary_operations: dict[str, Any] = {"add": np.add, "sub": np.subtract, "mul": np.multiply,
-                     "div": np.divide, "mod": np.remainder}
-        return binary_operations[node["op"]](left, right)
+        binary_operations: dict[str, Any] = {"add": operator.add, "sub": operator.sub,
+                     "mul": operator.mul, "div": operator.truediv, "mod": operator.mod}
+        try:
+            return _map_binary(binary_operations[node["op"]], left, right)
+        except (OverflowError, ValueError, ZeroDivisionError) as exc:
+            raise ResearchDSLValidationError("DSL arithmetic failed") from exc
     if kind == "compare":
         left = _evaluate_node(node["left"], columns)
         right = _evaluate_node(node["right"], columns)
         comparison_operations: dict[str, Any] = {"gt": operator.gt, "gte": operator.ge, "lt": operator.lt,
                      "lte": operator.le, "eq": operator.eq, "neq": operator.ne}
-        return comparison_operations[node["op"]](left, right)
+        return _map_binary(comparison_operations[node["op"]], left, right)
     if kind == "unary":
         value = _evaluate_node(node["value"], columns)
-        unary_operations: dict[str, Any] = {"pos": operator.pos, "neg": operator.neg, "not": np.logical_not}
-        return unary_operations[node["op"]](value)
+        unary_operations: dict[str, Any] = {"pos": operator.pos, "neg": operator.neg,
+                     "not": lambda item: not bool(item)}
+        return _map_unary(unary_operations[node["op"]], value)
     if kind == "logical":
         values = [_evaluate_node(item, columns) for item in node["values"]]
-        return np.logical_and.reduce(values) if node["op"] == "and" else np.logical_or.reduce(values)
+        result = values[0]
+        for value in values[1:]:
+            if node["op"] == "and":
+                result = _map_binary(lambda left, right: bool(left) and bool(right), result, value)
+            else:
+                result = _map_binary(lambda left, right: bool(left) or bool(right), result, value)
+        return result
     args = [_evaluate_node(item, columns) for item in node["args"]]
     if node["name"] == "abs":
-        return np.abs(args[0])
-    reducer = np.minimum.reduce if node["name"] == "min" else np.maximum.reduce
-    return reducer(args)
+        return _map_unary(operator.abs, args[0])
+    reducer = min if node["name"] == "min" else max
+    result = args[0]
+    for value in args[1:]:
+        result = _map_binary(reducer, result, value)
+    return result
 
 
-def _signal_mask(expression: dict[str, Any], columns: dict[str, np.ndarray], row_count: int,
-                 label: str) -> np.ndarray:
+def _signal_mask(expression: dict[str, Any], columns: dict[str, list[float]], row_count: int,
+                 label: str) -> list[bool]:
     try:
-        with np.errstate(over="raise", divide="raise", invalid="raise"):
-            value = _evaluate_node(expression, columns)
-    except (FloatingPointError, OverflowError, ZeroDivisionError) as exc:
+        value = _evaluate_node(expression, columns)
+    except (OverflowError, ValueError, ZeroDivisionError) as exc:
         raise ResearchDSLValidationError(f"{label} expression has an invalid numeric operation") from exc
-    result = np.asarray(value)
-    if result.ndim == 0 and result.dtype.kind == "b":
-        return np.full(row_count, bool(result), dtype=np.bool_)
-    if result.ndim != 1 or result.shape[0] != row_count or result.dtype.kind != "b":
+    if isinstance(value, bool):
+        return [value] * row_count
+    if not isinstance(value, list) or len(value) != row_count or any(not isinstance(x, bool) for x in value):
         raise ResearchDSLValidationError(f"{label} expression must produce one boolean per input row")
-    return np.asarray(result, dtype=np.bool_)
+    return value
 
 
 def evaluate_strategy_dsl(program: Any, raw_columns: Any) -> dict[str, Any]:
@@ -319,23 +357,22 @@ def evaluate_strategy_dsl(program: Any, raw_columns: Any) -> dict[str, Any]:
     missing = required - set(raw_columns)
     if missing:
         raise ResearchDSLValidationError(f"required feature columns are missing: {sorted(missing)}")
-    columns: dict[str, np.ndarray] = {}
+    columns: dict[str, list[float]] = {}
     row_count: int | None = None
     for name, values in raw_columns.items():
-        try:
-            array = np.asarray(values)
-        except (TypeError, ValueError) as exc:
-            raise ResearchDSLValidationError(f"feature {name} is not a numeric series") from exc
-        if array.ndim != 1 or array.dtype.kind not in "fiu":
+        if not isinstance(values, list):
             raise ResearchDSLValidationError(f"feature {name} must be a one-dimensional numeric series")
-        if array.size < 1 or array.size > MAX_OBSERVATIONS:
+        if len(values) < 1 or len(values) > MAX_OBSERVATIONS:
             raise ResearchDSLValidationError(f"feature {name} length must be in [1, {MAX_OBSERVATIONS}]")
-        if row_count is not None and array.size != row_count:
+        if row_count is not None and len(values) != row_count:
             raise ResearchDSLValidationError("all feature columns must have the same row count")
-        if not np.isfinite(array).all():
-            raise ResearchDSLValidationError(f"feature {name} contains missing or non-finite values")
-        row_count = int(array.size)
-        columns[name] = array.astype(np.float64, copy=False)
+        clean_values: list[float] = []
+        for value in values:
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not _finite_number(value):
+                raise ResearchDSLValidationError(f"feature {name} contains non-numeric or non-finite values")
+            clean_values.append(float(value))
+        row_count = len(clean_values)
+        columns[name] = clean_values
     if row_count is None:
         raise ResearchDSLValidationError("no feature rows were supplied")
     entry = _signal_mask(canonical_program["entry"], columns, row_count, "entry")
@@ -347,8 +384,8 @@ def evaluate_strategy_dsl(program: Any, raw_columns: Any) -> dict[str, Any]:
         "row_count": row_count,
         "entry_mask": entry,
         "exit_mask": exit_signal,
-        "entry_mask_sha256": hashlib.sha256(entry.tobytes(order="C")).hexdigest(),
-        "exit_mask_sha256": hashlib.sha256(exit_signal.tobytes(order="C")).hexdigest(),
+        "entry_mask_sha256": hashlib.sha256(_canonical(entry).encode("utf-8")).hexdigest(),
+        "exit_mask_sha256": hashlib.sha256(_canonical(exit_signal).encode("utf-8")).hexdigest(),
         "execution_allowed": False,
         "market_access": False,
         "pnl_computed": False,

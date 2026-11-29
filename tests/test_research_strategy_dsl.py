@@ -3,7 +3,6 @@ from __future__ import annotations
 import hashlib
 import json
 
-import numpy as np
 import pytest
 
 from financial_brain.agents.research_strategy_dsl import (
@@ -42,7 +41,7 @@ def test_compiler_binds_contract_and_static_primitive_registry() -> None:
     verified = validate_program(compiled)
     assert verified == compiled
     assert compiled["registry_sha256"] == REGISTRY_SHA256
-    assert STATIC_IMPORTS == {"numpy": np.__version__, "operator": "python-standard-library"}
+    assert STATIC_IMPORTS == {"operator": "python-standard-library"}
     assert compiled["evaluation_contract_sha256"] == CONTRACT_SHA
     assert len(compiled["program_sha256"]) == 64
     assert "python" not in json.dumps(compiled).lower()
@@ -50,13 +49,15 @@ def test_compiler_binds_contract_and_static_primitive_registry() -> None:
 
 def test_interpreter_generates_only_boolean_masks_from_scoped_numeric_columns() -> None:
     result = evaluate_strategy_dsl(program(), columns())
-    np.testing.assert_array_equal(result["entry_mask"], [True, False, False, False])
-    np.testing.assert_array_equal(result["exit_mask"], [False, True, False, True])
+    assert result["entry_mask"] == [True, False, False, False]
+    assert result["exit_mask"] == [False, True, False, True]
     assert result["row_count"] == 4
     assert result["execution_allowed"] is False
     assert result["market_access"] is False
     assert result["pnl_computed"] is False
-    assert result["entry_mask_sha256"] == hashlib.sha256(result["entry_mask"].tobytes()).hexdigest()
+    assert result["entry_mask_sha256"] == hashlib.sha256(
+        json.dumps(result["entry_mask"], separators=(",", ":")).encode()
+    ).hexdigest()
 
 
 @pytest.mark.parametrize("expression", [
@@ -201,6 +202,6 @@ def test_checked_in_synthetic_program_and_data_fixture_are_executable() -> None:
         encoding="utf-8"))
     assert example_data["schema"] == DATA_SCHEMA
     result = evaluate_strategy_dsl(example_program, example_data["columns"])
-    assert int(result["entry_mask"].sum()) == 1
-    assert int(result["exit_mask"].sum()) == 2
+    assert sum(result["entry_mask"]) == 1
+    assert sum(result["exit_mask"]) == 2
     assert result["pnl_computed"] is False

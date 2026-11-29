@@ -10,15 +10,17 @@ The program binds to:
 
 - a caller-supplied evaluation-contract SHA-256;
 - language version `1.0`;
-- the static import pins (`numpy` version and Python standard-library `operator`) and
+- the static import allowlist (Python standard-library `operator`) and
   feature, operator and size-limit registry SHA-256.
 
 Only registered numeric features and primitive operations are accepted. The interpreter
-uses static NumPy/operator functions on finite one-dimensional columns supplied by the
-caller. It rejects mismatched lengths, missing or non-finite inputs, unregistered columns,
-oversized snapshots, non-boolean signals, invalid arithmetic and tampered programs. It
-returns signal counts and hashes only through the CLI; it does not compute fills, P&L,
-trade performance or execution permission.
+uses fixed standard-library operator functions over finite one-dimensional columns
+supplied by the caller. It has no third-party runtime dependency, so registry and example
+program hashes do not vary with the installed NumPy version. It rejects mismatched lengths,
+missing or non-finite inputs, unregistered columns, oversized snapshots, non-boolean
+signals, invalid arithmetic and tampered programs. It returns signal counts and hashes
+only through the CLI; it does not compute fills, P&L, trade performance or execution
+permission.
 
 ## Compile and evaluate
 
