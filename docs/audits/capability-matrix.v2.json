@@ -103,6 +103,17 @@
       "blockers": ["Does not provide OS process isolation or host resource limits", "Caller-provided feature entitlement and point-in-time provenance are not authenticated"]
     },
     {
+      "id": "research-clean-room-worktrees",
+      "owner_role": "Research",
+      "maturity": "partial",
+      "execution_mode": "RESEARCH_REPLAY",
+      "fidelity": "Detached exact-commit scratch worktree with source/holdout path separation, hash-bound policy, and application-level holdout denial; direct OS filesystem isolation is not verified.",
+      "evidence": ["tests/test_research_clean_room.py"],
+      "source": ["src/financial_brain/research/clean_room.py", "src/financial_brain/cli.py"],
+      "tests": ["tests/test_research_clean_room.py"],
+      "blockers": ["An agent sharing the host OS identity may bypass the application API and access paths directly", "OS-level process/filesystem sandboxing is separately required by SL-26-10", "No real protected holdout dataset was accessed or seeded by this package"]
+    },
+    {
       "id": "shadow-mode-policy",
       "owner_role": "Execution",
       "maturity": "partial",
