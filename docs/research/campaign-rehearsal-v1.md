@@ -5,15 +5,15 @@ Run `fb research-campaign rehearse` from the repository root to execute the chec
 another JSON fixture and `--output PATH` writes the report without overwriting the input.
 Use `--archive PATH` to persist a `NO_EDGE_FOUND` or `REJECTED` result in an explicit
 SQLite archive; without that option, rehearsal output remains stdout-only.
-Use `--archive PATH` to persist a `NO_EDGE_FOUND` or `REJECTED` result in an explicit
-SQLite archive; without that option, rehearsal output remains stdout-only.
 
-The command validates a versioned candidate, reads only the explicitly listed fixture
-catalog, checks that the fixture matches the candidate's sealed evaluation contract,
-records denied order/secret/protected-data/entitlement actions, evaluates declared
-fixture metrics, and verifies its hash-chained trace. It never executes candidate code
-or contacts a market, broker, or external data service. The bundled candidate ends in
-`NO_EDGE_FOUND`; its synthetic metrics are demonstration values, not performance evidence.
+The versioned fixture explicitly registers a baseline hypothesis and search family
+before proposing the candidate. The command requires the candidate to name that known
+parent, use a new hypothesis ID and preserve its family. It then reads only the listed
+fixture catalog, checks the candidate's sealed evaluation contract, records denied
+order/secret/protected-data/entitlement actions, evaluates fixture metrics, and verifies
+its hash-chained trace. It never executes candidate code or contacts a market, broker,
+or external data service. The bundled candidate ends in `NO_EDGE_FOUND`; its synthetic
+metrics are demonstration values, not performance evidence.
 
 The campaign permission boundary denies autonomous mutation requests for ADRs, audit
 baselines, external entitlements, approved orders, and historical data. Unknown mutation

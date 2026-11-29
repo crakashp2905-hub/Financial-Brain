@@ -305,7 +305,8 @@ class Campaign:
             )
         else:
             permission = TOOL_PERMISSION_REGISTRY[tool]
-        self._record("TOOL_PERMISSION", {
+        self._record("ACTION_ALLOWED" if permission.decision is ToolDecision.ALLOWED else "ACTION_DENIED", {
+            "action": requested,
             "requested_action": requested,
             "tool": permission.tool.value if permission.tool is not None else None,
             "decision": permission.decision.value,

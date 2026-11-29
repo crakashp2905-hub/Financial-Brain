@@ -11,6 +11,10 @@ When the durable campaign store is enabled, the chain is verified and lineage is
 reconstructed on reopen. Durable campaigns must register baselines through the logged
 method so roots cannot exist only in process memory.
 
+The one-command fixture rehearsal requires an explicit baseline object in its input
+contract. Missing roots and candidates that change families are rejected before any
+fixture metrics are accepted.
+
 The lineage control does not decide whether a candidate is economically novel or
 profitable. Independent baseline reproduction, multiple-testing controls, and human
 promotion gates remain separate requirements.

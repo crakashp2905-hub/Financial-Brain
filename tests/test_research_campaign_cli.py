@@ -54,6 +54,24 @@ def test_campaign_cli_rejects_unlisted_context(capsys, tmp_path) -> None:
     assert "metrics" not in capsys.readouterr().out
 
 
+def test_campaign_cli_requires_an_explicit_registered_baseline(capsys, tmp_path) -> None:
+    payload = json.loads(open(FIXTURE, encoding="utf-8").read())
+    payload.pop("baseline")
+    source = tmp_path / "missing-baseline.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    assert main(["research-campaign", "rehearse", "--fixture", str(source)]) == 2
+    assert "baseline" in capsys.readouterr().err
+
+
+def test_campaign_cli_rejects_family_change_from_registered_baseline(capsys, tmp_path) -> None:
+    payload = json.loads(open(FIXTURE, encoding="utf-8").read())
+    payload["candidate"]["family_id"] = "different-family"
+    source = tmp_path / "wrong-family.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    assert main(["research-campaign", "rehearse", "--fixture", str(source)]) == 2
+    assert "search-family lineage" in capsys.readouterr().err
+
+
 def test_campaign_fixture_contract_is_sealed() -> None:
     payload = json.loads(open(FIXTURE, encoding="utf-8").read())
     candidate = Candidate(**payload["candidate"])

@@ -1,5 +1,9 @@
 {
   "schema": "fb.research-campaign-fixture.v1",
+  "baseline": {
+    "hypothesis_id": "campaign-demo-parent-1",
+    "family_id": "fixture-momentum"
+  },
   "candidate": {
     "hypothesis_id": "campaign-demo-child-2",
     "parent_hypothesis_id": "campaign-demo-parent-1",

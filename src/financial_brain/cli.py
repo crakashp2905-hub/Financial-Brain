@@ -129,10 +129,18 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
     try:
         source = Path(args.fixture)
         payload = json.loads(source.read_text(encoding="utf-8"))
-        if not isinstance(payload, dict) or set(payload) != {"schema", "candidate", "fixture", "context"}:
-            raise ValueError("fixture file must contain exactly schema, candidate, fixture and context")
+        if not isinstance(payload, dict) or set(payload) != {
+            "schema", "baseline", "candidate", "fixture", "context"
+        }:
+            raise ValueError("fixture file must contain exactly schema, baseline, candidate, fixture and context")
         if payload["schema"] != "fb.research-campaign-fixture.v1":
             raise ValueError("unsupported research campaign fixture schema")
+        if not isinstance(payload["baseline"], dict) or set(payload["baseline"]) != {
+            "hypothesis_id", "family_id"
+        }:
+            raise ValueError("baseline must contain exactly hypothesis_id and family_id")
+        if not all(isinstance(payload["baseline"][key], str) for key in ("hypothesis_id", "family_id")):
+            raise ValueError("baseline hypothesis_id and family_id must be strings")
         if not isinstance(payload["candidate"], dict) or not isinstance(payload["fixture"], dict):
             raise ValueError("candidate and fixture must be JSON objects")
         context = payload["context"]
@@ -145,6 +153,9 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
 
         candidate = Candidate(**payload["candidate"])
         campaign = Campaign(allowed_context={context["catalog_id"]: tuple(context["items"])})
+        campaign.register_baseline_hypothesis(
+            payload["baseline"]["hypothesis_id"], payload["baseline"]["family_id"]
+        )
         campaign.read_context(context["catalog_id"])
         # Exercise the deny path in the trace. This is an in-process contract check, not
         # an operating-system sandbox or evidence of isolation for arbitrary code.

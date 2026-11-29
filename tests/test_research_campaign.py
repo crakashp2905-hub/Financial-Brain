@@ -70,7 +70,9 @@ def test_typed_tool_permissions_are_immutable_scoped_and_fail_closed() -> None:
     assert campaign.events[-1]["payload"]["effect"] == ToolEffect.UNKNOWN.value
     assert campaign.events[-1]["payload"]["scope"] == ToolScope.NONE.value
     assert campaign.events[-1]["payload"]["decision"] == ToolDecision.DENIED.value
-    assert all(event["kind"] == "TOOL_PERMISSION" for event in campaign.events)
+    assert [event["kind"] for event in campaign.events] == [
+        "ACTION_ALLOWED", "ACTION_DENIED", "ACTION_DENIED"
+    ]
     assert campaign.verify_trace()
 
     with pytest.raises((AttributeError, TypeError)):

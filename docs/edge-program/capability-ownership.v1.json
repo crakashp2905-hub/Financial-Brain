@@ -9,6 +9,7 @@
       "owner": "src/financial_brain/agents/research_campaign.py",
       "owner_symbol": "Campaign.register_baseline_hypothesis/Campaign.rehearse",
       "implementations": [
+        "src/financial_brain/cli.py",
         "tests/test_research_campaign.py",
         "docs/research/campaign-hypothesis-lineage-v1.md"
       ],
