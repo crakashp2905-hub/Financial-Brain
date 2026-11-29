@@ -101,3 +101,10 @@ promoted. Any new test must first be preregistered in the trial ledger with univ
 bounds, costs and gates; the 2026Q4 protected budget is spent, so a protected test needs the owner's
 amendment or 2027Q1. Use `forecasting/index_15m.purged_splits` for walk-forward, adverse same-bar
 ordering from `exit_triggers`, and the session-block bootstrap from `evaluation/scorecards`.
+
+The grid runner now enforces a narrower future holdout protocol: discovery and validation read no
+2024+ bars; the complete discovery family is Holm-adjusted; a single candidate must have positive
+discovery and validation net returns and adjusted discovery p <= 0.05 before a test pass is allowed.
+Only that candidate is evaluated on TEST, using only its frozen exit configuration. If none
+qualifies, TEST is not evaluated. This control does not repair the previously contaminated 2024+
+results or substitute for an authorized, preregistered, independently held-out cohort.

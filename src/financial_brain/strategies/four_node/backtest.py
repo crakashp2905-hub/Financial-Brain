@@ -148,9 +148,13 @@ def _simulate(side: str, entry: float, stop: float, target: float, unit: float, 
 
 
 def events_for(o: np.ndarray, h: np.ndarray, lo: np.ndarray, c: np.ndarray, rt_cost: float,
-               *, days: list[str]
+               *, days: list[str], outcome_configs: set[tuple[int, int]] | None = None,
                ) -> list[Event]:
-    """All Four-Node events; ``days`` binds the previous-session levels to real dates."""
+    """Four-Node events; optionally calculate only the requested exit configurations.
+
+    Restricting ``outcome_configs`` lets a frozen holdout evaluate one selected variant without
+    calculating alternate exit outcomes on that period. ``None`` retains the full research grid.
+    """
     p = india_v1().params
     nd = o.shape[0]
     if len(days) != nd:
@@ -261,14 +265,18 @@ def events_for(o: np.ndarray, h: np.ndarray, lo: np.ndarray, c: np.ndarray, rt_c
                     target = entry - tp if side == "SELL" else entry + tp
                     if (side == "SELL" and stop > entry) or (side == "BUY" and stop < entry):
                         r_unit = abs(entry - stop)
-                        for n4i in (0, 1):
-                            for si in (0, 1):
-                                px = _simulate(side, entry, stop, target, unit, o[d], h[d], lo[d],
-                                               c[d], t + 1, si, n4i, n2.side, hd, ld,
-                                               p["n4_wick_atr"] * unit, p)
-                                gross = (px - entry) / entry * (1 if side == "BUY" else -1)
-                                ev.exits[(n4i, si)] = (gross - rt_cost,
-                                                       (px - entry) * (1 if side == "BUY" else -1) / r_unit)
+                        configs = outcome_configs if outcome_configs is not None else {
+                            (n4i, si) for n4i in (0, 1) for si in (0, 1)
+                        }
+                        for n4i, si in sorted(configs):
+                            if n4i not in (0, 1) or si not in (0, 1):
+                                raise ValueError("outcome configurations must be pairs of 0 or 1")
+                            px = _simulate(side, entry, stop, target, unit, o[d], h[d], lo[d],
+                                           c[d], t + 1, si, n4i, n2.side, hd, ld,
+                                           p["n4_wick_atr"] * unit, p)
+                            gross = (px - entry) / entry * (1 if side == "BUY" else -1)
+                            ev.exits[(n4i, si)] = (gross - rt_cost,
+                                                   (px - entry) * (1 if side == "BUY" else -1) / r_unit)
                 out.append(ev)
     return out
 
@@ -302,7 +310,9 @@ def takes(ev: Event, v: dict[str, str]) -> bool:
     if v["N4_DEFINITION"] == "BREAKOUT_CANDLE":
         if not (ev.n4b_ok_both if v["SIGNIFICANT_CANDLE"] == "BOTH_WICKS_GT_BODY" else ev.n4b_ok_comb):
             return False
-    return True
+    n4i = 0 if v["N4_DEFINITION"] == "NEXT_OPPOSITE_FRACTAL" else 1
+    si = 0 if v["SIGNIFICANT_CANDLE"] == "BOTH_WICKS_GT_BODY" else 1
+    return (n4i, si) in ev.exits
 
 
 def outcome(ev: Event, v: dict[str, str]) -> tuple[float, float]:

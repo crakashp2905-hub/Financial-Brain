@@ -82,6 +82,28 @@ def test_event_runner_requires_and_attaches_completed_session_fib_timestamps():
             assert snapshot.anchor_close_at < snapshot.evaluated_session_open_at
 
 
+def test_event_runner_can_compute_only_a_frozen_variant_exit_configuration():
+    rng = np.random.default_rng(124)
+    sessions, bars = 40, bt.BARS
+    close = 100 + np.cumsum(rng.normal(0, 0.8, (sessions, bars)), axis=1)
+    open_ = close + rng.normal(0, 0.2, (sessions, bars))
+    high = np.maximum(open_, close) + rng.uniform(0.1, 0.8, (sessions, bars))
+    low = np.minimum(open_, close) - rng.uniform(0.1, 0.8, (sessions, bars))
+    session_days = [date(2024, 1, 1).isoformat()]
+    current = date(2024, 1, 2)
+    while len(session_days) < sessions:
+        if current.weekday() < 5:
+            session_days.append(current.isoformat())
+        current += timedelta(days=1)
+
+    all_events = bt.events_for(open_, high, low, close, rt_cost=0.0014, days=session_days)
+    frozen_events = bt.events_for(open_, high, low, close, rt_cost=0.0014, days=session_days,
+                                  outcome_configs={(1, 0)})
+    assert all(set(event.exits) <= {(1, 0)} for event in frozen_events)
+    assert any(event.exits for event in frozen_events)
+    assert any(len(event.exits) > 1 for event in all_events)
+
+
 def test_every_grid_variant_is_executable():
     from financial_brain.strategies.four_node.spec import india_variant
     assert all(india_variant(v, owner="owner-grid-2026-11-18").executable() for v in bt.all_variants())
