@@ -16676,18 +16676,18 @@
       ],
       "blocker": "Paper-session ingestion is not wired to the eligibility gate; unresolved-fill reconciliation and quote-coverage thresholds are still caller supplied.",
       "last_audited_at_utc": "2026-11-29T23:30:18Z",
-      "commit": "b5a78b732bd34cb446212061f2ba5ac963f59f96",
+      "commit": "ce8643574d7f11fda8b7aeea6c2c76f5be2e38a9",
       "test_evidence": [
-        "python -m pytest tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_data_distribution.py -q --basetemp=.pytest-sl07-rewardgate-check: 45 passed.",
-        "python -m ruff check src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py: passed.",
-        "python -m mypy src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py: passed."
+        "python -m pytest tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_data_distribution.py -q --basetemp=.pytest-sl07-clock: 45 passed",
+        "python -m ruff check src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py: passed",
+        "python -m mypy src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py: passed"
       ],
       "test_result": "Focused eligibility and quote-archive integration regression passed; full paper-session data ingestion and canonical order/fill reconciliation remain outstanding.",
-      "artifact_hash": "828f16b887df7a08e55d1793070c03796c4fdc425568d6fd8a7a8b70132cf326",
+      "artifact_hash": "3b0e9ab2baf4987c32367dbc9cb1ba9c7c39c65fbbc620a50611dfa348ef966e",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-07-08-reward-eligibility-acceptance-2026-11-30.json",
-          "sha256": "828f16b887df7a08e55d1793070c03796c4fdc425568d6fd8a7a8b70132cf326"
+          "sha256": "3b0e9ab2baf4987c32367dbc9cb1ba9c7c39c65fbbc620a50611dfa348ef966e"
         }
       ]
     },
@@ -16712,14 +16712,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "action_decision_ts and first_eligible_fill_ts are normalized to UTC and ordered.",
-        "Focused verification: tests/test_learning_trajectory.py (7 passed); Ruff and targeted mypy passed."
+        "Transition rows now record state_available_at and next_state_available_at in UTC. State must be available by the action decision; earliest eligible fill must be strictly later; next-state availability must not precede that fill.",
+        "Trajectory builder requires adjacent next_state/state payloads and their availability clocks to link exactly. See docs/edge-program/SL-07-10-causal-state-clock-acceptance-2026-11-30.json."
       ],
-      "blocker": "Partial: typed row contract exists, but no persisted trajectory builder, OPE eligibility/support estimation, fold assignment, Parquet export, full corruption suite or verified cross-platform build is wired.",
-      "last_audited_at_utc": "2026-11-24T19:40:00Z",
-      "commit": "PENDING",
+      "blocker": "The runner does not yet populate clocks from archived receipts; no sequence-aware same-timestamp ordering or cross-platform/session leakage acceptance.",
+      "last_audited_at_utc": "2026-11-29T23:30:18Z",
+      "commit": "ce8643574d7f11fda8b7aeea6c2c76f5be2e38a9",
       "test_evidence": [
-        "Source audit of decision journals, session runner, outcome/abstention, execution timing, IPS helper, data permissions and trial-split utilities; no unified RL trajectory pipeline found."
+        "python -m pytest tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_data_distribution.py -q --basetemp=.pytest-sl07-clock: 45 passed",
+        "python -m ruff check src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py: passed",
+        "python -m mypy src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py: passed"
+      ],
+      "test_result": "Focused chronology and snapshot tests pass; runner wiring and cross-session integration remain unverified.",
+      "artifact_hash": "01b63672a0b64a5901bb228ee30bde82cb85e66d89f9a986b65b27b463ab7c8d",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-07-10-causal-state-clock-acceptance-2026-11-30.json",
+          "sha256": "01b63672a0b64a5901bb228ee30bde82cb85e66d89f9a986b65b27b463ab7c8d"
+        }
       ]
     },
     {
@@ -16788,23 +16798,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "build_trajectory_snapshot sorts immutable transitions deterministically, validates unique decision clocks and contiguous state links, and separates a complete audit partition from training episodes.",
-        "Episodes with unresolved reward, fills, insufficient point-in-time quote history or missing rights stay in the audit record and are excluded from training. Atomic persistence verifies the output hash. See docs/edge-program/SL-07-15-deterministic-trajectory-snapshot-acceptance-2026-11-30.json."
+        "build_trajectory_snapshot sorts immutable transitions deterministically, requires causal state-availability clocks, validates unique decision IDs, strictly increasing decision clocks, linked state/availability, and terminal ordering.",
+        "Only complete, reward-eligible episodes enter the training partition; invalid episodes remain in the audit partition with blockers. Atomic persistence verifies the output hash."
       ],
       "blocker": "Cross-platform/CPU hash-for-hash verification and Parquet export remain open; automated paper-session collection, fold assignment and OPE integration are not wired.",
       "last_audited_at_utc": "2026-11-29T23:30:18Z",
-      "commit": "b5a78b732bd34cb446212061f2ba5ac963f59f96",
+      "commit": "ce8643574d7f11fda8b7aeea6c2c76f5be2e38a9",
       "test_evidence": [
-        "python -m pytest tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_data_distribution.py -q --basetemp=.pytest-sl07-rewardgate-check: 45 passed.",
-        "python -m ruff check src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py: passed.",
-        "python -m mypy src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py: passed."
+        "python -m pytest tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_data_distribution.py -q --basetemp=.pytest-sl07-clock: 45 passed",
+        "python -m ruff check src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py: passed",
+        "python -m mypy src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py: passed"
       ],
-      "test_result": "Deterministic locally persisted snapshot and eligibility-filtered training partition verified on this Windows environment; cross-platform/CPU evidence remains outstanding.",
-      "artifact_hash": "ff4658dff8fcef5eaab95f6b38c40eb6138b86a43fcbc9fb9ec67aee29b042fc",
+      "test_result": "Causal clocks and eligibility-filtered deterministic snapshots verified on Windows; cross-platform/CPU and Parquet evidence remain outstanding.",
+      "artifact_hash": "cdafd61391e8e970a6a63d02acf9ea2f5c7fc5ecbb4a222b83d4bc1d58d58a92",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-07-15-deterministic-trajectory-snapshot-acceptance-2026-11-30.json",
-          "sha256": "ff4658dff8fcef5eaab95f6b38c40eb6138b86a43fcbc9fb9ec67aee29b042fc"
+          "sha256": "cdafd61391e8e970a6a63d02acf9ea2f5c7fc5ecbb4a222b83d4bc1d58d58a92"
         }
       ]
     },
@@ -16814,15 +16824,18 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Seven focused tests cover mutated/nested immutable state, hash mismatch, missing propensity, action support, timing, no-trade and replay-vs-observed corruption.",
-        "Focused verification: tests/test_learning_trajectory.py (7 passed); Ruff and targeted mypy passed."
+        "Corruption tests now include state-after-decision clocks, same-time decision/fill, state-link and availability-link mismatches, duplicate decisions, terminal-row continuation, reward-evidence tampering, quote-window/instrument mismatch, insufficient quote coverage, unresolved fills and missing/wrong-purpose data rights.",
+        "The wider suite also covers hash mismatch, unsupported actions, fabricated propensity, replay/fixture-as-observed claims and nested state mutation."
       ],
-      "blocker": "Partial: typed row contract exists, but no persisted trajectory builder, OPE eligibility/support estimation, fold assignment, Parquet export, full corruption suite or verified cross-platform build is wired.",
-      "last_audited_at_utc": "2026-11-24T19:40:00Z",
-      "commit": "PENDING",
+      "blocker": "Not all requested corruption classes exist yet: swapped reward chains/future fields embedded in states/duplicate quote packet leakage/clock drift across full feeds require integrated trajectory ingestion and adversarial multi-session fixtures.",
+      "last_audited_at_utc": "2026-11-29T23:30:18Z",
+      "commit": "ce8643574d7f11fda8b7aeea6c2c76f5be2e38a9",
       "test_evidence": [
-        "Source audit of decision journals, session runner, outcome/abstention, execution timing, IPS helper, data permissions and trial-split utilities; no unified RL trajectory pipeline found."
-      ]
+        "python -m pytest tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_data_distribution.py -q --basetemp=.pytest-sl07-clock: 45 passed",
+        "python -m ruff check src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py: passed",
+        "python -m mypy src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py: passed"
+      ],
+      "test_result": "Focused corruption matrix passed; complete cross-feed and multi-session mutation suite remains outstanding."
     },
     {
       "id": "SL-07-17",
@@ -25451,7 +25464,7 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-07-08 advanced to PARTIAL with hash-bound interval quote evidence and effective research/retention checks. SL-07-15 training partition now excludes invalid episodes while retaining audit records; automated paper ingestion and cross-platform/Parquet evidence remain open."
+    "evidence_update": "SL-07-10 advanced to PARTIAL with explicit causal state-availability clocks and strict post-decision fill eligibility. SL-07-16 corruption evidence expanded; runner ingestion and comprehensive multi-feed adversarial coverage remain open."
   },
   "counts_by_status": {
     "COMPLETE": 128,
