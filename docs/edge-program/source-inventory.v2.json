@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 834,
+  "source_count": 835,
   "sources": [
     {
       "capability_ids": [],
@@ -100,6 +100,28 @@
       "maturity": "unassessed",
       "owner_role_hint": "Research",
       "parse_status": "ok",
+      "source": "src/financial_brain/agents/independent_evaluation.py",
+      "source_sha256": "4e38ee4f041c1a8dd35847b09b78b159ad36041d4aaa9b40e62dd7e8dbbd69c1",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "base64",
+        "cryptography.exceptions",
+        "cryptography.hazmat.primitives.asymmetric.ed25519",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "re",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
       "source": "src/financial_brain/agents/independent_reproduction.py",
       "source_sha256": "3fc932335a0e55ea2b96f404489fe72f96c945c82baf3df570c323519752d68b",
       "test_paths": []
@@ -142,6 +164,7 @@
         "enum",
         "forward_edge.approvals",
         "hashlib",
+        "independent_evaluation",
         "independent_reproduction",
         "json",
         "re",
@@ -153,7 +176,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_campaign.py",
-      "source_sha256": "0b5778fa8ca60e3a2ae1e97aa436d3000deaf0891637704c1f6153389317a875",
+      "source_sha256": "f91036104f557b82f2011762ba1979da2db398a4bbc02a0a26d649f5ecec7104",
       "test_paths": []
     },
     {
@@ -368,6 +391,7 @@
         "__future__",
         "agents",
         "agents.evaluate",
+        "agents.independent_evaluation",
         "agents.independent_reproduction",
         "agents.research_budget",
         "agents.research_campaign",
@@ -375,6 +399,7 @@
         "agents.research_outcome_archive",
         "agents.research_strategy_dsl",
         "argparse",
+        "base64",
         "brief.render",
         "collections",
         "committee",
@@ -384,6 +409,8 @@
         "costs",
         "costs.india",
         "costs.tax",
+        "cryptography.hazmat.primitives",
+        "cryptography.hazmat.primitives.asymmetric.ed25519",
         "dataclasses",
         "datetime",
         "decimal",
@@ -453,7 +480,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "c9eb36b370bb4a50686b1c4ef3415521ce9b3d6dbf61fa32ec280194472e20a7",
+      "source_sha256": "20097a656c59cad1f5a59ac186747cd2e4dc0d57c00e6978681457832e28e27d",
       "test_paths": [
         "tests/test_mf_decisions.py",
         "tests/test_oci_sandbox.py",
@@ -13858,6 +13885,7 @@
       "imports": [
         "__future__",
         "dataclasses",
+        "financial_brain.research.clean_room",
         "json",
         "pathlib",
         "re",
@@ -13871,7 +13899,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/research/oci_sandbox.py",
-      "source_sha256": "8fa91e712516d4175020638fe22c06b48d09d004082445fbb5dd4e84c9173df0",
+      "source_sha256": "f72452c2092150f18a4cf23cc4fbdc38a1df1e3fe3255a246e3fc85f9b4fdaed",
       "test_paths": [
         "tests/test_oci_sandbox.py",
         "tests/test_oci_sandbox_integration.py"
@@ -15201,6 +15229,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 799,
+  "unassessed_count": 800,
   "unassigned_role_count": 482
 }

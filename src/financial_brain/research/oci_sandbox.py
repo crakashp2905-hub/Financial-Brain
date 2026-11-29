@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from financial_brain.research.clean_room import authorize_path_access
+
 
 class SandboxError(RuntimeError):
     """Sandbox setup or execution failed closed."""
@@ -68,6 +70,9 @@ class SandboxRequest:
     input_files: tuple[Path, ...] = ()
     import_allowlist: tuple[str, ...] = ("json", "math", "statistics", "decimal")
     limits: SandboxLimits = SandboxLimits()
+    source_root: Path | None = None
+    scratch_root: Path | None = None
+    protected_holdout_root: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -100,6 +105,28 @@ def build_oci_command(request: SandboxRequest, runtime: str, container_name: str
     if len(request.input_files) > 128:
         raise SandboxError("at most 128 individually allowlisted input files may be mounted")
 
+    source_root: Path | None = None
+    scratch_root: Path | None = None
+    protected_root: Path | None = None
+    if request.input_files:
+        scopes = (request.source_root, request.scratch_root, request.protected_holdout_root)
+        if any(scope is None for scope in scopes):
+            raise SandboxError("input files require source, scratch and protected-holdout scope roots")
+        assert request.source_root is not None
+        assert request.scratch_root is not None
+        assert request.protected_holdout_root is not None
+        try:
+            source_root = request.source_root.resolve(strict=True)
+            scratch_root = request.scratch_root.resolve(strict=True)
+            protected_root = request.protected_holdout_root.resolve(strict=True)
+        except (OSError, RuntimeError) as exc:
+            raise SandboxError("all input scope roots must exist and resolve") from exc
+        roots = (source_root, scratch_root, protected_root)
+        if any(not root.is_dir() for root in roots):
+            raise SandboxError("all input scope roots must be directories")
+        if any(left == right or left in right.parents or right in left.parents
+               for index, left in enumerate(roots) for right in roots[index + 1:]):
+            raise SandboxError("source, scratch and protected-holdout roots must be disjoint")
     argv = [runtime, "run", "--interactive", "--rm", "--pull=never", "--name", container_name,
             "--network=none", "--read-only", f"--cpus={request.limits.cpu_cores:g}",
             f"--memory={request.limits.memory_bytes}",
@@ -119,6 +146,15 @@ def build_oci_command(request: SandboxRequest, runtime: str, container_name: str
             raise SandboxError("each allowlisted input must be an existing file") from exc
         if not path.is_file():
             raise SandboxError("only regular, non-symlink input files may be mounted")
+        if any(character in str(path) for character in (",", "\r", "\n")):
+            raise SandboxError("input path contains an unsupported OCI mount delimiter")
+        if source_root is None or scratch_root is None or protected_root is None:
+            raise SandboxError("input files require source, scratch and protected-holdout scope roots")
+        if not authorize_path_access(
+            operation="READ", path=path, source_root=source_root,
+            scratch_root=scratch_root, protected_holdout_root=protected_root,
+        ):
+            raise SandboxError("input file is outside the authorized source/scratch scope")
         destination = f"/sandbox/inputs/{index}"
         # Use the long mount form so host paths are a distinct argv value, never shell text.
         mount = f"type=bind,source={path},destination={destination},readonly"

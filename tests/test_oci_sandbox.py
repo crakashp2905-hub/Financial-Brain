@@ -20,8 +20,16 @@ from financial_brain.research import sandbox_worker
 IMAGE = "registry.example/research-worker@sha256:" + "a" * 64
 
 
+def _input_roots(tmp_path: Path) -> tuple[Path, Path, Path]:
+    roots = tuple(tmp_path / name for name in ("source", "scratch", "protected"))
+    for root in roots:
+        root.mkdir(parents=True, exist_ok=True)
+    return roots
+
+
 def test_command_is_digest_pinned_non_networked_and_resource_bounded(tmp_path: Path) -> None:
-    source = tmp_path / "snapshot.json"
+    source_root, scratch_root, protected_root = _input_roots(tmp_path)
+    source = source_root / "snapshot.json"
     source.write_text("{}", encoding="utf-8")
     request = SandboxRequest(
         image=IMAGE,
@@ -29,6 +37,9 @@ def test_command_is_digest_pinned_non_networked_and_resource_bounded(tmp_path: P
         handler="evaluate",
         payload={"candidate": "strategy-1"},
         input_files=(source,),
+        source_root=source_root,
+        scratch_root=scratch_root,
+        protected_holdout_root=protected_root,
         import_allowlist=("financial_brain", "json", "decimal"),
         limits=SandboxLimits(cpu_cores=0.5, memory_bytes=128 * 1024**2,
                              scratch_bytes=2 * 1024**2, wall_seconds=11, pids=7),
@@ -87,16 +98,72 @@ def test_worker_payload_limit_is_enforced_before_launch(monkeypatch) -> None:
 
 
 def test_symlink_input_is_rejected(tmp_path: Path) -> None:
-    target = tmp_path / "real.json"
+    source_root, scratch_root, protected_root = _input_roots(tmp_path)
+    target = source_root / "real.json"
     target.write_text("{}", encoding="utf-8")
-    link = tmp_path / "link.json"
+    link = source_root / "link.json"
     try:
         link.symlink_to(target)
     except (OSError, NotImplementedError):
         pytest.skip("symlink creation is unavailable")
-    request = SandboxRequest(IMAGE, "worker", "run", {}, input_files=(link,))
+    request = SandboxRequest(
+        IMAGE, "worker", "run", {}, input_files=(link,), source_root=source_root,
+        scratch_root=scratch_root, protected_holdout_root=protected_root,
+    )
     with pytest.raises(SandboxError, match="symbolic-link"):
         build_oci_command(request, "docker", "container")
+
+
+def test_input_mount_requires_explicit_disjoint_clean_room_roots(tmp_path: Path) -> None:
+    source_root, scratch_root, protected_root = _input_roots(tmp_path)
+    source = source_root / "snapshot.json"
+    source.write_text("{}", encoding="utf-8")
+    with pytest.raises(SandboxError, match="require source, scratch and protected-holdout"):
+        build_oci_command(SandboxRequest(IMAGE, "worker", "run", {}, input_files=(source,)),
+                          "docker", "container")
+    nested_scratch = source_root / "scratch"
+    nested_scratch.mkdir()
+    nested = SandboxRequest(
+        IMAGE, "worker", "run", {}, input_files=(source,), source_root=source_root,
+        scratch_root=nested_scratch, protected_holdout_root=protected_root,
+    )
+    with pytest.raises(SandboxError, match="must be disjoint"):
+        build_oci_command(nested, "docker", "container")
+
+
+def test_input_mount_rejects_protected_and_unrelated_files(tmp_path: Path) -> None:
+    source_root, scratch_root, protected_root = _input_roots(tmp_path)
+    protected_file = protected_root / "holdout.csv"
+    protected_file.write_text("secret", encoding="utf-8")
+    unrelated_file = tmp_path / "unrelated.csv"
+    unrelated_file.write_text("outside", encoding="utf-8")
+    for path in (protected_file, unrelated_file):
+        request = SandboxRequest(
+            IMAGE, "worker", "run", {}, input_files=(path,), source_root=source_root,
+            scratch_root=scratch_root, protected_holdout_root=protected_root,
+        )
+        with pytest.raises(SandboxError, match="outside the authorized source/scratch scope"):
+            build_oci_command(request, "docker", "container")
+
+
+def test_input_mount_allows_files_only_from_source_or_scratch(tmp_path: Path) -> None:
+    source_root, scratch_root, protected_root = _input_roots(tmp_path)
+    source_file = source_root / "snapshot.json"
+    scratch_file = scratch_root / "notes.json"
+    source_file.write_text("{}", encoding="utf-8")
+    scratch_file.write_text("{}", encoding="utf-8")
+    request = SandboxRequest(
+        IMAGE, "worker", "run", {}, input_files=(source_file, scratch_file),
+        source_root=source_root, scratch_root=scratch_root,
+        protected_holdout_root=protected_root,
+    )
+    argv = build_oci_command(request, "docker", "container")
+    mounts = [argv[i + 1] for i, value in enumerate(argv[:-1]) if value == "--mount"]
+    assert len(mounts) == 2
+    assert str(source_file.resolve()) in mounts[0]
+    assert str(scratch_file.resolve()) in mounts[1]
+
+
 
 
 def test_runtime_absence_fails_closed_without_unsandboxed_execution(monkeypatch) -> None:

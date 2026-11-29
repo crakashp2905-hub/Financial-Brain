@@ -13,19 +13,30 @@ pytestmark = pytest.mark.skipif(not IMAGE, reason="requires an explicitly provis
 
 
 def _request(handler: str, payload: dict, *, input_files=(), limits=None) -> SandboxRequest:
+    source_root = Path(input_files[0]).resolve().parent if input_files else None
+    scratch_root = source_root.parent / "scratch" if source_root else None
+    protected_root = source_root.parent / "protected" if source_root else None
+    for root in (scratch_root, protected_root):
+        if root is not None:
+            root.mkdir(parents=True, exist_ok=True)
     return SandboxRequest(
         image=IMAGE or "",
         module="sandbox_probe",
         handler=handler,
         payload=payload,
         input_files=tuple(input_files),
+        source_root=source_root,
+        scratch_root=scratch_root,
+        protected_holdout_root=protected_root,
         import_allowlist=("sandbox_probe", "pathlib", "time", "io", "_io"),
         limits=limits or SandboxLimits(),
     )
 
 
 def test_real_container_reads_only_declared_files_and_has_bounded_scratch(tmp_path: Path) -> None:
-    allowed = tmp_path / "snapshot.json"
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    allowed = source_root / "snapshot.json"
     allowed.write_text("scoped-snapshot", encoding="utf-8")
     forbidden = tmp_path / "portfolio-secret.json"
     forbidden.write_text("private-portfolio", encoding="utf-8")
