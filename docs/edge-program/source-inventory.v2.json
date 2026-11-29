@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 833,
+  "source_count": 834,
   "sources": [
     {
       "capability_ids": [],
@@ -4090,13 +4090,15 @@
         "__future__",
         "dataclasses",
         "datetime",
+        "hashlib",
+        "json",
         "re"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/approvals.py",
-      "source_sha256": "7a96a74b7396a4c8d476da27b6d9c1ed7bf35fd2349b2ecc248d3dd250c86e3b",
+      "source_sha256": "5442c4e271d9819384e489eceec7bc9043dafec4c48ff1ea582cca29d8fe1283",
       "test_paths": []
     },
     {
@@ -5626,6 +5628,7 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "approvals",
         "dataclasses",
         "datetime"
       ],
@@ -5633,7 +5636,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/options_risk.py",
-      "source_sha256": "a4370f461a7826bd1853596c231a9ba955a1efc401f37838e413b7ea90eaa1fc",
+      "source_sha256": "0d901d83a63761ffe7a183f9e531eeeb575b09615dc2c11e6dc728eeb9bbecfe",
       "test_paths": []
     },
     {
@@ -6518,6 +6521,22 @@
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/signal_trace.py",
       "source_sha256": "b9e014fe59063790bf2faa766b20b713c0b8b4f6c0ae9a2b1749f0dcc7b3fd14",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "approvals",
+        "dataclasses",
+        "datetime"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/forward_edge/source_enrollment.py",
+      "source_sha256": "110ad74e71dae6590a177b7f8207a2c46ae5564c7c2643841f39ca796ae91010",
       "test_paths": []
     },
     {
@@ -15176,6 +15195,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 798,
-  "unassigned_role_count": 483
+  "unassessed_count": 799,
+  "unassigned_role_count": 484
 }
