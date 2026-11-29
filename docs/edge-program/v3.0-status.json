@@ -21106,16 +21106,22 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/forward_edge/approvals.py: approval kinds include DATA_SOURCE_ENROLLMENT and HIGH_RISK_DERIVATIVE; approval_scope_sha256 hashes canonical finite JSON.",
+        "src/financial_brain/forward_edge/source_enrollment.py: source identity, product, license basis, permitted use, storage and redistribution policy are bound to exact-scope human approval.",
+        "src/financial_brain/forward_edge/options_risk.py: unbounded or undefined short-option risk requires exact-scope human approval; the receipt is explicitly research-only.",
+        "Existing governance.py authorize_economic_change, trials.py budget amendment gates, and capital_scaling.py approval gate cover leverage, changed trial budgets and capital changes.",
+        "Remaining: source enrollment is not yet enforced across every provider factory/ingestion path; approval receipts are not durable or cryptographically authenticated; options review is not wired into all strategy and paper-book paths."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "blocker": "Human-review contracts exist for the named changes, but provider-wide enforcement, durable approval storage/authentication, and end-to-end options path integration remain outstanding.",
+      "last_audited_at_utc": "2026-11-29T05:41:20Z",
+      "commit": "c362eee2",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "39 focused human-review, options-risk, governance, capital-scaling and trial-integrity tests passed.",
+        "tests/test_source_inventory.py: 5 passed; source inventory and forward-engine dependency graph freshness checks passed.",
+        "tests/test_capability_ownership.py: 3 passed; capability ownership inventory verified (29 contracts, 588 modules).",
+        "Ruff, compileall, strict COMPLETE-claim gate and checklist audit-export freshness checks passed."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "39 focused behavior tests, 5 source inventory tests and 3 capability ownership tests passed; Ruff, compileall and checklist gates passed. SL-26-11 remains PARTIAL because provider-wide enforcement, durable authenticated approvals and complete strategy/paper integration remain outstanding."
     },
     {
       "id": "SL-26-12",
