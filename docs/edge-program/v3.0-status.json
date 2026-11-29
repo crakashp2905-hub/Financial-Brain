@@ -21083,19 +21083,20 @@
         "docs/edge-program/SL-26-10-oci-sandbox-evidence-2026-11-29.json records hashes, tests, host runtime availability, and unmet deployment verification."
       ],
       "blocker": "No OCI runtime or approved digest-pinned image is provisioned locally. Linux and Windows adversarial integration, direct filesystem denial, runtime resource-limit verification, and protected-store OS ACL checks remain outstanding; the Python import guard is not itself a security boundary.",
-      "last_audited_at_utc": "2026-11-29T05:30:00Z",
+      "last_audited_at_utc": "2026-11-29T05:31:31Z",
       "commit": "0bf9c4eb",
       "test_evidence": [
         "tests/test_oci_sandbox.py: 13 passed, 1 skipped; command construction, missing-runtime fail-closed behavior, mocked runner, payload/output caps, and import allowlist.",
         "tests/test_oci_sandbox.py tests/test_oci_sandbox_integration.py tests/test_research_clean_room.py tests/test_sealed_holdout_consumers.py tests/test_research_campaign.py: 34 passed, 4 skipped with explicit short basetemp; OCI runtime integration tests skip locally because no runtime/image is provisioned.",
-        "Ruff, scoped mypy, capability matrix, ownership inventory, source inventory, and forward-engine dependency graph passed."
+        "Ruff, scoped mypy, capability matrix, ownership inventory, source inventory, and forward-engine dependency graph passed.",
+        "GitHub Actions sandbox-integration job 141241722248 (run 46229434397): 17 passed on Ubuntu 24.04 with an actual Docker host; file-denial, scoped-read, scratch quota and wall-time controls exercised."
       ],
-      "test_result": "Policy-level tests pass. Real-container CI found and corrected missing import declaration, stdin forwarding, and non-root scratch permissions; the latest commit awaits OCI integration rerun. Windows host integration and protected-storage ACL evidence remain outstanding; status is PARTIAL.",
-      "artifact_hash": "93057279a1248bb62ffb4f228beac6f91821fe0b4079a50167fd0dbfa85fce1a",
+      "test_result": "Policy tests and Ubuntu Docker host integration pass (17 tests). The host integration verifies declared file mounts, rejection of an unmounted host file, bounded non-root scratch, and wall-clock kill. Windows-host behavior and protected-store OS ACLs are not verified; status remains PARTIAL.",
+      "artifact_hash": "48e9a8d935574bdae28a5f354f1e39f17dd80e395a1cc9785316189efc9738aa",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-26-10-oci-sandbox-evidence-2026-11-29.json",
-          "sha256": "93057279a1248bb62ffb4f228beac6f91821fe0b4079a50167fd0dbfa85fce1a"
+          "sha256": "48e9a8d935574bdae28a5f354f1e39f17dd80e395a1cc9785316189efc9738aa"
         }
       ]
     },

@@ -3,7 +3,7 @@
   "requirement_id": "SL-26-10",
   "status": "PARTIAL",
   "title": "Execute research workers in an isolated child process with resource, file, and import allowlists",
-  "verified_at_utc": "2026-11-29T05:30:00Z",
+  "verified_at_utc": "2026-11-29T05:31:31Z",
   "verification_commit": "0bf9c4eb",
   "source_sha256": {
     ".github/workflows/ci.yml": "75060675d01aeabdc000d5582826a97cc63a00081293e3b0bfd773fc1d00a473",
@@ -71,6 +71,11 @@
       "command": "Get-Command docker,podman,wsl,nerdctl,containerd -ErrorAction SilentlyContinue",
       "exit_code": 0,
       "result": "Only wsl.exe was present; Docker, Podman, nerdctl, and containerd were unavailable. No OCI runtime integration could be executed locally."
+    },
+    {
+      "command": "GitHub Actions sandbox-integration job 141241722248 (workflow run 46229434397)",
+      "exit_code": 0,
+      "result": "17 passed in 3.04 seconds on an Ubuntu 24.04 Docker host. The job built the pinned-base fixture image, ran the complete sandbox policy suite, proved only the declared file was readable, verified non-root scratch writes and size limits, and verified host-enforced worker termination."
     }
   ],
   "implemented": [
@@ -81,10 +86,10 @@
     "Documents the OS isolation boundary and its unverified deployment requirements; capability inventory remains conservative."
   ],
   "unmet_requirements": [
-    "No Docker-compatible runtime or approved digest-pinned worker image is installed in the development environment, so the real-container integration tests could not run locally. Ubuntu CI is configured to build an isolated fixture image and run those tests on the host.",
     "Linux and Windows adversarial tests must verify direct filesystem denial, resource enforcement, timeout termination, output containment, and runtime-specific mount behavior.",
     "The protected holdout store must be provisioned outside all agent-visible roots and protected by independently verified OS ACLs; no protected portfolio dataset has been seeded or accessed.",
-    "The import guard is defense in depth inside the worker; the OCI process/container and host storage ACLs are the security boundary. A deployment must not rely on the Python import hook alone."
+    "The import guard is defense in depth inside the worker; the OCI process/container and host storage ACLs are the security boundary. A deployment must not rely on the Python import hook alone.",
+    "Windows-host OCI integration and protected-store operating-system ACL verification remain outstanding; the Linux fixture job does not establish those deployment controls."
   ],
   "disposition": "PARTIAL; advance NOT_STARTED to PARTIAL, and do not claim verified OS isolation or end-to-end holdout denial.",
   "hosted_integration_attempts": [
@@ -99,6 +104,13 @@
     {
       "run_id": 46229104704,
       "result": "failed before test completion: Docker tmpfs default permissions prevented the non-root worker writing scratch; bounded tmpfs mounts now explicitly use mode=1777."
+    }
+  ],
+  "hosted_integration_successes": [
+    {
+      "run_id": 46229434397,
+      "job_id": 141241722248,
+      "result": "17 sandbox tests passed on Ubuntu Docker host."
     }
   ]
 }
