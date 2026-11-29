@@ -11,6 +11,10 @@ OUTPUT = ROOT / "docs/edge-program/capability-ownership.v1.json"
 sys.path.insert(0, str(ROOT / "src"))
 
 CAPABILITIES = [
+    {"id": "campaign_hypothesis_family_lineage", "category": "research",
+     "owner": "src/financial_brain/agents/research_campaign.py", "owner_symbol": "Campaign.register_baseline_hypothesis/Campaign.rehearse",
+     "implementations": ["tests/test_research_campaign.py", "docs/research/campaign-hypothesis-lineage-v1.md"],
+     "boundary": "Requires a registered baseline/prior descendant, a new hypothesis ID, and exact parent-family preservation before fixture campaign proposals. Baseline/proposal lineage is logged and restored from the durable trace. This does not establish scientific novelty or profitability."},
     {"id": "typed_campaign_tool_permissions", "category": "research",
      "owner": "src/financial_brain/agents/research_campaign.py", "owner_symbol": "TOOL_PERMISSION_REGISTRY",
      "implementations": ["tests/test_research_campaign.py", "docs/research/campaign-tool-permissions-v1.md"],

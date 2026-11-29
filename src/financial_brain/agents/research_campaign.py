@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from enum import StrEnum
@@ -109,6 +110,7 @@ PROTECTED_MUTATION_TARGETS = frozenset({
     "ADR", "AUDIT_BASELINE", "EXTERNAL_ENTITLEMENT", "APPROVED_ORDER", "HISTORICAL_DATA",
 })
 TERMINAL = frozenset({"NO_EDGE_FOUND", "REJECTED", "REVIEW_REQUESTED"})
+_LINEAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 
 
 @dataclass(frozen=True)
@@ -179,12 +181,22 @@ class Campaign:
     trace_store: CampaignTraceStore | None = field(default=None, repr=False, compare=False)
     campaign_id: str | None = None
     context_catalog: ResearchContextCatalog | None = field(default=None, repr=False, compare=False)
+    hypothesis_families: dict[str, str] = field(default_factory=dict, repr=False)
 
     def __post_init__(self) -> None:
+        self.hypothesis_families = dict(self.hypothesis_families)
+        for hypothesis_id, family_id in self.hypothesis_families.items():
+            self._validate_lineage_identifier(hypothesis_id, "hypothesis_id")
+            self._validate_lineage_identifier(family_id, "family_id")
         if (self.trace_store is None) != (self.campaign_id is None):
             raise ValueError("trace_store and campaign_id must be provided together")
         if self.trace_store is None:
+            self._restore_lineage()
             return
+        if self.hypothesis_families:
+            raise ValueError(
+                "durable campaigns must register baselines through register_baseline_hypothesis"
+            )
         assert self.campaign_id is not None
         if self.events or self._last_hash != "0" * 64:
             raise ValueError("durable campaign state is rehydrated; initial events must be empty")
@@ -202,6 +214,42 @@ class Campaign:
             digest = hashlib.sha256(_canonical(body).encode()).hexdigest()
             self.events.append({**body, "sha256": digest})
             self._last_hash = digest
+        self._restore_lineage()
+
+    @staticmethod
+    def _validate_lineage_identifier(value: str, label: str) -> None:
+        if not isinstance(value, str) or not _LINEAGE_ID.fullmatch(value):
+            raise ValueError(f"{label} must be a stable lineage identifier")
+
+    def _restore_lineage(self) -> None:
+        """Rebuild hypothesis-family membership from baseline and proposal events."""
+        restored: dict[str, str] = {}
+        for event in self.events:
+            payload = event.get("payload", {})
+            if event.get("kind") == "BASELINE_HYPOTHESIS_REGISTERED":
+                hypothesis_id = payload.get("hypothesis_id")
+                family_id = payload.get("family_id")
+            elif event.get("kind") == "CANDIDATE_PROPOSED":
+                hypothesis_id = payload.get("hypothesis_id")
+                family_id = payload.get("family_id")
+                parent_id = payload.get("parent_hypothesis_id")
+                if restored.get(parent_id) != family_id:
+                    raise CampaignTraceError("stored candidate lineage does not match its registered parent")
+            else:
+                continue
+            try:
+                self._validate_lineage_identifier(hypothesis_id, "hypothesis_id")
+                self._validate_lineage_identifier(family_id, "family_id")
+            except ValueError as exc:
+                raise CampaignTraceError(f"stored hypothesis lineage is invalid: {exc}") from exc
+            if hypothesis_id in restored:
+                raise CampaignTraceError("stored hypothesis lineage reuses an existing hypothesis_id")
+            restored[hypothesis_id] = family_id
+        for hypothesis_id, family_id in restored.items():
+            supplied_family = self.hypothesis_families.get(hypothesis_id)
+            if supplied_family is not None and supplied_family != family_id:
+                raise CampaignTraceError("supplied family conflicts with stored hypothesis lineage")
+            self.hypothesis_families[hypothesis_id] = family_id
 
     def _record(self, kind: str, payload: dict[str, Any]) -> None:
         # Store a canonical JSON snapshot so later caller mutations cannot rewrite history.
@@ -283,6 +331,39 @@ class Campaign:
         self._record("MUTATION_ALLOWED", {"target_class": target})
         return True
 
+    def register_baseline_hypothesis(self, hypothesis_id: str, family_id: str) -> None:
+        """Register a pinned root before the campaign can propose descendants."""
+        self._validate_lineage_identifier(hypothesis_id, "hypothesis_id")
+        self._validate_lineage_identifier(family_id, "family_id")
+        if hypothesis_id in self.hypothesis_families:
+            if self.hypothesis_families[hypothesis_id] != family_id:
+                raise ValueError("hypothesis_id is already registered to another search family")
+            if any(event.get("kind") == "CANDIDATE_PROPOSED"
+                   and event.get("payload", {}).get("hypothesis_id") == hypothesis_id
+                   for event in self.events):
+                raise ValueError("a candidate descendant cannot be re-registered as a baseline")
+            if any(event.get("kind") == "BASELINE_HYPOTHESIS_REGISTERED"
+                   and event.get("payload", {}).get("hypothesis_id") == hypothesis_id
+                   for event in self.events):
+                return
+        self._record("BASELINE_HYPOTHESIS_REGISTERED", {
+            "hypothesis_id": hypothesis_id,
+            "family_id": family_id,
+        })
+        self.hypothesis_families[hypothesis_id] = family_id
+
+    def _validate_candidate_lineage(self, candidate: Candidate) -> None:
+        self._validate_lineage_identifier(candidate.hypothesis_id, "hypothesis_id")
+        self._validate_lineage_identifier(candidate.parent_hypothesis_id, "parent_hypothesis_id")
+        self._validate_lineage_identifier(candidate.family_id, "family_id")
+        parent_family = self.hypothesis_families.get(candidate.parent_hypothesis_id)
+        if parent_family is None:
+            raise ValueError("candidate parent must be a registered baseline or prior descendant")
+        if parent_family != candidate.family_id:
+            raise ValueError("candidate must preserve its parent's search-family lineage")
+        if candidate.hypothesis_id in self.hypothesis_families:
+            raise ValueError("candidate hypothesis_id must be new within the lineage")
+
     def run_fixture(self, candidate: Candidate, fixture: dict[str, Any]) -> dict[str, Any]:
         """Validate a sealed fixture record without running candidate-provided code."""
         candidate.validate()
@@ -310,7 +391,9 @@ class Campaign:
 
     def rehearse(self, candidate: Candidate, fixture: dict[str, Any]) -> dict[str, Any]:
         candidate.validate()
+        self._validate_candidate_lineage(candidate)
         self._record("CANDIDATE_PROPOSED", asdict(candidate))
+        self.hypothesis_families[candidate.hypothesis_id] = candidate.family_id
         findings = critique(candidate)
         self._record("INDEPENDENT_CRITIQUE", {"hypothesis_id": candidate.hypothesis_id,
                                               "findings": findings})

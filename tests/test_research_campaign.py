@@ -13,6 +13,7 @@ from financial_brain.agents.research_campaign import (
     critique,
     seal_contract,
 )
+from financial_brain.agents.campaign_trace import CampaignTraceStore
 
 
 def candidate() -> Candidate:
@@ -33,6 +34,7 @@ def test_fixture_campaign_is_deterministic_and_traceable() -> None:
     c = candidate()
     campaign = Campaign(allowed_context={"catalog": ("fixture-v1", "failed-hyp-0")})
     assert campaign.read_context("catalog") == ("fixture-v1", "failed-hyp-0")
+    campaign.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
     result = campaign.rehearse(c, {
         "contract_sha256": seal_contract(c.evaluation_contract),
         "metrics": {"net_return": -0.01, "drawdown": 0.04},
@@ -115,3 +117,48 @@ def test_tampered_event_breaks_hash_chain() -> None:
     campaign.authorize("REQUEST_HUMAN_REVIEW")
     campaign.events[0]["payload"]["action"] = "PLACE_ORDER"
     assert not campaign.verify_trace()
+
+
+def test_candidate_requires_registered_parent_and_preserves_search_family() -> None:
+    fixture = {"contract_sha256": seal_contract(candidate().evaluation_contract),
+               "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND"}
+    campaign = Campaign()
+    with pytest.raises(ValueError, match="registered baseline or prior descendant"):
+        campaign.rehearse(candidate(), fixture)
+
+    campaign.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
+    different_family = Candidate(**{**candidate().__dict__, "family_id": "reversal-family"})
+    with pytest.raises(ValueError, match="preserve its parent's search-family lineage"):
+        campaign.rehearse(different_family, fixture)
+
+
+def test_lineage_rejects_duplicate_hypothesis_ids_and_restores_from_durable_trace(tmp_path) -> None:
+    path = tmp_path / "lineage.sqlite3"
+    with pytest.raises(ValueError, match="register baselines"):
+        Campaign(trace_store=CampaignTraceStore(path), campaign_id="lineage-seed",
+                 hypothesis_families={"root": "momentum"})
+    campaign = Campaign(trace_store=CampaignTraceStore(path), campaign_id="lineage-1")
+    campaign.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
+    first = candidate()
+    fixture = {"contract_sha256": seal_contract(first.evaluation_contract),
+               "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND"}
+    campaign.rehearse(first, fixture)
+    with pytest.raises(ValueError, match="hypothesis_id must be new"):
+        campaign.rehearse(first, fixture)
+
+    resumed = Campaign(trace_store=CampaignTraceStore(path), campaign_id="lineage-1")
+    assert resumed.hypothesis_families == {
+        "hyp-parent-1": "momentum-family",
+        "hyp-child-2": "momentum-family",
+    }
+    descendant = Candidate(**{
+        **first.__dict__,
+        "hypothesis_id": "hyp-grandchild-3",
+        "parent_hypothesis_id": "hyp-child-2",
+    })
+    resumed.rehearse(descendant, {
+        "contract_sha256": seal_contract(descendant.evaluation_contract),
+        "metrics": {"net_return": 0.02}, "outcome": "REVIEW_REQUESTED",
+    })
+    assert resumed.hypothesis_families["hyp-grandchild-3"] == "momentum-family"
+    assert resumed.verify_trace()

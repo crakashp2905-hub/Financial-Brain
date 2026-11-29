@@ -144,6 +144,7 @@
         "hashlib",
         "independent_reproduction",
         "json",
+        "re",
         "research_context",
         "types",
         "typing"
@@ -152,7 +153,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_campaign.py",
-      "source_sha256": "33eb19a62b43ecba9156e327d96bcb17b24b53c4018bd336310709a80d3104ea",
+      "source_sha256": "27819a24e415a760f39cab603040a2ef25ed2ee883ff0177dad2f166c65df0c1",
       "test_paths": []
     },
     {
