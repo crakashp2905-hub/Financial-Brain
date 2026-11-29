@@ -129,6 +129,12 @@ def marketable_limit(intent: OrderIntent, quotes: list[Quote], latency: timedelt
     q = earliest_quote(quotes, intent.decision_utc, latency)
     if q is None:
         return ExecResult("MISSED", 0, None, "NO_QUOTE_AFTER_LATENCY")
+    if (not isinstance(q.bid, Decimal) or not isinstance(q.ask, Decimal)
+            or not q.bid.is_finite() or not q.ask.is_finite()
+            or q.bid <= 0 or q.ask <= q.bid
+            or type(q.bid_qty) is not int or type(q.ask_qty) is not int
+            or q.bid_qty <= 0 or q.ask_qty <= 0):
+        return ExecResult("MISSED", 0, None, "INVALID_OR_MISSING_TWO_SIDED_QUOTE")
     if intent.side == "BUY":
         price, size = round_to_tick(q.ask, intent.tick, against_buyer=True), q.ask_qty
         if intent.limit is not None and price > intent.limit:
