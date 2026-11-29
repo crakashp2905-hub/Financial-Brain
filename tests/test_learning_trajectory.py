@@ -29,11 +29,13 @@ def episode() -> EpisodeKey:
 def row(**changes) -> Transition:
     body = {
         "episode": episode(), "decision_id": "decision-1",
-        "action_decision_ts": T0, "first_eligible_fill_ts": T0 + timedelta(seconds=1),
+        "action_decision_ts": T0, "state_available_at": T0,
+        "first_eligible_fill_ts": T0 + timedelta(seconds=1),
         "state": {"mid": 100.0, "nested": {"vol": 0.2}},
         "eligible_actions": ("NO_TRADE", "LONG"), "chosen_action": "LONG",
         "propensity_status": PropensityStatus.UNAVAILABLE, "action_probability": None,
         "outcome_status": "PENDING", "fill": None, "reward": None, "next_state": None,
+        "next_state_available_at": None,
         "done": False, "evidence": TransitionEvidence.LOCAL_PAPER,
         "provenance_sha256": H, "source_event_sha256": "b" * 64,
     }
@@ -65,8 +67,12 @@ def test_known_propensity_requires_probability_in_unit_interval():
 
 
 def test_transition_rejects_fill_before_decision_and_unsupported_action():
-    with pytest.raises(TrajectoryError, match="cannot precede"):
+    with pytest.raises(TrajectoryError, match="must follow"):
         row(first_eligible_fill_ts=T0 - timedelta(seconds=1))
+    with pytest.raises(TrajectoryError, match="must follow"):
+        row(first_eligible_fill_ts=T0)
+    with pytest.raises(TrajectoryError, match="state cannot be available after"):
+        row(state_available_at=T0 + timedelta(milliseconds=1))
     with pytest.raises(TrajectoryError, match="outside behavior-policy support"):
         row(chosen_action="SHORT")
 
@@ -80,7 +86,8 @@ def test_replay_and_fixtures_cannot_be_claimed_as_observed_fills():
 
 def test_no_trade_and_rejected_opportunities_are_representable_with_reasons():
     no_trade = row(chosen_action="NO_TRADE", outcome_status="NO_TRADE", rejected_reason_codes=("STALE_QUOTE",),
-                   reward=0.0, next_state={"mid": 100.0}, done=False)
+                   reward=0.0, next_state={"mid": 100.0},
+                   next_state_available_at=T0 + timedelta(seconds=1), done=False)
     assert no_trade.chosen_action == "NO_TRADE"
     with pytest.raises(TrajectoryError, match="reason codes"):
         row(outcome_status="REJECTED", rejected_reason_codes=())
@@ -97,15 +104,18 @@ def _resolved_pair():
         outcome_status="RESOLVED",
         reward=1.0,
         next_state={"mid": 101.0, "nested": {"vol": 0.2}},
+        next_state_available_at=T0 + timedelta(seconds=1),
     )
     second = row(
         decision_id="decision-2",
         action_decision_ts=T0 + timedelta(seconds=2),
+        state_available_at=T0 + timedelta(seconds=1),
         first_eligible_fill_ts=T0 + timedelta(seconds=3),
         outcome_status="RESOLVED",
         state={"mid": 101.0, "nested": {"vol": 0.2}},
         reward=2.0,
         next_state={"mid": 103.0},
+        next_state_available_at=T0 + timedelta(seconds=3),
         done=True,
     )
     return first, second
@@ -279,7 +289,7 @@ def test_snapshot_rejects_broken_state_link_and_rows_after_terminal():
 
 def test_snapshot_rejects_duplicate_decisions_within_episode():
     first, _ = _resolved_pair()
-    duplicate = replace(first, action_decision_ts=T0 + timedelta(seconds=1), row_sha256="")
+    duplicate = replace(first, action_decision_ts=T0 + timedelta(milliseconds=500), row_sha256="")
 
     with pytest.raises(TrajectoryError, match="unique within a dataset snapshot"):
         build_trajectory_snapshot((first, duplicate))

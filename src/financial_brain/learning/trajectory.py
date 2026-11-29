@@ -100,6 +100,7 @@ class Transition:
     episode: EpisodeKey
     decision_id: str
     action_decision_ts: datetime
+    state_available_at: datetime
     first_eligible_fill_ts: datetime
     state: dict[str, Any]
     eligible_actions: tuple[str, ...]
@@ -110,6 +111,7 @@ class Transition:
     fill: dict[str, Any] | None
     reward: float | None
     next_state: dict[str, Any] | None
+    next_state_available_at: datetime | None
     done: bool
     evidence: TransitionEvidence
     provenance_sha256: str
@@ -121,9 +123,12 @@ class Transition:
         if not isinstance(self.episode, EpisodeKey) or not self.decision_id.strip():
             raise TrajectoryError("typed episode and decision identity are required")
         decision = _aware(self.action_decision_ts, "action_decision_ts")
+        state_available = _aware(self.state_available_at, "state_available_at")
         fill = _aware(self.first_eligible_fill_ts, "first_eligible_fill_ts")
-        if fill < decision:
-            raise TrajectoryError("first eligible fill cannot precede action decision")
+        if state_available > decision:
+            raise TrajectoryError("state cannot be available after the action decision")
+        if fill <= decision:
+            raise TrajectoryError("first eligible fill must follow the action decision")
         if not self.eligible_actions or any(not x.strip() for x in self.eligible_actions):
             raise TrajectoryError("eligible action support set is required")
         if len(self.eligible_actions) != len(set(self.eligible_actions)):
@@ -149,6 +154,12 @@ class Transition:
             raise TrajectoryError("reward must be finite when resolved")
         if (self.reward is None) != (self.next_state is None):
             raise TrajectoryError("unresolved reward and next state must both be absent")
+        next_state_available = (None if self.next_state_available_at is None else
+                                _aware(self.next_state_available_at, "next_state_available_at"))
+        if (self.next_state is None) != (next_state_available is None):
+            raise TrajectoryError("next-state availability clock must match next-state resolution")
+        if next_state_available is not None and next_state_available < fill:
+            raise TrajectoryError("next state cannot be available before the first eligible fill clock")
         if self.done and self.reward is None:
             raise TrajectoryError("terminal transition needs a resolved reward")
         if self.fill is not None and self.outcome_status in {"NO_TRADE", "REJECTED", "ABSTAINED", "PENDING", "UNKNOWN"}:
@@ -164,7 +175,9 @@ class Transition:
         if not isinstance(self.evidence, TransitionEvidence):
             raise TrajectoryError("evidence class must be explicit")
         object.__setattr__(self, "action_decision_ts", decision)
+        object.__setattr__(self, "state_available_at", state_available)
         object.__setattr__(self, "first_eligible_fill_ts", fill)
+        object.__setattr__(self, "next_state_available_at", next_state_available)
         # Freeze a canonical JSON-compatible snapshot so callers cannot mutate state after hashing.
         state = _freeze(_canonical(self.state))
         next_state = _freeze(_canonical(self.next_state)) if self.next_state is not None else None
@@ -190,6 +203,7 @@ class Transition:
             "episode": {name: getattr(self.episode, name) for name in self.episode.__dataclass_fields__},
             "decision_id": self.decision_id,
             "action_decision_ts": self.action_decision_ts.isoformat(),
+            "state_available_at": self.state_available_at.isoformat(),
             "first_eligible_fill_ts": self.first_eligible_fill_ts.isoformat(),
             "state": thaw(self.state),
             "eligible_actions": self.eligible_actions,
@@ -200,6 +214,8 @@ class Transition:
             "fill": thaw(self.fill),
             "reward": self.reward,
             "next_state": thaw(self.next_state),
+            "next_state_available_at": (self.next_state_available_at.isoformat()
+                                         if self.next_state_available_at else None),
             "done": self.done,
             "evidence": self.evidence.value,
             "provenance_sha256": self.provenance_sha256,
@@ -441,6 +457,8 @@ def build_trajectory_snapshot(
                     raise TrajectoryError("terminal transition cannot be followed by another row")
                 if previous.next_state is None or dict(previous.next_state) != dict(row.state):
                     raise TrajectoryError("adjacent transitions must link previous next_state to current state")
+                if previous.next_state_available_at != row.state_available_at:
+                    raise TrajectoryError("adjacent state availability clocks must link exactly")
             if row.reward is None or row.next_state is None:
                 episode_blockers.append(f"UNRESOLVED_REWARD:{row.episode.episode_id}:{row.decision_id}")
             eligibility = evidence_by_decision.get(row.decision_id)
