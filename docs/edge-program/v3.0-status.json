@@ -20967,17 +20967,18 @@
         "src/financial_brain/agents/research_campaign.py adds register_baseline_hypothesis() and requires Campaign.rehearse() candidates to descend from a registered baseline or earlier candidate.",
         "Each child hypothesis ID must be new and its family_id must exactly match the registered parent; invalid parent/family/duplicate lineage is rejected.",
         "Baseline registrations and candidate proposal events are traced; durable campaign reopen verifies and reconstructs parent/family relationships. Durable roots must be registered through the logged method.",
-        "docs/research/campaign-hypothesis-lineage-v1.md documents the contract and scope. Scientific novelty, search-accounting coverage of all strategy paths and production registry integration remain open; item remains PARTIAL."
+        "src/financial_brain/cli.py and docs/research/examples/campaign-rehearsal.v1.json now require an explicit baseline in the fixture input and reject missing roots or family changes before fixture metrics are accepted.",
+        "docs/research/campaign-hypothesis-lineage-v1.md documents the contract. Scientific novelty, complete search-accounting coverage and production registry integration remain open; item remains PARTIAL."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-29T06:59:25Z",
-      "commit": "83026676",
+      "last_audited_at_utc": "2026-11-29T07:19:13Z",
+      "commit": "f03eb20f",
       "test_evidence": [
-        "tests/test_research_campaign.py tests/test_campaign_trace_store.py tests/test_research_context.py: 21 focused tests passed, including unknown parent, family switch, duplicate ID, durable baseline/child restoration and grandchild lineage.",
+        "tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_campaign_trace_store.py tests/test_research_context.py tests/test_independent_reproduction.py: 40 focused tests passed, including unknown parent, family switch, duplicate ID, durable lineage restoration, and CLI missing-baseline/family-switch rejection.",
         "tests/test_capability_ownership.py: 3 passed; inventory verifies 33 capability contracts and 589 assigned modules, including campaign_hypothesis_family_lineage.",
-        "Ruff, mypy and compileall passed for changed modules; source inventory, capability ownership, dependency graph, checklist audit, readiness report and evidence-bundle checks are run for this package."
+        "Ruff, mypy and compileall passed for changed code; source inventory, capability ownership, dependency graph, checklist audit, readiness report and evidence bundle checks passed."
       ],
-      "test_result": "Twenty-four focused lineage, campaign, context, durable-trace and capability-ownership tests pass; Ruff, mypy and compileall pass. Scientific novelty and full production registry/search-accounting integration remain incomplete; SL-26-04 is PARTIAL."
+      "test_result": "Forty-three focused lineage, CLI, campaign, context, durable-trace, independent-reproduction and capability-ownership tests pass; Ruff, mypy and compileall pass. Scientific novelty and full production registry/search-accounting integration remain incomplete; SL-26-04 is PARTIAL."
     },
     {
       "id": "SL-26-05",
@@ -21325,22 +21326,25 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/cli.py exposes `fb research-campaign rehearse` with the checked-in sealed fixture and optional output path.",
-        "docs/research/campaign-rehearsal-v1.md documents the command, reproducible fixture, explicit deny trace and limits; no candidate code or market/broker API is executed."
+        "src/financial_brain/cli.py exposes `fb research-campaign rehearse` using the checked-in sealed fixture and optional output/archive paths.",
+        "The fixture explicitly registers a baseline hypothesis and search family. Candidate rehearsal requires a known parent, a new hypothesis ID and family preservation before accepting fixture metrics.",
+        "The command reads only the declared fixture catalog, records denied actions, checks the candidate evaluation-contract hash, verifies the hash-chained trace and never executes candidate code or connects to market/broker services.",
+        "docs/research/campaign-rehearsal-v1.md and the acceptance record document the CLI contract, explicit baseline lineage and in-process limits (SHA-256 4ca9fdafb42635c19ddfd2671f3436838b03e56186de98dbc0e775f6d343b039)."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T23:02:32Z",
-      "commit": "a9d8a143",
+      "last_audited_at_utc": "2026-11-29T07:19:13Z",
+      "commit": "f03eb20f",
       "test_evidence": [
-        "tests/test_research_campaign_cli.py: 4 tests cover fixture CLI, sealed contract, denied actions and unlisted context.",
-        "tests/test_research_campaign.py: 6 tests cover deterministic trace, denied privileged actions, contract seal, lineage, critique and tamper detection."
+        "tests/test_research_campaign_cli.py: 8 passed, covering valid run/deny trace, unsealed contract, unlisted context, explicit baseline requirement, search-family preservation, fixture hash, idempotent archive and signed novelty gate.",
+        "tests/test_research_campaign.py: 10 passed, covering lineage, family preservation, restart, fixture contract, denials, critique and trace integrity.",
+        "Ruff passed for CLI and campaign test files; the default fixture rehearsal emits synthetic NO_EDGE_FOUND and verifies its trace. These are not performance results."
       ],
-      "test_result": "10 focused campaign tests passed; Ruff passed; default CLI rehearsal emitted NO_EDGE_FOUND with verified trace and explicit denied actions. Whole-file mypy on cli.py reports 12 existing errors elsewhere in that large module; no mypy success is claimed.",
-      "artifact_hash": "47cf477206b7852d5bd9060ffb39c46d84a67539dfcec0c5e5f5a098997f74a7",
+      "test_result": "Eighteen focused CLI/campaign tests pass; Ruff passes; default one-command rehearsal emits a verified fixture-only NO_EDGE_FOUND report and denies privileged actions. This does not prove host isolation or strategy performance.",
+      "artifact_hash": "4653d0ab7580b9f844b2395bd5ca7d90cd77912b3bfc7964596977aa2f65896f",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-26-19-campaign-rehearsal-acceptance-2026-11-29.json",
-          "sha256": "47cf477206b7852d5bd9060ffb39c46d84a67539dfcec0c5e5f5a098997f74a7"
+          "sha256": "4653d0ab7580b9f844b2395bd5ca7d90cd77912b3bfc7964596977aa2f65896f"
         }
       ]
     },
