@@ -208,11 +208,31 @@ class RiskVerdict:
 
 
 @dataclass(frozen=True, slots=True)
+class OwnershipGate:
+    owner_id: str
+    eligible: bool
+    evidence_sha256: str
+    reason_codes: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        _identity(self.owner_id, "owner_id")
+        if not isinstance(self.eligible, bool):
+            raise AgentContractError("ownership eligibility must be an explicit boolean")
+        _sha(self.evidence_sha256, "ownership evidence_sha256")
+        if (not isinstance(self.reason_codes, tuple)
+                or any(not isinstance(code, str) or not code.strip() for code in self.reason_codes)):
+            raise AgentContractError("ownership reason codes must be nonempty strings")
+        if not self.eligible and not self.reason_codes:
+            raise AgentContractError("blocked ownership gate requires reason codes")
+
+
+@dataclass(frozen=True, slots=True)
 class PaperOperation:
     decision_id: str
     recommendation: Recommendation
     evidence_sha256: str
     created_at_utc: datetime
+    ownership_gate: OwnershipGate
 
     def __post_init__(self) -> None:
         _identity(self.decision_id, "decision_id")
@@ -220,6 +240,13 @@ class PaperOperation:
             raise AgentContractError("unsupported paper recommendation")
         _sha(self.evidence_sha256, "evidence_sha256")
         object.__setattr__(self, "created_at_utc", _aware(self.created_at_utc, "created_at_utc"))
+        if not isinstance(self.ownership_gate, OwnershipGate):
+            raise AgentContractError("paper operations require a typed ownership gate")
+
+    @property
+    def eligible_for_paper_intent(self) -> bool:
+        """Only an ownership-approved PROPOSE or EXIT_PROPOSAL is actionable."""
+        return self.ownership_gate.eligible and self.recommendation in {"PROPOSE", "EXIT_PROPOSAL"}
 
 
 @dataclass(frozen=True, slots=True)

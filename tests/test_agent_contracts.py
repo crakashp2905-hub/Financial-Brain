@@ -15,6 +15,7 @@ from financial_brain.agents.contracts import (
     ExperimentRequest,
     HypothesisGenerator,
     HypothesisProposal,
+    OwnershipGate,
     PaperOperation,
     PaperOperator,
     PolicyRegistry,
@@ -121,6 +122,24 @@ def test_agent_reports_and_audit_requests_keep_evidence_references_typed():
 
 
 def test_paper_operation_cannot_encode_live_order_recommendations():
+    gate = OwnershipGate("paper-book-owner", True, H, ())
     with pytest.raises(AgentContractError, match="unsupported paper recommendation"):
-        PaperOperation("decision-1", "LIVE_BUY", H, NOW)  # type: ignore[arg-type]
-    assert PaperOperation("decision-1", "PROPOSE", H, NOW).recommendation == "PROPOSE"
+        PaperOperation("decision-1", "LIVE_BUY", H, NOW, gate)  # type: ignore[arg-type]
+    assert PaperOperation("decision-1", "PROPOSE", H, NOW, gate).recommendation == "PROPOSE"
+
+
+@pytest.mark.parametrize("recommendation", ["PROPOSE", "WATCH", "NO_TRADE", "EXIT_PROPOSAL"])
+def test_paper_operation_intent_requires_ownership_gate_and_proposal_action(recommendation):
+    eligible = OwnershipGate("paper-book-owner", True, H, ())
+    blocked = OwnershipGate("paper-book-owner", False, H, ("ACCOUNT_NOT_OWNED",))
+    assert PaperOperation("decision-1", recommendation, H, NOW, eligible).eligible_for_paper_intent is (
+        recommendation in {"PROPOSE", "EXIT_PROPOSAL"}
+    )
+    assert not PaperOperation("decision-2", recommendation, H, NOW, blocked).eligible_for_paper_intent
+
+
+def test_paper_operation_requires_a_reasoned_ownership_decision():
+    with pytest.raises(AgentContractError, match="blocked ownership gate requires reason codes"):
+        OwnershipGate("paper-book-owner", False, H, ())
+    with pytest.raises(AgentContractError, match="typed ownership gate"):
+        PaperOperation("decision-1", "PROPOSE", H, NOW, None)  # type: ignore[arg-type]

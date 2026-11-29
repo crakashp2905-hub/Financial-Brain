@@ -25,7 +25,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/__init__.py",
-      "source_sha256": "0fa933cb96ffa1a784b74f399c87c62eceaf864d453ba6d47a4aaafa2fee9f7b",
+      "source_sha256": "1637cfe5679c885691dbec4a046d690957e2f409e56c95c6de50ca5aca9cd222",
       "test_paths": []
     },
     {
@@ -63,7 +63,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/contracts.py",
-      "source_sha256": "5c69cbfc03b56f76a77bd9c8d79e40a90a0750826f370d08889f324bc6d41e31",
+      "source_sha256": "73ce41972dfd023241d41c0c1f2e8fb4e8b62776b852a8da1072a7483e33f5ed",
       "test_paths": []
     },
     {
