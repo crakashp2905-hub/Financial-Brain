@@ -1,0 +1,25 @@
+{
+  "schema": "financial-brain.sl-23-11-acceptance.v1",
+  "checklist_id": "SL-23-11",
+  "status": "PARTIAL",
+  "accepted_at_utc": "2026-11-29T11:32:26Z",
+  "implementation": "src/financial_brain/learning/stress_comparison.py",
+  "tests": [
+    "tests/test_stress_comparison.py: 7 passed",
+    "Ruff passed",
+    "mypy passed"
+  ],
+  "evidence": [
+    "All four named policy families must provide one exposure for every case in the same frozen matrix.",
+    "Matrix and report content hashes are deterministic and decision order does not affect the report.",
+    "Common cost inputs, liquidity stress, gross exposure cap, instrument universe, and one frozen version per policy are enforced.",
+    "The contract labels every matrix as synthetic and rejects any attempt to describe it as non-synthetic."
+  ],
+  "limitations": [
+    "No adapters connect actual champion, online bandit, meta learner, or regime-router implementations.",
+    "No calibrated historical stress cohort, chronological path replay, or actual protected policy comparison is included.",
+    "Case-wise deterministic P&L is not a chronological equity curve, inferential result, or profitability claim.",
+    "No policy promotion or paper/live runner integration is provided."
+  ],
+  "research_note": "docs/research/common-policy-stress-matrix-v1.md"
+}

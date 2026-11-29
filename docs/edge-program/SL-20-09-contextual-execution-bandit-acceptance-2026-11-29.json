@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "item": "SL-20-09",
+  "title": "Contextual execution policy with explicit support and missed/partial fill costs",
+  "audited_at_utc": "2026-11-29T10:39:42Z",
+  "implementation": [
+    "Added per-action contextual ridge reward models with explicit caller-declared support reasons and logged behavior propensities.",
+    "Decision receipts bind quote time/hash, action features, support set, no-execution penalty, configuration and receipt hashes; stale or unavailable quotes fail closed.",
+    "Matured selected-action updates use the existing execution reward scorer, including implementation shortfall, fees, partial-fill residual and alpha-decay cost for no fills; late fills outside the parent deadline are rejected.",
+    "Replay and fixture evidence cannot update the policy. The component declares itself research-only, in-memory, not paper-runner-integrated, and not promotion-authorized."
+  ],
+  "test_evidence": [
+    "python -m pytest tests/test_execution_bandit.py tests/test_learning_execution_reward.py tests/test_learning_off_policy.py -q: 20 passed.",
+    "Ruff passed for the implementation and tests; scoped mypy passed for the implementation; git diff --check passed."
+  ],
+  "source_sha256": {
+    "src/financial_brain/learning/execution_bandit.py": "b1ef33aa7670caf2f6631f274976d3b00ef2bea6e1f3ab4b909f7824cff8ab01",
+    "tests/test_execution_bandit.py": "1207330971d63a45aed73c3ff72c7bca8255ea9f26caaff2b2d0588761b0fbc4",
+    "docs/research/contextual-execution-bandit-v1.md": "eb3757e8936902b5c3a0bd46469b74bc11c7c58ff3c8e0f158903d6f5840e5b4"
+  },
+  "limitations": [
+    "No durable receipt/outcome store, runner adapter, restart recovery, OMS reconciliation or prospective execution cohort is included.",
+    "The action support, feature semantics, quote source, evidence class and source-event hash are caller-supplied and not independently authenticated.",
+    "The linear model has no calibrated uncertainty, confidence intervals, sequential OPE, multiplicity adjustment or capacity test; there is no empirical profitability claim.",
+    "SL-20-09 remains PARTIAL until paper integration, realistic prospective late/no-fill outcome capture and protected evaluation are established."
+  ],
+  "status": "PARTIAL"
+}

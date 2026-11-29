@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "item": "FB-2538",
+  "title": "Paired cost-net comparison against fixed trading baselines",
+  "audited_at_utc": "2026-11-29T09:40:26Z",
+  "implementation": [
+    "Added a strict five-arm session cohort evaluator for Four-Node, simple N2, opening-range, matched-exposure random-entry and no-trade comparisons.",
+    "Reports paired daily net-return differences on a fixed INR capital basis with five-session moving-block bootstrap intervals and familywise Bonferroni adjustment.",
+    "Input hashes bind data, candidate, cost schedule and protocol; missing arms, duplicate rows, unpaired sessions, invalid zero-trade rows and unmatched random exposure fail closed.",
+    "Added a CLI that writes a hashed exploratory report without overwriting its frozen input."
+  ],
+  "test_evidence": [
+    "python -m pytest tests/test_matched_baselines.py -q: 5 passed; synthetic fixtures validate computation and CLI behavior only.",
+    "Ruff, targeted mypy and compileall passed for the evaluator, CLI and tests."
+  ],
+  "source_sha256": {
+    "src/financial_brain/evaluation/matched_baselines.py": "67a8839f05cca2573c49b626042d674c8714e34e86bd7a5a7decc7ea946e52d2",
+    "scripts/research/compare_matched_baselines.py": "9f77f6b3591dacec02f00960fa0c87f83603c8b459a57ff23d1282ff1bd7d007",
+    "tests/test_matched_baselines.py": "b3c8302f743a734a0afd5901a84535deeb51a12f72eb77c858ca67fadd605cf5",
+    "docs/research/matched-baseline-comparison-v1.md": "82dad77510ce3de7583b58240bb975abc9ee09fdce73e134dc7bb646cb4cfd86"
+  },
+  "limitations": [
+    "No market comparison report is claimed: the original four-node NPZ input data is absent from this repository.",
+    "The historical 2024+ four-node test results were exposed across all 128 variants, so those results remain contaminated and cannot serve as an untouched holdout.",
+    "The evaluator consumes already-produced session returns and does not independently recompute raw orders, fills, cost schedules, or market-data permissions. A permitted frozen cohort and independently verified arm outputs are still needed."
+  ],
+  "status": "PARTIAL"
+}
