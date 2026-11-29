@@ -21115,7 +21115,7 @@
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "commit": "c362eee2",
       "test_evidence": [
         "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
       ],
