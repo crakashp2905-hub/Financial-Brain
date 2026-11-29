@@ -16198,13 +16198,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Capacity cost curves accept observed trade-count points and quote coverage and refuse unsupported extrapolation; cost_sensitivity labels inputs calibrated only for explicit observed/broker/Kite-prefixed source text. No robust impact/adverse-selection interval estimator exists."
+        "Added observed-fill markout estimation against later exact-instrument quote events, with auditable quote hashes and configurable horizons.",
+        "Reports empirical markout dispersion intervals and refuses estimates below a minimum matched-sample count; fixture-only inputs cannot be called calibrated.",
+        "Acceptance artifact: docs/edge-program/SL-06-05-adverse-selection-uncertainty-2026-11-30.json."
       ],
-      "blocker": "Calibrated, independently evidenced sample coverage remains limited.",
-      "last_audited_at_utc": "2026-11-24T21:10:00Z",
-      "commit": "4bd28f7e",
+      "blocker": "Observed fills and quote coverage remain limited; causal/robust inference and integration into the runner and execution reporting are open.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "b68ae374",
       "test_evidence": [
-        "Source audit of effective cost schedules, execution feasibility/scenarios, cost sensitivity, capacity, execution receipts, cost models, capital scaling and portfolio accounting; no new SL-06 implementation claimed."
+        "python -m pytest tests/test_forward_edge_adverse_selection.py tests/test_forward_edge_impact_calibration.py tests/test_forward_edge_quote_archive.py -q: 6 passed.",
+        "ruff check src/financial_brain/forward_edge/adverse_selection.py tests/test_forward_edge_adverse_selection.py: passed.",
+        "mypy src/financial_brain/forward_edge/adverse_selection.py tests/test_forward_edge_adverse_selection.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-06-05-adverse-selection-uncertainty-2026-11-30.json",
+          "sha256": "02c48205fc1fec1b39f755bb20b176c2d209333b6995c747e044e155c34642d8"
+        }
       ]
     },
     {
