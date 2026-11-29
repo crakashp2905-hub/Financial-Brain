@@ -1059,8 +1059,11 @@ def test_independent_daily_audit_verifies_raw_decision_and_quote_lineage(tmp_pat
 @pytest.mark.parametrize("tamper,expected_flag", [
     ("chain", "raw_hash_chain_valid"),
     ("quote", "decision_quote_lineage_valid"),
+    ("lookahead", "decision_quote_lineage_valid"),
+    ("fabricated_fill", "decision_quote_lineage_valid"),
 ])
 def test_independent_daily_audit_fails_closed_on_raw_log_tampering(tmp_path, tamper, expected_flag):
+    """Catch hash-rechained lookahead and favorable fake fills before a Sharpe claim is trusted."""
     runner, fill_quote, decided = trade_setup(tmp_path)
     execute(runner, fill_quote, decided)
     runner.close()
@@ -1073,7 +1076,7 @@ def test_independent_daily_audit_fails_closed_on_raw_log_tampering(tmp_path, tam
     if tamper == "chain":
         journal.execute("UPDATE runner_audit_log SET event_sha256=? WHERE kind='decision'",
                         ("f" * 64,))
-    else:
+    elif tamper == "quote":
         receipt_row = journal.execute(
             "SELECT sequence,record_json FROM runner_audit_log WHERE kind='execution_receipt'"
         ).fetchone()
@@ -1081,14 +1084,34 @@ def test_independent_daily_audit_fails_closed_on_raw_log_tampering(tmp_path, tam
         body["quote_provenance"]["event_sha256"] = "e" * 64
         journal.execute("UPDATE runner_audit_log SET record_json=? WHERE sequence=?",
                         (json.dumps(body, sort_keys=True, separators=(",", ":")), receipt_row[0]))
+    elif tamper == "lookahead":
+        decision_row = journal.execute(
+            "SELECT sequence,record_json FROM runner_audit_log WHERE kind='decision'"
+        ).fetchone()
+        body = json.loads(decision_row[1])
+        body["input_event_ids"] = [fill_quote.event_id]
+        journal.execute("UPDATE runner_audit_log SET record_json=? WHERE sequence=?",
+                        (json.dumps(body, sort_keys=True, separators=(",", ":")), decision_row[0]))
+        _rechain_runner_audit_log(journal)
+    else:
+        receipt_row = journal.execute(
+            "SELECT sequence,record_json FROM runner_audit_log WHERE kind='execution_receipt'"
+        ).fetchone()
+        body = json.loads(receipt_row[1])
+        body["average_price"] = "99.00"
+        journal.execute("UPDATE runner_audit_log SET record_json=? WHERE sequence=?",
+                        (json.dumps(body, sort_keys=True, separators=(",", ":")), receipt_row[0]))
+        _rechain_runner_audit_log(journal)
     journal.commit()
     journal.close()
 
     script = Path.cwd() / "scripts" / "forward_session_daily_audit.py"
+    command = [sys.executable, str(script), "--state-db", str(tmp_path / "state.sqlite"),
+               "--journal-db", str(audit_copy), "--date", "2026-11-13"]
+    if tamper in {"chain", "quote"}:
+        command.extend(["--reference-journal-db", str(tmp_path / "journal.sqlite")])
     result = subprocess.run(
-        [sys.executable, str(script), "--state-db", str(tmp_path / "state.sqlite"),
-         "--journal-db", str(audit_copy), "--date", "2026-11-13",
-         "--reference-journal-db", str(tmp_path / "journal.sqlite")],
+        command,
         cwd=Path.cwd(), check=False, capture_output=True, text=True, timeout=30)
     assert result.returncode == 2, result.stderr + result.stdout
     report = json.loads(result.stdout)
@@ -1096,7 +1119,35 @@ def test_independent_daily_audit_fails_closed_on_raw_log_tampering(tmp_path, tam
     [session] = report["sessions"]
     assert session[expected_flag] is False
     assert session["issues"]
-    assert report["replay_comparisons"][0]["matches"] is False
+    if tamper in {"chain", "quote"}:
+        assert report["replay_comparisons"][0]["matches"] is False
+    if tamper == "lookahead":
+        assert any("became available after decision" in issue for issue in session["issues"])
+    if tamper == "fabricated_fill":
+        assert any("average fill price differs from quote-depth recomputation" in issue
+                   for issue in session["issues"])
+
+
+def _rechain_runner_audit_log(journal: sqlite3.Connection) -> None:
+    """Give an adversarial edit a valid internal hash chain so semantic checks must catch it."""
+    previous = "0" * 64
+    rows = journal.execute(
+        "SELECT sequence,session_id,record_id,kind,occurred_at,record_json "
+        "FROM runner_audit_log ORDER BY sequence"
+    ).fetchall()
+    for sequence, session_id, record_id, kind, occurred_at, record_json in rows:
+        record = json.loads(record_json)
+        canonical_record = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        record_sha256 = hashlib.sha256(canonical_record.encode("utf-8")).hexdigest()
+        envelope = {"sequence": sequence, "session_id": session_id, "record_id": record_id,
+                    "kind": kind, "occurred_at": occurred_at, "record_sha256": record_sha256,
+                    "previous_event_sha256": previous}
+        event_sha256 = hashlib.sha256(json.dumps(envelope, sort_keys=True, separators=(",", ":"),
+                                                 allow_nan=False).encode("utf-8")).hexdigest()
+        journal.execute(
+            "UPDATE runner_audit_log SET record_sha256=?,previous_event_sha256=?,event_sha256=? "
+            "WHERE sequence=?", (record_sha256, previous, event_sha256, sequence))
+        previous = event_sha256
 
 
 def test_supervisor_fails_closed_for_open_sessions_without_calendar_plan(tmp_path):
