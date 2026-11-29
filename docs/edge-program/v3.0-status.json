@@ -16023,13 +16023,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Strategy attribution decomposes P&L and canonical double-entry/accounting modules exist; no per-action reward vector reconciles every episode to one canonical book."
+        "Added typed per-action gross/net reward decomposition with validated posted costs applied exactly once.",
+        "Each episode reward vector reconciles within a frozen tolerance to the canonical equity report; unmatched P&L must be explicit as non-action P&L.",
+        "Acceptance artifact: docs/edge-program/SL-05-16-action-reward-reconciliation-2026-11-30.json."
       ],
-      "blocker": "No action-linked reward accounting ledger.",
-      "last_audited_at_utc": "2026-11-24T20:42:00Z",
-      "commit": "caf6490e",
+      "blocker": "Gross action and non-action P&L inputs are not yet generated from all canonical fills, marks and corporate-action events, and the verifier is not wired to the production paper episode learner.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "004a80ab",
       "test_evidence": [
-        "Source audit of portfolio alpha, paper accounting, strategy attribution, canonical ledger, options/MF/futures accounting and trade-admissibility modules; no RL reward pipeline found."
+        "python -m pytest tests/test_learning_action_reward.py tests/test_learning_valuation_reward.py tests/test_posted_cost_attribution.py -q: 12 passed.",
+        "ruff check src/financial_brain/learning/action_reward.py tests/test_learning_action_reward.py: passed.",
+        "mypy src/financial_brain/learning/action_reward.py tests/test_learning_action_reward.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-05-16-action-reward-reconciliation-2026-11-30.json",
+          "sha256": "2733771d59a9f48817fa52655186af6a1627b4b29617c191136e0220ccad15d5"
+        }
       ]
     },
     {

@@ -4,8 +4,8 @@
   "as_of_utc": "2026-11-29T21:30:00Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "922c0f63b5da629626ec055d300c6819658c12c19d9d8c58c87cd0da1fba6c84",
-  "audit_export_sha256": "82af39ba835c2609b75ad97db6851391e7e68134d90f08fd429c385148de0d77",
+  "status_ledger_sha256": "7c4e2480617d87b946e6224c772243438008b42a7628396520bd2e0b97ef0cba",
+  "audit_export_sha256": "330cd4f68567151cc2ca99c4b6bc3945e377850a16ac235a9341667efa140067",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 128,
@@ -3653,5 +3653,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "a0e3d5d1f7de35b7fae9d45bae7dabcd74107a6bdc7bea49e99211914f5c70e2"
+  "report_sha256": "d17851549776a4546bf5e58f3ba411b45743a020999a6d1f31a408bba8f8c875"
 }
