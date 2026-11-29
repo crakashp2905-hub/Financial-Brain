@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 868,
+  "source_count": 869,
   "sources": [
     {
       "capability_ids": [],
@@ -10442,7 +10442,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/learning/event_stream.py",
-      "source_sha256": "3c339630a7778ba7278999f1cf9ccd70042c71e20a54c448bda42c7996c35dd0",
+      "source_sha256": "dee3d8da5312ffb5b4d69978ff12621648ebd8763c5e56f42d5a6993c576a87d",
       "test_paths": []
     },
     {
@@ -10795,6 +10795,24 @@
       "parse_status": "ok",
       "source": "src/financial_brain/learning/trajectory.py",
       "source_sha256": "e4cee9ef780edf33e66f77a369e1a7017cea419ef76a01c2baa1602834339d1c",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "decimal",
+        "financial_brain.forward_edge.clock",
+        "financial_brain.learning.event_stream",
+        "financial_brain.portfolio.canonical_ledger",
+        "financial_brain.portfolio.equity_reconciliation"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/learning/valuation_reward.py",
+      "source_sha256": "5c426b6669c30d1413887418fdf5013bee099cbff920f166c22158748f9ff43e",
       "test_paths": []
     },
     {
@@ -15897,6 +15915,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 833,
-  "unassigned_role_count": 496
+  "unassessed_count": 834,
+  "unassigned_role_count": 497
 }

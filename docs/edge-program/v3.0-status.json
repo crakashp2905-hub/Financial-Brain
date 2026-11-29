@@ -15340,13 +15340,25 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Forward runner emits persisted decisions and session reports; no RL reward-event schema anchored only to actual mark/valuation transitions was found."
+        "src/financial_brain/learning/valuation_reward.py creates a VALUATION_REWARD LearningEvent only from a persisted, current EquityReconciliation whose hash remains current against the canonical ledger cutoff.",
+        "Net investment P&L is reported from reconciled closing equity less opening equity and explicitly classified external flows; fees, fills and distributions stay reflected in account equity.",
+        "Reward event time is the closing valuation cutoff while availability uses an injectable local ClockProvider, so delayed valuation/reconciliation does not become visible at entry; the event is idempotently appendable to the learning WAL.",
+        "tests/test_learning_valuation_reward.py, tests/test_learning_event_stream.py and tests/test_portfolio_equity_reconciliation.py: 31 passed; Ruff and mypy passed.",
+        "docs/edge-program/SL-04-09-valuation-bound-learning-reward-2026-11-29.json records source hashes and remaining integration scope."
       ],
-      "blocker": "Reward emission and valuation ledger are not linked.",
-      "last_audited_at_utc": "2026-11-24T18:10:00Z",
-      "commit": "2b34a2f8",
+      "blocker": "The forward runner does not emit reward events automatically; account P&L is not attributed across overlapping strategy actions or assembled into canonical RealizedTransition records, and prospective valuation clock evidence is not runner-bound.",
+      "last_audited_at_utc": "2026-11-29T18:40:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of market event, forward runner, durable journal, execution scenario, exit replay, portfolio ledger and trade-admissibility modules; no new implementation claimed."
+        "python -m pytest -q tests/test_learning_valuation_reward.py tests/test_learning_event_stream.py tests/test_portfolio_equity_reconciliation.py: 31 passed.",
+        "python -m ruff check src/financial_brain/learning/event_stream.py src/financial_brain/learning/valuation_reward.py tests/test_learning_valuation_reward.py: passed.",
+        "python -m mypy src/financial_brain/learning/valuation_reward.py --follow-imports=silent: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-04-09-valuation-bound-learning-reward-2026-11-29.json",
+          "sha256": "d96a0a23d2b7c99eb2c1736a703e511e09673f82699202c4936d6a8a713ccf82"
+        }
       ]
     },
     {
