@@ -1,0 +1,126 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from financial_brain.agents.contracts import (
+    AgentContractError,
+    AgentReport,
+    AuditRequest,
+    Auditor,
+    EvaluationResult,
+    Evaluator,
+    EvidenceRef,
+    ExperimentExecutor,
+    ExperimentReceipt,
+    ExperimentRequest,
+    HypothesisGenerator,
+    HypothesisProposal,
+    PaperOperation,
+    PaperOperator,
+    PolicyRegistry,
+    ResearchAgent,
+    ResearchRequest,
+    RiskGovernor,
+)
+from financial_brain.learning.policy_registry import PolicyRegistry as SQLitePolicyRegistry
+
+NOW = datetime(2026, 11, 28, 10, tzinfo=timezone.utc)
+H = "a" * 64
+
+
+class StructuralAgentSuite:
+    def review(self, request):
+        return None
+
+    def generate(self, request, *, limit):
+        return ()
+
+    def execute(self, request):
+        return None
+
+    def evaluate(self, request, receipt):
+        return None
+
+    def register(self, artifact, **kwargs):
+        return True
+
+    def transition(self, policy_id, **kwargs):
+        return True
+
+    def status(self, policy_id):
+        return "CANDIDATE"
+
+    def artifact(self, policy_id):
+        return {}
+
+    def verify(self):
+        return True
+
+    def assess(self, request):
+        return None
+
+    def record(self, operation):
+        return "paper-only"
+
+    def audit(self, request):
+        return None
+
+
+def test_all_eight_agent_interfaces_are_runtime_checkable_protocols():
+    implementation = StructuralAgentSuite()
+    for contract in (ResearchAgent, HypothesisGenerator, ExperimentExecutor, Evaluator,
+                     PolicyRegistry, RiskGovernor, PaperOperator, Auditor):
+        assert isinstance(implementation, contract)
+
+
+def test_existing_durable_policy_registry_implements_the_agent_registry_contract(tmp_path):
+    registry = SQLitePolicyRegistry(tmp_path / "policy-registry.sqlite")
+    try:
+        assert isinstance(registry, PolicyRegistry)
+    finally:
+        registry.close()
+
+
+def test_research_request_rejects_evidence_unavailable_at_asof():
+    source = EvidenceRef("quote-1", H, NOW + timedelta(seconds=1), "kite")
+    with pytest.raises(AgentContractError, match="unavailable at request as_of"):
+        ResearchRequest("research-1", NOW, "NSE", ("NSE:INFY",), (source,))
+
+
+def test_research_request_requires_aware_clock_and_unique_universe():
+    with pytest.raises(AgentContractError, match="timezone-aware"):
+        ResearchRequest("research-1", datetime(2026, 11, 28, 10), "NSE", ("NSE:INFY",), ())
+    with pytest.raises(AgentContractError, match="nonempty and unique"):
+        ResearchRequest("research-1", NOW, "NSE", ("NSE:INFY", "NSE:INFY"), ())
+
+
+def test_hypothesis_requires_falsification_and_versioned_evidence():
+    source = EvidenceRef("filing-1", H, NOW, "exchange-filing")
+    with pytest.raises(AgentContractError, match="falsification"):
+        HypothesisProposal("h1", "earnings drift", "NSE", "10d", (), (source,))
+    proposal = HypothesisProposal("h1", "earnings drift", "NSE", "10d",
+                                  ("net-alpha-not-positive",), (source,))
+    assert proposal.supporting_evidence == (source,)
+
+
+def test_experiment_and_evaluation_require_frozen_artifact_hashes():
+    trial = ExperimentRequest("trial-1", "h1", H, H, H, NOW)
+    receipt = ExperimentReceipt("trial-1", "run-1", "COMPLETED", H, NOW, NOW + timedelta(seconds=3))
+    result = EvaluationResult("trial-1", "INCONCLUSIVE", H, ("SAMPLE_TOO_SMALL",), NOW + timedelta(minutes=1))
+    assert (trial.trial_id, receipt.status, result.status) == ("trial-1", "COMPLETED", "INCONCLUSIVE")
+    with pytest.raises(AgentContractError, match="precedes start"):
+        ExperimentReceipt("trial-1", "run-2", "COMPLETED", H, NOW, NOW - timedelta(seconds=1))
+
+
+def test_agent_reports_and_audit_requests_keep_evidence_references_typed():
+    evidence = EvidenceRef("run-report", H, NOW, "research-store")
+    report = AgentReport("evaluator-1", "REVIEW", ("HUMAN_REVIEW_REQUIRED",), ("run-report",), NOW)
+    audit = AuditRequest("trial-1", (evidence,), NOW)
+    assert report.evidence_ids == ("run-report",)
+    assert audit.evidence == (evidence,)
+
+
+def test_paper_operation_cannot_encode_live_order_recommendations():
+    with pytest.raises(AgentContractError, match="unsupported paper recommendation"):
+        PaperOperation("decision-1", "LIVE_BUY", H, NOW)  # type: ignore[arg-type]
+    assert PaperOperation("decision-1", "PROPOSE", H, NOW).recommendation == "PROPOSE"

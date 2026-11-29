@@ -1,0 +1,43 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-03-01",
+  "title": "Implement ResearchAgent, HypothesisGenerator, ExperimentExecutor, Evaluator, PolicyRegistry, RiskGovernor, PaperOperator, Auditor interfaces",
+  "status": "COMPLETE",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T16:06:19Z",
+  "acceptance": [
+    "Eight named roles are exported as runtime-checkable structural Protocol interfaces.",
+    "Typed immutable request/result contracts encode point-in-time evidence references, run/trial identity hashes, reason-coded outcomes and aware timestamps.",
+    "The existing SQLite PolicyRegistry structurally conforms to the policy-registry protocol.",
+    "PaperOperator interface only accepts paper recommendations and exposes no broker order method.",
+    "Focused contract tests, Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/agents/contracts.py": "5c69cbfc03b56f76a77bd9c8d79e40a90a0750826f370d08889f324bc6d41e31",
+    "src/financial_brain/agents/__init__.py": "78b3ebc0c9dd3becef01e3c5196ab71dbb376d3aed8d5fd1c8ef4fe591eac418",
+    "tests/test_agent_contracts.py": "572dbe670d382fd42619510e6841d5558fb05b5ae8c86a1182157f6b1c693176",
+    "docs/research/financial-brain-agent-contracts-v1.md": "0498ab7d6e756b7e9c084705d43d5b808842101f279094be8746199724a52afe"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_agent_contracts.py -q --basetemp .tmp-pytest-agent-contracts",
+      "exit_code": 0,
+      "result": "8 passed in 3.18s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/contracts.py src/financial_brain/agents/__init__.py tests/test_agent_contracts.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/contracts.py src/financial_brain/agents/__init__.py tests/test_agent_contracts.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files."
+    }
+  ],
+  "limitations": [
+    "These are interface and data contracts; concrete autonomous implementations and orchestration remain separate requirements.",
+    "The interface does not authorize live broker calls or change policy promotion permissions."
+  ],
+  "research_note": "docs/research/financial-brain-agent-contracts-v1.md"
+}
