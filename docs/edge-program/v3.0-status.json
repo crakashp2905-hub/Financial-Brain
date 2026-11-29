@@ -16402,13 +16402,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "TWAP/VWAP planner research components and execution simulation exist in separate modules; no common schedule report proves equal arrivals, quote streams and realistic participation."
+        "Added a matched-session report reusing the existing execution simulator to compare TWAP and VWAP with equal arrival, minute bars, expected volume curve, parent order, fee and seed; unfilled residuals are retained. See docs/edge-program/SL-06-13-matched-twap-vwap-acceptance-2026-11-30.json.",
+        "Focused validation: 6 tests pass; Ruff and mypy pass. Results remain simulation-only; empirical quote/depth replay and runtime integration are outstanding."
       ],
-      "blocker": "End-to-end schedule comparison unintegrated.",
-      "last_audited_at_utc": "2026-11-24T21:10:00Z",
-      "commit": "4bd28f7e",
+      "blocker": "Existing simulation is buy-side minute OHLCV proxy only and is not wired to durable forward paper observations or calibrated quote/depth; sell-side scheduling remains unimplemented.",
+      "last_audited_at_utc": "2026-11-29T22:39:29Z",
+      "commit": "0e3016ef49dfa472223b012768f56a9298e53f3c",
       "test_evidence": [
-        "Source audit of effective cost schedules, execution feasibility/scenarios, cost sensitivity, capacity, execution receipts, cost models, capital scaling and portfolio accounting; no new SL-06 implementation claimed."
+        "python -m pytest tests/test_forward_edge_schedule_comparison.py -q: 6 passed",
+        "python -m ruff check src/financial_brain/forward_edge/schedule_comparison.py tests/test_forward_edge_schedule_comparison.py: passed",
+        "python -m mypy src/financial_brain/forward_edge/schedule_comparison.py: passed"
+      ],
+      "test_result": "Matched TWAP/VWAP comparison tested on identical simulated session inputs; live quote/depth and forward-paper validation pending.",
+      "artifact_hash": "c847ca657816100c2b963f2f2d3acf781579264b9130028c46c2dc822c7006cb",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-06-13-matched-twap-vwap-acceptance-2026-11-30.json",
+          "sha256": "c847ca657816100c2b963f2f2d3acf781579264b9130028c46c2dc822c7006cb"
+        }
       ]
     },
     {

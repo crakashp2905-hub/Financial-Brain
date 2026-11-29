@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-06-13",
+  "assessment": "PARTIAL",
+  "feature_commit": "0e3016ef49dfa472223b012768f56a9298e53f3c",
+  "delivered": [
+    "Reuses the repository minute-bar execution simulator for TWAP and VWAP in the same session with the same parent order, arrival, expected volume curve, fee assumption and seed.",
+    "Leaves residual orders unfilled rather than forcing end-of-window completion and reports per-policy fill, residual and implementation-shortfall metrics.",
+    "Produces per-session input hashes and paired cost summaries without declaring a universally superior schedule.",
+    "Marks the report as a simulated minute OHLCV proxy and disables promotion inference."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_forward_edge_schedule_comparison.py -q",
+    "result": "6 passed",
+    "ruff": "python -m ruff check src/financial_brain/forward_edge/schedule_comparison.py tests/test_forward_edge_schedule_comparison.py: passed",
+    "mypy": "python -m mypy src/financial_brain/forward_edge/schedule_comparison.py: passed",
+    "diff_check": "git diff --check: passed before feature commit"
+  },
+  "file_sha256": {
+    "src/financial_brain/forward_edge/schedule_comparison.py": "69898a6ba2f4b87c9bf99a5617a3d1b3a883317fc73472bf16d6c75875ff9d30",
+    "tests/test_forward_edge_schedule_comparison.py": "d2920f97886767c17162c093384420544f00c343c9766bda8689b8a77778f369"
+  },
+  "remaining": [
+    "The existing simulator is buy-side only; sell-side schedule logic is not implemented here.",
+    "Minute OHLCV, half-spread and impact assumptions are not exchange quote/depth replay and require calibration before interpreting as execution performance.",
+    "Connect the comparison to durable paper-session evidence and instrument-aware, point-in-time volume profiles before using results for strategy selection."
+  ]
+}
