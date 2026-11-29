@@ -1,0 +1,29 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-07",
+  "title": "Frozen risk penalties after hard policy gates",
+  "status": "PARTIAL",
+  "implemented": [
+    "Risk penalty policy pins supported metrics, non-negative coefficients, version, preregistration timestamp and coefficient hash.",
+    "Penalty is calculated only after the hard portfolio gate passes for the exact same snapshot; missing metrics or any hard violation block calculation.",
+    "Penalty components are reported separately and labelled diagnostic-only; a soft penalty cannot replace a failed hard constraint.",
+    "Decision digest binds policy hash, risk snapshot evidence, hard-gate digest, coefficients and component values."
+  ],
+  "remaining_scope": [
+    "No governed immutable policy registry verifies that coefficients were actually preregistered before outcome observation.",
+    "ForwardSessionRunner and learner reward pipeline do not consume the hard-gate/penalty contract end to end.",
+    "Prospective calibration and sensitivity bounds for penalty coefficients remain unvalidated."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_risk_penalty.py",
+    "result": "4 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/risk_penalty.py": "7d70edd088a5fe21288bd1ec8c52fc77dea65f1b02c7b6889fcb3c2d835272d6",
+    "tests/test_learning_risk_penalty.py": "3d7e96ecbfa60ed47c66a517696eb14f2506cced4d8466393b05e30ed0ed11a1"
+  }
+}
