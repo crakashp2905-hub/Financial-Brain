@@ -4,6 +4,18 @@
   "generated_by": "scripts/capability_ownership.py",
   "capabilities": [
     {
+      "id": "durable_research_campaign_trace",
+      "category": "research",
+      "owner": "src/financial_brain/agents/campaign_trace.py",
+      "owner_symbol": "CampaignTraceStore",
+      "implementations": [
+        "src/financial_brain/agents/research_campaign.py",
+        "tests/test_campaign_trace_store.py",
+        "docs/research/campaign-trace-ledger-v1.md"
+      ],
+      "boundary": "Persists redacted prompts, tool-call decisions, code revisions, test outcomes and rejection reasons in a retry-safe append-only SQLite hash chain. It does not prove caller prompt redaction, authenticate an independent reviewer, or guarantee every campaign/model/tool path emits events."
+    },
+    {
       "id": "research_clean_room_worktrees",
       "category": "research",
       "owner": "src/financial_brain/research/clean_room.py",
@@ -587,6 +599,12 @@
   ],
   "strategy_catalogue_sha256": "92764e72bad129a784a6b7d761b971c2b0e1e69e98d4c6d8a4c3369ab713beb6",
   "module_inventory": [
+    {
+      "capability_id": "module:src/financial_brain/agents/campaign_trace.py",
+      "path": "src/financial_brain/agents/campaign_trace.py",
+      "module_role": "canonical_contract_or_signal_output",
+      "module_owner": "src/financial_brain/agents/campaign_trace.py"
+    },
     {
       "capability_id": "module:src/financial_brain/agents/research_budget.py",
       "path": "src/financial_brain/agents/research_budget.py",

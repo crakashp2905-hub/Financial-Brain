@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 832,
+  "source_count": 833,
   "sources": [
     {
       "capability_ids": [],
@@ -43,6 +43,26 @@
       "parse_status": "ok",
       "source": "src/financial_brain/agents/brain.py",
       "source_sha256": "1fc67b90d9b5b349f03b571d49a8692816689163b0aa3e832bf836995f84e091",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "contextlib",
+        "datetime",
+        "hashlib",
+        "json",
+        "pathlib",
+        "sqlite3",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/campaign_trace.py",
+      "source_sha256": "1dd401afe8fd5500c6cc560f7281ee5f882d2fa99e3935c04be445aec3cf0060",
       "test_paths": []
     },
     {
@@ -15155,6 +15175,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 797,
+  "unassessed_count": 798,
   "unassigned_role_count": 482
 }

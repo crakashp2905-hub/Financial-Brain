@@ -21159,16 +21159,20 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/campaign_trace.py provides a SQLite append-only per-campaign hash chain with stable event-ID idempotency, sequence/link verification, and events for redacted prompts, tool calls, code revisions, test outcomes and rejection reasons.",
+        "docs/research/campaign-trace-ledger-v1.md documents the event contract, secret-redaction responsibility, integrity limits and current integration boundary.",
+        "tests/test_campaign_trace_store.py: persistence/reopen, duplicate retry, changed-event rejection, required failure rationale, append-only triggers and tamper detection.",
+        "Remaining: current campaign/model/tool orchestrators do not all emit events to the durable store; prompt redaction is a caller assertion and the SQLite chain has no external signature/independent backup."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
+      "blocker": "Durable trace storage is implemented, but not every research/model/tool/code/test path emits to it; independent signing and backup/restore verification remain outstanding.",
+      "last_audited_at_utc": "2026-11-29T06:13:28Z",
       "commit": null,
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "tests/test_campaign_trace_store.py: 4 passed, covering persistence, retry/idempotency, required rationale, append-only enforcement and hash-chain tamper detection.",
+        "tests/test_capability_ownership.py: 3 passed; capability inventory verifies 30 contracts and 589 modules, including durable_research_campaign_trace.",
+        "Ruff and compileall passed for the trace ledger and tests; checklist and generated inventory checks pass."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "Four focused persistence/tamper tests and three capability ownership tests pass; Ruff, compileall, ownership and checklist gates pass. Integration across every campaign/model/tool path and independent trace authenticity remain incomplete; SL-26-13 is PARTIAL."
     },
     {
       "id": "SL-26-14",
