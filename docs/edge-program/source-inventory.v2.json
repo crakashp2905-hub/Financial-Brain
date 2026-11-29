@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 838,
+  "source_count": 839,
   "sources": [
     {
       "capability_ids": [],
@@ -10170,6 +10170,26 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "dataclasses",
+        "enum",
+        "hashlib",
+        "json",
+        "math",
+        "types",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/learning/stress_comparison.py",
+      "source_sha256": "5194167d54368857a694ea2fe2f53cbfcdb5204fd808846a1e578764b1d6d8fd",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
         "collections.abc",
         "dataclasses",
         "datetime",
@@ -15288,6 +15308,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 803,
-  "unassigned_role_count": 487
+  "unassessed_count": 804,
+  "unassigned_role_count": 488
 }

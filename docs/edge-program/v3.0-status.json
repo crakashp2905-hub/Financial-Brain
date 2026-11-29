@@ -20138,17 +20138,22 @@
       "id": "SL-23-11",
       "text": "Compare fixed champion, online bandit, meta learner and regime router over same stress matrix.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "No common stress harness compares fixed champion, online bandit, meta learner and regime router on the same frozen stress matrix; the online bandit arm is absent."
+        "src/financial_brain/learning/stress_comparison.py requires FIXED_CHAMPION, ONLINE_BANDIT, META_LEARNER and REGIME_ROUTER to cover every case exactly once on a single content-hashed synthetic stress matrix.",
+        "Policy versions are pinned across the same matrix; common costs, liquidity multipliers, instrument universe and gross-exposure cap are enforced. Deterministic case-wise net P&L and cost reports are content-hashed.",
+        "docs/research/common-policy-stress-matrix-v1.md documents scope and remaining adapter, calibration, path-replay and prospective-cohort work.",
+        "Acceptance evidence: tests/test_stress_comparison.py (7 passed), Ruff and mypy passed."
       ],
-      "blocker": "Required comparative policies and shared test cohort are not registered.",
-      "last_audited_at_utc": "2026-11-24T18:58:57Z",
-      "commit": "56b0fe8f",
+      "blocker": "Actual policy adapters and a protected historical/prospective stress cohort are not integrated; synthetic case-wise scores are not policy performance evidence.",
+      "last_audited_at_utc": "2026-11-29T11:32:26Z",
       "test_evidence": [
-        "Regime/guard verification: 13 passed in tests/test_phase1_regime.py and tests/test_forward_edge_risk_throttle.py; after pinning the test to the explicit REGIME_UNKNOWN state, the targeted unknown-regime throttle test passed (1 passed). Ruff and mypy passed for regime/brain.py."
+        "python -m pytest tests/test_stress_comparison.py -q: 7 passed",
+        "python -m ruff check src/financial_brain/learning/stress_comparison.py tests/test_stress_comparison.py: passed",
+        "python -m mypy src/financial_brain/learning/stress_comparison.py: success, no issues found"
       ],
-      "test_result": "Regime and unknown-risk fallback verified; 13 paired regime/guard tests passed and explicit REGIME_UNKNOWN guard test passed."
+      "test_result": "Common four-family synthetic stress comparison contract verified; 7 focused tests passed, Ruff and mypy passed. Actual policy adapter integration and empirical cohort remain incomplete.",
+      "artifact_sha256": "ca931ee010e4fe0544b109a835ab5561200d3b701e85304e130f2acbd3b87706"
     },
     {
       "id": "SL-23-12",
@@ -22971,7 +22976,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T11:13:11Z",
+    "as_of_utc": "2026-11-29T11:32:26Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -24102,9 +24107,9 @@
     "audited_count": 1125,
     "status_counts": {
       "COMPLETE": 118,
-      "PARTIAL": 995,
-      "NOT_STARTED": 5,
       "EXTERNAL_BLOCKED": 7,
+      "NOT_STARTED": 4,
+      "PARTIAL": 996,
       "UNASSESSED": 253
     },
     "verified_complete_count": 118,
@@ -24266,9 +24271,9 @@
   },
   "counts_by_status": {
     "COMPLETE": 118,
-    "PARTIAL": 995,
-    "NOT_STARTED": 5,
     "EXTERNAL_BLOCKED": 7,
+    "NOT_STARTED": 4,
+    "PARTIAL": 996,
     "UNASSESSED": 253
   }
 }

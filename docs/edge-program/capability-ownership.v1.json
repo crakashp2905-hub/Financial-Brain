@@ -2920,6 +2920,12 @@
       "module_owner": "src/financial_brain/learning/sequential_ope.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/stress_comparison.py",
+      "path": "src/financial_brain/learning/stress_comparison.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/stress_comparison.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/trajectory.py",
       "path": "src/financial_brain/learning/trajectory.py",
       "module_role": "offline_learning_or_bandit",
