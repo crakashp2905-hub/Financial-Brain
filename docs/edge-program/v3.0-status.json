@@ -21069,24 +21069,25 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/research/clean_room.py::prepare_clean_room creates a detached exact-commit Git worktree only from a clean source checkout, validates path disjointness, verifies the worktree commit/state, and emits a hash-bound manifest that omits the protected holdout path.",
-        "src/financial_brain/research/clean_room.py::authorize_path_access mediates reads to source/scratch and writes to scratch only; protected holdout and unrelated paths are denied. Existing sealed-dataset access still requires an exact-scope, one-time owner-signed approval.",
-        "fb research-clean-room prepare CLI and docs/research/clean-room-v1.md document the workflow and explicit isolation limits.",
-        "docs/edge-program/SL-26-08-clean-room-worktree-evidence-2026-11-29.json (source hashes, test results, unmet requirements; SHA-256 0295efe9e30d3bf9ddd783d2614f3d5459a5cdd41336b20b6109c04d9aaee30b)"
+        "src/financial_brain/research/clean_room.py creates a detached exact-commit worktree and mediates source/scratch path policy; protected storage remains outside the manifest and agent-visible roots.",
+        "src/financial_brain/research/oci_sandbox.py now requires pairwise-disjoint source, scratch and protected-holdout roots for every input mount and calls authorize_path_access before adding only resolved read-only source/scratch files to the OCI command. Protected/unrelated paths and missing scopes fail closed before runtime launch.",
+        "src/financial_brain/cli.py parses exact input_scope fields; tests/test_oci_sandbox_cli.py confirms protected and unscoped inputs do not start OCI. The scope roots remain caller declarations and are not authenticated.",
+        "Acceptance record: docs/edge-program/SL-26-08-clean-room-input-scope-acceptance-2026-11-29.json."
       ],
-      "blocker": "Direct filesystem denial is not verified. A Git worktree shares the object database, and same-OS-identity processes can bypass the mediated API. SL-26-10 OS process/filesystem isolation is not yet implemented; no protected dataset is provisioned outside agent-visible roots.",
-      "last_audited_at_utc": "2026-11-29T04:34:50Z",
-      "commit": "445fb75a",
+      "blocker": "Trusted, agent-inaccessible orchestration must provision/authenticate the source, scratch and protected roots. No protected store/host ACL deployment or pinned OCI image adversarial integration run is available; same-identity host processes remain outside this boundary.",
+      "last_audited_at_utc": "2026-11-29T08:36:55Z",
+      "commit": "f80445f8",
       "test_evidence": [
-        "57 focused tests passed across clean-room setup, owner-authorized holdout reads, campaign, budget, capability, and inventory suites in 83.31 seconds (short basetemp used to stay within Windows path-length limits).",
-        "Ruff, scoped mypy, capability-matrix validation, capability ownership, source inventory, forward-engine graph, and diff checks passed."
+        "pytest -q tests/test_oci_sandbox.py tests/test_oci_sandbox_cli.py tests/test_oci_sandbox_integration.py tests/test_research_clean_room.py: 30 passed, 4 skipped (real OCI image not provisioned).",
+        "Ruff passed; targeted mypy passed for oci_sandbox.py and clean_room.py; compileall passed.",
+        "Source inventory, forward-engine dependency graph and capability ownership checks passed."
       ],
-      "test_result": "A clean exact-commit Git scratch worktree can be created and its source state verified. The mediated path policy denies protected-holdout reads, source writes, and unrelated paths while allowing scratch writes. This does not prevent direct filesystem access by an agent sharing the host identity; the holdout store must be deployed outside agent-visible roots and SL-26-10 OS isolation remains required.",
-      "artifact_hash": "0295efe9e30d3bf9ddd783d2614f3d5459a5cdd41336b20b6109c04d9aaee30b",
+      "test_result": "Caller-declared source/scratch scopes now restrict all OCI input mounts and protected/unrelated files are denied before launch. Root provenance is unauthenticated, real container integration did not run, and host ACL/holdout deployment are absent; SL-26-08 remains PARTIAL.",
+      "artifact_hash": "c83f2b25a2925d8f4d1a69e492f55fbc419ab9198a5a2674e8e3e144b310f407",
       "acceptance_artifacts": [
         {
-          "path": "docs/edge-program/SL-26-08-clean-room-worktree-evidence-2026-11-29.json",
-          "sha256": "0295efe9e30d3bf9ddd783d2614f3d5459a5cdd41336b20b6109c04d9aaee30b"
+          "path": "docs/edge-program/SL-26-08-clean-room-input-scope-acceptance-2026-11-29.json",
+          "sha256": "c83f2b25a2925d8f4d1a69e492f55fbc419ab9198a5a2674e8e3e144b310f407"
         }
       ]
     },

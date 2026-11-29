@@ -1,0 +1,50 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-26-08",
+  "title": "Restrict OCI research input mounts to declared clean-room paths",
+  "verified_at_utc": "2026-11-29T08:36:55Z",
+  "verification_commit": "f80445f8be9ea9c01d2a7a84adc0c2a52159e414",
+  "source_sha256": {
+    "src/financial_brain/research/oci_sandbox.py": "f72452c2092150f18a4cf23cc4fbdc38a1df1e3fe3255a246e3fc85f9b4fdaed",
+    "src/financial_brain/research/clean_room.py": "8199fdf7244de695a38a660550cba292b5a66c6beeebe3585e92f31bd0340b41",
+    "src/financial_brain/cli.py": "20097a656c59cad1f5a59ac186747cd2e4dc0d57c00e6978681457832e28e27d",
+    "tests/test_oci_sandbox.py": "4e388ed77ba527daf69b1adfd71c33cfbb1692ab6fc149db6c84190b1b23d127",
+    "tests/test_oci_sandbox_cli.py": "e28d41089a03aa67dbc389cb1fc2b4f998d3801a844b7679768ac2c880ae546b",
+    "tests/test_oci_sandbox_integration.py": "fb99b6bf08cd631d36ece389b2e6a41ed69cc7f43493bf1e6d1418b0d7f51f5f",
+    "tests/test_research_clean_room.py": "967c5d2b52bf7e3a893a14f2c109d94afaa25f82c6edf7d969ed8abee316411a",
+    "docs/research/clean-room-v1.md": "e8bf22d78accd6a34720e2458b27c9cfd0c36a85dc0d4b2ef4537cd6345dad0d",
+    "scripts/capability_ownership.py": "da9b1eadacdb30fa48a55b143438441abc7369a97e037340acdbcb4294c09ec0",
+    "docs/edge-program/capability-ownership.v1.json": "f19bc5aeaaac24df35f52d4e6f7700fca93d8abb73ead34780868f1eac4ebe25"
+  },
+  "verification": [
+    {
+      "command": "pytest -q tests/test_oci_sandbox.py tests/test_oci_sandbox_cli.py tests/test_oci_sandbox_integration.py tests/test_research_clean_room.py",
+      "exit_code": 0,
+      "result": "30 passed, 4 skipped. Unit and CLI tests verify explicit disjoint roots, source/scratch allow paths, protected/unrelated denial before OCI launch, symlink rejection, and existing clean-room worktree behavior. The 4 real-container integration tests skipped because no FB_TEST_SANDBOX_IMAGE was provisioned."
+    },
+    {
+      "command": "ruff check src/financial_brain/research/oci_sandbox.py src/financial_brain/cli.py scripts/capability_ownership.py tests/test_oci_sandbox.py tests/test_oci_sandbox_cli.py tests/test_oci_sandbox_integration.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/research/oci_sandbox.py src/financial_brain/research/clean_room.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    },
+    {
+      "command": "python -m compileall -q src/financial_brain/research/oci_sandbox.py src/financial_brain/research/clean_room.py src/financial_brain/cli.py scripts/capability_ownership.py",
+      "exit_code": 0,
+      "result": "Passed."
+    },
+    {
+      "command": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check; python scripts/forward_engine_graph.py --check; python scripts/capability_ownership.py --check",
+      "exit_code": 0,
+      "result": "Current generated inventory: 835 Python files; dependency graph current; 36 capability contracts and 589 assigned modules."
+    }
+  ],
+  "acceptance": [
+    "Sandbox requests that mount files require existing, pairwise-disjoint source, scratch and protected-holdout roots. Each resolved regular file must be under the declared source or scratch root according to authorize_path_access; protected and unrelated files fail before OCI process creation. CLI tests assert no runtime launch occurs for denied/missing scope.",
+    "This strengthens only the mediated OCI input path. The scope roots are caller declarations, not authenticated; an untrusted agent must not be able to choose them. No host ACL or trusted orchestrator provisioning is implemented, no protected dataset is provisioned, and the real OCI integration tests were skipped for lack of a pinned image. SL-26-08 remains PARTIAL."
+  ]
+}
