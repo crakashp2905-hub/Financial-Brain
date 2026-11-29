@@ -1,0 +1,46 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-06",
+  "title": "Point-in-time event-availability features for Indian filings and results",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T13:46:02Z",
+  "acceptance": [
+    "A canonical source event captures issuer, event family, source event identity, published/known-at time, availability time, source ID and source SHA-256; financial revisions preserve prior-event identity.",
+    "Decision-time features count NSE filings, BSE announcements, results, shareholding filings and financial-statement revisions separately over explicit calendar windows.",
+    "Future-published or not-yet-available records do not enter counts, revision flags, last-event age or source lineage.",
+    "Clock order, timezone awareness, source hashes, revision identity, duplicate IDs and lookback windows are validated."
+  ],
+  "source_sha256": {
+    "src/financial_brain/features/event_availability.py": "426c755921de2c3e67e2575890c9f74dff7fa3ac78315b98f22e5cce8ed16ee3",
+    "src/financial_brain/features/__init__.py": "c4aae2ba63704aa9508e5b60caace99182dba6352ea978c040986f6f46afb599",
+    "tests/test_event_availability_features.py": "75238b098a5aeccc870f5e22a5657677d650aec8512a4c8848eb0cc1c921931b",
+    "tests/test_phase1_events.py": "3c17914622a7c4b1fe9b8857afa505b8cdde23c83387591144e3bf9aaee669cf",
+    "tests/test_phase2_results.py": "2f535ac106f332173fcbddadbbd4c9aaae7b8255936756c1c4ca451440b9583a",
+    "tests/test_integrated_filing.py": "e8fb51d2051490c2ee5f098dd816ef57f43300a96fceba465f5c2d47ea317aa0",
+    "docs/research/event-availability-features-v1.md": "af3033382ea4ab0818edbc36faae6c5cfbe9c87d9f4b1a006d45a2223c04fd20"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest --basetemp=<short-path> tests/test_event_availability_features.py tests/test_phase1_events.py tests/test_phase2_results.py tests/test_integrated_filing.py -q",
+      "exit_code": 0,
+      "result": "82 passed in 31.69s. The short pytest base avoids this Windows sandbox's overlong default temporary path."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/features/event_availability.py src/financial_brain/features/__init__.py tests/test_event_availability_features.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/features/event_availability.py src/financial_brain/features/__init__.py tests/test_event_availability_features.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files."
+    }
+  ],
+  "limitations": [
+    "No production adapter yet maps all NSE/BSE announcement, results, shareholding and financial revision rows into this canonical event model.",
+    "Historical source receipt/availability clocks are not uniformly persisted; backfilled business dates alone are not sufficient point-in-time evidence.",
+    "Calendar-day windows do not compute exchange holiday/open-session availability. The builder is not wired to FeatureSnapshot or ForwardSessionRunner and has no prospective alpha validation."
+  ],
+  "research_note": "docs/research/event-availability-features-v1.md"
+}
