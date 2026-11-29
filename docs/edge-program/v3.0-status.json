@@ -16323,13 +16323,25 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Execution scenarios and runner support price-band rejects, stale quote NO_TRADE, halt/market events, expiry checks and unresolved outcomes in components; no complete cross-asset circuit/expiry/halt matrix is proven."
+        "Paper runner records durable preflight attempt outcomes with order/event identities and REJECTED or UNRESOLVED classification.",
+        "Added upper/lower circuit locks and bounds, explicit exchange halt/status rejection, and mandatory frozen derivative expiry-day policy.",
+        "Circuit/halt/expiry rejection evidence survives audit journal materialized-view rebuild.",
+        "Acceptance artifact: docs/edge-program/SL-06-10-market-constraints-2026-11-30.json."
       ],
-      "blocker": "Circuit and market-status evidence coverage incomplete.",
-      "last_audited_at_utc": "2026-11-24T21:10:00Z",
-      "commit": "4bd28f7e",
+      "blocker": "Preflight attempts are not canonical OMS rejected/unresolved states, and complete cross-asset empirical coverage plus production instrument-master/status feeds remain outstanding.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "19cd300a",
       "test_evidence": [
-        "Source audit of effective cost schedules, execution feasibility/scenarios, cost sensitivity, capacity, execution receipts, cost models, capital scaling and portfolio accounting; no new SL-06 implementation claimed."
+        "Selected execution/session-runner/instrument-rule tests: 24 passed.",
+        "Circuit replay, halt, expiry-day policy and settlement tests: 6 passed.",
+        "ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py: passed.",
+        "mypy src/financial_brain/forward_edge/session_runner.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-06-10-market-constraints-2026-11-30.json",
+          "sha256": "95e57f297703cb8e4231fd0dce043ae4829f26ffce296169aa7c3e53d36a8c81"
+        }
       ]
     },
     {
