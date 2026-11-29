@@ -22,29 +22,31 @@ def test_simulate_stop_first_when_both_touched():
     h[5], lo[5] = 104.0, 96.0
     p = {"trail_start_atr": 99.0, "trail_step_atr": 1.0}
     px = bt._simulate("BUY", 100.0, 97.0, 103.0, 1.0, o, h, lo, c, 5, 1, 1, 1, list(h), list(lo), 99, p)
-    assert px == 97.0
+    assert px == (97.0, 5)
 
 
 def test_simulate_gap_through_stop_fills_open_and_flattens():
     o, h, lo, c = (np.full(bt.BARS, 100.0) for _ in range(4))
     o[6] = h[6] = lo[6] = c[6] = 95.0
     p = {"trail_start_atr": 99.0, "trail_step_atr": 1.0}
-    assert bt._simulate("BUY", 100.0, 97.0, 103.0, 1.0, o, h, lo, c, 5, 1, 1, 1, list(h), list(lo), 99, p) == 95.0
+    assert bt._simulate("BUY", 100.0, 97.0, 103.0, 1.0, o, h, lo, c, 5, 1, 1, 1, list(h), list(lo), 99,
+                        p) == (95.0, 6)
     o2, h2, l2, c2 = (np.full(bt.BARS, 100.0) for _ in range(4))
     c2[bt.FLATTEN_BAR] = 100.5
     assert bt._simulate("BUY", 100.0, 97.0, 103.0, 1.0, o2, h2, l2, c2, 5, 1, 1, 1, list(h2), list(l2), 99,
-                        p) == 100.5
+                        p) == (100.5, bt.FLATTEN_BAR)
 
 
 def test_takes_respects_choices():
     ev = bt.Event(1, 10, "BUY", "EXC_LITERAL", True, True, True, False, True, False, True, False, True,
-                  False, True, True, {(0, 0): (0.01, 1.0), (0, 1): (0, 0), (1, 0): (0, 0), (1, 1): (0, 0)})
+                  False, True, True, {(0, 0): (0.01, 1.0, 12), (0, 1): (0, 0, 12),
+                                      (1, 0): (0, 0, 12), (1, 1): (0, 0, 12)})
     v = {a: alts[0] for a, alts in zip(bt.CHOICE_IDS, [x.alternatives for x in bt.AMBIGUITIES], strict=True)}
     assert bt.takes(ev, v)
     assert not bt.takes(ev, {**v, "BUY_EXCEPTION_SIDE": "MIRROR_ABOVE"})
     assert not bt.takes(ev, {**v, "RETURN_CANDLE": "NO_OPPOSITE_CANDLE_AT_BREAKOUT"})
     assert not bt.takes(ev, {**v, "FIB_ANCHOR": "PREV_DAY_HIGH_TO_LOW"})
-    assert bt.outcome(ev, v) == (0.01, 1.0)
+    assert bt.outcome(ev, v) == (0.01, 1.0, 12)
 
 
 def test_events_on_flat_data_is_empty():

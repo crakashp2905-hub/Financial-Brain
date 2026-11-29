@@ -105,6 +105,8 @@ ordering from `exit_triggers`, and the session-block bootstrap from `evaluation/
 The grid runner now enforces a narrower future holdout protocol: discovery and validation read no
 2024+ bars; the complete discovery family is Holm-adjusted; a single candidate must have positive
 discovery and validation net returns and adjusted discovery p <= 0.05 before a test pass is allowed.
-Only that candidate is evaluated on TEST, using only its frozen exit configuration. If none
-qualifies, TEST is not evaluated. This control does not repair the previously contaminated 2024+
-results or substitute for an authorized, preregistered, independently held-out cohort.
+Only that candidate is evaluated on TEST, using only its frozen exit configuration. Simulated exits
+also retain their exit bar, and a new same-symbol position is suppressed until the previous one
+has closed. If none qualifies, TEST is not evaluated. These controls do not repair the previously
+contaminated 2024+ results or substitute for an authorized, preregistered, independently held-out
+cohort.

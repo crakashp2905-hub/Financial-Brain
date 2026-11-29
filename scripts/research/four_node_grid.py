@@ -48,7 +48,7 @@ def _outcome_config(variant: dict[str, str]) -> tuple[int, int]:
 
 def run_one(path: str, *, periods: tuple[str, ...] = RESEARCH_PERIODS,
             variants: list[dict[str, str]] | None = None
-            ) -> dict[str, list[tuple[str, str, float, float]]]:
+            ) -> dict[str, list[tuple[str, str, float, float, int, int]]]:
     """Evaluate requested variants only over requested periods for one instrument file."""
     valid_periods = {name for name, _, _ in PERIODS}
     if not periods or len(set(periods)) != len(periods) or not set(periods) <= valid_periods:
@@ -71,24 +71,34 @@ def run_one(path: str, *, periods: tuple[str, ...] = RESEARCH_PERIODS,
         configs = {_outcome_config(v) for v in selected}
         evs = events_for(o, h, lo, c, RT, days=days, outcome_configs=configs)
     sym = Path(path).stem
-    out: dict[str, list[tuple[str, str, float, float]]] = {variant_code(v): [] for v in selected}
+    out: dict[str, list[tuple[str, str, float, float, int, int]]] = {
+        variant_code(v): [] for v in selected
+    }
+    last_exit_bar: dict[str, dict[int, int]] = {variant_code(v): {} for v in selected}
     for ev in evs:
         day = days[ev.day]
         if _period(day) not in periods:
             continue
         for variant in selected:
-            if takes(ev, variant):
-                out[variant_code(variant)].append((sym, day, *outcome(ev, variant)))
+            code = variant_code(variant)
+            if not takes(ev, variant):
+                continue
+            entry_bar = ev.bar + 1
+            if entry_bar >= 75 or entry_bar <= last_exit_bar[code].get(ev.day, -1):
+                continue
+            net_return, r_multiple, exit_bar = outcome(ev, variant)
+            out[code].append((sym, day, net_return, r_multiple, entry_bar, exit_bar))
+            last_exit_bar[code][ev.day] = exit_bar
     return out
 
 
 def _run_one_task(task: tuple[str, tuple[str, ...], list[dict[str, str]]]
-                  ) -> dict[str, list[tuple[str, str, float, float]]]:
+                  ) -> dict[str, list[tuple[str, str, float, float, int, int]]]:
     path, periods, variants = task
     return run_one(path, periods=periods, variants=variants)
 
 
-def stats(rows: list[tuple[str, str, float, float]]) -> dict[str, int | float]:
+def stats(rows: list[tuple[str, str, float, float, int, int]]) -> dict[str, int | float]:
     n = len(rows)
     if n < 2:
         return {"n": n}
@@ -122,7 +132,7 @@ def main(src: Path, dst: Path, limit: int | None) -> None:
     if not files:
         raise ValueError(f"no minute-bar NPZ inputs found in {src}")
     variants = {variant_code(v): v for v in all_variants()}
-    merged: dict[str, list[tuple[str, str, float, float]]] = {code: [] for code in variants}
+    merged: dict[str, list[tuple[str, str, float, float, int, int]]] = {code: [] for code in variants}
     tasks = [(path, RESEARCH_PERIODS, list(variants.values())) for path in files]
     with ProcessPoolExecutor(max_workers=7) as ex:
         for i, part in enumerate(ex.map(_run_one_task, tasks, chunksize=1)):
@@ -151,7 +161,7 @@ def main(src: Path, dst: Path, limit: int | None) -> None:
     if selected_code is not None:
         selected_variant = variants[selected_code]
         test_tasks = [(path, ("TEST",), [selected_variant]) for path in files]
-        test_rows: list[tuple[str, str, float, float]] = []
+        test_rows: list[tuple[str, str, float, float, int, int]] = []
         with ProcessPoolExecutor(max_workers=7) as ex:
             for i, part in enumerate(ex.map(_run_one_task, test_tasks, chunksize=1)):
                 test_rows.extend(part.get(selected_code, []))

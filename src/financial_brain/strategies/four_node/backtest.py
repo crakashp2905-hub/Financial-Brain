@@ -11,7 +11,9 @@ Design (research only, paper only):
 * Distances are ATR(14) multiples from ``spec.india_v1().params``.
 * Entry fills at the next bar's open. Exits are adverse-first: a gap through the stop fills at the
   open, a bar touching both stop and target counts as a stop. The trail uses the bar close. Every
-  open trade is flattened at the 15:15 bar close. Costs are the intraday round trip from
+  open trade is flattened at the 15:15 bar close. Each configured exit outcome retains its exit
+  bar so the portfolio runner can suppress a same-symbol re-entry while the prior trade is open.
+  Costs are the intraday round trip from
   ``costs.india.CostModel`` (mega bucket, with impact).
 
 Interpretation of the exception (source: "If N3 is above or equal to N1, enter when price closes
@@ -92,14 +94,14 @@ class Event:
     barrier_hl: bool
     n4b_ok_both: bool         # breakout-candle N4 passes wick + significance (BOTH rule)
     n4b_ok_comb: bool
-    exits: dict[tuple[int, int], tuple[float, float]]   # (n4 idx, sig idx) -> (net ret, R)
+    exits: dict[tuple[int, int], tuple[float, float, int]]  # config -> (net ret, R, exit bar)
     fib_snapshots: dict[str, DailyFibSnapshot] | None = None
 
 
 def _simulate(side: str, entry: float, stop: float, target: float, unit: float, o, h, lo, c,
               start: int, sig_rule: int, n4_frac: int, n4_side: int, highs_day, lows_day,
-              wick_lim: float, p: dict) -> float:
-    """Exit price for one trade from bar ``start`` (entry at its open)."""
+              wick_lim: float, p: dict) -> tuple[float, int]:
+    """Exit price and bar for a trade from bar ``start`` (entry at its open)."""
     long = side == "BUY"
     sign = 1 if long else -1
     tp_active = True
@@ -109,15 +111,15 @@ def _simulate(side: str, entry: float, stop: float, target: float, unit: float, 
         bo, bh, bl, bc = o[t], h[t], lo[t], c[t]
         if t > start:
             if (long and bo <= stop) or (not long and bo >= stop):
-                return bo
+                return bo, t
             if tp_active and ((long and bo >= target) or (not long and bo <= target)):
-                return bo
+                return bo, t
         if (long and bl <= stop) or (not long and bh >= stop):
-            return stop
+            return stop, t
         if tp_active and ((long and bh >= target) or (not long and bl <= target)):
-            return target
+            return target, t
         if t >= FLATTEN_BAR:
-            return bc
+            return bc, t
         gain = (bc - entry) * sign / unit
         if gain >= trail_start:
             tp_active = False
@@ -128,7 +130,7 @@ def _simulate(side: str, entry: float, stop: float, target: float, unit: float, 
         if tp_active:
             both, comb, _ = _sig(bo, bh, bl, bc)
             if (both if sig_rule == 0 else comb):
-                return bc
+                return bc, t
         if pending_n4 and t >= 2 and t + 2 < BARS:
             # a fractal on bar t-2 of the side opposite N3 confirms at bar t
             k = t - 2
@@ -143,8 +145,8 @@ def _simulate(side: str, entry: float, stop: float, target: float, unit: float, 
                     pending_n4 = False
                     both, comb, wick = _sig(o[k], h[k], lo[k], c[k])
                     if wick >= wick_lim or (both if sig_rule == 0 else comb):
-                        return bc
-    return c[BARS - 1]
+                        return bc, t
+    return c[BARS - 1], BARS - 1
 
 
 def events_for(o: np.ndarray, h: np.ndarray, lo: np.ndarray, c: np.ndarray, rt_cost: float,
@@ -271,12 +273,13 @@ def events_for(o: np.ndarray, h: np.ndarray, lo: np.ndarray, c: np.ndarray, rt_c
                         for n4i, si in sorted(configs):
                             if n4i not in (0, 1) or si not in (0, 1):
                                 raise ValueError("outcome configurations must be pairs of 0 or 1")
-                            px = _simulate(side, entry, stop, target, unit, o[d], h[d], lo[d],
-                                           c[d], t + 1, si, n4i, n2.side, hd, ld,
-                                           p["n4_wick_atr"] * unit, p)
+                            px, exit_bar = _simulate(side, entry, stop, target, unit, o[d], h[d], lo[d],
+                                                     c[d], t + 1, si, n4i, n2.side, hd, ld,
+                                                     p["n4_wick_atr"] * unit, p)
                             gross = (px - entry) / entry * (1 if side == "BUY" else -1)
                             ev.exits[(n4i, si)] = (gross - rt_cost,
-                                                   (px - entry) * (1 if side == "BUY" else -1) / r_unit)
+                                                   (px - entry) * (1 if side == "BUY" else -1) / r_unit,
+                                                   exit_bar)
                 out.append(ev)
     return out
 
@@ -315,7 +318,7 @@ def takes(ev: Event, v: dict[str, str]) -> bool:
     return (n4i, si) in ev.exits
 
 
-def outcome(ev: Event, v: dict[str, str]) -> tuple[float, float]:
+def outcome(ev: Event, v: dict[str, str]) -> tuple[float, float, int]:
     n4i = 0 if v["N4_DEFINITION"] == "NEXT_OPPOSITE_FRACTAL" else 1
     si = 0 if v["SIGNIFICANT_CANDLE"] == "BOTH_WICKS_GT_BODY" else 1
     return ev.exits[(n4i, si)]
