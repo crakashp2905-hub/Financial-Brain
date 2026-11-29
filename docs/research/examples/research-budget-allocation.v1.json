@@ -1,0 +1,81 @@
+{
+  "schema": "fb.research-budget-request.v1",
+  "plan_id": "demo-wave-2027-q1-01",
+  "period_id": "demo-2027-q1",
+  "period_budget_units": 4,
+  "max_family_share": 0.5,
+  "proposals": [
+    {
+      "hypothesis_id": "demo-post-results-drift-v1",
+      "parent_hypothesis_id": "demo-event-root",
+      "family_id": "event-reaction",
+      "mechanism_id": "delayed-post-results-adjustment",
+      "prior_evidence_strength": 0.75,
+      "expected_information_gain": 0.8,
+      "resource_units": 2,
+      "evidence_refs": [
+        {
+          "source_id": "example-only-event-evidence",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "evaluation_contract": {
+        "baseline_hypothesis_id": "cash-and-sector-baseline-v1",
+        "cost_model_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "data_manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "data_cutoff_utc": "2026-11-01T00:00:00Z",
+        "primary_metric": "net_excess_return",
+        "minimum_observations": 120,
+        "protocol_version": "walk-forward-event-v1"
+      }
+    },
+    {
+      "hypothesis_id": "demo-industry-spillover-v1",
+      "parent_hypothesis_id": "demo-cross-asset-root",
+      "family_id": "industry-spillover",
+      "mechanism_id": "supplier-demand-information-diffusion",
+      "prior_evidence_strength": 0.85,
+      "expected_information_gain": 0.65,
+      "resource_units": 2,
+      "evidence_refs": [
+        {
+          "source_id": "example-only-spillover-evidence",
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      ],
+      "evaluation_contract": {
+        "baseline_hypothesis_id": "cash-and-sector-baseline-v1",
+        "cost_model_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "data_manifest_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "data_cutoff_utc": "2026-11-01T00:00:00Z",
+        "primary_metric": "net_excess_return",
+        "minimum_observations": 100,
+        "protocol_version": "walk-forward-spillover-v1"
+      }
+    },
+    {
+      "hypothesis_id": "demo-options-volatility-surface-v1",
+      "parent_hypothesis_id": "demo-options-root",
+      "family_id": "options-surface",
+      "mechanism_id": "relative-implied-volatility-repricing",
+      "prior_evidence_strength": 0.7,
+      "expected_information_gain": 0.9,
+      "resource_units": 2,
+      "evidence_refs": [
+        {
+          "source_id": "example-only-options-evidence",
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      ],
+      "evaluation_contract": {
+        "baseline_hypothesis_id": "cash-and-sector-baseline-v1",
+        "cost_model_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "data_manifest_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "data_cutoff_utc": "2026-11-01T00:00:00Z",
+        "primary_metric": "net_excess_return",
+        "minimum_observations": 80,
+        "protocol_version": "walk-forward-options-v1"
+      }
+    }
+  ]
+}

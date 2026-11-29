@@ -11,6 +11,10 @@ OUTPUT = ROOT / "docs/edge-program/capability-ownership.v1.json"
 sys.path.insert(0, str(ROOT / "src"))
 
 CAPABILITIES = [
+    {"id": "prospective_research_budget_allocation", "category": "research",
+     "owner": "src/financial_brain/agents/research_budget.py", "owner_symbol": "ResearchBudgetLedger",
+     "implementations": ["src/financial_brain/agents/research_campaign.py", "src/financial_brain/agents/research_outcome_archive.py", "src/financial_brain/cli.py"],
+     "boundary": "Plans abstract prospective effort units from sealed evidence, information gain and allocator history under period/family caps. It does not execute candidates, meter host resources, authenticate cited evidence or reconstruct incomplete historical search totals."},
     {"id": "strategy_identity_lifecycle", "category": "strategy", "owner": "src/financial_brain/forward_edge/registry.py",
      "owner_symbol": "StrategySpec", "implementations": ["src/financial_brain/forward_edge/strategy_adapter.py", "src/financial_brain/forward_edge/parameter_freeze.py"],
      "boundary": "Canonical version, benchmark, status-transition and paper eligibility registry. AlgorithmSpec remains the algorithm behavior/clock contract."},
@@ -143,7 +147,7 @@ def module_inventory() -> list[dict[str, str]]:
         "src/financial_brain/kernel/ledger.py", "src/financial_brain/opportunity/engine.py",
         "src/financial_brain/signals/watch.py", "src/financial_brain/paper/board.py",
         "src/financial_brain/paper/live_view.py", "src/financial_brain/paper/signals.py",
-        "src/financial_brain/cli.py",
+        "src/financial_brain/cli.py", "src/financial_brain/agents/research_budget.py",
     ]
     for relative in explicit:
         path = ROOT / relative

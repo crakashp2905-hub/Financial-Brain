@@ -186,6 +186,43 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
         return 2
 
 
+def cmd_research_campaign_allocate_budget(args: argparse.Namespace) -> int:
+    """Plan bounded prospective research effort from a strict preregistration file."""
+    import sqlite3
+    from pathlib import Path
+
+    from .agents.research_budget import ResearchBudgetLedger
+
+    try:
+        source = Path(args.request)
+        payload = json.loads(source.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("allocation request must be a JSON object")
+        ledger_path = Path(args.ledger)
+        if source.resolve() == ledger_path.resolve():
+            raise ValueError("allocation ledger must not overwrite its request")
+        output = Path(args.output) if args.output else None
+        if output and output.resolve() in {source.resolve(), ledger_path.resolve()}:
+            raise ValueError("report output must not overwrite the request or ledger")
+        report = ResearchBudgetLedger(ledger_path).allocate(payload)
+        ledger = ResearchBudgetLedger(ledger_path)
+        if not ledger.verify():
+            raise ValueError("research budget ledger failed its integrity check")
+        report.update({"ledger_path": str(ledger_path), "ledger_verified": True})
+        rendered = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
+        if output:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            temporary = output.with_name(output.name + ".tmp")
+            temporary.write_text(rendered, encoding="utf-8", newline="\n")
+            temporary.replace(output)
+        else:
+            print(rendered, end="")
+        return 0
+    except (OSError, sqlite3.Error, json.JSONDecodeError, TypeError, ValueError, KeyError) as exc:
+        print(f"research budget allocation failed: {exc}", file=sys.stderr)
+        return 2
+
+
 def cmd_research_campaign_novelty(args: argparse.Namespace) -> int:
     """Require an externally signed baseline reproduction before novelty review."""
     from pathlib import Path
@@ -3089,6 +3126,13 @@ def main(argv: list[str] | None = None) -> int:
     rehearsal.add_argument("--output", help="write the rehearsal report without modifying the fixture")
     rehearsal.add_argument("--archive", help="append NO_EDGE_FOUND/REJECTED evidence to this SQLite archive")
     rehearsal.set_defaults(fn=cmd_research_campaign_rehearse)
+    budget = campaign_sub.add_parser(
+        "allocate-budget", help="allocate bounded research units across preregistered hypotheses"
+    )
+    budget.add_argument("--request", required=True, help="strict fb.research-budget-request.v1 JSON")
+    budget.add_argument("--ledger", required=True, help="append-only SQLite research allocation ledger")
+    budget.add_argument("--output", help="write the allocation report without modifying inputs")
+    budget.set_defaults(fn=cmd_research_campaign_allocate_budget)
     novelty = campaign_sub.add_parser(
         "assess-novelty", help="require a pinned independent baseline reproduction before human novelty review"
     )
