@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-07-15",
+  "assessment": "PARTIAL",
+  "feature_commit": "e8c1091d6448f8b74d1e57dca5d141912c7fafd6",
+  "delivered": [
+    "Added a deterministic trajectory snapshot builder that sorts immutable transitions by full episode key and UTC decision clock, validates unique decisions, strict chronology, state-to-next-state continuity and terminal ordering.",
+    "Snapshots preserve unresolved transitions but mark them not training-ready with per-row blockers; canonical UTF-8 JSON bytes and SHA-256 are independent of input order.",
+    "Added atomic snapshot persistence with post-write hash verification."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_learning_trajectory.py -q --basetemp=.pytest-sl07-snapshot-retry",
+    "result": "11 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/trajectory.py tests/test_learning_trajectory.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/trajectory.py: passed",
+    "diff_check": "git diff --check: passed before feature commit"
+  },
+  "file_sha256": {
+    "src/financial_brain/learning/trajectory.py": "2e16ab582d60fb15891582089f2a3cbfa4e58717899a74d176496c4a743a8eaf",
+    "tests/test_learning_trajectory.py": "ab4430132e847fc1ce5c20d069f72cdf12f092097de54fc355035ef34c1f35bb"
+  },
+  "remaining": [
+    "Linux/Windows and distinct CPU architecture hash-for-hash verification is not yet recorded.",
+    "Parquet snapshot schema/manifest export is a separate unfinished checklist item.",
+    "Trajectory collection from paper sessions, OPE support estimation and broad corruption tests remain unwired."
+  ]
+}

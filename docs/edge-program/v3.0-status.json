@@ -16777,14 +16777,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Row hashes are deterministic canonical SHA-256 over immutable normalized content; cross-OS/CPU assurance remains unverified.",
-        "Focused verification: tests/test_learning_trajectory.py (7 passed); Ruff and targeted mypy passed."
+        "Added build_trajectory_snapshot and write_trajectory_snapshot in src/financial_brain/learning/trajectory.py. The builder canonicalizes episode/decision ordering, enforces unique decision IDs, strictly increasing decision clocks, linked next_state/state, no rows after terminal, and hashes persisted bytes.",
+        "Pending rewards remain auditable but produce explicit blockers and training_ready=false. Acceptance artifact: docs/edge-program/SL-07-15-deterministic-trajectory-snapshot-acceptance-2026-11-30.json."
       ],
-      "blocker": "Partial: typed row contract exists, but no persisted trajectory builder, OPE eligibility/support estimation, fold assignment, Parquet export, full corruption suite or verified cross-platform build is wired.",
-      "last_audited_at_utc": "2026-11-24T19:40:00Z",
-      "commit": "PENDING",
+      "blocker": "Cross-platform and cross-architecture hash-for-hash verification and Parquet export are not complete; collection/OPE integration and full corruption coverage remain open.",
+      "last_audited_at_utc": "2026-11-29T23:16:26Z",
+      "commit": "e8c1091d6448f8b74d1e57dca5d141912c7fafd6",
       "test_evidence": [
-        "Source audit of decision journals, session runner, outcome/abstention, execution timing, IPS helper, data permissions and trial-split utilities; no unified RL trajectory pipeline found."
+        "python -m pytest tests/test_learning_trajectory.py -q --basetemp=.pytest-sl07-snapshot-retry: 11 passed.",
+        "python -m ruff check src/financial_brain/learning/trajectory.py tests/test_learning_trajectory.py: passed.",
+        "python -m mypy src/financial_brain/learning/trajectory.py: passed."
+      ],
+      "test_result": "Deterministic local snapshot construction, state continuity, terminal ordering, pending-row exclusion and atomic persistence pass focused tests; cross-platform/CPU and Parquet acceptance remain outstanding.",
+      "artifact_hash": "b251142a81656d20009cdf3307edfbe05d01d2b40cd4ab38be6ec55ccbd3cf8a",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-07-15-deterministic-trajectory-snapshot-acceptance-2026-11-30.json",
+          "sha256": "b251142a81656d20009cdf3307edfbe05d01d2b40cd4ab38be6ec55ccbd3cf8a"
+        }
       ]
     },
     {
@@ -24102,7 +24112,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T23:11:20Z",
+    "as_of_utc": "2026-11-29T23:16:26Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25430,7 +25440,7 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-06-18 advanced to PARTIAL: verified raw-ledger P&L replay implemented with explicit fail-closed blockers for incomplete projections and unsupported futures settlement basis; broad paper-book integration remains open."
+    "evidence_update": "SL-07-15 advanced to PARTIAL: deterministic immutable trajectory snapshot builder, chronology/continuity validation, pending-reward blockers and atomic hash-verified persistence implemented. Cross-platform/CPU evidence and Parquet export remain open."
   },
   "counts_by_status": {
     "COMPLETE": 128,
