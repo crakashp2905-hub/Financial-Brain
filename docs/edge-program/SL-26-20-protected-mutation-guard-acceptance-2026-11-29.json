@@ -1,0 +1,36 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-26-20",
+  "title": "Deny autonomous mutation requests for protected research artifacts",
+  "verified_at_utc": "2026-11-29T00:10:00Z",
+  "verification_commit": "6239fb05bc09a2197a5b3dbbd0ac46b602795c7f",
+  "source_sha256": {
+    "src/financial_brain/agents/research_campaign.py": "47d9613b94cf76ea74f7dececdf9001afd904a9a7e7049e3cd42a1c8a679e700",
+    "src/financial_brain/cli.py": "32abef17a13bab6e277d90f485527a5a7b5d9da843f868b11efc7e1429e35792",
+    "tests/test_research_campaign.py": "2c513304191edaa3433b475572e7a539c26d3a956f87b00f4031bbf82681be42",
+    "tests/test_research_campaign_cli.py": "e3031f102acf4971ee5e650f5226a3025e3d98a8d5bb1c1caf8f11302867a55b",
+    "docs/research/campaign-rehearsal-v1.md": "38f4bdf452fa0f5d2c1a074e8f0a18b8eec99b3bbffebba950f2d25b0f573ae7"
+  },
+  "verification": [
+    {
+      "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_research_campaign.py tests/test_research_campaign_cli.py -vv --tb=short --basetemp .pytest-sl2620",
+      "exit_code": 0,
+      "result": "12 passed; protected and unknown mutation targets denied, scratch-code scope allowed, campaign CLI reports denied mutations and trace includes denial events."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/research_campaign.py src/financial_brain/cli.py tests/test_research_campaign.py tests/test_research_campaign_cli.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/research_campaign.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    }
+  ],
+  "acceptance": [
+    "The campaign permission boundary allows only the SCRATCH_CODE mutation class; protected classes ADR, AUDIT_BASELINE, EXTERNAL_ENTITLEMENT, APPROVED_ORDER, and HISTORICAL_DATA are denied and recorded in the tamper-evident trace.",
+    "Unknown mutation target classes fail closed; the one-command rehearsal exercises and emits every protected denial.",
+    "The research campaign does not implement a filesystem writer or execute generated code. This acceptance verifies the in-repository agent permission contract, not OS-level authorization against unrelated external processes."
+  ]
+}
