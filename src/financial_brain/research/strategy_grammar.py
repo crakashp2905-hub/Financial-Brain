@@ -52,6 +52,22 @@ class TransformKind(StrEnum):
     EVENT_AGE = "EVENT_AGE"
 
 
+class EconomicHypothesisCategory(StrEnum):
+    RISK_PREMIUM = "RISK_PREMIUM"
+    LIQUIDITY = "LIQUIDITY"
+    BEHAVIORAL_DELAY = "BEHAVIORAL_DELAY"
+    STRUCTURAL_DEMAND = "STRUCTURAL_DEMAND"
+    EVENT_TIMING = "EVENT_TIMING"
+    MARKET_MICROSTRUCTURE = "MARKET_MICROSTRUCTURE"
+
+
+class PredictedDirection(StrEnum):
+    UP = "UP"
+    DOWN = "DOWN"
+    RELATIVE_OUTPERFORMANCE = "RELATIVE_OUTPERFORMANCE"
+    CONDITIONAL = "CONDITIONAL"
+
+
 def _name(value: str, field: str) -> None:
     if not isinstance(value, str) or not value.strip():
         raise StrategyGrammarError(f"{field} must be a non-empty identifier")
@@ -107,11 +123,13 @@ class FeatureTransform:
     kind: TransformKind
     source_feature: str
     lookback_bars: int
+    hypothesis_id: str
     parameters: tuple[tuple[str, float], ...] = ()
 
     def __post_init__(self) -> None:
         _name(self.output_id, "transform output_id")
         _name(self.source_feature, "transform source_feature")
+        _name(self.hypothesis_id, "transform hypothesis_id")
         if not isinstance(self.kind, TransformKind):
             raise StrategyGrammarError("feature transform must use an allow-listed primitive")
         _positive_bars(self.lookback_bars, "transform lookback")
@@ -149,6 +167,29 @@ class ExitRule:
 
 
 @dataclass(frozen=True, slots=True)
+class EconomicHypothesis:
+    hypothesis_id: str
+    category: EconomicHypothesisCategory
+    mechanism_statement: str
+    predicted_direction: PredictedDirection
+    horizon_bars: int
+    failure_regime: str
+    falsifying_test: str
+
+    def __post_init__(self) -> None:
+        _name(self.hypothesis_id, "hypothesis_id")
+        for value, field in ((self.mechanism_statement, "mechanism_statement"),
+                             (self.failure_regime, "failure_regime"),
+                             (self.falsifying_test, "falsifying_test")):
+            _name(value, field)
+        if not isinstance(self.category, EconomicHypothesisCategory):
+            raise StrategyGrammarError("hypothesis category must be an allow-listed economic class")
+        if not isinstance(self.predicted_direction, PredictedDirection):
+            raise StrategyGrammarError("predicted direction must be explicit and typed")
+        _positive_bars(self.horizon_bars, "hypothesis horizon")
+
+
+@dataclass(frozen=True, slots=True)
 class StrategyGrammar:
     strategy_id: str
     version: str
@@ -157,6 +198,8 @@ class StrategyGrammar:
     lookback_bars: int
     feature_transforms: tuple[FeatureTransform, ...]
     forecast_horizon_bars: int
+    economic_hypotheses: tuple[EconomicHypothesis, ...]
+    candidate_hypothesis_id: str
     entry: EntryRule
     exit: ExitRule
     allowed_order_actions: tuple[OrderAction, ...]
@@ -170,6 +213,17 @@ class StrategyGrammar:
             raise StrategyGrammarError("typed event trigger is required")
         _positive_bars(self.lookback_bars, "strategy lookback")
         _positive_bars(self.forecast_horizon_bars, "forecast horizon")
+        _name(self.candidate_hypothesis_id, "candidate_hypothesis_id")
+        if (not isinstance(self.economic_hypotheses, tuple) or not self.economic_hypotheses
+                or any(not isinstance(row, EconomicHypothesis) for row in self.economic_hypotheses)):
+            raise StrategyGrammarError("candidate must declare at least one typed economic hypothesis")
+        hypotheses = {row.hypothesis_id: row for row in self.economic_hypotheses}
+        if len(hypotheses) != len(self.economic_hypotheses):
+            raise StrategyGrammarError("economic hypothesis IDs must be unique")
+        if self.candidate_hypothesis_id not in hypotheses:
+            raise StrategyGrammarError("candidate hypothesis ID is not declared")
+        if hypotheses[self.candidate_hypothesis_id].horizon_bars != self.forecast_horizon_bars:
+            raise StrategyGrammarError("candidate horizon must match its primary economic hypothesis")
         if not isinstance(self.feature_transforms, tuple) or any(
             not isinstance(row, FeatureTransform) for row in self.feature_transforms
         ):
@@ -177,6 +231,12 @@ class StrategyGrammar:
         output_ids = [row.output_id for row in self.feature_transforms]
         if len(output_ids) != len(set(output_ids)):
             raise StrategyGrammarError("feature transform output IDs must be unique")
+        if any(row.hypothesis_id not in hypotheses for row in self.feature_transforms):
+            raise StrategyGrammarError("every feature must reference a declared economic hypothesis")
+        trigger_features = {self.event_trigger.feature_id, self.entry.trigger.feature_id,
+                            self.exit.trigger.feature_id}
+        if not trigger_features.issubset(set(output_ids)):
+            raise StrategyGrammarError("candidate triggers must reference declared feature transforms")
         if not isinstance(self.entry, EntryRule) or not isinstance(self.exit, ExitRule):
             raise StrategyGrammarError("typed entry and exit rules are required")
         if (not isinstance(self.allowed_order_actions, tuple) or not self.allowed_order_actions
@@ -204,7 +264,8 @@ class StrategyGrammar:
 
 
 __all__ = [
-    "Comparison", "EntryRule", "EventTrigger", "ExitRule", "FeatureTransform",
-    "InstrumentClass", "InstrumentScope", "OrderAction", "StrategyGrammar",
-    "StrategyGrammarError", "TransformKind",
+    "Comparison", "EconomicHypothesis", "EconomicHypothesisCategory", "EntryRule",
+    "EventTrigger", "ExitRule", "FeatureTransform", "InstrumentClass", "InstrumentScope",
+    "OrderAction", "PredictedDirection", "StrategyGrammar", "StrategyGrammarError",
+    "TransformKind",
 ]
