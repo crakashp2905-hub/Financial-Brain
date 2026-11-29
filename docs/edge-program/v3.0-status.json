@@ -18895,17 +18895,21 @@
       "id": "SL-19-13",
       "text": "Build horizon-specific risk-aware contextual bandit for contract/no-trade choice before introducing full sequential RL.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "Source inventory found no contextual-bandit implementation in the learning package for horizon-specific option contract/no-trade selection."
+        "src/financial_brain/learning/options_bandit.py implements a horizon-specific ridge contextual policy for exact long-option CE/PE contract choices versus explicit NO_TRADE, with fresh two-sided quote/depth gates, premium/stress loss limits, a frozen net-reward/cost basis, model uncertainty penalty, deterministic epsilon-greedy action propensities, and source-hashed decision receipts.",
+        "Cold-start seeding and online updates accept only exact-horizon, prospective quote-backed outcomes; updates use bounded inverse-propensity weights. evaluate_policy() reuses support-checked one-step OPE. Historical replay and synthetic data cannot train the model.",
+        "docs/research/options-contextual-bandit-v1.md and docs/edge-program/SL-19-13-options-contextual-bandit-acceptance-2026-11-29.json record the algorithm contract, SHA-256 source manifest, 12 focused tests and 41 combined related tests."
       ],
-      "blocker": "No contextual policy, logged action support, risk constraints or OPE for options.",
-      "last_audited_at_utc": "2026-11-24T18:09:21Z",
-      "commit": "ee2fbc20",
+      "blocker": "Prototype state is in-memory only and is not connected to the paper options runner/OMS. Quote source rights/authenticity, cost and risk-input calibration, independent prospective options cohorts, dependence-aware uncertainty, and a promotion gate remain unverified; no profitability claim is supported.",
+      "last_audited_at_utc": "2026-11-29T10:28:08Z",
+      "commit": "96547a76",
       "test_evidence": [
-        "Focused options verification: 56 passed (tests/test_paper_options_plan.py, test_paper_options_runner.py, test_forward_edge_options_risk.py, test_forward_edge_options_spread.py, test_option_surface.py, test_options_vertical.py, test_phase3_kite.py)."
+        "python -m pytest tests/test_options_bandit.py -q: 12 passed.",
+        "python -m pytest tests/test_options_bandit.py tests/test_learning_off_policy.py tests/test_learning_trajectory.py tests/test_paper_options_runner.py tests/test_paper_option_ranker.py tests/test_capability_ownership.py -q: 41 passed.",
+        "Ruff and targeted mypy passed for src/financial_brain/learning/options_bandit.py and tests/test_options_bandit.py."
       ],
-      "test_result": "Focused existing option tests: 56 passed; see test_evidence for exact files."
+      "test_result": "A risk-aware, horizon-specific contextual contract/NO_TRADE research policy and explicit propensity/OPE path now exist. SL-19-13 remains PARTIAL pending durability, runner integration, source authentication, calibrated data, and forward evidence."
     },
     {
       "id": "SL-19-14",
@@ -22919,7 +22923,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T10:02:00Z",
+    "as_of_utc": "2026-11-29T10:28:08Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -24050,9 +24054,9 @@
     "audited_count": 1125,
     "status_counts": {
       "COMPLETE": 118,
-      "PARTIAL": 990,
+      "PARTIAL": 991,
       "EXTERNAL_BLOCKED": 7,
-      "NOT_STARTED": 10,
+      "NOT_STARTED": 9,
       "UNASSESSED": 253
     },
     "verified_complete_count": 118,
@@ -24214,9 +24218,9 @@
   },
   "counts_by_status": {
     "COMPLETE": 118,
-    "PARTIAL": 990,
+    "PARTIAL": 991,
     "EXTERNAL_BLOCKED": 7,
-    "NOT_STARTED": 10,
+    "NOT_STARTED": 9,
     "UNASSESSED": 253
   }
 }
