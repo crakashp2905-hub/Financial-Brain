@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-06-14",
+  "assessment": "PARTIAL",
+  "feature_commit": "82f97523a216659b520df2d7060c0ed75a3a961b",
+  "delivered": [
+    "Compares marketable-limit-at-first-eligible-quote with a fixed passive-at-touch then one marketable fallback policy using the same per-session quote/trade evidence and arrival touch.",
+    "Applies a latency cutoff, bounded quote-wait window, visible-size fills, partial/no-fill states, adverse-selection scenario and explicit simple fee assumption.",
+    "Hashes session inputs and reports fill ratios, residual quantities, shortfall, fees and paired cost outcomes without declaring a winner.",
+    "Adds timing checks so passive fills cannot use trades before the quote that set the passive limit was received."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_forward_edge_matched_execution.py tests/test_forward_edge_f05.py tests/test_forward_edge_execution_scenario.py -q",
+    "result": "39 passed",
+    "ruff": "python -m ruff check src/financial_brain/forward_edge/matched_execution.py tests/test_forward_edge_matched_execution.py: passed",
+    "mypy": "python -m mypy src/financial_brain/forward_edge/matched_execution.py: passed",
+    "diff_check": "git diff --check: passed before feature commit"
+  },
+  "file_sha256": {
+    "src/financial_brain/forward_edge/matched_execution.py": "28987b417a2870cfc69754e3444fd6651b2debd8a1a2117ab2a786ee8ce4c0fe",
+    "tests/test_forward_edge_matched_execution.py": "5128a0567d9192a9b93fa0601a679226d61ac5ace33bd89bfb64c8935a1d8c35"
+  },
+  "remaining": [
+    "Passive fills assume unknown queue position and use an optimistic trade-through model; calibrate with sequenced depth and trade evidence.",
+    "The fee input is a simple bps scenario, not an effective-dated Indian transaction-cost schedule.",
+    "This analysis utility is not connected to prospective paper-session cohorts, OMS scheduling or strategy promotion controls."
+  ]
+}
