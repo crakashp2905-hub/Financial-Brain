@@ -14554,12 +14554,28 @@
     {
       "id": "SL-02-12",
       "text": "Apply schema migrations with checksummed transformations and automatic feature lineage invalidation when raw source corrections arrive.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/features/schema_lineage.py defines checksummed one-step declarative transformations, migration receipts, immutable feature-snapshot source dependencies, and correction-driven invalidation receipts.",
+        "docs/research/feature-schema-migrations-and-lineage-v1.md documents the deterministic contracts and integration gaps."
+      ],
+      "blocker": "Durable registry/receipt storage and integration with DuckDB/raw correction ingestion, all feature materializers, and replay/ForwardSessionRunner rebuilds are incomplete.",
+      "last_audited_at_utc": "2026-11-29T00:00:00Z",
+      "commit": null,
+      "test_evidence": [
+        "python -m pytest tests/test_feature_schema_lineage.py -q: 8 passed.",
+        "python -m ruff check src/financial_brain/features/schema_lineage.py src/financial_brain/features/__init__.py tests/test_feature_schema_lineage.py: passed.",
+        "python -m mypy src/financial_brain/features/schema_lineage.py src/financial_brain/features/__init__.py tests/test_feature_schema_lineage.py --follow-imports=skip: passed."
+      ],
+      "test_result": "Declarative schema chains are content-hashed and source-hash corrections invalidate only matching immutable snapshots; durability and production integration remain unverified.",
+      "artifact_hash": "a6976eb7d672751c8a16d4448b46f7f4ac1edb8e54216d719ad41598b01a0ae8",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-02-12-feature-migrations-acceptance-2026-11-29.json",
+          "sha256": "a6976eb7d672751c8a16d4448b46f7f4ac1edb8e54216d719ad41598b01a0ae8"
+        }
+      ]
     },
     {
       "id": "SL-02-13",
@@ -23944,6 +23960,7 @@
       "SL-02-09",
       "SL-02-10",
       "SL-02-11",
+      "SL-02-12",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24331,13 +24348,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1137,
+    "audited_count": 1138,
     "status_counts": {
       "COMPLETE": 120,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 1006,
-      "UNASSESSED": 241
+      "PARTIAL": 1007,
+      "UNASSESSED": 240
     },
     "verified_complete_count": 120,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -24500,7 +24517,7 @@
     "COMPLETE": 120,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 1006,
-    "UNASSESSED": 241
+    "PARTIAL": 1007,
+    "UNASSESSED": 240
   }
 }
