@@ -25,13 +25,17 @@ fb research-clean-room prepare \
 ```
 
 This command creates source isolation through Git worktrees and an application-level
-holdout-deny policy. It does **not** prove that an agent process cannot open an absolute path
-under the same OS identity, inspect shared Git objects, use the network, or bypass Python
-APIs. The manifest explicitly sets `os_filesystem_isolation_verified` to `false`; the
-protected store must remain outside all agent-visible roots. The OCI worker interface for
-SL-26-10 is implemented separately, but an approved image/runtime, host integration, and
-protected-store OS ACLs must be verified before claiming direct filesystem denial. No
-protected dataset is read or evaluated by this command.
+holdout-deny policy. It does **not** prove that an agent process on the host cannot open an
+absolute path under the same OS identity, inspect shared Git objects, use the network, or
+bypass Python APIs. The manifest explicitly sets `os_filesystem_isolation_verified` to
+`false`; the protected store must remain outside all agent-visible roots. When the OCI
+worker mounts inputs, every file must be under its declared clean-room source or scratch
+root; the CLI rejects protected and unrelated paths before starting the runtime. The worker
+sees only individually mounted read-only files, with network disabled. The `input_scope`
+paths are caller declarations, not authenticated policy; an untrusted agent must not be able
+to choose or rewrite them. An approved image/runtime, trusted scope provisioning, host
+integration, and protected-store OS ACLs must still be verified before claiming host-level
+direct filesystem denial. No protected dataset is read or evaluated by this command.
 
 ## Bounded worker execution
 
@@ -54,7 +58,12 @@ Example request:
   "module": "financial_brain.research.worker",
   "handler": "evaluate",
   "payload": {"candidate_id": "candidate-001"},
-  "input_files": ["D:/scoped-snapshots/snapshot.json"],
+  "input_scope": {
+    "source_root": "D:/agent-runs/source",
+    "scratch_root": "D:/agent-runs/scratch/campaign-001",
+    "protected_holdout_root": "D:/protected/holdouts"
+  },
+  "input_files": ["D:/agent-runs/source/snapshot.json"],
   "import_allowlist": ["financial_brain", "json", "math"],
   "limits": {
     "cpu_cores": 1,
@@ -67,6 +76,14 @@ Example request:
   }
 }
 ```
+
+Every request that mounts `input_files` must now provide all three `input_scope` roots.
+The source, scratch and protected roots must exist and be pairwise disjoint. Each mounted
+file is resolved and checked against the mediated clean-room read policy; only files under
+the declared source or scratch root can be mounted. Protected-holdout and unrelated paths
+are rejected before the OCI runtime starts when the supplied roots are accurate. Requests
+with no mounted inputs may omit `input_scope`; the scope roots must be provisioned by a
+trusted orchestrator and kept outside agent write access.
 
 This is a fail-closed OCI integration and policy implementation, not evidence that an
 approved, pinned research image/runtime has been provisioned or that Windows and Linux

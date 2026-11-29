@@ -376,10 +376,24 @@ def cmd_research_sandbox_run(args: argparse.Namespace) -> int:
         if not isinstance(raw, dict):
             raise ValueError("sandbox request must be a JSON object")
         limits = SandboxLimits(**raw.get("limits", {}))
+        input_scope = raw.get("input_scope")
+        if input_scope is not None and (
+            not isinstance(input_scope, dict)
+            or set(input_scope) != {"source_root", "scratch_root", "protected_holdout_root"}
+            or any(not isinstance(value, str) or not value for value in input_scope.values())
+        ):
+            raise ValueError(
+                "input_scope must contain source_root, scratch_root and protected_holdout_root paths"
+            )
         request = SandboxRequest(
             image=raw["image"], module=raw["module"], handler=raw["handler"],
             payload=raw.get("payload", {}),
             input_files=tuple(Path(value) for value in raw.get("input_files", [])),
+            source_root=Path(input_scope["source_root"]) if input_scope else None,
+            scratch_root=Path(input_scope["scratch_root"]) if input_scope else None,
+            protected_holdout_root=(
+                Path(input_scope["protected_holdout_root"]) if input_scope else None
+            ),
             import_allowlist=tuple(raw.get("import_allowlist", ("json", "math"))),
             limits=limits,
         )

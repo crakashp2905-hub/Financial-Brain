@@ -480,7 +480,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "48a988d867a2288319d3f05295b8114493fdc5f8c430d0af48bfff80c0f23d2c",
+      "source_sha256": "20097a656c59cad1f5a59ac186747cd2e4dc0d57c00e6978681457832e28e27d",
       "test_paths": [
         "tests/test_mf_decisions.py",
         "tests/test_oci_sandbox.py",
@@ -13885,6 +13885,7 @@
       "imports": [
         "__future__",
         "dataclasses",
+        "financial_brain.research.clean_room",
         "json",
         "pathlib",
         "re",
@@ -13898,7 +13899,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/research/oci_sandbox.py",
-      "source_sha256": "8fa91e712516d4175020638fe22c06b48d09d004082445fbb5dd4e84c9173df0",
+      "source_sha256": "f72452c2092150f18a4cf23cc4fbdc38a1df1e3fe3255a246e3fc85f9b4fdaed",
       "test_paths": [
         "tests/test_oci_sandbox.py",
         "tests/test_oci_sandbox_integration.py"
