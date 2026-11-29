@@ -116,6 +116,36 @@ def test_hypotheses_and_funded_mechanisms_cannot_be_replayed(tmp_path) -> None:
     assert reasons["h2"] == "mechanism_already_funded; register a substantively distinct mechanism"
 
 
+def test_descendant_cannot_rename_family_and_inherits_trial_and_resource_history(tmp_path) -> None:
+    ledger = ResearchBudgetLedger(tmp_path / "allocation.sqlite")
+    first = ledger.allocate(request("wave-1", "q1", 4, 1.0,
+                                    [proposal("h1", "family-a", "mechanism-1")]))
+    assert first["family_trial_counts"] == {"family-a": 1}
+
+    renamed = proposal("h2", "family-renamed", "mechanism-2")
+    renamed["parent_hypothesis_id"] = "h1"
+    with pytest.raises(ResearchBudgetConflict, match="cannot change its parent's family_id"):
+        ledger.allocate(request("wave-2", "q2", 4, 1.0, [renamed]))
+
+    descendant = proposal("h2", "family-a", "mechanism-2")
+    descendant["parent_hypothesis_id"] = "h1"
+    result = ledger.allocate(request("wave-2", "q2", 4, 1.0, [descendant]))
+    decision = result["decisions"][0]
+    assert decision["family_id"] == "family-a"
+    assert decision["historical_family_trial_count"] == 1
+    assert decision["historical_family_resource_units"] == 1
+    assert result["family_trial_counts"] == {"family-a": 2}
+
+
+def test_siblings_cannot_split_one_parent_into_multiple_family_budgets(tmp_path) -> None:
+    ledger = ResearchBudgetLedger(tmp_path / "allocation.sqlite")
+    first = proposal("h1", "family-a", "mechanism-1")
+    second = proposal("h2", "family-b", "mechanism-2")
+    first["parent_hypothesis_id"] = second["parent_hypothesis_id"] = "shared-parent"
+    with pytest.raises(ResearchBudgetConflict, match="cannot split family_id"):
+        ledger.allocate(request("wave-1", "q1", 4, 1.0, [first, second]))
+
+
 def test_in_sample_metrics_are_not_valid_proposal_fields(tmp_path) -> None:
     invalid = proposal("h1", "family-a", "m1")
     invalid["in_sample_sharpe"] = 99.0

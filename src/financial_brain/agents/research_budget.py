@@ -227,11 +227,22 @@ def _build_report(request: dict[str, Any], prior_records: list[dict[str, Any]]) 
     spent_period = 0
     family_spent_period: dict[str, int] = {}
     family_spent_lifetime: dict[str, int] = {}
+    family_trial_counts: dict[str, int] = {}
     funded_mechanisms: set[tuple[str, str]] = set()
     prior_hypothesis_ids: set[str] = set()
+    hypothesis_family: dict[str, str] = {}
+    parent_family: dict[str, str] = {}
     for record in prior_records:
         for proposal in record["request"]["proposals"]:
             prior_hypothesis_ids.add(proposal["hypothesis_id"])
+            family = proposal["family_id"]
+            family_trial_counts[family] = family_trial_counts.get(family, 0) + 1
+            previous = hypothesis_family.setdefault(proposal["hypothesis_id"], family)
+            if previous != family:
+                raise ResearchBudgetConflict("historical hypothesis family lineage is inconsistent")
+            previous_parent_family = parent_family.setdefault(proposal["parent_hypothesis_id"], family)
+            if previous_parent_family != family:
+                raise ResearchBudgetConflict("historical descendants split a parent across strategy families")
         for allocation in record["report"]["allocations"]:
             family = allocation["family_id"]
             units = allocation["resource_units"]
@@ -245,11 +256,39 @@ def _build_report(request: dict[str, Any], prior_records: list[dict[str, Any]]) 
         raise ResearchBudgetConflict("verified allocation history exceeds the period budget")
     remaining = period_budget - spent_period
     proposals = [ResearchBudgetProposal.from_dict(item) for item in request["proposals"]]
+    proposed_family = {proposal.hypothesis_id: proposal.family_id for proposal in proposals}
+    historical_family_trials = dict(family_trial_counts)
+    proposed_parent_family: dict[str, str] = {}
+    for proposal in proposals:
+        sibling_family = proposed_parent_family.setdefault(
+            proposal.parent_hypothesis_id, proposal.family_id
+        )
+        if sibling_family != proposal.family_id:
+            raise ResearchBudgetConflict(
+                "descendants of one parent cannot split family_id to reset trial history or budget"
+            )
+        ancestor_family = hypothesis_family.get(proposal.parent_hypothesis_id)
+        if ancestor_family is None:
+            ancestor_family = parent_family.get(proposal.parent_hypothesis_id)
+        if ancestor_family is None:
+            ancestor_family = proposed_family.get(proposal.parent_hypothesis_id)
+        if ancestor_family is not None and ancestor_family != proposal.family_id:
+            raise ResearchBudgetConflict(
+                "descendant cannot change its parent's family_id; family trial history and budget are inherited"
+            )
+        sibling_family = parent_family.setdefault(proposal.parent_hypothesis_id, proposal.family_id)
+        if sibling_family != proposal.family_id:
+            raise ResearchBudgetConflict(
+                "descendants of one parent cannot split family_id to reset trial history or budget"
+            )
+        hypothesis_family[proposal.hypothesis_id] = proposal.family_id
+        family_trial_counts[proposal.family_id] = family_trial_counts.get(proposal.family_id, 0) + 1
     rows: dict[str, dict[str, Any]] = {}
     for proposal in proposals:
         family_usage = family_spent_lifetime.get(proposal.family_id, 0)
+        family_trials = historical_family_trials.get(proposal.family_id, 0)
         prior_score = proposal.prior_evidence_strength * proposal.expected_information_gain
-        under_testing_multiplier = 1.0 / math.sqrt(1.0 + family_usage)
+        under_testing_multiplier = 1.0 / math.sqrt(1.0 + family_trials)
         rows[proposal.hypothesis_id] = {
             "hypothesis_id": proposal.hypothesis_id,
             "family_id": proposal.family_id,
@@ -262,6 +301,7 @@ def _build_report(request: dict[str, Any], prior_records: list[dict[str, Any]]) 
             "under_testing_multiplier": round(under_testing_multiplier, 12),
             "priority_score": round(prior_score * under_testing_multiplier, 12),
             "historical_family_resource_units": family_usage,
+            "historical_family_trial_count": family_trials,
             "decision": "NOT_SELECTED",
             "reason": None,
         }
@@ -341,6 +381,7 @@ def _build_report(request: dict[str, Any], prior_records: list[dict[str, Any]]) 
         "remaining_after_plan_units": remaining,
         "allocations": allocations,
         "decisions": decisions,
+        "family_trial_counts": dict(sorted(family_trial_counts.items())),
         "policy": {
             "minimum_prior_evidence_strength": MIN_PRIOR_EVIDENCE,
             "selection_inputs": ["prior_evidence_strength", "expected_information_gain",
@@ -349,6 +390,7 @@ def _build_report(request: dict[str, Any], prior_records: list[dict[str, Any]]) 
             "family_share_cap_enforced": True,
             "one_candidate_per_family_in_first_pass": True,
             "one_funded_mechanism_per_family_across_ledger": True,
+            "descendants_inherit_parent_family_and_trial_history": True,
         },
         "execution_allowed": False,
         "market_access": False,

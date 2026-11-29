@@ -221,7 +221,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_budget.py",
-      "source_sha256": "0ede6ad846bf4f52b8921824bce58970f560127aaa6cfde9343213bcd02ef0ae",
+      "source_sha256": "6bfe8a71bb80785971b7b7b0aa015e7a3e3d31d1726a6a5b8e11ae38005a71d3",
       "test_paths": [
         "tests/test_research_budget.py"
       ]

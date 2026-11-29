@@ -81,7 +81,7 @@
         "Focused paper/report/export verification: 25 tests passed"
       ],
       "blocker": "Partial: core paper reports and selected evaluation/export surfaces derive distinct evidence labels, but a repository-wide inventory and migration audit of every pre-existing evaluation artifact and legacy report path has not been completed.",
-      "last_audited_at_utc": "2026-11-21T10:35:58+00:00",
+      "last_audited_at_utc": "2026-11-21T16:05:58+05:30",
       "commit": "d5d4d81b"
     },
     {
@@ -97,7 +97,7 @@
         "Focused verification: 68 tests passed; trial preservation and trial-program validators passed"
       ],
       "blocker": "Partial: protected trial outcomes and version/authorization controls are preserved, but 10 of the 13 historical trials lack original dataset hashes and read windows. Those facts cannot be reconstructed or backfilled; future Q1-2027 research also requires owner authorization.",
-      "last_audited_at_utc": "2026-11-21T10:35:58+00:00",
+      "last_audited_at_utc": "2026-11-21T16:05:58+05:30",
       "commit": "d5d4d81b"
     },
     {
@@ -211,12 +211,12 @@
         "Official TradingView Advanced Charts terms/docs: https://www.tradingview.com/charting-library-docs/latest/introduction/ and https://www.tradingview.com/charting-library-docs/latest/connecting_data/datafeed-api/ (public-implementation condition; separate data source required)"
       ],
       "blocker": "External blocker: obtain and review the exact Kite account/API subscription terms and written Zerodha clarification for personal live-data paper simulation, permanent quote/candle/instrument-master retention, replay, derived data and private chart display; also resolve NSE/BSE/AMFI source-specific terms and TradingView library eligibility. Current published terms contain restrictions that could conflict with the intended paper-trading/archive workflow. Do not upgrade any permission based on the paid subscription alone.",
-      "last_audited_at_utc": "2026-11-21T11:43:55+00:00",
+      "last_audited_at_utc": "2026-11-21T17:13:55+05:30",
       "commit": "7361694b",
       "artifact_hash": "2ceb2382ecee21e24d448eacb947f9f5b3c931b036b975b6afe8b4f2db85cb20",
       "test_evidence": [
         "scripts/validate_market_data_sources.py passed (source inventory schema and evidence paths)",
-        "Permission register audited by count: 102 UNKNOWN_RIGHTS records, 17 source identities \u00d7 six uses; no rights were upgraded"
+        "Permission register audited by count: 102 UNKNOWN_RIGHTS records, 17 source identities × six uses; no rights were upgraded"
       ],
       "test_result": "Completed official-source terms research and prepared an owner/provider review packet. Repository evidence is insufficient to establish the exact account-specific use and retention permissions; item remains externally blocked."
     },
@@ -435,7 +435,7 @@
         "src/financial_brain/forward_edge/pipeline.py::_validate_fixture_financial_units rejects fractional order/depth units and invalid INR execution prices before coercion."
       ],
       "blocker": "Partial: fixture pipeline now validates whole-unit quantities and INR prices before coercion. Other provider adapters, full OMS/accounting serialized state, typed event outputs and remaining repository quantity/price interfaces still require a boundary audit.",
-      "last_audited_at_utc": "2026-11-23T23:27:43+00:00",
+      "last_audited_at_utc": "2026-11-24T04:57:43+05:30",
       "commit": "5e5dd8ab",
       "test_evidence": [
         "python -m pytest tests/test_kernel_units_clock.py -q: 19 passed",
@@ -563,7 +563,7 @@
         "tests/test_kernel_instruments.py covers historical version resolution, rule interval boundaries/gaps, contract expiry, and mandatory scheme plan/option identity."
       ],
       "blocker": "Partial: the versioned domain model is implemented, but permissioned historical exchange listings/tick/lot/expiry files, ETF benchmark histories, and AMFI/AMC scheme metadata are not yet ingested and validated as source-backed production catalogues.",
-      "last_audited_at_utc": "2026-11-21T13:40:00+00:00",
+      "last_audited_at_utc": "2026-11-21T19:10:00+05:30",
       "commit": "82fdfe22",
       "test_evidence": [
         "python -m pytest tests/test_kernel_architecture.py tests/test_kernel_instruments.py tests/test_forward_edge_registry.py tests/test_checklist_audit_export.py tests/test_launch_gates.py -q: 30 passed",
@@ -616,7 +616,7 @@
         "tests/test_kernel_instrument_history.py covers publication-time visibility, successor linkage, merger fan-out, idempotence and conflict refusal."
       ],
       "blocker": "Partial: the transition contract is implemented, but it is not yet populated from the exchange/AMC/AMFI sources or wired into canonical holdings migrations, historical signal identifiers and cost-basis transformations. Old records cannot be rewritten without source evidence.",
-      "last_audited_at_utc": "2026-11-21T13:52:00+00:00",
+      "last_audited_at_utc": "2026-11-21T19:22:00+05:30",
       "commit": "ab08f4a4",
       "test_evidence": [
         "python -m pytest tests/test_kernel_instrument_history.py tests/test_kernel_architecture.py tests/test_kernel_instruments.py tests/test_forward_edge_registry.py tests/test_checklist_audit_export.py tests/test_launch_gates.py -q: 43 passed",
@@ -639,7 +639,7 @@
         "tests/test_kernel_fund_transactions.py covers fund/action overrides, cutoff boundaries, holiday/weekend next-business-day behavior, publication lookahead, overlap and missing-rule refusal."
       ],
       "blocker": "Partial: the contract is implemented, but SID/KIM/AMC notices have not yet been ingested into a source-reviewed rule catalogue, and NAV assignment is not yet wired into the mutual-fund paper subscription/redemption accounting path.",
-      "last_audited_at_utc": "2026-11-21T14:00:00+00:00",
+      "last_audited_at_utc": "2026-11-21T19:30:00+05:30",
       "commit": "b00319fd",
       "test_evidence": [
         "python -m pytest tests/test_kernel_fund_transactions.py tests/test_kernel_trading_clock.py -q: 10 passed",
@@ -690,7 +690,7 @@
         "No exchange/AMC data was downloaded or retained; real permitted reference disclosures and exchange-code coverage are not yet loaded"
       ],
       "blocker": "Partial: validated provider contract and point-in-time catalog are implemented, but no actual permitted exchange/AMC reference snapshots have been loaded and audited; therefore source coverage and rights evidence are not established.",
-      "last_audited_at_utc": "2026-11-21T14:05:00+00:00",
+      "last_audited_at_utc": "2026-11-21T19:35:00+05:30",
       "commit": "b9acea15",
       "test_evidence": [
         "tests/test_etf_reference.py: 5 passed (identity/hash validation, separate purpose permissions, effective-date overlap/successor handling, and publication-time as-of visibility)",
@@ -710,7 +710,7 @@
         "No complete permissioned NSE/BSE/AMC ETF universe has been loaded, so coverage across categories is not established"
       ],
       "blocker": "Partial: category taxonomy and no-guess classification are implemented, but complete point-in-time ETF listings and source-backed category assignments require permitted exchange/AMC reference data.",
-      "last_audited_at_utc": "2026-11-21T14:06:00+00:00",
+      "last_audited_at_utc": "2026-11-21T19:36:00+05:30",
       "commit": "f3a8f5cd",
       "test_evidence": [
         "tests/test_etf_reference.py: 14 passed, including each exposure class and proof that a GOLDTRACKER symbol remains UNKNOWN without source-declared classification",
@@ -720,7 +720,7 @@
     },
     {
       "id": "FB-0203",
-      "text": "Map ETF \u2192 underlying benchmark (prefer total-return index), fund house, inception/listing dates, NAV and indicative NAV if available.",
+      "text": "Map ETF → underlying benchmark (prefer total-return index), fund house, inception/listing dates, NAV and indicative NAV if available.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -730,7 +730,7 @@
         "No real reference or valuation observations are loaded; benchmark TRI semantics and universe mapping are not audited"
       ],
       "blocker": "Partial: the point-in-time metadata and valuation contracts exist, but no permitted source data has populated or validated the actual ETF-to-benchmark/NAV mapping.",
-      "last_audited_at_utc": "2026-11-21T14:07:00+00:00",
+      "last_audited_at_utc": "2026-11-21T19:37:00+05:30",
       "commit": "123ebb43",
       "test_evidence": [
         "tests/test_etf_reference.py: 17 passed, including valuation publication-time visibility, point-in-time ISIN match, decimal valuation and inception/listing date validation",
@@ -750,7 +750,7 @@
         "tests/test_etf_prices.py: 2 passed, including split adjustment, non-ETF exclusion and missing provenance exclusion"
       ],
       "blocker": "Partial: the in-repo ETF daily mart is implemented and reuses existing EOD ingestion, but no permission-cleared historical ETF archive is loaded, and the curated partition exposes only the current revision rather than a queryable correction history.",
-      "last_audited_at_utc": "2026-11-21T14:08:00+00:00",
+      "last_audited_at_utc": "2026-11-21T19:38:00+05:30",
       "commit": "786f6d2a",
       "test_evidence": [
         "python -m pytest tests/test_etf_prices.py tests/test_etf_reference.py -q: 19 passed",
@@ -771,7 +771,7 @@
         "tests/test_kite_live_exchange_symbols.py and tests/test_forward_edge_kite_market_data.py: 20 passed"
       ],
       "blocker": "Partial: the existing read-only full-quote path now supports BSE as well as NSE and carries executable quote evidence, but no ETF subscription/universe is wired, no WebSocket coverage is measured, and Kite paper-data rights are still UNKNOWN_RIGHTS.",
-      "last_audited_at_utc": "2026-11-21T14:09:00+00:00",
+      "last_audited_at_utc": "2026-11-21T19:39:00+05:30",
       "commit": "509edeec",
       "test_evidence": [
         "python -m pytest tests/test_kite_live_exchange_symbols.py tests/test_forward_edge_kite_market_data.py -q: 20 passed",
@@ -790,7 +790,7 @@
         "tests/test_etf_bars.py: 3 passed for session boundaries, sourced calendar absence, venue mismatch, interval validation and future-available event exclusion"
       ],
       "blocker": "Partial: session-safe event aggregation is implemented, but it is not yet wired into ForwardSessionRunner or the existing equities bar service, and ETF-specific production gates/coverage are not validated.",
-      "last_audited_at_utc": "2026-11-21T14:24:43+00:00",
+      "last_audited_at_utc": "2026-11-21T19:54:43+05:30",
       "commit": "2ceeeedf",
       "test_evidence": [
         "python -m pytest tests/test_etf_bars.py tests/test_etf_prices.py tests/test_etf_reference.py tests/test_etf_valuation.py -q: 28 passed",
@@ -810,7 +810,7 @@
         "tests/test_etf_valuation.py: fresh comparison, stale quote, stale iNAV, future availability, asynchronous observations and mismatched identity"
       ],
       "blocker": "Partial: fail-closed freshness and comparison logic is implemented, but age/skew budgets are not calibrated against a permissioned live ETF feed and the result is not yet exposed in trader UI or integrated into the paper decision pipeline.",
-      "last_audited_at_utc": "2026-11-21T14:24:43+00:00",
+      "last_audited_at_utc": "2026-11-21T19:54:43+05:30",
       "commit": "2ceeeedf",
       "test_evidence": [
         "python -m pytest tests/test_etf_valuation.py -q: 6 passed",
@@ -829,7 +829,7 @@
         "tests/test_etf_liquidity.py: 3 passed for spread/depth/cost report, stale data, missing sessions and duplicate revision rejection"
       ],
       "blocker": "Partial: observed-data diagnostics exist, but halted-period sources, live ETF data coverage, calibrated market-impact execution models and prospective capacity validation are absent. The Amihud term is an uncalibrated size proxy, not a fill guarantee.",
-      "last_audited_at_utc": "2026-11-21T14:30:00+00:00",
+      "last_audited_at_utc": "2026-11-21T20:00:00+05:30",
       "commit": "96a89b2c",
       "test_evidence": [
         "python -m pytest tests/test_etf_liquidity.py tests/test_etf_valuation.py tests/test_etf_bars.py -q: 12 passed",
@@ -850,7 +850,7 @@
         "tests/test_etf_reference.py: effective-date and publication-time lookup, permission, sign and content-hash cases"
       ],
       "blocker": "Partial: the permission-gated disclosure contract is implemented, but no permissioned AMC/exchange tracking or TER observations have been ingested or reconciled against actual source documents.",
-      "last_audited_at_utc": "2026-11-21T14:31:00+00:00",
+      "last_audited_at_utc": "2026-11-21T20:01:00+05:30",
       "commit": "e92dfe20",
       "test_evidence": [
         "python -m pytest tests/test_etf_reference.py tests/test_etf_liquidity.py tests/test_etf_valuation.py -q: 28 passed",
@@ -870,7 +870,7 @@
         "tests/test_etf_valuation.py: anomaly matrix checks NAV/iNAV gaps, stale iNAV, repeated NAV, underlying closure and large premium; unresolved revisions fail closed"
       ],
       "blocker": "Partial: anomaly detection primitives are implemented, but there are no real ETF valuation histories/underlying-market calendars, and outputs are not integrated into session health or trader alerts.",
-      "last_audited_at_utc": "2026-11-21T14:33:00+00:00",
+      "last_audited_at_utc": "2026-11-21T20:03:00+05:30",
       "commit": "5e6ef240",
       "test_evidence": [
         "python -m pytest tests/test_etf_valuation.py tests/test_etf_reference.py -q: 27 passed",
@@ -889,7 +889,7 @@
         "tests/test_etf_reference.py: context is hidden before publication, visible afterward, and retail redemption semantics are rejected"
       ],
       "blocker": "Partial: context-only data contract exists, but there are no permitted issuer/AP creation-redemption disclosures loaded or consumer-side UI labels using the context.",
-      "last_audited_at_utc": "2026-11-21T14:40:00+00:00",
+      "last_audited_at_utc": "2026-11-21T20:10:00+05:30",
       "commit": "640fa76a",
       "test_evidence": [
         "python -m pytest tests/test_etf_reference.py -q: 21 passed",
@@ -908,7 +908,7 @@
         "No common ETF accounting/paper-ledger event integration applies fund distributions, closure, or lot/tick changes to open/past positions"
       ],
       "blocker": "Partial: historical price adjustment and point-in-time instrument rules exist, but splits, cash distributions, closure handling and revised lot/tick rules are not reconciled end to end in ETF paper positions and accounting.",
-      "last_audited_at_utc": "2026-11-21T14:41:00+00:00",
+      "last_audited_at_utc": "2026-11-21T20:11:00+05:30",
       "commit": "24043e1b",
       "test_evidence": [
         "python -m pytest tests/test_etf_prices.py tests/test_kernel_instrument_history.py tests/test_kernel_instruments.py -q: 30 passed",
@@ -928,7 +928,7 @@
         "tests/test_etf_return_series.py: distinct output labels, no bridging across missing prices, duplicate NAV rejection and refusal to treat iNAV as NAV"
       ],
       "blocker": "Partial: separate return calculations and labels exist, but no permissioned historical ETF price/NAV/TRI panel has been populated or reconciled to source adjustment conventions.",
-      "last_audited_at_utc": "2026-11-21T14:36:00+00:00",
+      "last_audited_at_utc": "2026-11-21T20:06:00+05:30",
       "commit": "f25edf10",
       "test_evidence": [
         "python -m pytest tests/test_etf_return_series.py tests/test_etf_prices.py -q: 4 passed",
@@ -947,7 +947,7 @@
         "tests/test_etf_pricing.py: missing quote, stale quote, LTP-only event, identity mismatch and fresh quote cases"
       ],
       "blocker": "Partial: explicit fail-closed pricing state exists, but it is not wired into all ETF paper order/report surfaces; those may still represent missing ETF quotes as generic no-trade/missing-data outcomes rather than `UNPRICED`.",
-      "last_audited_at_utc": "2026-11-21T14:38:00+00:00",
+      "last_audited_at_utc": "2026-11-21T20:08:00+05:30",
       "commit": "534e3393",
       "test_evidence": [
         "python -m pytest tests/test_etf_pricing.py tests/test_etf_return_series.py tests/test_etf_prices.py -q: 9 passed",
@@ -967,7 +967,7 @@
         "No permissioned AMFI/AMC/SID scheme-master rows are loaded; source coverage and rights are not claimed."
       ],
       "blocker": "Partial: source-backed scheme identity/versioning and permissions are implemented, but actual reviewed AMFI/AMC/SID scheme rows have not been ingested.",
-      "last_audited_at_utc": "2026-11-21T16:01:33+00:00",
+      "last_audited_at_utc": "2026-11-21T21:31:33+05:30",
       "commit": "04c59eb3",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mfmaster tests/test_mf_scheme_master.py tests/test_mfnav_revisions.py tests/test_phase2_sources.py -q: 26 passed",
@@ -987,7 +987,7 @@
         "The full current and historical scheme universe has not been populated from reviewed source disclosures."
       ],
       "blocker": "Partial: classification dimensions are represented explicitly, but source-backed current/historical scheme coverage is absent.",
-      "last_audited_at_utc": "2026-11-21T16:01:33+00:00",
+      "last_audited_at_utc": "2026-11-21T21:31:33+05:30",
       "commit": "04c59eb3",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mfmaster tests/test_mf_scheme_master.py tests/test_mfnav_revisions.py tests/test_phase2_sources.py -q: 26 passed",
@@ -1007,7 +1007,7 @@
         "No permissioned source history of manager, riskometer, objective, or benchmark changes is loaded."
       ],
       "blocker": "Partial: point-in-time metadata fields and resolution are implemented, but source-verified historical AMC/SID records are missing.",
-      "last_audited_at_utc": "2026-11-21T16:01:33+00:00",
+      "last_audited_at_utc": "2026-11-21T21:31:33+05:30",
       "commit": "04c59eb3",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mfmaster tests/test_mf_scheme_master.py tests/test_mfnav_revisions.py tests/test_phase2_sources.py -q: 26 passed",
@@ -1029,7 +1029,7 @@
         "The AMFI NAVAll provider supplies no per-row publication timestamp; source_published_at remains NULL unless explicitly provided by a provider, so publication time is not fabricated."
       ],
       "blocker": "Partial: append-only revision and ingestion-time history are implemented, but the current AMFI NAVAll feed does not expose per-row publication timestamps; source publication time remains unknown.",
-      "last_audited_at_utc": "2026-11-21T22:22:00+00:00",
+      "last_audited_at_utc": "2026-11-22T03:52:00+05:30",
       "commit": "ed91cd52",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mfnav-final tests/test_mfnav_revisions.py tests/test_phase2_sources.py tests/test_migrations.py -q: 25 passed",
@@ -1049,7 +1049,7 @@
         "A permission-gated history-window runner now supplies bounded requests, retry behavior, and configurable request spacing, but no authorized AMFI historical export/endpoint adapter or loaded historical records exist; source terms/access remain unverified."
       ],
       "blocker": "Partial: the bounded, permission-gated request runner exists, but approved endpoint access and actual AMFI historical acquisition remain unverified.",
-      "last_audited_at_utc": "2026-11-21T21:40:53+00:00",
+      "last_audited_at_utc": "2026-11-22T03:10:53+05:30",
       "commit": "962e09f9"
     },
     {
@@ -1089,7 +1089,7 @@
         "The mf_scheme_lifecycle table is migration-managed. No unverified historical lifecycle rows are fabricated; a permissioned source-history load is still required for universe coverage."
       ],
       "blocker": "Partial: the survivorship-aware lifecycle model and point-in-time resolver are implemented, but source-approved historical closure, merger, rename, and suspension records have not been loaded.",
-      "last_audited_at_utc": "2026-11-21T16:22:29+00:00",
+      "last_audited_at_utc": "2026-11-21T21:52:29+05:30",
       "commit": "7152f8c5",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mf-life tests/test_mf_scheme_lifecycle.py tests/test_mf_scheme_master.py -q: 10 passed",
@@ -1109,7 +1109,7 @@
         "Source publication time is carried only when explicitly supplied and is never inferred from nav_date or the fetch date."
       ],
       "blocker": "Partial: local-ingestion availability semantics are implemented, but AMFI NAVAll provides no authoritative per-row published_at timestamp; source-publication-time correctness remains externally unverifiable.",
-      "last_audited_at_utc": "2026-11-21T22:22:00+00:00",
+      "last_audited_at_utc": "2026-11-22T03:52:00+05:30",
       "commit": "ed91cd52",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mfnav-final tests/test_mfnav_revisions.py tests/test_phase2_sources.py tests/test_migrations.py -q: 25 passed",
@@ -1129,7 +1129,7 @@
         "Numeric values round-trip as decimal strings; source data has not been populated and exit loads are not yet charged per paper-book purchase lot."
       ],
       "blocker": "Partial: the effective-dated commercial-terms model is implemented, but authorized AMC/SID data is not loaded and lot-level redemption accounting remains outstanding under FB-0314.",
-      "last_audited_at_utc": "2026-11-21T16:27:36+00:00",
+      "last_audited_at_utc": "2026-11-21T21:57:36+05:30",
       "commit": "fc515530",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mf-terms tests/test_mf_scheme_terms.py -q: 4 passed",
@@ -1149,7 +1149,7 @@
         "The comparison is explicitly descriptive, not a return forecast. Current fund category mappings, TRI series, and provider permissioned data are not populated."
       ],
       "blocker": "Partial: temporal benchmark and strict peer-comparison controls are implemented, but provider-backed peer classifications, benchmark TRI history, and broad universe observations remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T16:38:02+00:00",
+      "last_audited_at_utc": "2026-11-21T22:08:02+05:30",
       "commit": "f1726a30",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mf-peer2 tests/test_mf_peer_comparison.py -q: 4 passed",
@@ -1169,7 +1169,7 @@
         "Portfolio analytics expose reported and unreported weights, top-five concentration, HHI, sector coverage, and unknown-class weight; no real disclosure rows or provider adapter are loaded."
       ],
       "blocker": "Partial: the permission-gated disclosure schema, persistence, and coverage-aware portfolio summary are implemented, but provider-approved monthly/quarterly holdings and scheduled ingestion are absent.",
-      "last_audited_at_utc": "2026-11-21T17:08:11+00:00",
+      "last_audited_at_utc": "2026-11-21T22:38:11+05:30",
       "commit": "b59c6f85",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mf-disclosures tests/test_mf_portfolio_disclosures.py -q: 6 passed",
@@ -1189,7 +1189,7 @@
         "Actual debt-fund disclosure history, downgrade events, and liquidity data are not loaded."
       ],
       "blocker": "Partial: debt metrics and explicit data-coverage accounting are implemented, but source-backed debt holdings, downgrade history, and liquidity risk inputs remain unavailable.",
-      "last_audited_at_utc": "2026-11-21T17:08:11+00:00",
+      "last_audited_at_utc": "2026-11-21T22:38:11+05:30",
       "commit": "b59c6f85",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mf-disclosures tests/test_mf_portfolio_disclosures.py -q: 6 passed",
@@ -1209,7 +1209,7 @@
         "No licensed underlying-fund holdings are loaded, so live coverage scores and validated overlap estimates are not claimed."
       ],
       "blocker": "Partial: recursive lookthrough, double-count prevention, residual coverage, and cycle detection are implemented, but source-approved FOF and underlying snapshots are absent.",
-      "last_audited_at_utc": "2026-11-21T17:08:11+00:00",
+      "last_audited_at_utc": "2026-11-21T22:38:11+05:30",
       "commit": "b59c6f85",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mf-disclosures tests/test_mf_portfolio_disclosures.py -q: 6 passed",
@@ -1279,7 +1279,7 @@
         "Remaining: authorized historical event facts are not loaded, paper-session dispatch is not automated, and NAV values for attribution are caller-supplied rather than resolved from pinned NAV observation IDs."
       ],
       "blocker": "Partial: canonical paper-account flow integration is implemented, but permissioned historical event acquisition, automatic session dispatch, and source-pinned NAV attribution remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T21:57:17+00:00",
+      "last_audited_at_utc": "2026-11-22T03:27:17+05:30",
       "commit": "f1ed7860",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mf-flow-book-full [17 AMFI/MF/NAV test modules] -q: 98 passed",
@@ -1326,7 +1326,7 @@
         "AMFI ingestion now returns and attests quality diagnostics (duplicate, stale, N.A., and caller-supplied-universe missing codes) in the daily evidence record; its default staleness threshold is an explicit overridable seven calendar days."
       ],
       "blocker": "Partial: automatic ingestion reporting is implemented. Full-universe missing-scheme validation still requires an authorized, point-in-time scheme universe; this system does not infer one.",
-      "last_audited_at_utc": "2026-11-21T21:36:22+00:00",
+      "last_audited_at_utc": "2026-11-22T03:06:22+05:30",
       "commit": "d971ca2a",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mf-amfi-complete2 [15 AMFI/MF/NAV test modules] -q: 70 passed",
@@ -1372,7 +1372,7 @@
         "Live strategy adapters do not yet populate these assessments, and return-distribution calibration, benchmark version resolution, realized cost models, and empirically supported forecasts remain unconnected."
       ],
       "blocker": "Partial: typed as-of assessment and uncertainty fields are implemented, but strategy integration and empirical calibration/evaluation remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:21:20+00:00",
+      "last_audited_at_utc": "2026-11-21T22:51:20+05:30",
       "commit": "be67ac66",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-trader-signal-full tests/test_trader_signal.py -q: 10 passed",
@@ -1392,7 +1392,7 @@
         "Intent construction is not yet connected to the live/read-only signal generation path or durable paper OMS lifecycle."
       ],
       "blocker": "Partial: typed intent variants and field invariants are implemented, but strategy integration and durable paper OMS routing remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:23:51+00:00",
+      "last_audited_at_utc": "2026-11-21T22:53:51+05:30",
       "commit": "586e48b2",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-trader-signal-intent tests/test_trader_signal.py -q: 12 passed",
@@ -1412,7 +1412,7 @@
         "Plans are not yet generated by every strategy adapter or enforced by the durable paper runner at order admission; tick-aware price rounding and post-rounding checks also remain outside this contract."
       ],
       "blocker": "Partial: typed trade-plan schema and invariant checks are implemented, but strategy coverage, OMS admission enforcement, and exchange-specific rounding integration remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:26:34+00:00",
+      "last_audited_at_utc": "2026-11-21T22:56:34+05:30",
       "commit": "4c7bb07b",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-trader-plan tests/test_trader_signal.py -q: 19 passed",
@@ -1432,7 +1432,7 @@
         "The lifecycle is currently an in-memory contract and is not yet integrated into durable runner/OMS persistence, signal emitters, or fill reconciliation."
       ],
       "blocker": "Partial: state and transition contract is implemented and tested, but durable storage and end-to-end integration with paper order/fill events remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:29:10+00:00",
+      "last_audited_at_utc": "2026-11-21T22:59:10+05:30",
       "commit": "4c037c32",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-signal-lifecycle tests/test_trader_signal.py -q: 23 passed",
@@ -1452,7 +1452,7 @@
         "The comparison helper is not yet wired into the signal event publisher or durable deduplication store; configured materiality thresholds are not calibrated by desk/instrument."
       ],
       "blocker": "Partial: pure version- and price-aware deduplication contract is implemented, but event-publisher integration, persistence and threshold governance remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:31:43+00:00",
+      "last_audited_at_utc": "2026-11-21T23:01:43+05:30",
       "commit": "54095664",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-alert-dedup tests/test_trader_signal.py -q: 24 passed",
@@ -1472,7 +1472,7 @@
         "The pure publication policy is not wired into daily scanner/terminal delivery, ETF score provenance is caller-supplied, and prospective event-driven coverage remains unmeasured."
       ],
       "blocker": "Partial: desk-specific publication policy is implemented, but real scanner integration, sourced rank calculation and forward publication monitoring remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:33:37+00:00",
+      "last_audited_at_utc": "2026-11-21T23:03:37+05:30",
       "commit": "c4f65ea1",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-candidate-publication tests/test_candidate_publication.py -q: 4 passed",
@@ -1492,7 +1492,7 @@
         "Recommendations are not yet generated by MF research, fed from effective-dated lot schedules/benchmark catalogs, or delivered in daily/weekly paper portfolios."
       ],
       "blocker": "Partial: typed recommendation and NAV/cutoff contract is implemented, but allocation generation, real lot-fee linkage, benchmark resolution and publication integration remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:37:42+00:00",
+      "last_audited_at_utc": "2026-11-21T23:07:42+05:30",
       "commit": "97b6d456",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-mf-allocation tests/test_mf_allocation_recommendation.py -q: 7 passed",
@@ -1512,7 +1512,7 @@
         "The scanner, event/news ingestion, and canonical TraderSignal generation are not wired into one feed; LLM commentary remains separate from evidence-backed deterministic signals."
       ],
       "blocker": "Partial: read-only agent and LLM restrictions exist, but unified scanner/event/news-to-signal integration remains outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:43:11+00:00",
+      "last_audited_at_utc": "2026-11-21T23:13:11+05:30",
       "commit": "4ca1e4cb",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-agent-safety tests/test_brain_agent.py tests/test_phase2_llm_gate.py -q: 7 passed",
@@ -1532,7 +1532,7 @@
         "A paired manual-approved sleeve and autonomous original-decision sleeve are not currently bound to the same signal identity or reconciled as matched books."
       ],
       "blocker": "Partial: separate paper books and exact human approvals exist, but a paired manual/autonomous sleeve workflow preserving the objective original outcome is not integrated.",
-      "last_audited_at_utc": "2026-11-21T17:48:36+00:00",
+      "last_audited_at_utc": "2026-11-21T23:18:36+05:30",
       "commit": "236346a2",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0410-12-full tests/test_forward_edge_f14.py tests/test_forward_edge_ui_actions.py -q: 118 passed across the combined command",
@@ -1552,7 +1552,7 @@
         "src/financial_brain/research/counterfactual_store.py preserves immutable as-of decision context; continuous signal rejection/follow-up capture is not yet wired to it."
       ],
       "blocker": "Partial: immutable counterfactual and abstention outcome primitives exist, but automatic rejected-signal capture, follow-up maturation and integrated reporting remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:48:36+00:00",
+      "last_audited_at_utc": "2026-11-21T23:18:36+05:30",
       "commit": "236346a2",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0410-12-full tests/test_forward_edge_abstention.py tests/test_inverse_strategy.py -q: 118 passed across the combined command",
@@ -1572,7 +1572,7 @@
         "Session completeness and evidence tiers are not yet joined to canonical signal/OMS attribution to separately quantify signal quality, execution quality and venue-calendar availability."
       ],
       "blocker": "Partial: missing-segment and evidence-tier semantics exist, but cross-layer signal/execution/calendar attribution is not integrated into one report.",
-      "last_audited_at_utc": "2026-11-21T17:48:36+00:00",
+      "last_audited_at_utc": "2026-11-21T23:18:36+05:30",
       "commit": "236346a2",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0410-12-full tests/test_forward_edge_completeness.py tests/test_forward_edge_f06.py tests/test_evidence_labels.py -q: 118 passed across the combined command",
@@ -1588,11 +1588,11 @@
       "status": "PARTIAL",
       "evidence": [
         "src/financial_brain/kernel/position_signals.py defines frozen EntrySignal and ExitSignal types with UUID IDs, opens/closes position IDs, strategy/version, instrument, side/action, quote source, source hash, timestamp and parent lineage.",
-        "validate_entry_exit_link() enforces matching position, parent-entry signal, strategy/version/instrument, nondecreasing event time, and closing semantics BUY\u2192SELL_TO_CLOSE, SELL_SHORT\u2192BUY_TO_COVER, MF_SUBSCRIBE\u2192MF_REDEEM/MF_SWITCH.",
+        "validate_entry_exit_link() enforces matching position, parent-entry signal, strategy/version/instrument, nondecreasing event time, and closing semantics BUY→SELL_TO_CLOSE, SELL_SHORT→BUY_TO_COVER, MF_SUBSCRIBE→MF_REDEEM/MF_SWITCH.",
         "The linked signal types are not yet emitted by paper OMS entry/exit events, and multi-leg option position identity/quantity closure is not modeled here."
       ],
       "blocker": "Partial: typed linked entry/exit contract and side semantics are implemented, but OMS/position lifecycle integration and multi-leg option quantity handling remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:51:20+00:00",
+      "last_audited_at_utc": "2026-11-21T23:21:20+05:30",
       "commit": "4cdfab0f",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-position-signals tests/test_position_signals.py -q: 5 passed",
@@ -1612,7 +1612,7 @@
         "Every strategy adapter and durable paper OMS does not yet require this plan on entry; exchange price rounding/depth eligibility and actual trigger evaluation remain unconnected."
       ],
       "blocker": "Partial: typed pre-entry plans include required sizing and protection fields, but universal strategy/OMS enforcement and market-specific feasibility remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:54:07+00:00",
+      "last_audited_at_utc": "2026-11-21T23:24:07+05:30",
       "commit": "a831dc8b",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-trader-plan2 tests/test_trader_signal.py tests/test_candidate_publication.py -q: 28 passed",
@@ -1632,7 +1632,7 @@
         "Multi-leg options are not modeled with per-leg quantities and correct ratio-closing checks."
       ],
       "blocker": "Partial: single-position close-side semantics and lineage are enforced, but multi-leg option quantities and OMS integration remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:56:17+00:00",
+      "last_audited_at_utc": "2026-11-21T23:26:17+05:30",
       "commit": "bcfa52c8",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-price-basis tests/test_trader_signal.py tests/test_candidate_publication.py -q: 29 passed",
@@ -1652,7 +1652,7 @@
         "Trigger ordering/state persistence, partial-fill adjustments, OCO behavior and restart-safe evaluation are not implemented by this enum contract."
       ],
       "blocker": "Partial: the explicit standard trigger vocabulary is implemented and enforced as plan metadata, but operational trigger state machines and durable execution are outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:54:07+00:00",
+      "last_audited_at_utc": "2026-11-21T23:24:07+05:30",
       "commit": "a831dc8b",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-trader-plan2 tests/test_trader_signal.py tests/test_candidate_publication.py -q: 28 passed",
@@ -1672,7 +1672,7 @@
         "Per-trigger price-basis conversion, persisted quote binding, and enforcement across all existing desk cards/exit monitors are not yet connected."
       ],
       "blocker": "Partial: trade-plan prices carry an explicit shared basis, but end-to-end basis-specific market/position integration remains outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:56:17+00:00",
+      "last_audited_at_utc": "2026-11-21T23:26:17+05:30",
       "commit": "bcfa52c8",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-price-basis tests/test_trader_signal.py tests/test_candidate_publication.py -q: 29 passed",
@@ -1692,7 +1692,7 @@
         "Explicit stop_type/target_type, expected fill price, assumed slippage, quote timestamp, and order/cost basis are not yet carried by the plan."
       ],
       "blocker": "Partial: core plan levels and expiry have typed basis, but complete execution/cost provenance fields and paper OMS propagation remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:56:17+00:00",
+      "last_audited_at_utc": "2026-11-21T23:26:17+05:30",
       "commit": "bcfa52c8",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-price-basis tests/test_trader_signal.py tests/test_candidate_publication.py -q: 29 passed",
@@ -1712,7 +1712,7 @@
         "Cost values are currently caller-supplied estimates; broker/exchange fee schedules, executable quotes, calibrated impact, and live paper-plan integration are not connected."
       ],
       "blocker": "Partial: exact planned and after-cost trade economics are implemented, but source-grounded cost computation and integration with strategy/OMS output remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T17:59:12+00:00",
+      "last_audited_at_utc": "2026-11-21T23:29:12+05:30",
       "commit": "89e509da",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-trade-economics tests/test_trade_economics.py -q: 4 passed",
@@ -1732,7 +1732,7 @@
         "Evidence hash contents, sample adequacy, pre-registration custody, and thresholds are not yet resolved through a governed strategy registry or calibrated on prospective outcomes."
       ],
       "blocker": "Partial: strategy-specific evidence-referenced thresholds are implemented, but rule governance, calibration validation and prospective integration remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T18:01:48+00:00",
+      "last_audited_at_utc": "2026-11-21T23:31:48+05:30",
       "commit": "56e7e8fa",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-strategy-econ tests/test_strategy_economics_gate.py -q: 3 passed",
@@ -1752,7 +1752,7 @@
         "Option expiry/contract compatibility checks and exchange tick rounding/revalidation are not implemented in this trade-plan model."
       ],
       "blocker": "Partial: common long/short plan contradictions are rejected, but option contract-expiry compatibility and post-rounding validation remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T18:04:30+00:00",
+      "last_audited_at_utc": "2026-11-21T23:34:30+05:30",
       "commit": "d82fed62",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-trader-plan2 tests/test_trader_signal.py tests/test_candidate_publication.py -q: 29 passed",
@@ -1772,7 +1772,7 @@
         "All portfolio exposure/correlation/depth/capital values are caller-supplied snapshots; margin, portfolio recomputation and runner/OMS sizing enforcement remain outstanding."
       ],
       "blocker": "Partial: deterministic stop-risk and capacity-aware sizing is implemented, but live portfolio-state integration, margin rules, and universal OMS enforcement are not connected.",
-      "last_audited_at_utc": "2026-11-21T18:04:30+00:00",
+      "last_audited_at_utc": "2026-11-21T23:34:30+05:30",
       "commit": "d82fed62",
       "test_evidence": [
         "python -m pytest --basetemp .pytest-trader-plan2 tests/test_trader_signal.py tests/test_candidate_publication.py -q: 29 passed",
@@ -1791,7 +1791,7 @@
         "Tick alignment is validated at plan construction before the plan can be consumed by downstream code."
       ],
       "blocker": "Exchange-specific rounding direction, post-rounding economics recalculation, effective venue/product restrictions, and overnight-short eligibility are not universally integrated with instrument rules or OMS admission.",
-      "last_audited_at_utc": "2026-11-21T18:12:50+00:00",
+      "last_audited_at_utc": "2026-11-21T23:42:50+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0461 tests/test_trader_signal.py tests/test_trade_economics.py tests/test_strategy_economics_gate.py tests/test_risk_sizing.py -q: 37 passed",
@@ -1809,7 +1809,7 @@
         "Unknown execution evidence routes to WATCH; explicit hard constraints route to NO_TRADE, with sorted reason codes suitable for decision evidence."
       ],
       "blocker": "This decision gate is not yet wired into every strategy adapter, signal publication path, option contract resolver, MF lifecycle source, or paper OMS admission; feed-specific quote provenance and policy calibration remain external requirements.",
-      "last_audited_at_utc": "2026-11-21T18:28:34+00:00",
+      "last_audited_at_utc": "2026-11-21T23:58:34+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0469 tests/test_execution_feasibility.py -q: 17 passed",
@@ -1827,7 +1827,7 @@
         "validate_protection_emission binds the exit to the original entry/protection, verifies correct closing-side semantics and refuses quantities above the open or protected position."
       ],
       "blocker": "These typed records are not yet persisted atomically with entry/fill events or emitted by the durable paper runner's live trigger evaluator; restart-safe trigger and OMS integration remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T18:12:50+00:00",
+      "last_audited_at_utc": "2026-11-21T23:42:50+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0463 tests/test_position_signals.py -q: 11 passed",
@@ -1846,7 +1846,7 @@
         "Tests reopen the journal, recover partial fills and pending trigger quantity, and verify duplicate, conflicting, unknown, unarmed, wrong-parent and excess-quantity events fail safely."
       ],
       "blocker": "This ledger is not yet called by ForwardSessionRunner/OMS and does not evaluate market triggers itself; quote-event evaluation, persisted database wiring and production recovery orchestration remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T18:21:36+00:00",
+      "last_audited_at_utc": "2026-11-21T23:51:36+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0465-final2 tests/test_exit_protection_ledger.py tests/test_position_signals.py -q: 17 passed",
@@ -1865,7 +1865,7 @@
         "After a sibling fill, additional trigger emission in that OCO group is suppressed; no broker-native atomic OCO behavior is assumed."
       ],
       "blocker": "The ledger and OCO contracts are not yet integrated with the forward runner/OMS or quote-trigger evaluator, so only the standalone paper ledger is implemented.",
-      "last_audited_at_utc": "2026-11-21T18:21:36+00:00",
+      "last_audited_at_utc": "2026-11-21T23:51:36+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0465-final2 tests/test_exit_protection_ledger.py tests/test_position_signals.py -q: 17 passed",
@@ -1884,7 +1884,7 @@
         "Rule contracts validate action-specific inputs, including trailing distance, TP/stop trigger price, scale-out fractions and time-stop horizon."
       ],
       "blocker": "Exit policies are not yet attached to every TradePlan/strategy adapter or executed by the persistent protection ledger/ForwardSessionRunner; live quote-trigger evaluation and rule migration/approval workflow remain outstanding.",
-      "last_audited_at_utc": "2026-11-21T18:23:59+00:00",
+      "last_audited_at_utc": "2026-11-21T23:53:59+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0466 tests/test_exit_policy.py tests/test_exit_protection_ledger.py tests/test_position_signals.py -q: 23 passed",
@@ -1903,7 +1903,7 @@
         "The legacy strategy execution rule also models a gap-through stop at the adverse open when using bar data."
       ],
       "blocker": "The quote-backed resolver is not yet called by all trigger evaluators/ForwardSessionRunner, and its slippage evidence is not yet connected to final trade cost attribution or every historical event source.",
-      "last_audited_at_utc": "2026-11-21T18:25:57+00:00",
+      "last_audited_at_utc": "2026-11-21T23:55:57+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0467-68 tests/test_gap_exit.py tests/test_algo_structure_exec.py -q: 25 passed",
@@ -1947,7 +1947,7 @@
         "The gate checks two-sided spread, visible size, slippage limits and market halts; an LTP-only packet is explicitly non-executable and remains WATCH."
       ],
       "blocker": "The contract is not yet enforced by every tick trigger, market-data adapter or ForwardSessionRunner; exchange circuit-state adapters and full production provenance remain incomplete.",
-      "last_audited_at_utc": "2026-11-21T18:28:34+00:00",
+      "last_audited_at_utc": "2026-11-21T23:58:34+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0469 tests/test_execution_feasibility.py -q: 17 passed",
@@ -1966,7 +1966,7 @@
         "Tests verify restart recovery, idempotent unresolved-intent writes, and no fabricated closure/fill during the quote-outage interval."
       ],
       "blocker": "The forward paper runner does not yet call this unresolved-intent path or dispatch operator alerts; market halt and provider-outage detection must be wired to the durable lifecycle.",
-      "last_audited_at_utc": "2026-11-21T18:42:38+00:00",
+      "last_audited_at_utc": "2026-11-22T00:12:38+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0470 tests/test_exit_protection_ledger.py -q: 8 passed",
@@ -1985,7 +1985,7 @@
         "Replay validates intent-to-fill quantities, recovers partial fills and unresolved exits, and position closure is appended only after fills remove all open and pending risk."
       ],
       "blocker": "This per-position event ledger is not yet called by the forward runner/all paper books, and full immutable market/quote snapshots are not yet attached to every protection and exit-fill event.",
-      "last_audited_at_utc": "2026-11-21T18:48:48+00:00",
+      "last_audited_at_utc": "2026-11-22T00:18:48+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0471-73 tests/test_exit_protection_ledger.py tests/test_exit_policy.py tests/test_gap_exit.py -q: 23 passed",
@@ -2005,7 +2005,7 @@
         "Regression tests cover missing pre-armed protection, protected quantity, unresolved exits, and fill-backed position quantity."
       ],
       "blocker": "The ledger has not yet been integrated with all paper books and has no MF/non-exchange settlement path; explicit runner/OMS enforcement remains outstanding.",
-      "last_audited_at_utc": "2026-11-21T18:46:36+00:00",
+      "last_audited_at_utc": "2026-11-22T00:16:36+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0472-policy-final tests/test_exit_protection_ledger.py tests/test_exit_policy.py -q: 17 passed",
@@ -2024,7 +2024,7 @@
         "Stop exits price against the observed executable bid, so cross-session gaps do not assume the stop trigger itself filled."
       ],
       "blocker": "The current integrated swing bridge has stop and time exits but no configured take-profit/scale-out policy, and due_exits is not invoked by a production daily scheduler across all swing books.",
-      "last_audited_at_utc": "2026-11-21T18:48:48+00:00",
+      "last_audited_at_utc": "2026-11-22T00:18:48+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest --basetemp .pytest-fb-0473 tests/test_forward_edge_session_runner.py::test_paper_book_adapter_records_qualified_horizon_and_abstains_on_uncalibrated_factor tests/test_forward_edge_session_runner.py::test_paper_book_stop_exit_uses_runner_quote_and_reconciles_sell -q: 7 passed"
@@ -2409,7 +2409,7 @@
         "Version 1.1.0 requires ordered unique sourced sessions, timezone-aware price availability no later than as_of, and SHA-256 source hashes for every selected return endpoint."
       ],
       "blocker": "Partial: the v1.1.0 pre-registered ranker is implemented and contract-tested with point-in-time sourced inputs, but no decisive backtest or prospective paper cohort has been run. Transaction costs, liquidity/capacity, turnover, drawdown and passive controls remain unevaluated; FB-0004 research authorization is required before performance evaluation or strategy promotion.",
-      "last_audited_at_utc": "2026-11-23T23:32:39+00:00",
+      "last_audited_at_utc": "2026-11-24T05:02:39+05:30",
       "commit": "7911102f",
       "test_result": "Five focused contract tests pass for fixed horizons, deterministic ordering, exposure/index grouping, point-in-time reference and close availability, source hashes, duplicate-session rejection, missing-data refusal and invalid prices. Tests establish implementation behavior only and provide no evidence of profitable alpha.",
       "test_evidence": [
@@ -2431,7 +2431,7 @@
         "Research governance remains closed: Q4-2026 is exhausted and Q1-2027 is not authorized. No decisive test, backtest, prospective cohort, parameter search, or profitability claim was made."
       ],
       "blocker": "Partial: candidate family is frozen and contract-tested, but no authorized performance evaluation, realistic cost/capacity/tax/benchmark controls, or prospective paper evidence exists. The protected Q4-2026 budget is exhausted and Q1-2027 is not authorized.",
-      "last_audited_at_utc": "2026-11-24T10:00:00+00:00",
+      "last_audited_at_utc": "2026-11-24T15:30:00+05:30",
       "commit": "c43eb337",
       "test_result": "Five focused contract tests pass for deterministic rules and hashes, exact sourced history/no-fill policy, point-in-time availability, calendar and SHA validation, volatility sizing bounds, and the no-order candidate boundary. These are software tests only; profitability is untested.",
       "test_evidence": [
@@ -2450,7 +2450,7 @@
         "Research governance remains closed: Q4-2026 is exhausted and Q1-2027 is not authorized. No decisive evaluation, backtest, or prospective cohort was run."
       ],
       "blocker": "Partial: a frozen rotation candidate and requested controls are contract-tested, but the authorized economic study, costs/tax/capacity/turnover controls, and prospective evidence are absent. The protected Q4-2026 budget is exhausted and Q1-2027 is not authorized.",
-      "last_audited_at_utc": "2026-11-24T11:00:00+00:00",
+      "last_audited_at_utc": "2026-11-24T16:30:00+05:30",
       "commit": "55d3f35f",
       "test_result": "Five focused contract tests pass for sleeve grouping and selection, control weight sums, negative-momentum cash behavior, deterministic hashes, missing/late data, calendar/hash/timestamp validation, and no-order output. These tests do not evaluate strategy performance.",
       "test_evidence": [
@@ -2470,7 +2470,7 @@
         "Q4-2026 protected trial budget is exhausted and Q1-2027 is not authorized. No backtest, parameter selection, forward cohort, calibrated fill, or profitability claim was made."
       ],
       "blocker": "Partial: only the research candidate and cost/liquidity screen are implemented. Cost model is not execution-calibrated; no authorized performance study, capacity/tax/benchmark controls, or prospective evidence exists. Q4-2026 is exhausted and Q1-2027 is not authorized.",
-      "last_audited_at_utc": "2026-11-24T12:00:00+00:00",
+      "last_audited_at_utc": "2026-11-24T17:30:00+05:30",
       "commit": "939d3dc7",
       "test_result": "Ten focused tests pass for bar event lineage, complete contiguous point-in-time bars, breakout candidates, stale/wide quote and depth rejection, estimated cost gating, and full quoted spread round-trip cost arithmetic. Tests prove software behavior only.",
       "test_evidence": [
@@ -2578,7 +2578,7 @@
     },
     {
       "id": "FB-0512",
-      "text": "Emit `ETF_SHADOW_ONLY` when cost or statistical confidence fails\u2014even if a ranking exists.",
+      "text": "Emit `ETF_SHADOW_ONLY` when cost or statistical confidence fails—even if a ranking exists.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -3152,7 +3152,7 @@
       "evidence": [
         "MF lots, subscription/redemption events and redemption reservations now persist folio identity. New subscription and redemption APIs require an explicit folio; redemptions and pending-unit reservations query only the exact account/scheme/plan/option/ISIN/folio.",
         "Unit-based redemption and switch-out orders cannot be accepted without exactly one matching pending reservation in the same folio. Acceptance checks reservations against currently open units; direct redemptions cannot consume units already reserved. Fixed-INR orders reserve their exact fractional units once their eligible NAV is known.",
-        "Economic-flow reinvestments split new lots by owning folio; splits and mergers preserve each lot\u2019s folio. Account valuation and the paper terminal show holdings separately per folio.",
+        "Economic-flow reinvestments split new lots by owning folio; splits and mergers preserve each lot’s folio. Account valuation and the paper terminal show holdings separately per folio.",
         "Legacy databases migrate folio_id as NULL without inferred ownership. Redemption/flows fail closed on unassigned legacy holdings. reconcile_legacy_lot_folio records an operator, evidence reference, SHA-256 digest and immutable assignment; it records supplied evidence but does not independently verify registrar ownership.",
         "Existing sourced minimums, partial/fractional redemption, scheme lock-in, restriction and as-known NAV controls remain enforced.",
         "docs/edge-program/mutual-fund-paper-book-contract.md (mutual-fund paper-book lifecycle, accounting, and evidence contract)",
@@ -3316,7 +3316,7 @@
     },
     {
       "id": "FB-0801",
-      "text": "Wire all existing exchange strategies through one versioned signal\u2192risk\u2192paper-intent\u2192OMS\u2192fill\u2192account ledger.",
+      "text": "Wire all existing exchange strategies through one versioned signal→risk→paper-intent→OMS→fill→account ledger.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -3594,12 +3594,12 @@
     },
     {
       "id": "FB-0906",
-      "text": "Compute MF units \u00d7 last published NAV + distribution income - load/transaction costs with pending-NAV and pending-cash states.",
+      "text": "Compute MF units × last published NAV + distribution income - load/transaction costs with pending-NAV and pending-cash states.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
         "MF flow and redemption modules handle units, distributions, exit loads and restrictions; recommendation model preserves known/pending NAV states.",
-        "No position ledger reconciles units \u00d7 last published NAV, pending application/cash and loads/fees into consolidated NAV."
+        "No position ledger reconciles units × last published NAV, pending application/cash and loads/fees into consolidated NAV."
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-22T00:00:00Z",
@@ -3748,7 +3748,7 @@
     },
     {
       "id": "FB-0917",
-      "text": "Reconcile journal\u2192position quantities\u2192cash/margin\u2192NAV every day, and after every recovery.",
+      "text": "Reconcile journal→position quantities→cash/margin→NAV every day, and after every recovery.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -3943,7 +3943,7 @@
         "src/financial_brain/paper/terminal.py (equity opportunity and owner Kite portfolio panels; lacks consolidated five-desk NAV, available/blocked capital and total P&L reconciliation)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T19:32:51.561100Z",
+      "last_audited_at_utc": "2026-11-21T19:32:51.5611Z",
       "commit": "1724d854b975f6513faceb2bfef513ad97c6ec54"
     },
     {
@@ -3955,7 +3955,7 @@
         "src/financial_brain/paper/terminal.py (market, equity swing and intraday sections); no separate complete Options, ETF and MF desk pages"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T19:32:51.561100Z",
+      "last_audited_at_utc": "2026-11-21T19:32:51.5611Z",
       "commit": "1724d854b975f6513faceb2bfef513ad97c6ec54"
     },
     {
@@ -3967,7 +3967,7 @@
         "src/financial_brain/paper/terminal.py:book_panel and decision_first (equity candidates show timestamp/context, modeled costs, uncertainty/stop and evidence caveats); no consistent five-desk action/exit/provenance record"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T19:32:51.561100Z",
+      "last_audited_at_utc": "2026-11-21T19:32:51.5611Z",
       "commit": "1724d854b975f6513faceb2bfef513ad97c6ec54"
     },
     {
@@ -3983,7 +3983,7 @@
         "src/financial_brain/cli.py::cmd_manual_paper_decision and the fb paper-decision command provide a local record path for all four choices; output remains PAPER_ONLY with physical_orders=false."
       ],
       "blocker": "Partial: durable paper-only decisions and a CLI capture path exist, but no cockpit capture flow, identity provider, separate human-approved paper book, or ForwardSessionRunner consumption exists.",
-      "last_audited_at_utc": "2026-11-24T08:30:00+00:00",
+      "last_audited_at_utc": "2026-11-24T14:00:00+05:30",
       "commit": "c77d2519",
       "test_evidence": [
         "tests/test_forward_edge_manual_paper_decisions.py covers APPROVE/REJECT/WATCH/NO_TRADE, frozen candidate hash, human-only actor, expiry/staleness, eligibility, idempotent restart-safe journal, immutable rows and CLI persistence.",
@@ -4048,7 +4048,7 @@
         "The CLI actor label and context SHA-256 are self-declared/caller-supplied; authenticated decision identity, attested context, UI forms, and any separate paper-order confirmation remain incomplete."
       ],
       "blocker": "Partial: all five MF decision categories are modeled and shown, and local human choices persist, but there is no authenticated consumer UI or independently attested decision context. The journal does not submit a paper or external MF order.",
-      "last_audited_at_utc": "2026-11-24T00:30:35+00:00",
+      "last_audited_at_utc": "2026-11-24T06:00:35+05:30",
       "commit": "f427cb7f",
       "test_result": "Nine focused MF decision tests pass, covering all five action schemas, validation, expiry, idempotency/conflicts, as-of visibility, CLI capture, terminal language and no-order behavior. The existing terminal-panel tests also pass in the targeted run.",
       "test_evidence": [
@@ -4059,14 +4059,14 @@
     },
     {
       "id": "FB-1109",
-      "text": "Create trade attribution: thesis\u2192BUY/entry signal\u2192entry fill\u2192precommitted SL/TP\u2192actual SELL/exit signal\u2192exit fill\u2192net P&L, plus skipped/rejected opportunities.",
+      "text": "Create trade attribution: thesis→BUY/entry signal→entry fill→precommitted SL/TP→actual SELL/exit signal→exit fill→net P&L, plus skipped/rejected opportunities.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
         "src/financial_brain/paper/lifecycle.py (equity opportunity decision-to-exit timeline) and src/financial_brain/paper/daily_results.py (intraday cost/P&L attribution); no universal five-desk attribution including rejected opportunities"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T19:32:51.561100Z",
+      "last_audited_at_utc": "2026-11-21T19:32:51.5611Z",
       "commit": "1724d854b975f6513faceb2bfef513ad97c6ec54"
     },
     {
@@ -4078,7 +4078,7 @@
         "src/financial_brain/alerts.py and src/financial_brain/cli.py:cmd_alerts (opportunity, holding-exit and system/run alerts); checklist-specific MF, ETF, options-expiry and desk risk-budget alert coverage is incomplete"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T19:32:51.561100Z",
+      "last_audited_at_utc": "2026-11-21T19:32:51.5611Z",
       "commit": "1724d854b975f6513faceb2bfef513ad97c6ec54"
     },
     {
@@ -4090,7 +4090,7 @@
         "src/financial_brain/paper/decision_journal.py (hash-stamped decision snapshots) and intraday reports/manifests (reproducible subsets); no universal multi-format export and signed complete five-desk audit report"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T19:32:51.561100Z",
+      "last_audited_at_utc": "2026-11-21T19:32:51.5611Z",
       "commit": "1724d854b975f6513faceb2bfef513ad97c6ec54"
     },
     {
@@ -4102,7 +4102,7 @@
         "src/financial_brain/paper/daily_results.py (readable intraday results, costs and live/replay distinction); no unified desk-by-desk weekly owner report with cash drag and matched benchmark attribution"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-21T19:32:51.561100Z",
+      "last_audited_at_utc": "2026-11-21T19:32:51.5611Z",
       "commit": "1724d854b975f6513faceb2bfef513ad97c6ec54"
     },
     {
@@ -4203,7 +4203,7 @@
     },
     {
       "id": "FB-1209",
-      "text": "Robustness to costs 1\u00d7/1.5\u00d7/2\u00d7, volatility and liquidity regimes, latency, opening/closing gaps, strike changes and mutual fund payment delays.",
+      "text": "Robustness to costs 1×/1.5×/2×, volatility and liquidity regimes, latency, opening/closing gaps, strike changes and mutual fund payment delays.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -4321,14 +4321,14 @@
     },
     {
       "id": "FB-1302",
-      "text": "Test daily equity swing 0\u20135 candidates; no forced trades when expected net does not cover costs.",
+      "text": "Test daily equity swing 0–5 candidates; no forced trades when expected net does not cover costs.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
         "src/financial_brain/kernel/trade_admissibility.py and tests/test_kernel_trade_admissibility.py cover cost-aware TRADE/WATCH/REJECT/CASH gating; equity candidates and expense-aware decision constraints are present.",
         "Focused validation command across OMS, ForwardSessionRunner, disaster stress, options quote/surface/vertical, ETF valuation/pricing/returns, MF scheme/terms, payment, NAV eligibility, redemption and lot-book suites: **168 passed in 428.45s**."
       ],
-      "blocker": "No frozen daily equity swing 0\u20135 candidate cohort or prospective performance report proves the complete daily candidate-count and no-forced-trade behavior across market sessions.",
+      "blocker": "No frozen daily equity swing 0–5 candidate cohort or prospective performance report proves the complete daily candidate-count and no-forced-trade behavior across market sessions.",
       "last_audited_at_utc": "2026-11-24T14:23:16Z",
       "commit": "d0d6fc04",
       "test_evidence": [
@@ -6369,7 +6369,7 @@
     },
     {
       "id": "FB-2431",
-      "text": "Schedule one event at completion of every eligible 15m interval (e.g. bar ending 09:30 \u2192 predict 09:30\u201309:45 IST), using exchange-aware calendars and checks for fully observed bars; keep 30m, 60m, EOD as separately labeled horizons.",
+      "text": "Schedule one event at completion of every eligible 15m interval (e.g. bar ending 09:30 → predict 09:30–09:45 IST), using exchange-aware calendars and checks for fully observed bars; keep 30m, 60m, EOD as separately labeled horizons.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -6561,7 +6561,7 @@
     },
     {
       "id": "FB-2503",
-      "text": "Flag BUY exception text (\u201cbelow N2\u201d) as contradictory to normal BUY (\u201cabove N2\u201d); require explicit owner-confirmed interpretation before executable signals. **Acceptance:** Ambiguous BUY variant fails closed.",
+      "text": "Flag BUY exception text (“below N2”) as contradictory to normal BUY (“above N2”); require explicit owner-confirmed interpretation before executable signals. **Acceptance:** Ambiguous BUY variant fails closed.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -6594,7 +6594,7 @@
     },
     {
       "id": "FB-2505",
-      "text": "Flag N2 sell <= 20C Low, N2 buy <= 20C High, and original \u201c20H High\u201d typo; confirm intended comparator, reference bar and inclusive equality. **Acceptance:** Tests show behavior on boundary cases.",
+      "text": "Flag N2 sell <= 20C Low, N2 buy <= 20C High, and original “20H High” typo; confirm intended comparator, reference bar and inclusive equality. **Acceptance:** Tests show behavior on boundary cases.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -6627,7 +6627,7 @@
     },
     {
       "id": "FB-2507",
-      "text": "Specify \u201csignificant candle\u201d rigorously: equal upper/lower wick tolerance, both wicks > body or combined wick > body, doji handling, and when checked. **Acceptance:** Explicit fixtures distinguish competing interpretations.",
+      "text": "Specify “significant candle” rigorously: equal upper/lower wick tolerance, both wicks > body or combined wick > body, doji handling, and when checked. **Acceptance:** Explicit fixtures distinguish competing interpretations.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -6643,7 +6643,7 @@
     },
     {
       "id": "FB-2508",
-      "text": "Define Fibonacci anchors, timezone/session boundaries, daily reset, whether levels come from previous completed day, and levels outside 0\u2013100%; never use current-day final high/low. **Acceptance:** Prior-day-only levels reproduce without lookahead.",
+      "text": "Define Fibonacci anchors, timezone/session boundaries, daily reset, whether levels come from previous completed day, and levels outside 0–100%; never use current-day final high/low. **Acceptance:** Prior-day-only levels reproduce without lookahead.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -6783,11 +6783,11 @@
     },
     {
       "id": "FB-2514",
-      "text": "Implement N1\u2192N2\u2192N3\u2192N4 zigzag state machine, reset/invalidation rules, expiry, same-bar conflict handling and idempotent event replay. **Acceptance:** Deterministic online/replay parity.",
+      "text": "Implement N1→N2→N3→N4 zigzag state machine, reset/invalidation rules, expiry, same-bar conflict handling and idempotent event replay. **Acceptance:** Deterministic online/replay parity.",
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/strategies/four_node/stream.py::FourNodeStateMachine (N1\u2013N4 bounded state, same-side replacement, explicit/session reset, expiry, event-ID idempotence and conflicting-payload rejection)",
+        "src/financial_brain/strategies/four_node/stream.py::FourNodeStateMachine (N1–N4 bounded state, same-side replacement, explicit/session reset, expiry, event-ID idempotence and conflicting-payload rejection)",
         "tests/test_four_node_stream.py (online/batch replay parity, duplicate-event replay, conflicting replay, expiry, session rollover/reset and same-bar conflict fail-closed tests)",
         "Focused Four-Node suite: 44 passed; Ruff and targeted mypy passed.",
         "docs/strategies/four_node/implementation-and-validation-contract.md (Four-Node strategy specification and validation limits)",
@@ -6861,7 +6861,7 @@
     },
     {
       "id": "FB-2518",
-      "text": "Implement D1=|N2\u2212N3| and D2=|entry\u2212N2| with inclusive/exclusive boundaries configurable; original 15/10 pip limits are preserved only for XAU baseline. **Acceptance:** Threshold boundary fixtures pass.",
+      "text": "Implement D1=|N2−N3| and D2=|entry−N2| with inclusive/exclusive boundaries configurable; original 15/10 pip limits are preserved only for XAU baseline. **Acceptance:** Threshold boundary fixtures pass.",
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
@@ -6957,7 +6957,7 @@
     },
     {
       "id": "FB-2522",
-      "text": "Implement the original trailing rule: at +10 pips remove fixed TP and move SL to entry+5 pips for long / entry\u22125 pips for short; ratchet at each additional +5 pip favorable move. **Acceptance:** State-machine tests cover every threshold and never loosen stops.",
+      "text": "Implement the original trailing rule: at +10 pips remove fixed TP and move SL to entry+5 pips for long / entry−5 pips for short; ratchet at each additional +5 pip favorable move. **Acceptance:** State-machine tests cover every threshold and never loosen stops.",
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
@@ -7043,7 +7043,7 @@
     },
     {
       "id": "FB-2526",
-      "text": "Replace forex balance multiplier X with capital-at-risk sizing; retain X=1\u21920.01 lots per $100 only as original forex demonstration, never apply it to Indian options. **Acceptance:** Risk budget and lot constraints cannot be exceeded.",
+      "text": "Replace forex balance multiplier X with capital-at-risk sizing; retain X=1→0.01 lots per $100 only as original forex demonstration, never apply it to Indian options. **Acceptance:** Risk budget and lot constraints cannot be exceeded.",
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
@@ -7334,7 +7334,7 @@
     },
     {
       "id": "FB-2541",
-      "text": "Track funnel: raw pivots \u2192 confirmed patterns \u2192 qualified setups \u2192 buy/sell intents \u2192 observed paper fills \u2192 closing events \u2192 net P&L, including rejects and expirations. **Acceptance:** Every count reconciles to event IDs.",
+      "text": "Track funnel: raw pivots → confirmed patterns → qualified setups → buy/sell intents → observed paper fills → closing events → net P&L, including rejects and expirations. **Acceptance:** Every count reconciles to event IDs.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -7351,7 +7351,7 @@
     },
     {
       "id": "FB-2542",
-      "text": "Add per-trade evidence: N1\u2013N4 coordinates and confirmation times, 20C bands, SMMA8/50/100/200, Fibonacci barriers, D1/D2, spread, SL/TP and exit reason. **Acceptance:** Human-readable trace and machine-verifiable event record.",
+      "text": "Add per-trade evidence: N1–N4 coordinates and confirmation times, 20C bands, SMMA8/50/100/200, Fibonacci barriers, D1/D2, spread, SL/TP and exit reason. **Acceptance:** Human-readable trace and machine-verifiable event record.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -7428,7 +7428,7 @@
         "Observed environment: HEAD a58bf3a49cbb6373315a8b4c84c81a48b4f2b6fa on codex/v3-pa04-07-legacy-trade-reconciliation; dirty working tree; Python 3.13.5 CPython, Windows 11 AMD64; requirements-lock SHA-256 47f613e2e061e88a22a3a2e996c581e7fcf1c42db2f3b468183b915345abf852; local date 2026-11-26."
       ],
       "blocker": "Task Scheduler inventory is unavailable in this execution environment (Get-ScheduledTask CIM access denied; schtasks reports network address invalid). Current Kite/provider account entitlement could not be independently confirmed; credential presence is recorded only.",
-      "last_audited_at_utc": "2026-11-26T17:13:53+00:00",
+      "last_audited_at_utc": "2026-11-26T22:43:53+05:30",
       "commit": null,
       "test_evidence": [
         "python scripts/runtime_fingerprint.py: wrote explicit INCOMPLETE manifest (exit status 2, expected for unresolved evidence).",
@@ -7446,7 +7446,7 @@
         "The point-in-time snapshot explicitly reports its limits: exact content hashes were not fetched for every protected artifact, status API contexts were empty, and latest workflow runs do not prove all required checks or branch-protection decisions. Branch tips may move after capture."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-26T17:16:56+00:00",
+      "last_audited_at_utc": "2026-11-26T22:46:56+05:30",
       "commit": null,
       "test_evidence": [
         "GitHub API: list all open repository PRs (26 records).",
@@ -7465,7 +7465,7 @@
         "The index records 354 fully bound source/test objects, zero recorded mismatches, and explicitly lists 25 worktree-only references without commit SHAs. Across rows, 200 have no source records and 390 have no test records. It is a 2026-11-17 module survey and acceptance tests were not run per task. Source branches include unmerged PR evidence; this remains a historical map, not proof of current production state."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-26T17:20:49+00:00",
+      "last_audited_at_utc": "2026-11-26T22:50:49+05:30",
       "commit": null,
       "test_evidence": [
         "python scripts/validate_v1_4_traceability_index.py: valid; 405 tasks; 354 fully bound source/test objects; 25 uncommitted worktree references explicitly unresolved.",
@@ -7516,7 +7516,7 @@
         "Scope is limited to Markdown files directly under brain/07-Research. It does not freeze every research outcome, historical score, PR #34 post-hoc rescore dataset/output, original data snapshots, source code/params, or independently recover missing costs/periods/exposure. Missing historical facts are explicitly not reconstructed."
       ],
       "blocker": "Original run/data provenance is absent for the result notes; historical costs, split periods, exposures and original run identities cannot be reconstructed from note bytes alone. Other result stores and the post-hoc rescore have not been inventoried into this manifest.",
-      "last_audited_at_utc": "2026-11-26T17:25:38+00:00",
+      "last_audited_at_utc": "2026-11-26T22:55:38+05:30",
       "commit": null,
       "test_evidence": [
         "python scripts/research_outcome_freeze.py: regenerated a 42-note content-hash inventory for this worktree.",
@@ -7535,7 +7535,7 @@
         "Original rule permutations and all historical failed candidates are not enumerated; no complete candidate-level archive or raw historical evaluation_runs series exists in the checked-in data; global_search_look_budget remains null. The historical family count therefore cannot serve as an exhaustive multiplicity denominator."
       ],
       "blocker": "A complete historical candidate/parameter/evaluation_runs archive and authoritative cumulative research-look count are absent; source records conflict between 150 and 151 and cannot be resolved from the available files.",
-      "last_audited_at_utc": "2026-11-26T17:26:52+00:00",
+      "last_audited_at_utc": "2026-11-26T22:56:52+05:30",
       "commit": null,
       "test_evidence": [
         "python scripts/validate_research_search_space.py: source fingerprints and internal arithmetic pass; the 150/151 historical total remains explicitly unreconciled.",
@@ -7569,7 +7569,7 @@
           "sha256": "6c83c5354803aa190ab17a45dd639ef8b8edb65e9365ecb62215371fa2bad92a"
         }
       ],
-      "test_result": "Two focused tests and the validator verify exact source refs, registry blob pins, source module counts, the proven PR-36\u2192PR-38 and PR-40\u2192main edges, PR-39 divergence, and fail-closed stale-head detection. Snapshot remains time-bound and does not prove branch behavior."
+      "test_result": "Two focused tests and the validator verify exact source refs, registry blob pins, source module counts, the proven PR-36→PR-38 and PR-40→main edges, PR-39 divergence, and fail-closed stale-head detection. Snapshot remains time-bound and does not prove branch behavior."
     },
     {
       "id": "PA-00-08",
@@ -8377,7 +8377,7 @@
         "ruff check src/financial_brain/paper/zoo_edges.py tests/test_zoo_h_targets.py and mypy src/financial_brain/paper/zoo_edges.py passed."
       ],
       "blocker": "A production-data monthly rebalance run with persisted evidence and prior-target retention has not yet been demonstrated.",
-      "last_audited_at_utc": "2026-11-27T00:35:00+00:00",
+      "last_audited_at_utc": "2026-11-27T06:05:00+05:30",
       "commit": "e30c0c38",
       "test_evidence": [
         "python -m pytest tests/test_zoo_h_targets.py tests/test_phase5_zoo_edges.py tests/test_phase5_zoo.py -q --basetemp=.pytest-pa0307-wide: 14 passed.",
@@ -8397,7 +8397,7 @@
         "python -m pytest tests/test_zoo_h_targets.py tests/test_phase5_zoo_edges.py tests/test_phase5_zoo.py -q --basetemp=.pytest-pa0308: 15 passed; Ruff passed for changed files."
       ],
       "blocker": "External alert delivery and a multi-session outage/recovery drill have not been verified; mypy on zoo.py also reports five existing diagnostics at unrelated lines.",
-      "last_audited_at_utc": "2026-11-27T00:36:25+00:00",
+      "last_audited_at_utc": "2026-11-27T06:06:25+05:30",
       "commit": "aac0176c",
       "test_evidence": [
         "python -m pytest tests/test_zoo_h_targets.py tests/test_phase5_zoo_edges.py tests/test_phase5_zoo.py -q --basetemp=.pytest-pa0308: 15 passed.",
@@ -8495,7 +8495,7 @@
         "Focused regression after full run: mode ledger and degraded-order gate, 2 passed; Ruff and mypy passed on changed modules."
       ],
       "blocker": "Heartbeat staleness is not yet automatically reconciled into operating modes for every component, and a supervisor/recovery drill across restart and open-position monitoring remains unverified.",
-      "last_audited_at_utc": "2026-11-27T00:55:20+00:00",
+      "last_audited_at_utc": "2026-11-27T06:25:20+05:30",
       "commit": "2738a8c5",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_operating_mode.py tests/test_forward_edge_heartbeats.py tests/test_forward_edge_session_runner.py -q --basetemp=.pytest-pa0312-full: 83 passed.",
@@ -8518,7 +8518,7 @@
         "Ruff and mypy passed for changed modules."
       ],
       "blocker": "No autonomous supervisor currently wakes handlers at retry_at or applies priority across multiple external feed producers; operators must rerun the session consumer, and callback side effects still require their own idempotency contracts.",
-      "last_audited_at_utc": "2026-11-27T01:06:17+00:00",
+      "last_audited_at_utc": "2026-11-27T06:36:17+05:30",
       "commit": "bc875c34",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_session_recovery.py tests/test_forward_edge_operating_mode.py tests/test_forward_edge_session_runner.py -q --basetemp=.pytest-pa0313: 84 passed.",
@@ -8538,7 +8538,7 @@
         "src/financial_brain/forward_edge/session_close.py continues to provide mark-aware carry and expiry classification as a separate primitive; no settlement mark is synthesized by the runner."
       ],
       "blocker": "Runner does not yet submit and reconcile forced intraday flatten intents, consume sourced option settlement/expiry marks, or persist carry valuations. These outcomes remain explicitly unresolved and block a complete session close.",
-      "last_audited_at_utc": "2026-11-27T01:26:02+00:00",
+      "last_audited_at_utc": "2026-11-27T06:56:02+05:30",
       "commit": "af125685",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_session_runner.py -q --basetemp=.pytest-pa0314-close-final: 86 passed.",
@@ -8578,7 +8578,7 @@
         "Existing independent controls cover restart replay (tests/test_forward_edge_session_runner.py::test_event_loop_replays_unacknowledged_event_after_restart), stale/missing input abstention, venue holiday/special-session pauses, Kite token-bucket quota and backpressure, and stream reconnect/queue-drop no-entry."
       ],
       "blocker": "Inject missing-minute gaps, process restarts, provider rate limits, and sourced market pauses into the same 20-session runner sequence; the current 20-session matrix is synthetic and its fault controls are covered only in separate tests, not as one prospective replay artifact.",
-      "last_audited_at_utc": "2026-11-27T01:26:02+00:00",
+      "last_audited_at_utc": "2026-11-27T06:56:02+05:30",
       "commit": "ba774cd9",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_pipeline_compat.py::test_twenty_consecutive_local_replay_sessions_are_deterministic_and_ordered -q --basetemp=.pytest-pa0316-final: 1 passed; 20 sessions replayed twice and outputs matched.",
@@ -8632,7 +8632,7 @@
         "portfolio.mutual_fund_adapter imports durable MF paper SUBSCRIBE/REDEEM rows as source-hash-bound canonical unit fills and separate fee events at the assigned NAV date. Redeemed proceeds are reclassified from available cash to a receivable; a later payout converts that claim to spendable cash only with a separately hashed payout source, reference and availability timestamp. NAV, units, gross/net, charges and payout amount/time must reconcile. The adapter explicitly labels the paper book and does not authenticate an RTA or broker."
       ],
       "blocker": "Partial: canonical event adapters now cover source-identified equity/ETF splits and distributions, option event imports, and MF subscriptions/redemptions with payout-aware receivables. Official corporate-action/entitlement ingestion, automated MF DB/payout orchestration, full margin/settlement handling and one transactional boundary across every desk OMS remain open.",
-      "last_audited_at_utc": "2026-11-27T15:32:00+00:00",
+      "last_audited_at_utc": "2026-11-27T21:02:00+05:30",
       "commit": "727958fe",
       "test_evidence": [
         "python -m pytest tests/test_derivatives_portfolio_adapter.py tests/test_derivatives_subledger.py tests/test_canonical_portfolio_ledger.py tests/test_capital_efficiency.py -q --basetemp .pytest-pa0402-options-accounting-final: 27 passed.",
@@ -8699,7 +8699,7 @@
         "Additional resource-specific partial-fill regressions cover long-option premium plus options-buying-power overrun and sellable-inventory overrun while instrument quantity remains within its separate cap; denied fills leave canonical positions unchanged."
       ],
       "blocker": "The durable reservation and cost-buffer boundary is integrated only in ForwardSessionRunner. All desk guards and OMS paths still need to share the transaction boundary, reconcile filled/cancelled orders to position-level resource usage, and source current margin, settlement, options buying-power and inventory limits.",
-      "last_audited_at_utc": "2026-11-27T16:58:59+00:00",
+      "last_audited_at_utc": "2026-11-27T22:28:59+05:30",
       "commit": "08cb9e00325d279851a160c8690e6051a628bfcc",
       "test_evidence": [
         "`python -m pytest --basetemp=.pytest-pa0404-cost-buffer-full tests/test_forward_edge_session_runner.py tests/test_portfolio_durable_reservations.py tests/test_canonical_portfolio_ledger.py tests/test_exit_coverage.py -q`: 134 passed in 375.67s.",
@@ -8847,7 +8847,7 @@
       "status": "PARTIAL",
       "evidence": [
         "`src/financial_brain/execution/oms/stops.py::evaluate_stop` provides side-correct quote triggers: long exits trigger on bid <= stop, short covers on ask >= stop. STOP_MARKET uses the observed executable side, so a gap-through is not filled at the stop price.",
-        "`evaluate_stop_path` now replays timezone-aware observations in timestamp order. The trigger observation arms the order; modeled latency starts at that time; a fill uses only a quote at or after the latency deadline. A STOP_LIMIT may remain live after triggering and fill against a later marketable quote. One snapshot\u2019s displayed quantity bounds the fill; repeated snapshots are not assumed to replenish liquidity.",
+        "`evaluate_stop_path` now replays timezone-aware observations in timestamp order. The trigger observation arms the order; modeled latency starts at that time; a fill uses only a quote at or after the latency deadline. A STOP_LIMIT may remain live after triggering and fill against a later marketable quote. One snapshot’s displayed quantity bounds the fill; repeated snapshots are not assumed to replenish liquidity.",
         "When a triggered stop has no executable depth, it returns no fill. When a stop-limit remains non-marketable, it reports `limit_not_marketable_queue_position_unknown` and does not invent queue priority or a fill.",
         "`StopObservation` now preserves `available_at` separately from source `observed_at`; the evaluator starts stop trigger/latency only when the quote is available and ignores quotes beyond the 30-second maximum source age. `StopExecution` preserves both clocks.",
         "`docs/edge-program/PA-04-09-stop-quote-clock-contract.md` records the clock/freshness contract and remaining integration scope.",
@@ -9096,7 +9096,7 @@
     },
     {
       "id": "PA-05-02",
-      "text": "Separate fixed per-order/per-scrip charges from bps charges; model realistic small-account lot rounding, especially \u20b950k\u2013\u20b92 lakh momentum books.",
+      "text": "Separate fixed per-order/per-scrip charges from bps charges; model realistic small-account lot rounding, especially ₹50k–₹2 lakh momentum books.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -9448,7 +9448,7 @@
         "scripts/trial_preservation_audit.py --check: protected ledger/manifests match pinned bytes; the audit explicitly does not reconstruct missing historical evidence."
       ],
       "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-26T16:33:27+00:00",
+      "last_audited_at_utc": "2026-11-26T22:03:27+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_f00.py tests/test_trial_preservation_audit.py -q --basetemp .pytest-pa0603: 57 passed.",
@@ -9468,7 +9468,7 @@
         "Direct evaluator/data-adapter bypass is still possible, and owner identity/custody is not independently authenticated."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-26T20:39:30+00:00",
+      "last_audited_at_utc": "2026-11-27T02:09:30+05:30",
       "commit": "b5607f25",
       "test_evidence": [
         "python -m pytest tests/test_research_evaluation_tiers.py -q --basetemp .pytest-pa0604: 11 passed.",
@@ -9488,7 +9488,7 @@
         "The ADR-0007 dynamic scorer and historical result artifacts remain on a separate unmerged ref and are not wired to require this ledger. Availability timestamps/data hashes are not independently attested, so this is a local fail-closed research boundary rather than independent custody."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-26T20:46:26+00:00",
+      "last_audited_at_utc": "2026-11-27T02:16:26+05:30",
       "commit": "1f89d292",
       "test_evidence": [
         "python -m pytest tests/test_family_registration.py tests/test_family_registration_ledger.py -q --basetemp .pytest-family-registration-ledger2: 14 passed.",
@@ -9508,7 +9508,7 @@
         "Market-data builders for cash accrual, index buy-hold, equal-weight, random, exposure-matched and cost-matched returns are not yet joined to a shared production runner; the input evidence hashes and exposure matching are declared identities, not independently recalculated by this report."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-26T20:49:18+00:00",
+      "last_audited_at_utc": "2026-11-27T02:19:18+05:30",
       "commit": "8c4d05c6",
       "test_evidence": [
         "python -m pytest tests/test_baseline_controls.py -q --basetemp .pytest-pa0606-comparison: 9 passed.",
@@ -9580,7 +9580,7 @@
         "Central promotion-pipeline enforcement and family-specific preregistration remain separate open requirements and are not claimed complete by this item."
       ],
       "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-26T21:02:00+00:00",
+      "last_audited_at_utc": "2026-11-27T02:32:00+05:30",
       "commit": "65ef6324",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_cluster_attribution.py tests/test_forward_edge_bootstrap.py -q --basetemp .pytest-pa0609-bootstrap: 12 passed.",
@@ -9631,10 +9631,10 @@
         "research.dual_skill_report.build_dual_skill_report computes forecast Brier loss and skill against an explicit null as one scientific outcome, and compounded strategy net return/excess versus a same-session benchmark as a separate economic outcome.",
         "The panels retain distinct forecast/economic source-hash sets and the report defines no combined score; it explicitly labels the economic comparison descriptive and not alpha certification.",
         "Tests verify both panel calculations, the case where positive forecast skill accompanies worse economic performance, and fail-closed missing/duplicate inputs. Three focused tests, Ruff and mypy pass.",
-        "Automatically joining forecasts to one prospective quote-backed and reconciled paper cohort is a separate end-to-end data integration requirement; this checklist item\u2019s two-outcome report is implemented."
+        "Automatically joining forecasts to one prospective quote-backed and reconciled paper cohort is a separate end-to-end data integration requirement; this checklist item’s two-outcome report is implemented."
       ],
       "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-26T21:14:50+00:00",
+      "last_audited_at_utc": "2026-11-27T02:44:50+05:30",
       "commit": "aa5c7a57",
       "test_evidence": [
         "python -m pytest tests/test_dual_skill_report.py -q --basetemp .pytest-pa0611-verify: 3 passed.",
@@ -9651,10 +9651,10 @@
         "research.fragility.build_fragility_report emits source-hashed descriptive slices by source date, trading session, instrument bucket, regime, exposure bucket, holding-period bucket, cost level, slippage bucket and exclusion filter, and reports top-five instrument concentration.",
         "Every dimension is explicit (including UNKNOWN rather than omission); sparse groups are labeled LOW_SAMPLE, IDs must be unique, and reports preserve both input and output hashes without selecting a winner.",
         "A dedicated source_date field is distinct from the trading session and included in the hashed input and report dimensions. Three focused tests, Ruff and mypy pass.",
-        "The checklist\u2019s fragility-diagnostic capability is implemented. Feeding every prospective cohort and wiring the report into strategy health are separate pipeline requirements, not hidden claims of this item."
+        "The checklist’s fragility-diagnostic capability is implemented. Feeding every prospective cohort and wiring the report into strategy health are separate pipeline requirements, not hidden claims of this item."
       ],
       "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-26T21:04:47+00:00",
+      "last_audited_at_utc": "2026-11-27T02:34:47+05:30",
       "commit": "237f6f7b",
       "test_evidence": [
         "python -m pytest tests/test_fragility.py -q --basetemp .pytest-pa0612-source-date: 3 passed.",
@@ -9671,10 +9671,10 @@
         "research.parameter_sensitivity freezes the candidate parameter grid and training/validation/test source identities before scoring, and requires the designated center to be the training-score winner.",
         "The report returns all held-out test values as descriptive-only, never ranks or selects a test winner, and explicitly records that the test period was not used for selection.",
         "A regression test gives a neighboring parameter a much better test score than the training-selected center and confirms the center remains training-selected with no test winner field. Three focused tests, Ruff and mypy pass.",
-        "Wiring every strategy searcher to this contract and running any approved data-backed sensitivity cohort are broader integration/evaluation work; this item\u2019s no-test-selection sensitivity capability is implemented."
+        "Wiring every strategy searcher to this contract and running any approved data-backed sensitivity cohort are broader integration/evaluation work; this item’s no-test-selection sensitivity capability is implemented."
       ],
       "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-26T21:05:35+00:00",
+      "last_audited_at_utc": "2026-11-27T02:35:35+05:30",
       "commit": "aa5c7a57",
       "test_evidence": [
         "python -m pytest tests/test_parameter_sensitivity.py -q --basetemp .pytest-pa0613-verify: 3 passed.",
@@ -9742,7 +9742,7 @@
         "The decision-contract requirement is implemented. Gate inputs remain caller-supplied rather than recomputed from a canonical evidence package; measurement provenance and universal evaluator wiring remain separate requirements."
       ],
       "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
-      "last_audited_at_utc": "2026-11-26T21:16:05+00:00",
+      "last_audited_at_utc": "2026-11-27T02:46:05+05:30",
       "commit": "30bf6813",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_f08.py tests/test_forward_edge_falsification.py tests/test_forward_edge_claim_tier.py -q --basetemp .pytest-pa0616-final: 40 passed.",
@@ -9762,7 +9762,7 @@
         "Registration/access clocks are still caller-supplied, hashes are local rather than independently custodied, and existing research runners are not forced through this registry; those broader governance integrations remain open."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-26T21:12:30+00:00",
+      "last_audited_at_utc": "2026-11-27T02:42:30+05:30",
       "commit": "82b16e1f",
       "test_evidence": [
         "python -m pytest tests/test_family_registry.py -q --basetemp .pytest-pa0617-concurrency2: 6 passed.",
@@ -9862,7 +9862,7 @@
     },
     {
       "id": "PA-07-06",
-      "text": "Reproduce H003's 12\u20131 momentum divided by trailing 250-day volatility, with safe denominators and missing-history abstention.",
+      "text": "Reproduce H003's 12–1 momentum divided by trailing 250-day volatility, with safe denominators and missing-history abstention.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -10223,7 +10223,7 @@
       "evidence": [
         "`portfolio.cross_desk_risk` computes current/shocked portfolio volatility, Euler marginal variance contributions, historical scenario VaR/expected shortfall, and factor exposure from caller-supplied covariance, scenarios and loadings.",
         "`forward_edge.strategy_attribution.attribute_strategy_pnl` reconciles strategy net P&L components to ledger values and emits covariance-based Euler risk contributions by strategy.",
-        "The current components do not estimate each strategy\u2019s marginal expected return, CVaR contribution or expected drawdown under stress as one aligned report; scenario inputs and source lineage remain caller-owned."
+        "The current components do not estimate each strategy’s marginal expected return, CVaR contribution or expected drawdown under stress as one aligned report; scenario inputs and source lineage remain caller-owned."
       ],
       "blocker": "Partial: volatility contributions, scenario portfolio tail losses and per-strategy P&L/risk attribution exist separately, but a per-strategy incremental expected-return, CVaR and expected-drawdown-under-stress decomposition is missing.",
       "last_audited_at_utc": "2026-11-27T04:49:22Z",
@@ -10745,7 +10745,7 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/forward_edge/option_surface.py validates one point-in-time source-hashed quote snapshot, finite expiry/strike terms, quote age and availability, spread limits, Black\u2013Scholes bounds/IV, call monotonicity and butterfly convexity; calendar-spread arbitrage is explicitly not claimed.",
+        "src/financial_brain/forward_edge/option_surface.py validates one point-in-time source-hashed quote snapshot, finite expiry/strike terms, quote age and availability, spread limits, Black–Scholes bounds/IV, call monotonicity and butterfly convexity; calendar-spread arbitrage is explicitly not claimed.",
         "The surface now excludes and records quotes wider than the frozen spread threshold, reports DEGRADED coverage, and still requires at least three clean strikes per expiry before returning a checked surface. tests/test_option_surface.py: 6 focused tests passed, including wide-quote exclusion with surviving arbitrage checks and fail-closed thin coverage. Ruff and mypy passed.",
         "Only synthetic fixture data has been verified; no authorized live-chain coverage, temporal stability, exchange-specific bounds, or calendar-spread test has been evidenced."
       ],
@@ -10756,11 +10756,11 @@
     },
     {
       "id": "PA-10-04",
-      "text": "Implement independently tested Black\u2013Scholes/Black-76 or suitable local pricing approximations for explanatory Greeks; price paper fills from actual quotes, never only theoretical midpoints.",
+      "text": "Implement independently tested Black–Scholes/Black-76 or suitable local pricing approximations for explanatory Greeks; price paper fills from actual quotes, never only theoretical midpoints.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/kernel/options.py implements European Black\u2013Scholes\u2013Merton reference prices, Greeks and bounded implied-volatility inversion with no-arbitrage bounds; the kernel now rejects non-finite rates/dividend yields/prices and invalid solver bounds.",
+        "src/financial_brain/kernel/options.py implements European Black–Scholes–Merton reference prices, Greeks and bounded implied-volatility inversion with no-arbitrage bounds; the kernel now rejects non-finite rates/dividend yields/prices and invalid solver bounds.",
         "tests/test_kernel_options.py covers textbook prices, put-call parity, finite-difference delta/vega, IV round trips, no-arbitrage refusal and invalid numerical inputs. Existing tests/test_paper_options_plan.py and tests/test_option_surface.py verify explanatory surface Greeks while paper plan entries price at observed ask and exits use observed bid; options quote quality requires displayed depth. 33 combined focused tests passed; Ruff and mypy passed.",
         "Model is European BSM and uses supplied carry inputs; exchange-specific settlement/style/early exercise behavior and independent numerical oracle coverage are not established. No live quote session evidence is present."
       ],
@@ -11009,7 +11009,7 @@
     },
     {
       "id": "PA-11-02",
-      "text": "Refrain from optimizing Four-Node on the same 2016\u20132026 samples until a new preregistered economic mechanism and untouched validation source exist.",
+      "text": "Refrain from optimizing Four-Node on the same 2016–2026 samples until a new preregistered economic mechanism and untouched validation source exist.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -11119,7 +11119,7 @@
     },
     {
       "id": "PA-11-09",
-      "text": "Implement N1\u2013N4 pivot confirmation timestamps and trade-time snapshots; chart annotations that appear later must never create earlier entries.",
+      "text": "Implement N1–N4 pivot confirmation timestamps and trade-time snapshots; chart annotations that appear later must never create earlier entries.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -12029,7 +12029,7 @@
         "tests/test_forward_edge_session_runner.py (flat close reconciliation, open-inventory risk gate, stale mark handling, partial/missed/rejected fill accounting)"
       ],
       "blocker": "The account-level reconciliation is present, but trade-level closed-outcome attribution and broader book/cross-book reconciliation remain incomplete.",
-      "last_audited_at_utc": "2026-11-27T11:28:50+00:00",
+      "last_audited_at_utc": "2026-11-27T16:58:50+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_session_runner.py -k \"live_paper_flat_close_reconciles_cash_costs_equity_and_zero_open_risk or live_paper_close_cannot_seal_open_inventory_without_risk_policy or stale_position_mark_is_journaled_without_zero_loss_substitution or partial_missed_and_rejected_scenarios_keep_requested_vs_filled_separate\" -q: 4 passed."
@@ -12048,7 +12048,7 @@
         "tests/test_phase5_pnl_attribution.py, tests/test_portfolio_trader_layer_attribution.py, tests/test_forward_edge_strategy_attribution.py"
       ],
       "blocker": "Industry/style/regime/option-premium/liquidity attribution and point-in-time, source-bound integration across the prospective paper books are not demonstrated as one complete return attribution.",
-      "last_audited_at_utc": "2026-11-27T11:33:01+00:00",
+      "last_audited_at_utc": "2026-11-27T17:03:01+05:30",
       "commit": null,
       "test_evidence": [
         "Existing attribution test modules provide arithmetic, reconciliation and risk-contribution coverage; PA-15-03 remains partial for the uncovered dimensions and runner integration."
@@ -12066,7 +12066,7 @@
         "src/financial_brain/forward_edge/options_spread.py::stress_option_market (separate scenario repricing; explicitly uncalibrated stress only)"
       ],
       "blocker": "Entry Greeks and observed quote attribution are not yet constructed from durable option trade/session evidence or emitted in daily session reports; the local Greek expansion remains approximate.",
-      "last_audited_at_utc": "2026-11-27T11:33:01+00:00",
+      "last_audited_at_utc": "2026-11-27T17:03:01+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_options_attribution.py tests/test_forward_edge_strategy_attribution.py tests/test_phase5_pnl_attribution.py -q: 22 passed.",
@@ -12086,7 +12086,7 @@
         "tests/test_paper_options_runner.py::test_direction_accuracy_is_scored_separately_from_option_premium_profit (direction is correct while option premium loses)."
       ],
       "blocker": "Underlying outcome source digests and direction evidence are caller supplied and explicitly unverified; the scorer is not yet integrated with the authenticated forward-market-data/session evidence pipeline.",
-      "last_audited_at_utc": "2026-11-27T11:37:20+00:00",
+      "last_audited_at_utc": "2026-11-27T17:07:20+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_paper_options_runner.py tests/test_paper_options_forward.py -q: 14 passed.",
@@ -12107,7 +12107,7 @@
         "tests/test_forward_edge_matched_benchmark.py (matched and unmatched exposure cases, return alignment and loss-bound validation)"
       ],
       "blocker": "The matching benchmark portfolio construction, source provenance, prospective book integration and serial-dependence-robust paired inference are not wired; supplied sector/beta/leverage/turnover metadata is not independently validated.",
-      "last_audited_at_utc": "2026-11-27T11:39:43+00:00",
+      "last_audited_at_utc": "2026-11-27T17:09:43+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_matched_benchmark.py -q: 3 passed.",
@@ -12127,7 +12127,7 @@
         "tests/test_forward_edge_execution_shortfall.py (buy/sell signs, partial fills, additive reconciliation, unknown/hypothetical reference disclosure, invalid order rejection)"
       ],
       "blocker": "The new per-order reference bridge is not yet populated from ForwardSessionRunner decision/arrival quote and fill events; quote-source attestation and the model-to-fill linkage are not integrated into daily evidence reports.",
-      "last_audited_at_utc": "2026-11-27T11:42:16+00:00",
+      "last_audited_at_utc": "2026-11-27T17:12:16+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_execution_shortfall.py -q: 3 passed.",
@@ -12147,7 +12147,7 @@
         "tests/test_paper_option_counterfactuals.py and tests/test_forward_edge_abstention.py: 13 passed."
       ],
       "blocker": "Accepted-vs-rejected comparison is not integrated across all equity/options candidate families; full eligible-universe and authenticated observation lineage are not connected to prospective runner reports.",
-      "last_audited_at_utc": "2026-11-27T11:45:17+00:00",
+      "last_audited_at_utc": "2026-11-27T17:15:17+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_paper_option_counterfactuals.py tests/test_forward_edge_abstention.py -q: 13 passed."
@@ -12166,7 +12166,7 @@
         "tests/test_forward_edge_performance_report.py (calendar buckets, trade basis points, exposures, capacity and invalid evidence)"
       ],
       "blocker": "The consolidated report is not wired to durable paper-session and OMS records; scheduled-session completeness and unresolved/open-trade outcomes must be joined before publishing it as the canonical trader report.",
-      "last_audited_at_utc": "2026-11-27T11:45:17+00:00",
+      "last_audited_at_utc": "2026-11-27T17:15:17+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_performance_report.py -q: 2 passed.",
@@ -12185,7 +12185,7 @@
         "tests/test_forward_edge_trade_expectancy.py (net win/loss/flat distribution, break-even calculation, unresolved denominator, incomplete-cost refusal)"
       ],
       "blocker": "Trade outcomes are supplied to the calculator rather than constructed from the canonical durable OMS/accounting journal; integration and source-bound cost completeness remain outstanding.",
-      "last_audited_at_utc": "2026-11-27T11:47:12+00:00",
+      "last_audited_at_utc": "2026-11-27T17:17:12+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_trade_expectancy.py -q: 2 passed.",
@@ -12204,7 +12204,7 @@
         "tests/test_forward_edge_account_period_report.py (cash/equity and P&L contribution reconciliation, MTD/cumulative windows, dimensional attribution)"
       ],
       "blocker": "The report builder accepts session snapshots and contribution rows but is not yet fed by the durable ForwardSessionRunner / canonical accounting journal; actual-source coverage and cash-day delivery are not wired.",
-      "last_audited_at_utc": "2026-11-27T11:52:26+00:00",
+      "last_audited_at_utc": "2026-11-27T17:22:26+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_account_period_report.py -q: 2 passed.",
@@ -12220,11 +12220,11 @@
       "status": "PARTIAL",
       "evidence": [
         "src/financial_brain/kernel/probability_calibration.py::evaluate_probability_calibration (strict out-of-time holdout, matured labels, model hash, reliability bins and Wilson intervals)",
-        "src/financial_brain/kernel/contextual_calibration.py::evaluate_contextual_calibration (new regime \u00d7 time-of-day reports; each context must be known by forecast time; low-sample groups remain explicitly uncalibrated)",
+        "src/financial_brain/kernel/contextual_calibration.py::evaluate_contextual_calibration (new regime × time-of-day reports; each context must be known by forecast time; low-sample groups remain explicitly uncalibrated)",
         "tests/test_kernel_contextual_calibration.py and tests/test_kernel_probability_calibration.py: 8 passed."
       ],
       "blocker": "Regime and time-of-day contexts are supplied to the report API and are not yet derived from frozen forward-session market features and joined to the durable forecast ledger; prospective calibration cohorts are absent.",
-      "last_audited_at_utc": "2026-11-27T11:50:03+00:00",
+      "last_audited_at_utc": "2026-11-27T17:20:03+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_kernel_contextual_calibration.py tests/test_kernel_probability_calibration.py -q: 8 passed.",
@@ -12244,7 +12244,7 @@
         "tests/test_forward_edge_signal_ablation.py (predeclared paired effect, equal-cost comparison, all-look multiplicity, post-hoc/cost/alignment rejection)"
       ],
       "blocker": "The ablation API accepts a caller-supplied registry of looks and return series; it is not yet bound to an authoritative complete research-look ledger or frozen paper/outcome cohorts, and normal-approximation p-values are not dependence robust.",
-      "last_audited_at_utc": "2026-11-27T11:55:02+00:00",
+      "last_audited_at_utc": "2026-11-27T17:25:02+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_signal_ablation.py -q: 3 passed.",
@@ -12264,7 +12264,7 @@
         "tests/test_forward_edge_discretion_evaluation.py (same-input override comparison and mismatch/cost-completeness refusal)"
       ],
       "blocker": "Human decision outcomes and model-default counterfactual outcomes are caller supplied and not joined to the immutable manual decision journal or authenticated market/session records; no prospective override cohort is available.",
-      "last_audited_at_utc": "2026-11-27T11:57:37+00:00",
+      "last_audited_at_utc": "2026-11-27T17:27:37+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_discretion_evaluation.py -q: 3 passed.",
@@ -12285,7 +12285,7 @@
         "tests/test_forward_edge_trade_loss_review.py (complete source references, missing/corrupt evidence and non-loss refusal)"
       ],
       "blocker": "The source-cited review record is a standalone builder and is not generated from canonical trade/incident journals or reviewed in a linked operator workflow; local hashes are not independent attestation.",
-      "last_audited_at_utc": "2026-11-27T11:59:26+00:00",
+      "last_audited_at_utc": "2026-11-27T17:29:26+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_trade_loss_review.py -q: 2 passed.",
@@ -12305,7 +12305,7 @@
         "tests/test_forward_edge_account_evidence_report.py (four activity classes, verified and excluded broker evidence, wrong-manifest conflict and tamper detection)"
       ],
       "blocker": "This report builder is not fed from the canonical account ledger/session audit, nor does the repository have a real configured broker custody trust root/provider; it cannot currently produce broker-verified account activity from actual sessions.",
-      "last_audited_at_utc": "2026-11-27T12:02:15+00:00",
+      "last_audited_at_utc": "2026-11-27T17:32:15+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_account_evidence_report.py -q: 2 passed.",
@@ -12326,7 +12326,7 @@
         "tests/test_forward_edge_profit_robustness.py (optimistic-fill dependence, extraordinary beta, conservative profit survival, alignment/base-case validation)"
       ],
       "blocker": "The robustness report consumes caller-supplied return scenarios and benchmark series rather than regenerating them from canonical trade-level costs and the forward paper ledger; actual quote/fill-model provenance and prospective sensitivity cohorts are not integrated.",
-      "last_audited_at_utc": "2026-11-27T12:05:54+00:00",
+      "last_audited_at_utc": "2026-11-27T17:35:54+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_profit_robustness.py -q: 3 passed.",
@@ -13124,7 +13124,7 @@
         "GitHub Actions run 46019366453: Ubuntu locked reproducibility succeeded and full tests progressed beyond source inventory but failed at capability-ownership freshness. Current ownership inventory regenerated; Windows jobs had not completed at last observation."
       ],
       "blocker": "Partial: run 46022012465 passed both locked-install jobs but failed both full test jobs. Local changes preserve owner-authorized holdout access and fail-closed execution data requirements while repairing the stale generated catalogue and test compatibility. A fresh hosted full-suite run must pass.",
-      "last_audited_at_utc": "2026-11-27T15:32:00+00:00",
+      "last_audited_at_utc": "2026-11-27T21:02:00+05:30",
       "commit": null,
       "test_evidence": [
         "python -m pytest tests/test_audit_reproducible_install.py tests/test_reproduce.py -q --basetemp .pytest-pa1801-audit2: 8 passed.",
@@ -13505,14 +13505,14 @@
         "git ls-remote: feature/forward-edge-f00-f01 at d97dacc78d36e36e1130f94547a5dab691ce12dc"
       ],
       "blocker": "Actual scheduled paper-runner checkout and external owner approvals remain unverified. Main branch protection and required checks are now verified separately in docs/edge-program/main-branch-protection.v1.md.",
-      "last_audited_at_utc": "2026-11-21T08:10:36+00:00",
+      "last_audited_at_utc": "2026-11-21T13:40:36+05:30",
       "commit": "8037c1f2",
       "artifact_sha256": "b94345baf3c680171f419dd15c542690bce2a4a0ec00347b1a5ff0612b8c5341",
       "test_result": "Baseline JSON schema parsed; detached checksum created. Snapshot records CI as in progress, not green, and records absent local market data rather than reusing a stale data claim."
     },
     {
       "id": "SL-00-02",
-      "text": "Generate machine-readable dependency graph of PR #34 and PR #36\u2013#40; reconcile stacked branches without replaying overwritten files as if newly validated.",
+      "text": "Generate machine-readable dependency graph of PR #34 and PR #36–#40; reconcile stacked branches without replaying overwritten files as if newly validated.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -13522,7 +13522,7 @@
         "PR #40 description declares #39 fixes included, but commit ancestry was not established; overlap and PR text are explicitly labeled as declarations, not ancestry."
       ],
       "blocker": "The stacked base-ref graph is captured and file overlaps are enumerated, but #39-to-#40 commit ancestry and content-level resolution for all overwritten files have not been independently reconciled.",
-      "last_audited_at_utc": "2026-11-21T08:10:36+00:00",
+      "last_audited_at_utc": "2026-11-21T13:40:36+05:30",
       "commit": "8037c1f2",
       "artifact_sha256": "f2711506358f95200f3f2aee4fd3aaea917305db6be7278a9c9f337312d2e4be",
       "test_result": "Live GitHub PR metadata and changed-filename pages fetched for #34 and #36-#40; graph structure and path overlaps serialized. No code/test result was transferred from one PR head to another."
@@ -13560,7 +13560,7 @@
         "Audit result: 13/13 registration timestamps and failure outcomes preserved; 3/13 input hashes and historical read windows present; missing historical facts are not backfilled."
       ],
       "blocker": "Ten historical trial rows have no matching dataset-hash/read-window manifest in the committed source. Their original data access cannot be reconstructed byte-for-byte from this repository.",
-      "last_audited_at_utc": "2026-11-21T08:13:54+00:00",
+      "last_audited_at_utc": "2026-11-21T13:43:54+05:30",
       "commit": "bd4ab91b",
       "test_evidence": [
         "tests/test_trial_preservation_audit.py",
@@ -13619,7 +13619,7 @@
         "docs/edge-program/source-inventory.v2.json and docs/edge-program/forward-engine-dependency-graph.v1.json regenerated and verified against current source"
       ],
       "blocker": "The local intraday/swing migration is implemented and exact-source-audited, but scanned sources contain no options, ETF-specific or mutual-fund book records; all 18 migrated accounts lack opening cash; 51 intraday rows with missing exits and five swing rows with incomplete entry facts remain unresolved. Settlement, tax, corporate actions, FX, margin, option lifecycle, fund allotment and external reconciliation remain outside the current ledger contract.",
-      "last_audited_at_utc": "2026-11-21T08:59:18+00:00",
+      "last_audited_at_utc": "2026-11-21T14:29:18+05:30",
       "commit": "d9a2fde7",
       "test_evidence": [
         "tests/test_canonical_portfolio_ledger.py",
@@ -13641,7 +13641,7 @@
         "docs/edge-program/canonical-migration-audit.v1.json (SHA-256 b41590765d3c8d3ef8b285744e0e123be45c9fb3da67559a71d28fa4bee9ee78)"
       ],
       "blocker": "The required UNRESOLVED labels and P&L promotion block are implemented, but the 51 source rows contain no recorded exit and no actual Kite/broker execution receipts were available to reconcile them. Keep them unresolved; resolve only after receipt-backed execution facts are added and re-audited.",
-      "last_audited_at_utc": "2026-11-21T09:27:23+00:00",
+      "last_audited_at_utc": "2026-11-21T14:57:23+05:30",
       "commit": "b4b3fae4",
       "test_evidence": [
         "tests/test_canonical_portfolio_ledger.py",
@@ -14766,7 +14766,7 @@
     },
     {
       "id": "SL-03-02",
-      "text": "Use one event-sourced learning state machine: `HYPOTHESIS \u2192 REGISTERED \u2192 TRAINED \u2192 OOS_TESTED \u2192 SHADOW \u2192 FORWARD_CANDIDATE \u2192 REVIEWED \u2192 RETIRED`.",
+      "text": "Use one event-sourced learning state machine: `HYPOTHESIS → REGISTERED → TRAINED → OOS_TESTED → SHADOW → FORWARD_CANDIDATE → REVIEWED → RETIRED`.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -15072,12 +15072,23 @@
     {
       "id": "SL-03-15",
       "text": "Implement familywise lineage: descendants share parent discovery-trial budget and cannot reset failure history by renaming.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/agents/research_budget.py enforces parent-to-family inheritance, rejects descendants and siblings that split a parent's family_id, and charges under-testing against historical family trials/resources.",
+        "tests/test_research_budget.py: 15 passed, including family rename, inherited trial/resource history, and sibling family-split cases.",
+        "Ruff and mypy passed for the modified module and tests.",
+        "docs/edge-program/SL-03-15-familywise-lineage-acceptance-2026-11-29.json records scope and source/test hashes."
+      ],
+      "blocker": "The shared allocator does not yet ingest immutable trial outcome verdicts, so descendants inherit trial counts and resource usage but the actual failure/no-edge history is not yet integrated.",
+      "last_audited_at_utc": "2026-11-29T16:55:00Z",
+      "commit": null,
+      "test_evidence": [
+        "python -m pytest -q tests/test_research_budget.py: 15 passed.",
+        "python -m ruff check src/financial_brain/agents/research_budget.py tests/test_research_budget.py: passed.",
+        "python -m mypy src/financial_brain/agents/research_budget.py --follow-imports=skip: passed."
+      ],
+      "test_result": "Parent-family lineage and historical family trial/resource inheritance are enforced; verdict archive integration remains outstanding."
     },
     {
       "id": "SL-03-16",
@@ -16772,7 +16783,7 @@
     },
     {
       "id": "SL-10-13",
-      "text": "Prohibit comparing one algorithm trained on 2016\u20132025 to an inferior baseline trained on older or less complete periods.",
+      "text": "Prohibit comparing one algorithm trained on 2016–2025 to an inferior baseline trained on older or less complete periods.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -17651,7 +17662,7 @@
         "src/financial_brain/learning/trajectory.py (logged transition schema)"
       ],
       "blocker": "Distributional targets are mathematical primitives; realistic net portfolio episodes and catastrophic path definitions are not integrated.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "tests/test_learning_risk_distribution.py",
@@ -17668,7 +17679,7 @@
         "src/financial_brain/learning/risk_distribution.py (quantile Bellman target and quantile-Huber loss with finite-input and clipping checks)"
       ],
       "blocker": "A quantile loss primitive exists, but no trainable critic, optimizer, or calibrated learned return distribution.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "tests/test_learning_risk_distribution.py::test_quantile_bellman_targets_preserve_distribution_and_clip_bounds",
@@ -17686,7 +17697,7 @@
         "src/financial_brain/risk/limits.py::expected_shortfall (empirical ES with thin-sample refusal)"
       ],
       "blocker": "The estimator is not connected to actual paper portfolio episode data and its iid episode-bootstrap interval does not model serial/regime dependence.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "tests/test_learning_risk_distribution.py::test_episode_cvar_reports_deterministic_uncertainty_interval",
@@ -17705,7 +17716,7 @@
         "src/financial_brain/learning/bellman.py"
       ],
       "blocker": "No Lagrangian constrained-MDP objective or shared integration; existing risk gates are separate components.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: separate risk checks and tabular Bellman research math; no constrained-MDP training loop."
@@ -17723,7 +17734,7 @@
         "src/financial_brain/learning/trajectory.py"
       ],
       "blocker": "No canonical temporal state builder supplies drawdown, loss streak, and remaining risk budget to learner policies.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: portfolio risk metrics and transition schema are not assembled into a time-varying RL observation."
@@ -17740,7 +17751,7 @@
         "src/financial_brain/learning/bellman.py"
       ],
       "blocker": "No integrated environment records forced liquidation and ruin as terminal outcomes without truncation.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: runner/order closure and terminal Bellman target exist separately; no ruin/forced-liquidation episode semantics."
@@ -17758,7 +17769,7 @@
         "src/financial_brain/risk/sizing.py"
       ],
       "blocker": "No policy-level uncertainty abstention or fractional-size study based on bootstrap and stress intervals.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: uncertainty primitives and risk sizing are disconnected; no bootstrap/stress interval abstention experiment."
@@ -17776,7 +17787,7 @@
         "src/financial_brain/forward_edge/risk_allocator.py"
       ],
       "blocker": "No matched replay comparison across mean, mean-variance, CVaR, and downside utility policies.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: separate risk metric and allocator implementations; no same-sample policy comparison harness."
@@ -17793,7 +17804,7 @@
         "src/financial_brain/forward_edge/approvals.py"
       ],
       "blocker": "Governed champion changes require approval, but no training contract freezes and verifies risk limits during training.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "tests/test_forward_edge_champion_governance.py::test_champion_change_fails_without_external_custody_or_exact_human_approval",
@@ -17811,7 +17822,7 @@
         "src/financial_brain/risk/stress.py"
       ],
       "blocker": "No complete versioned scenario family with historical-block provenance and transparent synthetic perturbation manifests.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: existing stress primitives do not form the required crash/reversal/volatility/margin-spike scenario set from historical blocks plus transparent perturbations."
@@ -17829,7 +17840,7 @@
         "src/financial_brain/learning/risk_distribution.py"
       ],
       "blocker": "No integrated size-scaling model spanning fat-tail execution costs, impact, and correlated drawdowns.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: bounded allocation and stress components are not calibrated for fat-tail costs and correlated book-drawdown sizing."
@@ -17846,7 +17857,7 @@
         "src/financial_brain/forecasting/null.py"
       ],
       "blocker": "Required baseline policies are not registered and evaluated on the common trading simulator.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: allocation and forecasting null references exist; no matched risk-budgeted cash/momentum, vol-targeted, and robust mean-variance trading baselines."
@@ -17865,7 +17876,7 @@
         "src/financial_brain/execution/oms/risk_gate.py"
       ],
       "blocker": "No unified adversarial risk-model error test suite proving fail-closed budget behavior across the paper runner.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: component health, covariance, throttle and OMS gates exist but are not verified together against missing inputs and correlation shocks."
@@ -17883,7 +17894,7 @@
         "src/financial_brain/learning/risk_distribution.py"
       ],
       "blocker": "The canonical approved decision manifest does not require expected tail loss and uncertainty fields.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: manifests/custody and tail estimator exist separately; approved policy schema does not require tail loss with uncertainty."
@@ -17900,7 +17911,7 @@
         "src/financial_brain/risk/sizing.py"
       ],
       "blocker": "No explicit monotonic allocation test across higher risk estimates at fixed expected value.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: risk allocation/sizing tests exist, but no invariant property test varies risk while holding expected value fixed."
@@ -17918,7 +17929,7 @@
         "src/financial_brain/portfolio/stress.py"
       ],
       "blocker": "No integrated long-horizon portfolio risk report with the full required metric set.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: individual drawdown/risk metrics exist; no long-horizon report combines rolling drawdown, time underwater, CVaR, cash drag and ruin probability."
@@ -17935,7 +17946,7 @@
         "src/financial_brain/forward_edge/champion_governance.py"
       ],
       "blocker": "No agent approval gate ties tail-loss uncertainty and catastrophic budget exceedance to rejection.",
-      "last_audited_at_utc": "2026-11-24T17:34:31+00:00",
+      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
       "commit": "73a7d8f4",
       "test_evidence": [
         "Source audit: tail estimates and champion governance exist separately; no policy acceptance gate rejects catastrophic tail loss over budget."
@@ -17977,7 +17988,7 @@
         "No dedicated `learning/world_model` transition estimator was found before this package."
       ],
       "blocker": "Conditional multivariate transition model and calibrated observable dynamics are absent.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of forecasting/null.py, forecasting/distribution.py, regime modules and learning package."
@@ -17993,7 +18004,7 @@
         "src/financial_brain/forecasting/null.py provides RandomWalk, Drift and stationary-block Climatology; no AR, explicit volatility, or resampled-residual world-model null suite."
       ],
       "blocker": "Only part of the requested null family exists; AR/volatility/residual-bootstrap comparisons remain absent.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "tests/test_phase5_forecasting.py; tests/test_phase5_walkforward.py (forecast null and scoring contracts)."
@@ -18009,7 +18020,7 @@
         "No in-house probabilistic past-only temporal-attention encoder with explicit horizon uncertainty found; forecasting/kronos.py is an external model adapter, not this owned architecture."
       ],
       "blocker": "Owned temporal encoder and evidence-controlled horizon uncertainty are not implemented.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of forecasting/kronos.py, forecasting/distribution.py and learning modules."
@@ -18025,7 +18036,7 @@
         "Execution cost and market forecast components exist separately; no independently calibrated agent-impact model restricted to observed participation levels is connected to exogenous world dynamics."
       ],
       "blocker": "Agent impact and exogenous dynamics are not separated in a shared calibrated environment.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of execution scenario, cost, forecasting and forward-edge modules."
@@ -18041,7 +18052,7 @@
         "ForecastDistribution constrains price paths positive; no scenario generator enforces market sessions, corporate-action adjustments and actual contract expiry/lifetime together."
       ],
       "blocker": "Market-calendar, corporate-action and instrument-lifetime constraints are not integrated into generated paths.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of forecasting/distribution.py, corpactions and options contract-lifecycle modules."
@@ -18081,7 +18092,7 @@
         "No adversarial policy optimizer over a learned market model with evaluation in a separately implemented replay simulator."
       ],
       "blocker": "Learned-world exploitation search and independent replay comparison are absent.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of learning/world-model, evaluation/replay, and forward-session simulator modules."
@@ -18097,7 +18108,7 @@
         "Forecast distributions expose horizon paths and quantiles, but no planner discounts rollout values as model uncertainty grows with horizon."
       ],
       "blocker": "Pessimistic uncertainty-aware model rollout valuation is not implemented.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of forecasting/distribution.py and learning package."
@@ -18113,7 +18124,7 @@
         "src/financial_brain/forecasting/ensemble.py provides regime-based scoring and a low-sample fallback, not model-disagreement triggers tied to policy fallback."
       ],
       "blocker": "Disagreement-based ensemble fallback is not integrated with policy execution.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of forecasting/ensemble.py and regime router tests."
@@ -18129,7 +18140,7 @@
         "Walk-forward and holdout evaluation infrastructure exists, but no world-model fitting API enforces train-only fitting, validation-only tuning and a one-time protected holdout."
       ],
       "blocker": "World-model training/tuning data partitions and one-time holdout custody are not wired.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of forecasting/walkforward.py, protected trial registry and model training paths."
@@ -18145,7 +18156,7 @@
         "Regime and chronological cohort tools exist, but no model validation across independently frozen liquidity and stress regimes at multi-step horizons."
       ],
       "blocker": "Independent liquidity/stress regime validation is not part of model evaluation.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of forecasting/walkforward.py, forward_edge/cohort_blocks.py, and regime/stress modules."
@@ -18161,7 +18172,7 @@
         "No randomized no-trade agent is evaluated both in a learned world model and independent real-data replay to detect manufactured easy profit."
       ],
       "blocker": "The required negative-control agent and paired falsification harness are absent.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of learning, evaluation/replay and forecast benchmark modules."
@@ -18177,7 +18188,7 @@
         "Climatology preserves sampled return blocks, while current forecast reports focus on terminal distribution metrics; path-level gaps, spreads, tails and autocorrelation fidelity are not jointly assessed."
       ],
       "blocker": "No path-level world-model fidelity report across all listed financial processes.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of forecasting/null.py, forecasting/calibration.py and liquidity/spread modules."
@@ -18193,7 +18204,7 @@
         "Forecasting supports multiple horizons, but no planning benefit gate accounts for horizon-dependent forecast degradation."
       ],
       "blocker": "Multi-step lookahead is not gated by conservative model-error-adjusted benefit.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of forecasting/walkforward.py and learning package."
@@ -18209,7 +18220,7 @@
         "Stationary bootstrap inference and separate forecast nulls exist, but no offline policy ranking sensitivity study across world-model variants and parameter bootstrap."
       ],
       "blocker": "Alternative world-model policy-ranking robustness study is absent.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of forward_edge/bootstrap.py, forecasting/null.py and learning package."
@@ -18225,7 +18236,7 @@
         "src/financial_brain/learning/world_model.py now emits hash-pinned `WORLD_MODEL_ONLY` rollout evidence with `promotion_allowed=false`; learning/trajectory.py also distinguishes replay/fixture/forward evidence."
       ],
       "blocker": "The non-promotable label primitive is implemented, but rollout storage, consumers, and an integrated promotion rejection path are not wired.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "tests/test_learning_world_model.py::test_rollout_manifest_is_hash_pinned_world_model_only_and_never_promotion_eligible",
@@ -18242,7 +18253,7 @@
         "Opportunity counterfactual primitives exist, but no common hypothetical-decision reconstruction binds visibility, selection, uncertainty, and observability limits into the world-model evidence pipeline."
       ],
       "blocker": "Counterfactual reconstruction is not integrated with model uncertainty and observable evidence boundaries.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "Source audit of opportunity learning/counterfactual and evaluation modules."
@@ -18258,7 +18269,7 @@
         "src/financial_brain/learning/world_model.py adds a preregistered coverage/PIT/sample-size gate returning RETIRE on calibration failure independent of trading P&L."
       ],
       "blocker": "Calibration decision helper exists, but monitoring, registry retirement and policy adapter enforcement remain absent.",
-      "last_audited_at_utc": "2026-11-24T17:44:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:14:00+05:30",
       "commit": "0b489da3",
       "test_evidence": [
         "tests/test_learning_world_model.py::test_calibration_gate_retires_an_overconfident_forecast_independent_of_returns",
@@ -18269,14 +18280,14 @@
     },
     {
       "id": "SL-16-01",
-      "text": "Define hierarchy levels: global risk governor \u2192 desk budget \u2192 strategy family \u2192 instrument proposal \u2192 execution timing.",
+      "text": "Define hierarchy levels: global risk governor → desk budget → strategy family → instrument proposal → execution timing.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
         "No five-level global governor/desk/family/instrument/execution hierarchy or single orchestrator; risk allocator and canonical runner are separate."
       ],
       "blocker": "No common hierarchical policy contract or end-to-end orchestration across all five levels.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of forward_edge/risk_allocator.py, strategy_pipeline.py, decision_custody.py and execution modules."
@@ -18292,7 +18303,7 @@
         "regime/brain.py uses point-in-time index trend, VIX/realized volatility, breadth and drawdown; events, liquidity state and session microstructure are not incorporated in the same label."
       ],
       "blocker": "Top-level regime feature set is incomplete and not connected to hierarchy.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of regime/brain.py and regime/breadth.py."
@@ -18308,7 +18319,7 @@
         "regime/brain.py emits discrete rule-based regime labels with reasons; no probabilistic regime belief posterior is exposed to policy."
       ],
       "blocker": "Probabilistic regime beliefs are not implemented for strategy selection.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of regime/brain.py and forecasting/ensemble.py."
@@ -18324,7 +18335,7 @@
         "regime/brain.py implements three-session hysteresis and immediate CRISIS transition, but no hidden-state probabilistic filter or policy-level churn test."
       ],
       "blocker": "Hysteresis exists in rule regime labels only; hidden-state policy integration is missing.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of regime/brain.py and its hysteresis tests."
@@ -18340,7 +18351,7 @@
         "Options risk/strategy modules provide expiry scenarios, but no hierarchical options option abstraction with start/termination and TTL is connected to a shared parent policy."
       ],
       "blocker": "Hierarchical option policy lifecycle and TTL are absent.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of forward_edge/options_risk.py, options strategy modules and learning package."
@@ -18384,7 +18395,7 @@
         "forecasting/ensemble.py implements forecast combination by model scores and regime sample thresholds; no regime-conditioned trading selector follows a measured global simple-selector baseline."
       ],
       "blocker": "A measured global trading-selector baseline and regime-conditioned policy comparison are absent.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of forecasting/ensemble.py, evaluation and learning modules."
@@ -18400,7 +18411,7 @@
         "forward_edge/risk_allocator.py checks covariance and caps per instrument/sector, but does not de-duplicate correlated momentum or overlapping Nifty/BankNifty direction across strategy families."
       ],
       "blocker": "Cross-family/index overlap policy constraints are missing.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of risk_allocator.py, forward_edge/portfolio_risk.py and options risk."
@@ -18416,7 +18427,7 @@
         "Risk allocator supports candidate volatility, correlation, sector concentration and cash residual; no shared desk budgets and total five-desk exposure accounting are wired."
       ],
       "blocker": "Cross-desk capital, beta and downside aggregation is not integrated.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of risk_allocator.py, portfolio ledger and desk modules."
@@ -18432,7 +18443,7 @@
         "Existing allocator and cash/forecast baselines are separate; no matched study compares risk-budgeted mixtures to learned, equal-weight and cash mixtures."
       ],
       "blocker": "Mixture policy ablation on identical data and costs is absent.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of forward_edge/risk_allocator.py, forecasting/null.py and portfolio evaluation."
@@ -18448,7 +18459,7 @@
         "forward_edge/strategy_pipeline.py persists a candidate into runner decisions, manifest, risk and OMS, but no linked parent/child proposals and projected final policy action exist."
       ],
       "blocker": "Hierarchical proposal lineage across levels is not represented.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of strategy_pipeline.py and forward_edge/session_runner.py."
@@ -18464,7 +18475,7 @@
         "learning/trajectory.py carries episode/horizon identity; no multi-timescale reward settlement enforces that slower monthly outcomes cannot influence 15-minute option actions before resolution."
       ],
       "blocker": "Reward availability is not modeled across asynchronous strategy horizons.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of trajectory.py, outcome attribution and options episodes."
@@ -18480,7 +18491,7 @@
         "Strategy eligibility and runner session config can freeze versions, but no joint strategy-family and regime-router version lock is used by a forward cohort."
       ],
       "blocker": "No cohort-level joint router/version lock.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of kernel/registry.py, forward_edge/session_runner.py and forecasting/ensemble.py."
@@ -18496,7 +18507,7 @@
         "forecasting/ensemble.py refuses per-regime forecast weights below a minimum sample and falls back globally; trading policy selector does not inherit this regime uncertainty gate."
       ],
       "blocker": "Forecast routing fallback exists, but no policy-level uncertainty-minimum fallback.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of forecasting/ensemble.py and tests/test_phase5_forecasting.py."
@@ -18512,7 +18523,7 @@
         "Regime and session code have isolated stress/expiry checks, but no integrated abrupt-state, overnight, holiday, reconstitution and expiry transition matrix for hierarchy."
       ],
       "blocker": "Cross-domain hierarchy boundary stress suite is missing.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of regime, calendar, corpactions and options lifecycle tests."
@@ -18528,7 +18539,7 @@
         "Forecast ensemble and portfolio allocator can each alter scores/weights; no predeclared hierarchical layer ablation isolates after-cost economics from relabeling."
       ],
       "blocker": "No frozen same-sample layer ablation report.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of forward_edge evaluation and learning packages."
@@ -18544,7 +18555,7 @@
         "Risk allocation uses covariance/concentration but no family-level negative-correlation and beta-controlled true-diversification diagnostic is integrated."
       ],
       "blocker": "Family diversification after market/sector beta control is not measured.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of forward_edge/risk_allocator.py, risk/decompose.py and factor attribution."
@@ -18560,7 +18571,7 @@
         "No system-level report publishes `NO_DIVERSIFIED_EDGE` when candidates collapse to a shared factor without independent benefit."
       ],
       "blocker": "No cross-family diversified-edge evidence gate or report status.",
-      "last_audited_at_utc": "2026-11-24T17:48:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:18:00+05:30",
       "commit": "07c28a82",
       "test_evidence": [
         "Source audit of portfolio attribution, opportunity dashboard and risk allocator."
@@ -18576,7 +18587,7 @@
         "src/financial_brain/learning/prequential.py journals sealed predictions, decision/forecast hashes and later net-reward outcomes with fill, mark, cost and final-horizon hashes; no source-data ingestion or economic field-level reconciliation."
       ],
       "blocker": "Evidence is hash-linked, but joins and validates actual forecast/fill/mark/cost records from canonical ledgers are not integrated.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "tests/test_learning_prequential.py::test_prequential_order_prediction_then_realized_outcome_then_shadow_update"
@@ -18589,10 +18600,10 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "PrequentialJournal enforces predict/seal \u2192 later observe \u2192 later shadow update; no one-step forecast scoring is computed by the journal."
+        "PrequentialJournal enforces predict/seal → later observe → later shadow update; no one-step forecast scoring is computed by the journal."
       ],
       "blocker": "No scoring calculation or callable learner update is integrated with the causal journal.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "tests/test_learning_prequential.py::test_prequential_order_prediction_then_realized_outcome_then_shadow_update"
@@ -18608,7 +18619,7 @@
         "Journal accepts only settled outcomes; it does not schedule unresolved horizon maturities across options, intraday, swing and monthly books."
       ],
       "blocker": "No multi-horizon delayed outcome queue or book adapters.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "tests/test_learning_prequential.py (settled outcome must follow a sealed prediction)."
@@ -18624,7 +18635,7 @@
         "No bounded incremental linear/logistic optimizer or contextual bandit posterior learner found in learning package."
       ],
       "blocker": "Incremental estimators and versioned optimizer snapshots are absent.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of learning and opportunity learning modules."
@@ -18665,7 +18676,7 @@
         "No predeclared sliding-window, exponential-decay and frozen-window learner alternatives or common comparison registry found."
       ],
       "blocker": "Candidate update-window policies are not implemented.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of online learning and research ensemble modules."
@@ -18681,7 +18692,7 @@
         "Separate diagnostic components exist for feature/model drift, regime shifts, execution quality and P&L health, but no independent five-channel drift-monitor pipeline is integrated."
       ],
       "blocker": "No common independently tracked drift alarm system.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of research/diagnostics.py, risk/degradation.py, risk/health.py and execution health."
@@ -18697,7 +18708,7 @@
         "Hierarchy contract guarantees safe CASH/WAIT/CLOSE actions, but no drift-monitor adapter lowers confidence or routes an active policy to CASH."
       ],
       "blocker": "Drift alarms do not control the paper policy; no wired safe routing.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of learning/hierarchy.py and research diagnostics."
@@ -18713,7 +18724,7 @@
         "research/diagnostics.py and risk/degradation.py include MMD/CUSUM-style detectors; no ADWIN/Page-Hinkley comparison or false-alarm benchmark on autocorrelated financial data."
       ],
       "blocker": "Detector family comparison and autocorrelation-aware false-alarm study are absent.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of risk/degradation.py, research/diagnostics.py and their tests."
@@ -18729,7 +18740,7 @@
         "Regime labels and bootstrap uncertainty components exist independently, but no online monitor separates ordinary variance from structural changes with regime-conditioned intervals."
       ],
       "blocker": "No joined variance/change attribution and calibrated uncertainty monitor.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of regime/brain.py, risk/degradation.py and forward_edge/bootstrap.py."
@@ -18745,7 +18756,7 @@
         "Market feed, exchange calendar and settlement health gates exist in other modules; prequential journal does not consume them to freeze updates on holiday, feed loss or corrupt history."
       ],
       "blocker": "Update safety gate is not connected to market, calendar, settlement or data-quality state.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of learning/prequential.py, forward_edge/market_data.py and settlement modules."
@@ -18761,7 +18772,7 @@
         "Prequential journal restricts all update records to SHADOW_ONLY, but there is no continuously updating learner paired with an unchanged champion through an evaluation cohort."
       ],
       "blocker": "Shadow update log is a contract only; live champion/control sleeve and cohort comparison are not wired.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of learning/prequential.py and forward_edge/champion_governance.py."
@@ -18777,7 +18788,7 @@
         "Champion governance hashes policy transitions and rolls back to a safe policy; it does not checkpoint exact learner weights, RNG state, feature version, watermark and causal cutoff."
       ],
       "blocker": "Exact reproducible training checkpoint and state rollback are absent.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of forward_edge/champion_governance.py, patterns/learning.py and prequential journal."
@@ -18793,7 +18804,7 @@
         "Forward evaluation and bootstrap components have session/sample gates but no explicit effective-sample-size and independent-period threshold for a retrained learner evaluation slot."
       ],
       "blocker": "No retrained-policy ESS and period eligibility gate.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of evaluation, forward_edge and learning modules."
@@ -18836,7 +18847,7 @@
         "Existing forward evaluation uses fixed review cohorts and block-bootstrap inference; no repeated sequential test can peek inside a protected prospective evaluation."
       ],
       "blocker": "No registered alpha-spending/e-value or frozen-review control is integrated for online learner checks.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of forward_edge/bootstrap.py, evaluation/sequential modules and trial registry."
@@ -18852,7 +18863,7 @@
         "Synthetic fixtures exist, but no dedicated negative-control experiment where short-lived apparent profit reverts toward its long-run mean is wired to drift detection."
       ],
       "blocker": "Profitable-short-window drift negative-control study is absent.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of learning, regime, forecasting nulls and negative-control tests."
@@ -18868,7 +18879,7 @@
         "Champion governance requires scoped human approval and pre-entry custody for paper champion changes; no explicit new eligible cohort is bound to each strategy-policy change."
       ],
       "blocker": "Owner approval does not yet verify that a fresh eligible cohort has completed for the exact new policy.",
-      "last_audited_at_utc": "2026-11-24T17:55:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
       "commit": "5840e6b1",
       "test_evidence": [
         "Source audit of forward_edge/champion_governance.py, forward_edge/eligibility.py and session runner."
@@ -18884,7 +18895,7 @@
         "`paper/zoo_edges.py` keeps separate H003, H005 and P3 strategy IDs and registered signal definitions; transaction cost schedules still resolve through shared approximate paper costs and development-branch source provenance is not frozen."
       ],
       "blocker": "Exact historical source commit and per-strategy cost-schedule manifests are not pinned.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "tests/test_zoo_h_targets.py; tests/test_phase5_zoo_edges.py"
@@ -18900,7 +18911,7 @@
         "`evaluation.edges.load` now filters its point-in-time daily universe to tradable NSE EQ `STK` instruments before ADV ranking, excluding ETF/MF units from ordinary-share momentum; prior reported contamination has not been recomputed or routed into their separate desk books."
       ],
       "blocker": "Prospective stock-universe guard is implemented; historical result reconciliation and separate ETF/MF evaluation are still missing.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "tests/test_zoo_h_targets.py::test_momentum_equity_universe_excludes_etfs_and_mutual_fund_units",
@@ -18917,7 +18928,7 @@
         "`evaluation.edges.load` uses date-specific tradable stock snapshots and daily ADV; H targets use only history through their rebalance date. Full decision timestamp/rebalance contract, point-in-time constituents, whole-share account constraints and locked capital assumptions are not unified."
       ],
       "blocker": "Some point-in-time universe controls exist, but the complete portfolio decision/rebalance/capital contract is not frozen.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "tests/test_zoo_h_targets.py::test_momentum_equity_universe_excludes_etfs_and_mutual_fund_units",
@@ -18934,7 +18945,7 @@
         "`evaluation.edges` applies net stock-book costs and compares with a liquidity-matched universe, but the full required cash/Nifty 500 TRI/sector-factor/fixed-turnover-random/frozen-policy baseline family is not aligned for H candidates."
       ],
       "blocker": "No complete matched benchmark panel per H003/H005/P3 candidate.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of evaluation/edges.py, paper/zoo_edges.py and performance evaluation."
@@ -18950,7 +18961,7 @@
         "`features/prices.py` applies corporate-action price adjustment and point-in-time universe snapshots include names through delisting; no candidate-level validation report reconciles dividend, delisting, and action-adjusted H results."
       ],
       "blocker": "Candidate methodology has not been independently validated against dividend-adjusted delisted-name cohorts.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of features/prices.py, corpactions and evaluation/edges.py."
@@ -18966,7 +18977,7 @@
         "Existing features include 12-1 momentum, 52-week high distance, volatility, ADV/liquidity and industry/breadth measures, but no frozen per-name vector combines them with as-of versioned semantics."
       ],
       "blocker": "No common versioned feature vector for the selector.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of features/indicators.py, evaluation/edges.py and regime/breadth.py."
@@ -19008,7 +19019,7 @@
         "No CASH/H005/H003/P3 contextual learner trained solely on fully settled prior monthly outcomes exists; the new hierarchy module only supplies safe action/decision contracts."
       ],
       "blocker": "No month-level strategy selector or contextual training loop.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of paper/zoo_edges.py, learning/prequential.py and learning/hierarchy.py."
@@ -19024,7 +19035,7 @@
         "P2 has rule-based trailing-volatility scaling; no bounded RL sizing challenger shares an explicit fixed portfolio downside/risk budget with H003/H005/P3."
       ],
       "blocker": "RL sizing agent and matched fixed-risk experiment are absent.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of paper/zoo_edges.py, forward_edge/risk_allocator.py and learning modules."
@@ -19040,7 +19051,7 @@
         "`forward_edge.risk_allocator` allocates across candidates using risk penalties; no H-strategy candidate run compares matched adaptive reallocation against unchanged registered H005/H003/P3 books."
       ],
       "blocker": "No frozen matched adaptive-vs-fixed H cohort.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of risk_allocator.py, paper/zoo.py and evaluation."
@@ -19056,7 +19067,7 @@
         "`costs.india` itemizes brokerage, STT, exchange, SEBI, stamp, GST, depository and impact assumptions, but H books do not evaluate all schedules and impact across account-size scenarios."
       ],
       "blocker": "Statutory schedule verification, account-size scenarios and rebalance impact attribution remain unconnected to H trials.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of costs/india.py, costs/calculator.py and paper/zoo.py."
@@ -19072,7 +19083,7 @@
         "`evaluation.edges.judge` reports split-period net performance, but no dependence-robust downside interval over independent monthly H candidate periods is published."
       ],
       "blocker": "Conservative H monthly excess intervals and period-independence checks are absent.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of evaluation/edges.py and forward_edge/bootstrap.py."
@@ -19088,7 +19099,7 @@
         "`learning.prequential.py` can withhold update until a final horizon outcome settles, but the monthly H selector/reward pipeline is not connected to it."
       ],
       "blocker": "H reward remains a paper settlement stream, not a versioned delayed selector reward.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "tests/test_learning_prequential.py; source audit of paper/zoo.py."
@@ -19104,7 +19115,7 @@
         "Corporate-action event sources and event filters exist, but no independent preregistered corporate-event exclusion for H momentum trials records the search cost."
       ],
       "blocker": "H-specific event exclusion and preregistration absent.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of corpactions, feature and evaluation modules."
@@ -19120,7 +19131,7 @@
         "Protected-trial budget/registration tools and frozen strategy records exist, but historical H runs are not captured under an explicit allowed-training lineage and new protected selectors are not tied to authorized budget consumption."
       ],
       "blocker": "Historical training-use authorization and selector trial-budget integration are incomplete.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of patterns/study.py, evaluation trial registry and zoo candidates."
@@ -19136,7 +19147,7 @@
         "H003/H005 target generation has local paper-zoo track identifiers; there is no shadow-only CASH/H005/H003/P3 selector compared to all fixed books on exactly matched economics."
       ],
       "blocker": "The selector and matched fixed-cohort experiment have not been launched.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of paper/zoo.py, paper/zoo_edges.py and forward-edge shadow/cohort modules."
@@ -19152,7 +19163,7 @@
         "Portfolio covariance/sector and factor attribution modules exist, but no H003/H005/P3 overlap report decomposes common momentum beta from independent alpha."
       ],
       "blocker": "No candidate-family beta-controlled overlap diagnostics.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of risk/decompose.py, forward_edge/portfolio_risk.py and H zoo."
@@ -19168,7 +19179,7 @@
         "`learning.hierarchy.available_global_actions` exposes CASH/WAIT/CLOSE, but stale feed, dividend anomaly, support and risk-review gates are not wired to the H selector."
       ],
       "blocker": "Safe actions exist; fail-closed selector conditions are not integrated.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "tests/test_learning_hierarchy.py::test_safe_actions_are_available_without_any_alpha_candidates",
@@ -19185,7 +19196,7 @@
         "`paper.zoo` stores daily P&L/targets and strategy verdicts, but no causal monthly H report combines forecast, chosen holdings, decision time, itemized cost, rejected alternatives, net excess and drawdown."
       ],
       "blocker": "Causal monthly candidate report is incomplete.",
-      "last_audited_at_utc": "2026-11-24T18:03:00+00:00",
+      "last_audited_at_utc": "2026-11-24T23:33:00+05:30",
       "commit": "57529d79",
       "test_evidence": [
         "Source audit of paper/zoo.py, paper/zoo_edges.py and reporting."
@@ -21969,7 +21980,7 @@
     },
     {
       "id": "SL-27-02",
-      "text": "Create evidence graph from hypothesis \u2192 inputs \u2192 model \u2192 backtest \u2192 critiques \u2192 outcomes \u2192 promotion decision.",
+      "text": "Create evidence graph from hypothesis → inputs → model → backtest → critiques → outcomes → promotion decision.",
       "source_checked": false,
       "status": "UNASSESSED",
       "evidence": [],
@@ -23199,7 +23210,7 @@
     },
     {
       "id": "SL-33-11",
-      "text": "Implement end-to-end fixture campaign: auto-propose \u2192 register \u2192 train \u2192 falsify \u2192 shadow \u2192 reject known bad strategy.",
+      "text": "Implement end-to-end fixture campaign: auto-propose → register → train → falsify → shadow → reject known bad strategy.",
       "source_checked": false,
       "status": "UNASSESSED",
       "evidence": [],
@@ -23499,7 +23510,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T16:20:12Z",
+    "as_of_utc": "2026-11-29T17:02:00Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -24273,6 +24284,7 @@
       "SL-03-12",
       "SL-03-13",
       "SL-03-14",
+      "SL-03-15",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24660,13 +24672,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1158,
+    "audited_count": 1159,
     "status_counts": {
       "COMPLETE": 126,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 1021,
-      "UNASSESSED": 220
+      "PARTIAL": 1022,
+      "UNASSESSED": 219
     },
     "verified_complete_count": 126,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -24829,7 +24841,7 @@
     "COMPLETE": 126,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 1021,
-    "UNASSESSED": 220
+    "PARTIAL": 1022,
+    "UNASSESSED": 219
   }
 }
