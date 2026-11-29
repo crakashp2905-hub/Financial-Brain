@@ -15417,15 +15417,17 @@
         "__future__",
         "dataclasses",
         "datetime",
+        "decimal",
         "financial_brain.strategies.specs",
         "random",
+        "re",
         "typing"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/strategies/execution_rules.py",
-      "source_sha256": "bf49fec372b0f0cd09aa965290eee4600149a17c0b2d8be330c3081860dc8254",
+      "source_sha256": "5d5dee5be45f088ad1b240cfca591f963b4364547d82a6b69310309d0326a070",
       "test_paths": []
     },
     {

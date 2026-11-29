@@ -15367,13 +15367,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Exit replay treats ambiguous OHLC stop/target bars conservatively and counts ambiguity; no RL simulator integration enforcing this on every transition."
+        "src/financial_brain/strategies/execution_rules.py keeps adverse-first STOP on ambiguous OHLC overlap and adds resolve_intrabar_with_path() for sourced tick/quote/depth ordering evidence.",
+        "Path resolution requires timezone-aware in-bar observations, stable source identity, valid SHA-256 per observation, contiguous sequence numbers and observed crossings of both barriers; incomplete paths fall back to STOP or explicit UNRESOLVED.",
+        "tests/test_algo_structure_exec.py: 20 passed, including target-first observed path and sequence-gap fail-closed behavior; Ruff and mypy passed.",
+        "docs/edge-program/SL-04-10-intrabar-adverse-path-evidence-2026-11-29.json records source hashes and unclosed simulator/coverage integration."
       ],
-      "blocker": "Adverse-first/unresolved behavior is not mandatory in a common simulator.",
-      "last_audited_at_utc": "2026-11-24T18:10:00Z",
-      "commit": "2b34a2f8",
+      "blocker": "No common forward-learning/paper simulator requires this resolver across all stop/target transitions, and contiguous sequence values alone do not prove source coverage completeness.",
+      "last_audited_at_utc": "2026-11-29T18:42:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of market event, forward runner, durable journal, execution scenario, exit replay, portfolio ledger and trade-admissibility modules; no new implementation claimed."
+        "python -m pytest -q tests/test_algo_structure_exec.py: 20 passed.",
+        "python -m ruff check src/financial_brain/strategies/execution_rules.py tests/test_algo_structure_exec.py: passed.",
+        "python -m mypy src/financial_brain/strategies/execution_rules.py --follow-imports=silent: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-04-10-intrabar-adverse-path-evidence-2026-11-29.json",
+          "sha256": "974f887a12667c03797acb3bff220b244c2c00c562cec192394f3490cc4db36d"
+        }
       ]
     },
     {
