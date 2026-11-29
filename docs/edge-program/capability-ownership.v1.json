@@ -54,6 +54,18 @@
       "boundary": "Plans abstract prospective effort units from sealed evidence, information gain and allocator history under period/family caps. It does not execute candidates, meter host resources, authenticate cited evidence or reconstruct incomplete historical search totals."
     },
     {
+      "id": "matched_strategy_baseline_evaluation",
+      "category": "evaluation",
+      "owner": "src/financial_brain/evaluation/matched_baselines.py",
+      "owner_symbol": "compare_matched_baselines",
+      "implementations": [
+        "scripts/research/compare_matched_baselines.py",
+        "tests/test_matched_baselines.py",
+        "docs/research/matched-baseline-comparison-v1.md"
+      ],
+      "boundary": "Compares frozen paired session-level cost-net returns with N2, opening-range, exposure-matched random and no-trade controls using dependence-aware block-bootstrap intervals. It cannot create market results, authenticate upstream fills/costs or repair a contaminated holdout."
+    },
+    {
       "id": "strategy_identity_lifecycle",
       "category": "strategy",
       "owner": "src/financial_brain/forward_edge/registry.py",
@@ -1072,6 +1084,12 @@
       "path": "src/financial_brain/evaluation/market_timing.py",
       "module_role": "strategy_research_or_evaluation",
       "module_owner": "src/financial_brain/evaluation/market_timing.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/evaluation/matched_baselines.py",
+      "path": "src/financial_brain/evaluation/matched_baselines.py",
+      "module_role": "strategy_research_or_evaluation",
+      "module_owner": "src/financial_brain/evaluation/matched_baselines.py"
     },
     {
       "capability_id": "module:src/financial_brain/evaluation/metalabel.py",

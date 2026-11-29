@@ -7269,15 +7269,29 @@
       "id": "FB-2538",
       "text": "Benchmark against simple N2 breakout, opening-range breakout, random-entry matched-exposure, and no-trade baselines. **Acceptance:** Report incremental net alpha and uncertainty.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "Audited scripts/research/four_node_grid.py and docs/strategies/four_node/results/README.md. The committed result reports Four-Node variants only and contains no incremental comparison against N2-only, opening-range, matched-exposure random-entry or no-trade baselines.",
-        "No qualifying benchmark report or baseline runner was found; the requested baseline comparison work is not started."
+        "src/financial_brain/evaluation/matched_baselines.py compares frozen daily cost-net returns for FOUR_NODE against N2_BREAKOUT, OPENING_RANGE, RANDOM_MATCHED and NO_TRADE arms, requiring fixed-capital basis, exact session pairing and gross notional INR-minute random exposure matching.",
+        "Paired incremental net bps and familywise intervals use a five-session moving-block bootstrap with Bonferroni adjustment across all four controls; inputs bind dataset, candidate, cost-schedule, protocol and canonical session-arm-row hashes.",
+        "scripts/research/compare_matched_baselines.py writes a hashed report and refuses to overwrite its frozen input; docs/research/matched-baseline-comparison-v1.md specifies the data contract and limitations.",
+        "docs/strategies/four_node/results/README.md records that the prior 2024+ test period was exposed to all 128 variants and that its NPZ market inputs are absent; no contaminated result is represented as a clean baseline comparison.",
+        "docs/edge-program/FB-2538-matched-baseline-engine-acceptance-2026-11-29.json (hashed acceptance record; synthetic tests only)."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-24T20:47:15Z",
-      "commit": null,
-      "test_evidence": []
+      "blocker": "A permitted frozen session-level market cohort and independently validated net-return outputs for all five arms are absent. The old four-node holdout is contaminated; the evaluator cannot reconstruct raw fills/costs or grant data permissions.",
+      "last_audited_at_utc": "2026-11-29T09:40:26Z",
+      "commit": "ae1191f5",
+      "test_evidence": [
+        "python -m pytest tests/test_matched_baselines.py -q: 5 passed, including paired inference reproducibility, missing-arm rejection, random exposure matching, no-trade semantics and CLI report hashing; inputs are synthetic fixtures.",
+        "Ruff, targeted mypy and compileall passed for the new evaluator and CLI."
+      ],
+      "test_result": "A deterministic, dependence-aware, cost-net baseline comparison engine and CLI are implemented, but no real-market report is available. FB-2538 remains PARTIAL until a clean permitted cohort and verified N2, opening-range, matched-random and no-trade outcomes are supplied.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-2538-matched-baseline-engine-acceptance-2026-11-29.json",
+          "sha256": "3df6e5929ff26ccf2cee1418ed4d11c57a2890154bc7317906d58f1f0c597ba6"
+        }
+      ],
+      "artifact_hash": "3df6e5929ff26ccf2cee1418ed4d11c57a2890154bc7317906d58f1f0c597ba6"
     },
     {
       "id": "FB-2539",
@@ -24034,9 +24048,9 @@
     "audited_count": 1125,
     "status_counts": {
       "COMPLETE": 118,
-      "PARTIAL": 989,
+      "PARTIAL": 990,
       "EXTERNAL_BLOCKED": 7,
-      "NOT_STARTED": 11,
+      "NOT_STARTED": 10,
       "UNASSESSED": 253
     },
     "verified_complete_count": 118,
@@ -24198,9 +24212,9 @@
   },
   "counts_by_status": {
     "COMPLETE": 118,
-    "PARTIAL": 989,
+    "PARTIAL": 990,
     "EXTERNAL_BLOCKED": 7,
-    "NOT_STARTED": 11,
+    "NOT_STARTED": 10,
     "UNASSESSED": 253
   }
 }

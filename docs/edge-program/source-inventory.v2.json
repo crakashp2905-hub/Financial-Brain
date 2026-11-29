@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 832,
+  "source_count": 833,
   "sources": [
     {
       "capability_ids": [],
@@ -1995,6 +1995,26 @@
       "parse_status": "ok",
       "source": "src/financial_brain/evaluation/market_timing.py",
       "source_sha256": "c93a067cefa177206ed5bcdfaa47fc2be9ba1811fc7f1a7271feb69e468575b5",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "math",
+        "numpy",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/evaluation/matched_baselines.py",
+      "source_sha256": "67a8839f05cca2573c49b626042d674c8714e34e86bd7a5a7decc7ea946e52d2",
       "test_paths": []
     },
     {
@@ -15161,6 +15181,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 797,
+  "unassessed_count": 798,
   "unassigned_role_count": 482
 }
