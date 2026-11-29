@@ -46,7 +46,7 @@ def test_command_is_digest_pinned_non_networked_and_resource_bounded(tmp_path: P
     assert "--cap-drop=ALL" in argv
     assert "--security-opt=no-new-privileges" in argv
     assert "--shm-size=1m" in argv
-    assert "--tmpfs=/sandbox/scratch:rw,noexec,nosuid,nodev,size=2097152" in argv
+    assert "--tmpfs=/sandbox/scratch:rw,noexec,nosuid,nodev,size=2097152,mode=1777" in argv
     assert "--pull=never" in argv
     assert "--entrypoint=/usr/local/bin/python" in argv
     assert "--mount" in argv

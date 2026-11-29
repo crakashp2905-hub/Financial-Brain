@@ -108,8 +108,8 @@ def build_oci_command(request: SandboxRequest, runtime: str, container_name: str
             f"--ulimit=cpu={request.limits.wall_seconds}:{request.limits.wall_seconds}",
             "--security-opt=no-new-privileges", "--cap-drop=ALL", "--user=65534:65534",
             "--shm-size=1m",
-            "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=1048576",
-            f"--tmpfs=/sandbox/scratch:rw,noexec,nosuid,nodev,size={_format_size(request.limits.scratch_bytes)}"]
+            "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=1048576,mode=1777",
+            f"--tmpfs=/sandbox/scratch:rw,noexec,nosuid,nodev,size={_format_size(request.limits.scratch_bytes)},mode=1777"]
     for index, raw_path in enumerate(request.input_files):
         try:
             if raw_path.is_symlink():
