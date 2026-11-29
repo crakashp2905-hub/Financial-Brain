@@ -1,0 +1,29 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-10",
+  "title": "Churn is penalized through realized costs only",
+  "status": "PARTIAL",
+  "implemented": [
+    "Matched counterfactual requires identical gross return over the same market path, reconciled ledger costs, and more completed orders in the churn case.",
+    "Net return is exactly gross return minus reconciled posted cost return for both control and churn scenarios.",
+    "Any additional arbitrary churn penalty is rejected; the output records the extra penalty as zero.",
+    "Comparison digest binds both scenario IDs, order counts, gross returns, posted costs, net returns and ledger hashes."
+  ],
+  "remaining_scope": [
+    "A prospective paper-session ablation must generate matched control/churn actions from the actual learner and OMS.",
+    "The current contract validates supplied net cost returns but does not derive them from the canonical itemized posted-cost ledger itself.",
+    "Realized spread, slippage, exchange costs, taxes and capacity effects need evaluation across all supported instruments and order styles."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_churn_economics.py",
+    "result": "6 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/churn_economics.py": "f013ded23abc898307fcee05ece5578fbfd0cded12fd3fe330646aa6a62cfe2f",
+    "tests/test_learning_churn_economics.py": "54e295ed92f51e5db6989f6f90946ca33fb12c496e530a5bc5d6e55a89ff16aa"
+  }
+}
