@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 843,
+  "source_count": 844,
   "sources": [
     {
       "capability_ids": [],
@@ -1530,6 +1530,23 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "dataclasses",
+        "numpy",
+        "pandas",
+        "scipy.stats"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/evaluation/dynamic_standard.py",
+      "source_sha256": "45931a87ebb010e722204e82c0804b967176ebf79ead8383aff5270722745612",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
         "features",
         "numpy",
         "pandas"
@@ -2157,7 +2174,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/evaluation/oos_monitor.py",
-      "source_sha256": "b39a1b88c8f301461e486f43cef88d951cca250818dfd825d4a7898948c004d1",
+      "source_sha256": "7902f46a665719cd8dcf269d8ef59b643a607d963a558a16b27f23511f13e12a",
       "test_paths": []
     },
     {
@@ -11704,7 +11721,7 @@
       "owner_role_hint": "Paper",
       "parse_status": "ok",
       "source": "src/financial_brain/paper/zoo_edges.py",
-      "source_sha256": "b5b5fd2bc66f9b10665a39dddea2e76aae84c93ab9c95a2f3f208abe9b935415",
+      "source_sha256": "e2988bef8b72d858f67b9df98fcfb27dd5d9d761c45ef4ceb308423430e96da7",
       "test_paths": []
     },
     {
@@ -15388,6 +15405,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 808,
+  "unassessed_count": 809,
   "unassigned_role_count": 488
 }

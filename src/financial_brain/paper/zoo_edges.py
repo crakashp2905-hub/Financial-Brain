@@ -874,7 +874,9 @@ def monthly_targets(rcon, day: date) -> dict[str, dict]:
         picks = E.top_picks(P, mom)
         m = mom.loc[last, uni].dropna()
         picks[last] = list(m.nlargest(20).index)
-        hist = E.monthly_selection(P, picks)["net"]
+        # A past holding with no later price is scored at its last traded price (forward fill), so a
+        # gap in P2's history (2023-11-30, INE509F01029 on 2026-11-02) cannot stop the book.
+        hist = E.monthly_selection({**P, "C": P["C"].ffill()}, picks)["net"]
         vol = hist.tail(6).std(ddof=1) * np.sqrt(12) if len(hist) >= 6 else np.nan
         weight = float(min(1.5, 0.12 / vol)) if vol == vol and vol > 0 else 1.0
         top = m.nlargest(20).index
