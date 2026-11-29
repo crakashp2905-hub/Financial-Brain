@@ -1,0 +1,30 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-04",
+  "title": "Normalized learning outcome vector",
+  "status": "PARTIAL",
+  "implemented": [
+    "Typed record preserves gross return, posted/execution cost return, net return, matched benchmark return, net alpha, downside utility, hard constraint violation IDs, and estimation confidence as separate metrics.",
+    "Validates gross return minus the non-negative cost deduction equals net return exactly.",
+    "Requires reconciled accounting, matched benchmark, flow-adjusted returns, bounded confidence, unique violation IDs, and immutable evidence SHA-256.",
+    "Hard constraint violations remain a non-compensable pass/fail field and are not folded into the return or downside utility.",
+    "Canonical serialization includes a deterministic record SHA-256."
+  ],
+  "remaining_scope": [
+    "The learning transition/reward pipeline does not yet emit or consume this vector.",
+    "Estimation confidence must be supplied by a validated uncertainty estimator; this module validates its range and evidence reference but does not estimate calibration.",
+    "A single canonical accounting/benchmark snapshot source is still needed for all supported instruments and paper books."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_outcome_vector.py",
+    "result": "11 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/outcome_vector.py": "dff7dfc2ea17029d18bc7900537d9a3fa59d3124643a6e1f340b5e5c7d42509f",
+    "tests/test_learning_outcome_vector.py": "8265c43e818b9b24b1e5bb4de5167a1e13fbc789dd704bb4b117040d1602d260"
+  }
+}

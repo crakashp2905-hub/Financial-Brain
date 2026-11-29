@@ -15720,13 +15720,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Strategy attribution and portfolio-alpha reports separate gross/net/alpha/cost/exposure metrics; downside utility, hard violations and estimation confidence are not one typed reward record."
+        "Added LearningOutcomeVector with separate gross, costs, net, matched benchmark, net alpha, downside utility, hard constraint IDs and estimation confidence fields.",
+        "Validates exact gross-minus-costs arithmetic and requires reconciled accounting, matched benchmark, flow adjustment, bounded confidence and evidence hash.",
+        "Acceptance artifact: docs/edge-program/SL-05-04-learning-outcome-vector-2026-11-30.json."
       ],
-      "blocker": "No normalized learning outcome vector.",
-      "last_audited_at_utc": "2026-11-24T20:42:00Z",
-      "commit": "caf6490e",
+      "blocker": "The learning transition/reward pipeline does not yet emit or consume this vector; confidence estimator and canonical accounting/benchmark snapshot integrations remain absent.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of portfolio alpha, paper accounting, strategy attribution, canonical ledger, options/MF/futures accounting and trade-admissibility modules; no RL reward pipeline found."
+        "python -m pytest -q tests/test_learning_outcome_vector.py: 11 passed.",
+        "python -m ruff check src/financial_brain/learning/outcome_vector.py tests/test_learning_outcome_vector.py: passed.",
+        "python -m mypy src/financial_brain/learning/outcome_vector.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-05-04-learning-outcome-vector-2026-11-30.json",
+          "sha256": "1694f0090272dcb19a3a78884f749cda4552d2e5cf6600d727377631e465456c"
+        }
       ]
     },
     {
