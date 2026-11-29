@@ -20921,16 +20921,21 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/research_context.py defines a frozen ResearchContextCatalog and immutable, provenance-hashed records for DATASET_CATALOG, FAILED_TRIAL, SOURCE_CODE, ECONOMIC_RESEARCH and RESEARCH_NOTE. Records, titles, summaries and aggregate catalog size have explicit bounds to keep traced context within storage limits.",
+        "Dataset records require an explicit UTC availability timestamp; all records bind a source reference and SHA-256 content digest, and catalog snapshots hash deterministically.",
+        "Context titles and summaries are screened for known prompt-steering text; invalid categories, duplicate IDs, unsafe relative references and malformed digests are rejected.",
+        "src/financial_brain/agents/research_campaign.py exposes typed records only for allowlisted categories and records the catalog digest, selected category, summaries and source digests in the campaign trace.",
+        "docs/research/research-context-catalog-v1.md documents the API and limits. Caller-authorized source collection, provider rights enforcement and host-level file isolation remain open; item remains PARTIAL."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "last_audited_at_utc": "2026-11-29T06:42:23Z",
+      "commit": "b322a0ce",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "tests/test_research_context.py tests/test_research_campaign.py tests/test_campaign_trace_store.py: 18 focused tests passed, covering five context types, deterministic snapshots, point-in-time data availability, immutable results, allowlist/audit behavior, unsafe prompt text, path traversal, malformed digest, aggregate payload limits and campaign restart.",
+        "tests/test_capability_ownership.py: 3 passed; inventory verifies 31 capability contracts and 589 assigned modules, including readonly_research_context_catalog.",
+        "Ruff and mypy passed for changed code; source inventory, dependency graph, checklist audit, readiness report and evidence-bundle verification all passed."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "Twenty-one focused context, campaign, durable-trace and capability-ownership tests pass; Ruff, mypy, and generated repository checks pass. Caller-supplied context collection, provider rights and host-level read-only enforcement remain incomplete; SL-26-02 is PARTIAL."
     },
     {
       "id": "SL-26-03",
@@ -21159,16 +21164,21 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/campaign_trace.py provides a SQLite append-only per-campaign hash chain with stable event-ID idempotency, sequence/link verification, and typed events for redacted prompts, tool calls, code revisions, test outcomes and rejection reasons.",
+        "src/financial_brain/agents/research_campaign.py Campaign optionally persists every fixture-only action before exposing it in memory; reopening verifies and rehydrates the campaign history, and corrupted/mixed event chains fail closed.",
+        "docs/research/campaign-trace-ledger-v1.md documents the event contract, campaign integration, secret-redaction responsibility, integrity limits and remaining integration boundary.",
+        "tests/test_campaign_trace_store.py covers persistence/reopen, duplicate retry, changed-event rejection, required failure rationale, append-only triggers, tamper detection, and Campaign action persistence/resume.",
+        "Remaining: every production model/tool/code/test path is not yet wired to the store; prompt redaction is a caller assertion and the SQLite chain has no external signature/independent backup."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "blocker": "Durable trace storage is implemented, but not every research/model/tool/code/test path emits to it; independent signing and backup/restore verification remain outstanding.",
+      "last_audited_at_utc": "2026-11-29T06:22:59Z",
+      "commit": "3710c501",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "tests/test_campaign_trace_store.py tests/test_research_campaign.py: 12 passed, including durable Campaign action denial/allow and restart rehydration.",
+        "tests/test_capability_ownership.py: 3 passed; capability inventory verifies 30 contracts and 589 modules, including durable_research_campaign_trace.",
+        "Ruff passed for changed code and tests; strict checklist COMPLETE gate and generated artifact checks are run for this package."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "Twelve focused campaign persistence, integration and research-campaign tests pass; capability ownership and Ruff pass. Production model/tool/code/test integration, automated prompt redaction, external signing and independent backup/restore remain incomplete; SL-26-13 remains PARTIAL."
     },
     {
       "id": "SL-26-14",

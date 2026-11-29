@@ -11,6 +11,14 @@ OUTPUT = ROOT / "docs/edge-program/capability-ownership.v1.json"
 sys.path.insert(0, str(ROOT / "src"))
 
 CAPABILITIES = [
+    {"id": "readonly_research_context_catalog", "category": "research",
+     "owner": "src/financial_brain/agents/research_context.py", "owner_symbol": "ResearchContextCatalog",
+     "implementations": ["src/financial_brain/agents/research_campaign.py", "tests/test_research_context.py", "docs/research/research-context-catalog-v1.md"],
+     "boundary": "Provides immutable, hash-bound summaries for allowlisted dataset catalogs, failed trials, source revisions, economics and research notes. Dataset entries require availability timestamps; risky instruction text and unsafe references are rejected. The caller still supplies authorized sources; this module does not fetch data or prove provider rights."},
+    {"id": "durable_research_campaign_trace", "category": "research",
+     "owner": "src/financial_brain/agents/campaign_trace.py", "owner_symbol": "CampaignTraceStore",
+     "implementations": ["src/financial_brain/agents/research_campaign.py", "tests/test_campaign_trace_store.py", "docs/research/campaign-trace-ledger-v1.md"],
+     "boundary": "Persists typed research evidence in a retry-safe append-only SQLite hash chain and durably records/resumes fixture-only Campaign actions. It does not prove caller prompt redaction, authenticate an independent reviewer, or guarantee every production model/tool/code/test path emits events."},
     {"id": "research_clean_room_worktrees", "category": "research",
      "owner": "src/financial_brain/research/clean_room.py", "owner_symbol": "prepare_clean_room/agent_action_allowed",
      "implementations": ["src/financial_brain/research/sealed_dataset.py", "src/financial_brain/research/holdout_access.py", "src/financial_brain/research/oci_sandbox.py", "src/financial_brain/cli.py"],
@@ -161,6 +169,7 @@ def module_inventory() -> list[dict[str, str]]:
         "src/financial_brain/paper/live_view.py", "src/financial_brain/paper/signals.py",
         "src/financial_brain/cli.py", "src/financial_brain/agents/research_budget.py",
         "src/financial_brain/agents/research_strategy_dsl.py",
+        "src/financial_brain/agents/campaign_trace.py",
     ]
     for relative in explicit:
         path = ROOT / relative

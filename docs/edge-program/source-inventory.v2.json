@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 832,
+  "source_count": 834,
   "sources": [
     {
       "capability_ids": [],
@@ -43,6 +43,26 @@
       "parse_status": "ok",
       "source": "src/financial_brain/agents/brain.py",
       "source_sha256": "1fc67b90d9b5b349f03b571d49a8692816689163b0aa3e832bf836995f84e091",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "contextlib",
+        "datetime",
+        "hashlib",
+        "json",
+        "pathlib",
+        "sqlite3",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/campaign_trace.py",
+      "source_sha256": "c6f6c686c2d464aa06f70df37a0d01f3945dc09e95f5567ca39a6b84b1265440",
       "test_paths": []
     },
     {
@@ -116,19 +136,41 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "campaign_trace",
         "dataclasses",
         "datetime",
         "forward_edge.approvals",
         "hashlib",
         "independent_reproduction",
         "json",
+        "research_context",
         "typing"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_campaign.py",
-      "source_sha256": "f43e756e22766443b758241c93ce1f5e96295a8a754764c8f4294aa61613cab2",
+      "source_sha256": "b1b0f0ae489cc82a9f5c014143de9f0f9365f53b51140341bb37122402c503a0",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "re",
+        "security.untrusted",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/research_context.py",
+      "source_sha256": "94cffa96b55c8ef06df579751ae065bec0535b0fd60975a483392012e61913bd",
       "test_paths": []
     },
     {
@@ -15155,6 +15197,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 797,
+  "unassessed_count": 799,
   "unassigned_role_count": 482
 }
