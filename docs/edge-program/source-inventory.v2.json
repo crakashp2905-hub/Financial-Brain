@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 885,
+  "source_count": 886,
   "sources": [
     {
       "capability_ids": [],
@@ -3670,6 +3670,25 @@
       "parse_status": "ok",
       "source": "src/financial_brain/features/prices.py",
       "source_sha256": "6717b0cd7e7b8a003dd477cf42055e3ad86100846a5fc2854aa5a0600effd2ac",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "math",
+        "zoneinfo"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/features/streaming_bars.py",
+      "source_sha256": "c7c6730a5a1fe28277dcdf098f7f056f4797b19d1f95bd9887e9252960d56b9e",
       "test_paths": []
     },
     {
@@ -16094,6 +16113,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 850,
+  "unassessed_count": 851,
   "unassigned_role_count": 510
 }
