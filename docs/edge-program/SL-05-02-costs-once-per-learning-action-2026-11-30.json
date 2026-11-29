@@ -1,0 +1,29 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-02",
+  "title": "Posted cost reconciliation and exactly-once learner attribution",
+  "status": "PARTIAL",
+  "implemented": [
+    "attribute_posted_costs_once accepts only a reconciled net OMS/ledger report and maps every costed fill order to a frozen learning action ID.",
+    "It reconciles each order's itemized brokerage, STT, exchange, SEBI, stamp, GST, DP, impact and adverse-selection lines to the posted charge total and to total ledger charges.",
+    "It requires validated quote/fill evidence and explicitly returns zero separate reward deduction because fees are already posted to cash and execution price effects are already in equity.",
+    "Spread and adverse slippage are labeled as embedded price effects; displayed-depth price walking is identified without claiming calibrated market impact."
+  ],
+  "remaining_scope": [
+    "The verifier is not yet called from the ForwardSessionRunner learning transition path; action/order mapping remains caller supplied.",
+    "Fee component coverage and posted-ledger semantics need equivalent validation across options, futures, funds, financing and other asset classes.",
+    "Spread, slippage and impact are not consistently separately measured from arrival to fill across all execution styles; they are not separately deducted by this verifier."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_posted_cost_attribution.py",
+    "result": "3 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/posted_cost_attribution.py": "d998d48771ee69fba2efc87106add073b7f544b9aff4dd9d600e0ab77e09b632",
+    "tests/test_posted_cost_attribution.py": "41bafea109fc32fef478f3c5110cc9a6108126c5efe214461a317d45833bfef6"
+  }
+}
