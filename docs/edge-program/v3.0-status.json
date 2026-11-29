@@ -19155,17 +19155,29 @@
       "id": "SL-20-09",
       "text": "Train contextual bandit for timing/limit choices with realistic late/no-fill outcomes and explicit action support.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "`execution/exec_study.py` contains Bayesian and Q-learning scheduling studies, but no contextual execution bandit with logged action support and realistic late/no-fill outcomes was found."
+        "Added src/financial_brain/learning/execution_bandit.py: per-action contextual ridge policy records explicit supported/unsupported action decisions, behavior propensities, fresh quote provenance hash, and the missed-parent penalty; cold actions receive logged exploratory support.",
+        "Matured selected-action outcomes use execution_reward.score_execution, so costs include arrival shortfall, fees, partial-fill residual and alpha decay on no-fill. Replay/fixture updates, stale quotes, unsupported actions, duplicate outcomes and outcomes before the execution deadline are rejected.",
+        "The component explicitly reports in-memory only, no paper-runner integration and no promotion authority. Documentation: docs/research/contextual-execution-bandit-v1.md.",
+        "Acceptance record docs/edge-program/SL-20-09-contextual-execution-bandit-acceptance-2026-11-29.json; SHA-256 e9b2d05591fb603fa9c2ff5c3cd39b2796ab8676851a24ddc1615b5bd7c3ff34."
       ],
-      "blocker": "A contextual bandit, action-support record and prospective evaluator are absent.",
-      "last_audited_at_utc": "2026-11-24T18:14:54Z",
-      "commit": "1945de5d",
+      "blocker": "No durable decision/outcome ledger, parent-order/forward paper-runner adapter, independently authenticated quote/support evidence, prospective execution cohort or protected cost/capacity evaluation. The action-feature semantics and frozen cost schedule also need governed registration.",
+      "last_audited_at_utc": "2026-11-29T10:39:42Z",
+      "commit": null,
       "test_evidence": [
-        "Execution validation: 105 passed across tests/test_learning_execution_reward.py, test_execution_feasibility.py, test_forward_edge_execution_scenario.py, test_forward_edge_order_journal.py, test_forward_edge_order_blotter.py, test_kernel_oms.py, test_kernel_execution_tools.py, test_kernel_execution_model.py, test_paper_execution_audit.py, test_oms_shortfall_contract.py, test_oms.py, test_phase4_execution.py, and test_phase5_execution_attr.py; Ruff and mypy passed for learning/execution_reward.py."
+        "python -m pytest tests/test_execution_bandit.py tests/test_learning_execution_reward.py tests/test_learning_off_policy.py -q: 20 passed.",
+        "ruff check src/financial_brain/learning/execution_bandit.py tests/test_execution_bandit.py: passed.",
+        "mypy src/financial_brain/learning/execution_bandit.py: passed."
       ],
-      "test_result": "Execution-focused verification: 105 passed; Ruff and targeted mypy passed for the new reward component."
+      "test_result": "Research-only contextual execution policy and fill-based reward integration pass focused tests, Ruff and scoped mypy. Prospective training, durable recovery, forward paper integration and empirical execution advantage remain unverified.",
+      "artifact_hash": "e9b2d05591fb603fa9c2ff5c3cd39b2796ab8676851a24ddc1615b5bd7c3ff34",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-20-09-contextual-execution-bandit-acceptance-2026-11-29.json",
+          "sha256": "e9b2d05591fb603fa9c2ff5c3cd39b2796ab8676851a24ddc1615b5bd7c3ff34"
+        }
+      ]
     },
     {
       "id": "SL-20-10",
@@ -22923,7 +22935,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T10:28:08Z",
+    "as_of_utc": "2026-11-29T10:39:42Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -24054,9 +24066,9 @@
     "audited_count": 1125,
     "status_counts": {
       "COMPLETE": 118,
-      "PARTIAL": 991,
+      "PARTIAL": 992,
       "EXTERNAL_BLOCKED": 7,
-      "NOT_STARTED": 9,
+      "NOT_STARTED": 8,
       "UNASSESSED": 253
     },
     "verified_complete_count": 118,
@@ -24218,9 +24230,9 @@
   },
   "counts_by_status": {
     "COMPLETE": 118,
-    "PARTIAL": 991,
+    "PARTIAL": 992,
+    "NOT_STARTED": 8,
     "EXTERNAL_BLOCKED": 7,
-    "NOT_STARTED": 9,
     "UNASSESSED": 253
   }
 }
