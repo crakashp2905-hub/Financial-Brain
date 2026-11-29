@@ -1,0 +1,9 @@
+# Point-in-time cross-index context v1
+
+`build_index_context` assembles same-clock 15-minute index and sector features from `IndexBar15m` inputs. It requires Nifty and Bank Nifty's latest available bars to end on the exact same interval, drops bars that were not available by the decision timestamp, and never forward-fills. Nifty/Bank Nifty co-movement is the Pearson correlation of their aligned, consecutive same-session 15-minute returns over up to the requested lookback. Sector relative return is the same-interval sector return minus the target-index return; a missing aligned sector observation stays null.
+
+Constituent breadth is optional and consumes a timestamped membership snapshot plus per-member observed returns. It reports advancer/decliner shares only after the configured minimum coverage is reached. Weighted breadth and concentration (weight HHI and top-five weight) are emitted only when every expected member has an available, source-hashed weight and the weights sum to 1 within two percentage points. Otherwise the output states PARTIAL or UNAVAILABLE and leaves weighted metrics null. It does not reinterpret an equal-weight constituents list as market-cap weights.
+
+## Current data boundary
+
+The repository's index constituent ingestion preserves nightly Nifty Indices membership snapshots, but the available CSVs do not provide historical point-in-time constituent weights. The archive does not yet supply aligned historical constituent intraday returns across every expected member. Consequently, constituent breadth/concentration outputs need an adapter and coverage report before production use. Historical membership begins with archived snapshots rather than a reconstructed full-history universe. This module is a calculation contract and test fixture, not proof of data coverage or predictive alpha.
