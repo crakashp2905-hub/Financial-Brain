@@ -1,0 +1,28 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-06-05",
+  "title": "Observed adverse-selection markouts with empirical uncertainty ranges",
+  "status": "PARTIAL",
+  "implemented": [
+    "Pairs evidenced fills with the first eligible, exact-instrument observed quote at configured post-fill horizons; future/unavailable events and stale horizon quotes are excluded.",
+    "Reports signed adverse markout medians, empirical P10/P90 and P05/P95 ranges, event hashes, matched sample counts and source classes.",
+    "No estimate is reported below the configured matched-observation minimum; calibration status is constrained by source identity and fixture-only inputs remain uncalibrated."
+  ],
+  "remaining_scope": [
+    "A causal execution-impact model and dependence-robust confidence intervals are not established; empirical quantile ranges describe observed markout dispersion only.",
+    "Actual Kite/broker fills and quote archive coverage remain limited; the estimator is not connected to the paper runner or live execution reports."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_forward_edge_adverse_selection.py tests/test_forward_edge_impact_calibration.py tests/test_forward_edge_quote_archive.py -q",
+    "result": "6 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/forward_edge/adverse_selection.py": "c67a29aa0584dad060f9e468273b59b032584e6fba658ed70736898d84618973",
+    "tests/test_forward_edge_adverse_selection.py": "d7567bb5f8327c2e1e6ce1a6b4c1efe51095aad35d5871aa84c2ee41745f689d"
+  }
+}
