@@ -2,7 +2,7 @@
   "schema": "fb.acceptance.checklist_item.v1",
   "requirement_id": "SL-26-08",
   "title": "Restrict OCI research input mounts to declared clean-room paths",
-  "verified_at_utc": "2026-11-29T08:36:55Z",
+  "verified_at_utc": "2026-11-29T08:43:43Z",
   "verification_commit": "f80445f8be9ea9c01d2a7a84adc0c2a52159e414",
   "source_sha256": {
     "src/financial_brain/research/oci_sandbox.py": "f72452c2092150f18a4cf23cc4fbdc38a1df1e3fe3255a246e3fc85f9b4fdaed",
@@ -41,6 +41,11 @@
       "command": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check; python scripts/forward_engine_graph.py --check; python scripts/capability_ownership.py --check",
       "exit_code": 0,
       "result": "Current generated inventory: 835 Python files; dependency graph current; 36 capability contracts and 589 assigned modules."
+    },
+    {
+      "command": "GitHub Actions run 46243714113 / sandbox-integration: build tests/oci_sandbox/Dockerfile; run tests/test_oci_sandbox.py tests/test_oci_sandbox_integration.py with FB_TEST_SANDBOX_IMAGE=<built image ID>",
+      "exit_code": 0,
+      "result": "Hosted Ubuntu 24.04 OCI integration passed: image sha256:92f5617418e723a3b99ae6e99347620e9d7482546d8854e828c921cadef84aee built from the checked-in digest-pinned Dockerfile base; 20 tests passed in 3.06s. This verifies runtime behavior for the test image only, not trusted production scope provisioning or host ACLs."
     }
   ],
   "acceptance": [

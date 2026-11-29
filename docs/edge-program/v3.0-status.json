@@ -21075,19 +21075,20 @@
         "Acceptance record: docs/edge-program/SL-26-08-clean-room-input-scope-acceptance-2026-11-29.json."
       ],
       "blocker": "Trusted, agent-inaccessible orchestration must provision/authenticate the source, scratch and protected roots. No protected store/host ACL deployment or pinned OCI image adversarial integration run is available; same-identity host processes remain outside this boundary.",
-      "last_audited_at_utc": "2026-11-29T08:36:55Z",
+      "last_audited_at_utc": "2026-11-29T08:43:43Z",
       "commit": "f80445f8",
       "test_evidence": [
-        "pytest -q tests/test_oci_sandbox.py tests/test_oci_sandbox_cli.py tests/test_oci_sandbox_integration.py tests/test_research_clean_room.py: 30 passed, 4 skipped (real OCI image not provisioned).",
+        "Local pytest -q tests/test_oci_sandbox.py tests/test_oci_sandbox_cli.py tests/test_oci_sandbox_integration.py tests/test_research_clean_room.py: 30 passed, 4 skipped (no local pinned test image).",
+        "GitHub Actions run 46243714113 sandbox-integration built the checked-in test image and ran the actual OCI integration suite: 20 passed in 3.06s on Ubuntu 24.04.",
         "Ruff passed; targeted mypy passed for oci_sandbox.py and clean_room.py; compileall passed.",
         "Source inventory, forward-engine dependency graph and capability ownership checks passed."
       ],
-      "test_result": "Caller-declared source/scratch scopes now restrict all OCI input mounts and protected/unrelated files are denied before launch. Root provenance is unauthenticated, real container integration did not run, and host ACL/holdout deployment are absent; SL-26-08 remains PARTIAL.",
-      "artifact_hash": "c83f2b25a2925d8f4d1a69e492f55fbc419ab9198a5a2674e8e3e144b310f407",
+      "test_result": "Caller-declared source/scratch scopes now restrict OCI mounts; protected/unrelated files fail before launch. Hosted Ubuntu OCI integration passed 20 tests on the fixture image. Root provenance remains unauthenticated and host ACL/holdout deployment remain absent; SL-26-08 remains PARTIAL.",
+      "artifact_hash": "ef8d199a73de4c90e83cf110e57fb49a9ec77a125b5ec99c649b30e2c270f160",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-26-08-clean-room-input-scope-acceptance-2026-11-29.json",
-          "sha256": "c83f2b25a2925d8f4d1a69e492f55fbc419ab9198a5a2674e8e3e144b310f407"
+          "sha256": "ef8d199a73de4c90e83cf110e57fb49a9ec77a125b5ec99c649b30e2c270f160"
         }
       ]
     },
