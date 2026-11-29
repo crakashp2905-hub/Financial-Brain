@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 850,
+  "source_count": 851,
   "sources": [
     {
       "capability_ids": [],
@@ -3143,6 +3143,7 @@
         "index_context",
         "neutralization",
         "price_series",
+        "proxy_leakage",
         "schema_lineage",
         "snapshot",
         "stability",
@@ -3152,7 +3153,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/features/__init__.py",
-      "source_sha256": "2766ca2c711aa91b9101a51c643f340661f30b7ea06fd45bebbe39449d216c4c",
+      "source_sha256": "3aa17e4250b01f1da881bb1ad9e1eedc5ecf0765b50b52a804f0c89f8eb2b35c",
       "test_paths": []
     },
     {
@@ -3669,6 +3670,23 @@
       "parse_status": "ok",
       "source": "src/financial_brain/features/prices.py",
       "source_sha256": "6717b0cd7e7b8a003dd477cf42055e3ad86100846a5fc2854aa5a0600effd2ac",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "re",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/features/proxy_leakage.py",
+      "source_sha256": "f805d13b73f218b64864987eac8c557f27df367adc018951d36d61581dbf3db7",
       "test_paths": []
     },
     {
@@ -15528,6 +15546,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 815,
+  "unassessed_count": 816,
   "unassigned_role_count": 488
 }
