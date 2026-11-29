@@ -13,7 +13,7 @@
         "tests/test_campaign_trace_store.py",
         "docs/research/campaign-trace-ledger-v1.md"
       ],
-      "boundary": "Persists redacted prompts, tool-call decisions, code revisions, test outcomes and rejection reasons in a retry-safe append-only SQLite hash chain. It does not prove caller prompt redaction, authenticate an independent reviewer, or guarantee every campaign/model/tool path emits events."
+      "boundary": "Persists typed research evidence in a retry-safe append-only SQLite hash chain and durably records/resumes fixture-only Campaign actions. It does not prove caller prompt redaction, authenticate an independent reviewer, or guarantee every production model/tool/code/test path emits events."
     },
     {
       "id": "research_clean_room_worktrees",

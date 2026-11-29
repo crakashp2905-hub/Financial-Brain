@@ -21,6 +21,10 @@ or reordering is detectable. This is an integrity check, not a digital signature
 privileged operator can replace the database and its triggers. Keep the database in a
 restricted research workspace and back it up independently.
 
-The ledger is a storage primitive. Production campaign orchestration still needs to
-emit every prompt, tool call, diff, test run, correction, and rejection to it; no claim
-is made that every agent path is currently wired to this store.
+The fixture-only `financial_brain.agents.research_campaign.Campaign` accepts an
+optional store and matching campaign ID. In that mode, each campaign action is
+durably appended before it is exposed in memory; reopening the same ID verifies and
+reconstructs the campaign history. A malformed chain or a trace that mixes other
+event kinds fails closed. Production campaign orchestration still needs to emit every
+model prompt, tool call, code diff, test run, correction, and rejection; this
+integration does not wire every agent path to the store.

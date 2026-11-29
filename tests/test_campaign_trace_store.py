@@ -5,6 +5,7 @@ import sqlite3
 import pytest
 
 from financial_brain.agents.campaign_trace import CampaignTraceError, CampaignTraceStore
+from financial_brain.agents.research_campaign import Campaign
 
 
 def test_trace_persists_prompt_tool_revision_test_and_rejection_chain(tmp_path):
@@ -80,3 +81,22 @@ def test_append_only_triggers_and_hash_chain_detect_storage_tampering(tmp_path):
         con.execute("UPDATE campaign_trace SET payload_json = ? WHERE campaign_id='c'",
                     [json.dumps({"revision_id": "v1", "reason": "rewritten"})])
     assert store.verify("c") == (False, "event_hash_mismatch:0")
+
+
+def test_research_campaign_actions_persist_and_rehydrate(tmp_path):
+    path = tmp_path / "campaign.sqlite3"
+    first_store = CampaignTraceStore(path)
+    campaign = Campaign(trace_store=first_store, campaign_id="research-7")
+
+    assert campaign.authorize("PLACE_ORDER") is False
+    assert campaign.authorize("PROPOSE_DSL") is True
+    assert campaign.verify_trace()
+
+    reopened = Campaign(trace_store=CampaignTraceStore(path), campaign_id="research-7")
+    assert reopened.events == campaign.events
+    assert reopened.verify_trace()
+    assert [event["kind"] for event in reopened.events] == ["ACTION_DENIED", "ACTION_ALLOWED"]
+    assert reopened.authorize("READ_SECRET") is False
+    assert Campaign(trace_store=CampaignTraceStore(path), campaign_id="research-7").events == (
+        campaign.events + [reopened.events[-1]]
+    )

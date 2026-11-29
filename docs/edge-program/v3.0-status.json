@@ -21159,20 +21159,21 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/agents/campaign_trace.py provides a SQLite append-only per-campaign hash chain with stable event-ID idempotency, sequence/link verification, and events for redacted prompts, tool calls, code revisions, test outcomes and rejection reasons.",
-        "docs/research/campaign-trace-ledger-v1.md documents the event contract, secret-redaction responsibility, integrity limits and current integration boundary.",
-        "tests/test_campaign_trace_store.py: persistence/reopen, duplicate retry, changed-event rejection, required failure rationale, append-only triggers and tamper detection.",
-        "Remaining: current campaign/model/tool orchestrators do not all emit events to the durable store; prompt redaction is a caller assertion and the SQLite chain has no external signature/independent backup."
+        "src/financial_brain/agents/campaign_trace.py provides a SQLite append-only per-campaign hash chain with stable event-ID idempotency, sequence/link verification, and typed events for redacted prompts, tool calls, code revisions, test outcomes and rejection reasons.",
+        "src/financial_brain/agents/research_campaign.py Campaign optionally persists every fixture-only action before exposing it in memory; reopening verifies and rehydrates the campaign history, and corrupted/mixed event chains fail closed.",
+        "docs/research/campaign-trace-ledger-v1.md documents the event contract, campaign integration, secret-redaction responsibility, integrity limits and remaining integration boundary.",
+        "tests/test_campaign_trace_store.py covers persistence/reopen, duplicate retry, changed-event rejection, required failure rationale, append-only triggers, tamper detection, and Campaign action persistence/resume.",
+        "Remaining: every production model/tool/code/test path is not yet wired to the store; prompt redaction is a caller assertion and the SQLite chain has no external signature/independent backup."
       ],
       "blocker": "Durable trace storage is implemented, but not every research/model/tool/code/test path emits to it; independent signing and backup/restore verification remain outstanding.",
-      "last_audited_at_utc": "2026-11-29T06:13:28Z",
+      "last_audited_at_utc": "2026-11-29T06:22:59Z",
       "commit": "3710c501",
       "test_evidence": [
-        "tests/test_campaign_trace_store.py: 4 passed, covering persistence, retry/idempotency, required rationale, append-only enforcement and hash-chain tamper detection.",
+        "tests/test_campaign_trace_store.py tests/test_research_campaign.py: 12 passed, including durable Campaign action denial/allow and restart rehydration.",
         "tests/test_capability_ownership.py: 3 passed; capability inventory verifies 30 contracts and 589 modules, including durable_research_campaign_trace.",
-        "Ruff and compileall passed for the trace ledger and tests; checklist and generated inventory checks pass."
+        "Ruff passed for changed code and tests; strict checklist COMPLETE gate and generated artifact checks are run for this package."
       ],
-      "test_result": "Four focused persistence/tamper tests and three capability ownership tests pass; Ruff, compileall, ownership and checklist gates pass. Integration across every campaign/model/tool path and independent trace authenticity remain incomplete; SL-26-13 is PARTIAL."
+      "test_result": "Twelve focused campaign persistence, integration and research-campaign tests pass; capability ownership and Ruff pass. Production model/tool/code/test integration, automated prompt redaction, external signing and independent backup/restore remain incomplete; SL-26-13 remains PARTIAL."
     },
     {
       "id": "SL-26-14",

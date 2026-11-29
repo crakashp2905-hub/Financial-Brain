@@ -17,7 +17,8 @@ from typing import Any
 ZERO_HASH = "0" * 64
 MAX_EVENT_BYTES = 512_000
 MAX_PROMPT_CHARS = 100_000
-EVENT_KINDS = frozenset({"PROMPT_CAPTURED", "TOOL_CALL", "CODE_REVISION", "TEST_RUN", "REJECTION"})
+EVENT_KINDS = frozenset({"PROMPT_CAPTURED", "TOOL_CALL", "CODE_REVISION", "TEST_RUN", "REJECTION",
+                         "CAMPAIGN_EVENT"})
 
 
 class CampaignTraceError(ValueError):
@@ -122,6 +123,11 @@ class CampaignTraceStore:
             for key in ("revision_id", "reason"):
                 if not isinstance(body.get(key), str) or not body[key].strip():
                     raise CampaignTraceError(f"rejection requires {key}")
+        elif kind == "CAMPAIGN_EVENT":
+            if not isinstance(body.get("campaign_event_kind"), str) or not body["campaign_event_kind"].strip():
+                raise CampaignTraceError("campaign event requires campaign_event_kind")
+            if not isinstance(body.get("event_payload"), dict):
+                raise CampaignTraceError("campaign event requires object event_payload")
         encoded = _canonical(body).encode("utf-8")
         if len(encoded) > MAX_EVENT_BYTES:
             raise CampaignTraceError("trace event exceeds the size limit")

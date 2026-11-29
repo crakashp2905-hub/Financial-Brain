@@ -22,6 +22,7 @@ from .independent_reproduction import (
     verify_independent_baseline,
 )
 from ..forward_edge.approvals import Approval, ApprovalError, validate_approval
+from .campaign_trace import CampaignTraceError, CampaignTraceStore
 
 
 ALLOWED_ACTIONS = frozenset({"PROPOSE_DSL", "WRITE_SCRATCH_CODE", "RUN_FIXTURE_BACKTEST", "REQUEST_HUMAN_REVIEW"})
@@ -88,10 +89,40 @@ def critique(candidate: Candidate) -> list[dict[str, str]]:
 
 @dataclass
 class Campaign:
-    """In-memory append-only trace for deterministic, fixture-only campaign rehearsal."""
+    """Append-only trace for deterministic, fixture-only campaign rehearsal.
+
+    Supplying both a durable trace store and a campaign ID persists every recorded
+    action before it is exposed in memory. Reopening the same campaign rehydrates
+    the canonical chain from SQLite.
+    """
     allowed_context: dict[str, tuple[str, ...]] = field(default_factory=dict)
     events: list[dict[str, Any]] = field(default_factory=list)
     _last_hash: str = "0" * 64
+    trace_store: CampaignTraceStore | None = field(default=None, repr=False, compare=False)
+    campaign_id: str | None = None
+
+    def __post_init__(self) -> None:
+        if (self.trace_store is None) != (self.campaign_id is None):
+            raise ValueError("trace_store and campaign_id must be provided together")
+        if self.trace_store is None:
+            return
+        assert self.campaign_id is not None
+        if self.events or self._last_hash != "0" * 64:
+            raise ValueError("durable campaign state is rehydrated; initial events must be empty")
+        valid, reason = self.trace_store.verify(self.campaign_id)
+        if not valid:
+            raise CampaignTraceError(f"cannot resume corrupted campaign trace: {reason}")
+        for stored in self.trace_store.events(self.campaign_id):
+            if stored["kind"] != "CAMPAIGN_EVENT":
+                raise CampaignTraceError(
+                    "campaign runner cannot resume a trace containing non-campaign events"
+                )
+            payload = stored["payload"]
+            body = {"sequence": len(self.events), "kind": payload["campaign_event_kind"],
+                    "payload": payload["event_payload"], "previous_hash": self._last_hash}
+            digest = hashlib.sha256(_canonical(body).encode()).hexdigest()
+            self.events.append({**body, "sha256": digest})
+            self._last_hash = digest
 
     def _record(self, kind: str, payload: dict[str, Any]) -> None:
         # Store a canonical JSON snapshot so later caller mutations cannot rewrite history.
@@ -99,6 +130,14 @@ class Campaign:
         body = {"sequence": len(self.events), "kind": kind, "payload": payload,
                 "previous_hash": self._last_hash}
         digest = hashlib.sha256(_canonical(body).encode()).hexdigest()
+        if self.trace_store is not None:
+            assert self.campaign_id is not None
+            self.trace_store.append(
+                campaign_id=self.campaign_id,
+                event_id=f"campaign-event-{len(self.trace_store.events(self.campaign_id))}",
+                kind="CAMPAIGN_EVENT",
+                payload={"campaign_event_kind": kind, "event_payload": payload},
+            )
         self.events.append({**body, "sha256": digest})
         self._last_hash = digest
 

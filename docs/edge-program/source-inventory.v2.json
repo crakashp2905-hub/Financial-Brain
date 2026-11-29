@@ -62,7 +62,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/campaign_trace.py",
-      "source_sha256": "1dd401afe8fd5500c6cc560f7281ee5f882d2fa99e3935c04be445aec3cf0060",
+      "source_sha256": "c6f6c686c2d464aa06f70df37a0d01f3945dc09e95f5567ca39a6b84b1265440",
       "test_paths": []
     },
     {
@@ -136,6 +136,7 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "campaign_trace",
         "dataclasses",
         "datetime",
         "forward_edge.approvals",
@@ -148,7 +149,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_campaign.py",
-      "source_sha256": "f43e756e22766443b758241c93ce1f5e96295a8a754764c8f4294aa61613cab2",
+      "source_sha256": "cf5bf877adbf000356a58efa2c10d56e365b372ea6ca59d95502151f4c31b485",
       "test_paths": []
     },
     {
