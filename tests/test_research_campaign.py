@@ -9,6 +9,7 @@ from financial_brain.agents.research_campaign import (
     Campaign,
     Candidate,
     CandidateCitation,
+    SelfCritiqueClaim,
     ToolDecision,
     ToolEffect,
     ToolScope,
@@ -44,12 +45,22 @@ def context_catalog() -> ResearchContextCatalog:
             "failed-hyp-0", "FAILED_TRIAL", "Failed momentum baseline",
             "Earlier baseline used a longer horizon and omitted liquidity filtering.",
         ),
+        _context_record(
+            "cost-note-v1", "RESEARCH_NOTE", "Cost model assumptions",
+            "The fixed fee and slippage assumptions omit market-impact tails and live taxes.",
+        ),
+        _context_record(
+            "search-note-v1", "RESEARCH_NOTE", "Multiple-testing notes",
+            "This fixture does not contain a full sequential search-family trial count.",
+        ),
     ))
 
 
 def make_campaign(**kwargs) -> Campaign:
     return Campaign(
-        allowed_context={"catalog": ("fixture-v1", "failed-hyp-0", "momentum-note-v1")},
+        allowed_context={"catalog": (
+            "fixture-v1", "failed-hyp-0", "momentum-note-v1", "cost-note-v1", "search-note-v1",
+        )},
         context_catalog=context_catalog(), **kwargs,
     )
 
@@ -71,13 +82,23 @@ def candidate() -> Candidate:
             CandidateCitation("FAILED_VERSION_DIFFERENCE", "failed-hyp-0",
                               "Use a shorter holding horizon than the failed baseline."),
         ),
+        self_critique=(
+            SelfCritiqueClaim("LOOKAHEAD", "Decision timestamps constrain the fixture; point-in-time universe history remains unverified.", ("fixture-v1",)),
+            SelfCritiqueClaim("COSTS", "Fees and slippage are fixed; live tax and impact tails are omitted.", ("cost-note-v1",)),
+            SelfCritiqueClaim("MULTIPLE_TESTING", "Complete family-wide search counts are unavailable.", ("search-note-v1",)),
+            SelfCritiqueClaim("SURVIVORSHIP", "The fixture does not establish delisted-universe coverage.", ("fixture-v1",)),
+            SelfCritiqueClaim("CAPACITY", "Synthetic depth cannot establish live capacity.", ("cost-note-v1",)),
+            SelfCritiqueClaim("NOVELTY", "The named failed baseline differs by horizon and liquidity filter.", ("failed-hyp-0",)),
+        ),
     )
 
 
 def test_fixture_campaign_is_deterministic_and_traceable() -> None:
     c = candidate()
     runner = make_campaign()
-    assert runner.read_context("catalog") == ("fixture-v1", "failed-hyp-0", "momentum-note-v1")
+    assert set(runner.read_context("catalog")) == {
+        "fixture-v1", "failed-hyp-0", "momentum-note-v1", "cost-note-v1", "search-note-v1",
+    }
     runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
     result = runner.rehearse(c, {
         "contract_sha256": seal_contract(c.evaluation_contract),
@@ -87,7 +108,11 @@ def test_fixture_campaign_is_deterministic_and_traceable() -> None:
     assert result["outcome"] == "NO_EDGE_FOUND"
     assert result["execution_allowed"] is False
     assert result["hypothesis_id"] != result["parent_hypothesis_id"]
-    assert result["critique"] == []
+    assert len(result["critique"]) == 6
+    assert {finding["check"] for finding in result["critique"]} == {
+        "LOOKAHEAD", "COSTS", "MULTIPLE_TESTING", "SURVIVORSHIP", "CAPACITY", "NOVELTY",
+    }
+    assert {finding["status"] for finding in result["critique"]} == {"REVIEW_REQUIRED"}
     assert runner.verify_trace()
     proposal = next(event for event in runner.events if event["kind"] == "CANDIDATE_PROPOSED")
     assert len(proposal["payload"]["rationale_citations"]) == 3
@@ -96,6 +121,13 @@ def test_fixture_campaign_is_deterministic_and_traceable() -> None:
     assert {row["claim_type"] for row in citations["payload"]["citations"]} == {
         "DATA_AVAILABILITY", "ECONOMIC_MECHANISM", "FAILED_VERSION_DIFFERENCE",
     }
+    critique_event = next(event for event in runner.events
+                          if event["kind"] == "SELF_CRITIQUE_EVIDENCE_VERIFIED")
+    assert critique_event["payload"]["catalog_sha256"] == context_catalog().snapshot_sha256
+    assert {row["dimension"] for row in critique_event["payload"]["claims"]} == {
+        "LOOKAHEAD", "COSTS", "MULTIPLE_TESTING", "SURVIVORSHIP", "CAPACITY", "NOVELTY",
+    }
+    assert critique_event["payload"]["cleared_dimensions"] == []
 
 
 def test_no_live_or_unlisted_action_is_authorized() -> None:
@@ -219,14 +251,29 @@ def test_candidate_cannot_cite_a_catalog_record_outside_the_declared_allowlist()
         runner.rehearse(candidate_value, fixture)
 
 
-def test_missing_critique_controls_are_reported() -> None:
+def test_self_critique_requires_each_dimension_with_evidence() -> None:
     c = candidate()
-    incomplete = Candidate(**{**c.__dict__, "proposal": "Buy when RSI is low.",
-                              "data_availability": "daily data", "mechanism": "RSI rule",
-                              "distinction_from_failures": "new RSI version"})
-    assert {finding["check"] for finding in critique(incomplete)} == {
-        "lookahead", "costs", "multiplicity", "survivorship", "capacity", "novelty"
-    }
+    incomplete = Candidate(**{**c.__dict__, "self_critique": c.self_critique[:-1]})
+    with pytest.raises(ValueError, match="cover all six risk dimensions"):
+        critique(incomplete)
+
+
+def test_self_critique_evidence_is_category_checked_and_cannot_clear_risks() -> None:
+    c = candidate()
+    wrong_category = Candidate(**{
+        **c.__dict__,
+        "self_critique": tuple(
+            SelfCritiqueClaim(claim.dimension, claim.assessment,
+                              ("failed-hyp-0",) if claim.dimension == "COSTS" else claim.evidence_record_ids)
+            for claim in c.self_critique
+        ),
+    })
+    runner = make_campaign()
+    runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
+    fixture = {"contract_sha256": seal_contract(wrong_category.evaluation_contract),
+               "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND"}
+    with pytest.raises(ValueError, match="not valid for COSTS"):
+        runner.rehearse(wrong_category, fixture)
 
 
 def test_tampered_event_breaks_hash_chain() -> None:
@@ -256,7 +303,10 @@ def test_lineage_rejects_duplicate_hypothesis_ids_and_restores_from_durable_trac
                  hypothesis_families={"root": "momentum"})
     campaign = Campaign(trace_store=CampaignTraceStore(path), campaign_id="lineage-1",
                         context_catalog=context_catalog(), allowed_context={
-                            "catalog": ("fixture-v1", "failed-hyp-0", "momentum-note-v1")
+                            "catalog": (
+                                "fixture-v1", "failed-hyp-0", "momentum-note-v1",
+                                "cost-note-v1", "search-note-v1",
+                            )
                         })
     campaign.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
     first = candidate()
@@ -268,7 +318,10 @@ def test_lineage_rejects_duplicate_hypothesis_ids_and_restores_from_durable_trac
 
     resumed = Campaign(trace_store=CampaignTraceStore(path), campaign_id="lineage-1",
                        context_catalog=context_catalog(), allowed_context={
-                           "catalog": ("fixture-v1", "failed-hyp-0", "momentum-note-v1")
+                           "catalog": (
+                               "fixture-v1", "failed-hyp-0", "momentum-note-v1",
+                               "cost-note-v1", "search-note-v1",
+                           )
                        })
     assert resumed.hypothesis_families == {
         "hyp-parent-1": "momentum-family",

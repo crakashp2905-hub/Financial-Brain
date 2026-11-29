@@ -21012,18 +21012,28 @@
       "id": "SL-26-06",
       "text": "Implement structured self-critique for lookahead, costs, multiple testing, survivorship, expected capacity and research novelty.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/research_campaign.py: Candidate requires one structured author assessment for LOOKAHEAD, COSTS, MULTIPLE_TESTING, SURVIVORSHIP, CAPACITY and NOVELTY.",
+        "Campaign._validate_self_critique_evidence verifies source allowlist membership, category suitability and point-in-time availability, then records source IDs/hashes and catalog digest before fixture metrics.",
+        "critique() emits every author assessment as REVIEW_REQUIRED; the trace records evaluator_role=CANDIDATE_AUTHOR and cleared_dimensions=[], so self-critique is not mistaken for independent review.",
+        "The checked-in fixture, campaign CLI, tests and capability ownership map exercise this contract; hashed acceptance snapshot records verification."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "last_audited_at_utc": "2026-11-29T07:55:53Z",
+      "commit": "13b5a398",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "pytest -q tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_campaign_trace_store.py tests/test_research_context.py tests/test_capability_ownership.py: 46 passed.",
+        "Ruff, targeted mypy, compileall, default fixture CLI, source inventory, dependency graph and capability ownership checks passed."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "The fixture-only campaign requires evidence-linked author critiques across all six dimensions, traces all supporting source hashes, and never lets the candidate clear its own risks. Independent evaluation and production-wide model integration remain separate requirements.",
+      "artifact_hash": "2133d5cdf865f21fe4d0d4ac1920278078eaefcc3bbf72be7060cbabe6a5b5ca",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-06-structured-self-critique-acceptance-2026-11-29.json",
+          "sha256": "2133d5cdf865f21fe4d0d4ac1920278078eaefcc3bbf72be7060cbabe6a5b5ca"
+        }
+      ]
     },
     {
       "id": "SL-26-07",
@@ -24056,13 +24066,13 @@
     ],
     "audited_count": 1125,
     "status_counts": {
-      "COMPLETE": 119,
-      "PARTIAL": 988,
+      "COMPLETE": 120,
+      "PARTIAL": 987,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 11,
       "UNASSESSED": 253
     },
-    "verified_complete_count": 119,
+    "verified_complete_count": 120,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24217,11 +24227,11 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record. SL-26-05 now has source-backed, trace-verified rationale citations with a hashed acceptance record."
+    "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record. SL-26-05 now has source-backed, trace-verified rationale citations with a hashed acceptance record. SL-26-06 now records evidence-linked candidate self-critique with every risk left review-required."
   },
   "counts_by_status": {
-    "COMPLETE": 119,
-    "PARTIAL": 988,
+    "COMPLETE": 120,
+    "PARTIAL": 987,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 11,
     "UNASSESSED": 253

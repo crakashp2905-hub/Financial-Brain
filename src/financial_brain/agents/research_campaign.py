@@ -111,6 +111,9 @@ PROTECTED_MUTATION_TARGETS = frozenset({
 })
 TERMINAL = frozenset({"NO_EDGE_FOUND", "REJECTED", "REVIEW_REQUESTED"})
 _LINEAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
+CRITIQUE_DIMENSIONS = frozenset({
+    "LOOKAHEAD", "COSTS", "MULTIPLE_TESTING", "SURVIVORSHIP", "CAPACITY", "NOVELTY",
+})
 
 
 @dataclass(frozen=True)
@@ -136,6 +139,29 @@ class CandidateCitation:
 
 
 @dataclass(frozen=True)
+class SelfCritiqueClaim:
+    """A candidate author's structured risk assessment with source record IDs."""
+
+    dimension: str
+    assessment: str
+    evidence_record_ids: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if self.dimension not in CRITIQUE_DIMENSIONS:
+            raise ValueError("unsupported self-critique dimension")
+        if not isinstance(self.assessment, str) or not self.assessment.strip():
+            raise ValueError("self-critique assessment is required")
+        if isinstance(self.evidence_record_ids, list):
+            object.__setattr__(self, "evidence_record_ids", tuple(self.evidence_record_ids))
+        if (not isinstance(self.evidence_record_ids, tuple) or not self.evidence_record_ids
+                or any(not isinstance(item, str) or not _LINEAGE_ID.fullmatch(item)
+                       for item in self.evidence_record_ids)):
+            raise ValueError("self-critique requires stable evidence record IDs")
+        if len(set(self.evidence_record_ids)) != len(self.evidence_record_ids):
+            raise ValueError("self-critique evidence record IDs must be unique")
+
+
+@dataclass(frozen=True)
 class Candidate:
     hypothesis_id: str
     parent_hypothesis_id: str
@@ -147,6 +173,7 @@ class Candidate:
     distinction_from_failures: str
     evaluation_contract: dict[str, Any]
     rationale_citations: tuple[CandidateCitation, ...] = ()
+    self_critique: tuple[SelfCritiqueClaim, ...] = ()
 
     def __post_init__(self) -> None:
         citations = self.rationale_citations
@@ -158,6 +185,15 @@ class Candidate:
                 for item in citations
             )
             object.__setattr__(self, "rationale_citations", normalized)
+        claims = self.self_critique
+        if isinstance(claims, (list, tuple)):
+            normalized_claims = tuple(
+                item if isinstance(item, SelfCritiqueClaim)
+                else SelfCritiqueClaim(**item) if isinstance(item, dict)
+                else item
+                for item in claims
+            )
+            object.__setattr__(self, "self_critique", normalized_claims)
 
     def validate(self) -> None:
         for name in ("hypothesis_id", "parent_hypothesis_id", "family_id", "title", "proposal",
@@ -185,6 +221,14 @@ class Candidate:
             self.rationale_citations
         ):
             raise ValueError("rationale citations must be unique")
+        if not isinstance(self.self_critique, tuple) or any(
+            not isinstance(claim, SelfCritiqueClaim) for claim in self.self_critique
+        ):
+            raise ValueError("self_critique must be an immutable tuple of structured claims")
+        dimensions = [claim.dimension for claim in self.self_critique]
+        if set(dimensions) != CRITIQUE_DIMENSIONS or len(dimensions) != len(CRITIQUE_DIMENSIONS):
+            missing = ", ".join(sorted(CRITIQUE_DIMENSIONS - set(dimensions)))
+            raise ValueError(f"self-critique must cover all six risk dimensions; missing {missing}")
 
 
 def _canonical(value: Any) -> str:
@@ -198,22 +242,16 @@ def seal_contract(contract: dict[str, Any]) -> str:
     return hashlib.sha256(_canonical(contract).encode()).hexdigest()
 
 
-def critique(candidate: Candidate) -> list[dict[str, str]]:
-    """Return explicit review findings; findings are questions, not claims of safety."""
+def critique(candidate: Candidate) -> list[dict[str, Any]]:
+    """Render self-critique claims as unresolved review items, never as a pass."""
     candidate.validate()
-    fields = {
-        "lookahead": ("timestamp", "availability", "point-in-time"),
-        "costs": ("cost", "fee", "slippage"),
-        "multiplicity": ("trial", "family", "multiple"),
-        "survivorship": ("survivorship", "universe", "delisted"),
-        "capacity": ("capacity", "liquidity", "impact"),
-        "novelty": ("different", "prior", "failed", "baseline"),
-    }
-    text = " ".join((candidate.proposal, candidate.data_availability, candidate.mechanism,
-                     candidate.distinction_from_failures)).lower()
-    return [{"check": label, "status": "EVIDENCE_MISSING",
-             "reason": f"candidate text does not cite {label} controls"}
-            for label, words in fields.items() if not any(word in text for word in words)]
+    return [{
+        "check": claim.dimension,
+        "status": "REVIEW_REQUIRED",
+        "assessment": claim.assessment,
+        "evidence_record_ids": list(claim.evidence_record_ids),
+        "reason": "candidate self-assessment is not independent evidence and cannot clear this risk",
+    } for claim in candidate.self_critique]
 
 
 @dataclass
@@ -418,6 +456,7 @@ class Campaign:
         """Validate a sealed fixture record without running candidate-provided code."""
         candidate.validate()
         self._validate_rationale_citations(candidate)
+        self._validate_self_critique_evidence(candidate)
         if not self.authorize("RUN_FIXTURE_BACKTEST"):
             raise PermissionError("fixture backtest action denied")
         digest = seal_contract(candidate.evaluation_contract)
@@ -492,14 +531,70 @@ class Campaign:
             ],
         })
 
+    def _validate_self_critique_evidence(self, candidate: Candidate) -> None:
+        """Bind each stated risk check to allowlisted source records and keep it review-gated."""
+        if self.context_catalog is None:
+            raise ValueError("a frozen research context catalog is required to verify self-critique evidence")
+        records = {record.record_id: record for record in self.context_catalog.records}
+        allowed_record_ids = {
+            record_id for identifiers in self.allowed_context.values() for record_id in identifiers
+        }
+        expected_categories = {
+            "LOOKAHEAD": {"DATASET_CATALOG"},
+            "COSTS": {"RESEARCH_NOTE", "SOURCE_CODE"},
+            "MULTIPLE_TESTING": {"FAILED_TRIAL", "RESEARCH_NOTE"},
+            "SURVIVORSHIP": {"DATASET_CATALOG", "RESEARCH_NOTE"},
+            "CAPACITY": {"DATASET_CATALOG", "RESEARCH_NOTE"},
+            "NOVELTY": {"FAILED_TRIAL"},
+        }
+        reviewed_claims = []
+        for claim in candidate.self_critique:
+            sources = []
+            for record_id in claim.evidence_record_ids:
+                if record_id not in allowed_record_ids:
+                    raise PermissionError(
+                        f"self-critique evidence {record_id} is outside the declared context allowlist"
+                    )
+                record = records.get(record_id)
+                if record is None:
+                    raise ValueError(f"self-critique evidence {record_id} is not in the frozen context catalog")
+                if record.category not in expected_categories[claim.dimension]:
+                    raise ValueError(
+                        f"self-critique evidence {record_id} has category {record.category}, "
+                        f"not valid for {claim.dimension}"
+                    )
+                if claim.dimension == "LOOKAHEAD" and record.available_at_utc is None:
+                    raise ValueError("lookahead self-critique evidence lacks point-in-time availability")
+                sources.append({
+                    "record_id": record.record_id,
+                    "category": record.category,
+                    "content_sha256": record.content_sha256,
+                    "available_at_utc": record.available_at_utc,
+                })
+            reviewed_claims.append({
+                "dimension": claim.dimension,
+                "assessment": claim.assessment,
+                "status": "REVIEW_REQUIRED",
+                "evidence": sources,
+            })
+        self._record("SELF_CRITIQUE_EVIDENCE_VERIFIED", {
+            "catalog_sha256": self.context_catalog.snapshot_sha256,
+            "claims": reviewed_claims,
+            "cleared_dimensions": [],
+        })
+
     def rehearse(self, candidate: Candidate, fixture: dict[str, Any]) -> dict[str, Any]:
         candidate.validate()
         self._validate_candidate_lineage(candidate)
         self._record("CANDIDATE_PROPOSED", asdict(candidate))
         self.hypothesis_families[candidate.hypothesis_id] = candidate.family_id
         findings = critique(candidate)
-        self._record("INDEPENDENT_CRITIQUE", {"hypothesis_id": candidate.hypothesis_id,
-                                              "findings": findings})
+        self._record("CANDIDATE_SELF_CRITIQUE", {
+            "hypothesis_id": candidate.hypothesis_id,
+            "evaluator_role": "CANDIDATE_AUTHOR",
+            "findings": findings,
+            "cleared_dimensions": [],
+        })
         result = self.run_fixture(candidate, fixture)
         result["critique"] = findings
         result["trace_sha256"] = self._last_hash

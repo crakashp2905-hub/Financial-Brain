@@ -32,8 +32,14 @@ def test_campaign_cli_runs_fixture_only_and_emits_verified_denial_trace(capsys) 
     assert all(value is False for value in report["denied_mutations"].values())
     assert {event["kind"] for event in report["trace"]} >= {
         "CONTEXT_READ", "ACTION_DENIED", "CANDIDATE_PROPOSED",
-        "RATIONALE_CITATIONS_VERIFIED", "FIXTURE_EVALUATED"
+        "CANDIDATE_SELF_CRITIQUE", "RATIONALE_CITATIONS_VERIFIED",
+        "SELF_CRITIQUE_EVIDENCE_VERIFIED", "FIXTURE_EVALUATED"
     }
+    self_critique = next(event for event in report["trace"]
+                         if event["kind"] == "CANDIDATE_SELF_CRITIQUE")
+    assert self_critique["payload"]["evaluator_role"] == "CANDIDATE_AUTHOR"
+    assert self_critique["payload"]["cleared_dimensions"] == []
+    assert {row["status"] for row in self_critique["payload"]["findings"]} == {"REVIEW_REQUIRED"}
     assert "MUTATION_DENIED" in {event["kind"] for event in report["trace"]}
 
 
@@ -62,6 +68,18 @@ def test_campaign_cli_requires_all_three_resolvable_rationale_citations(capsys, 
         if item["claim_type"] != "ECONOMIC_MECHANISM"
     ]
     source = tmp_path / "missing-rationale.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    assert main(["research-campaign", "rehearse", "--fixture", str(source)]) == 2
+    assert "metrics" not in capsys.readouterr().out
+
+
+def test_campaign_cli_requires_all_six_structured_self_critique_dimensions(capsys, tmp_path) -> None:
+    payload = json.loads(open(FIXTURE, encoding="utf-8").read())
+    payload["candidate"]["self_critique"] = [
+        claim for claim in payload["candidate"]["self_critique"]
+        if claim["dimension"] != "CAPACITY"
+    ]
+    source = tmp_path / "missing-self-critique.json"
     source.write_text(json.dumps(payload), encoding="utf-8")
     assert main(["research-campaign", "rehearse", "--fixture", str(source)]) == 2
     assert "metrics" not in capsys.readouterr().out

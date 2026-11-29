@@ -26,6 +26,14 @@
         "record_id": "known-failed-fixture-baseline",
         "difference": "The prior baseline used a longer holding horizon and no liquidity filter; this proposal changes the horizon and adds a liquidity filter."
       }
+    ],
+    "self_critique": [
+      {"dimension": "LOOKAHEAD", "assessment": "Decision timestamps constrain the fixture; point-in-time universe history remains unverified.", "evidence_record_ids": ["campaign-demo-fixture-v1"]},
+      {"dimension": "COSTS", "assessment": "Fees and slippage are fixed; live tax and impact tails are omitted.", "evidence_record_ids": ["fee-impact-note-v1"]},
+      {"dimension": "MULTIPLE_TESTING", "assessment": "Complete family-wide search counts and sequential looks are unavailable.", "evidence_record_ids": ["search-family-note-v1"]},
+      {"dimension": "SURVIVORSHIP", "assessment": "The fixture does not establish delisted-universe coverage.", "evidence_record_ids": ["campaign-demo-fixture-v1"]},
+      {"dimension": "CAPACITY", "assessment": "Synthetic depth cannot establish live capacity.", "evidence_record_ids": ["fee-impact-note-v1"]},
+      {"dimension": "NOVELTY", "assessment": "The named failed baseline differs by holding horizon and liquidity filter; repository-wide search is not reconciled.", "evidence_record_ids": ["known-failed-fixture-baseline"]}
     ]
   },
   "fixture": {
@@ -41,7 +49,9 @@
     "items": [
       "campaign-demo-fixture-v1",
         "known-failed-fixture-baseline",
-        "momentum-diffusion-note-v1"
+        "momentum-diffusion-note-v1",
+        "fee-impact-note-v1",
+        "search-family-note-v1"
     ],
     "records": [
       {
@@ -68,6 +78,22 @@
         "summary": "The earlier failed baseline used a longer hold and no liquidity filter; this fixture proposal changes the holding horizon and requires a liquidity filter.",
         "source_ref": "docs/research/examples/campaign-rehearsal.v1.json",
         "content_sha256": "1bafb3cc59646beebda9869146fee36f74ce100964f0c805aa1551330f57db8b"
+      },
+      {
+        "record_id": "fee-impact-note-v1",
+        "category": "RESEARCH_NOTE",
+        "title": "Fees and market impact assumptions",
+        "summary": "Fixed fees and slippage omit market-impact tails, variable taxes and adverse live spread conditions.",
+        "source_ref": "docs/research/examples/campaign-rehearsal.v1.json",
+        "content_sha256": "5eec4d03d1196a7685650eb74d537026f63e5289887f99093785376c1d121afe"
+      },
+      {
+        "record_id": "search-family-note-v1",
+        "category": "RESEARCH_NOTE",
+        "title": "Search family accounting caveat",
+        "summary": "This fixture does not contain the complete family-wide candidate count, sequential looks or adaptive selection history.",
+        "source_ref": "docs/research/examples/campaign-rehearsal.v1.json",
+        "content_sha256": "7cdd892e8c9011156e739b698f0158c894287d3780da5e93a83f41339806b53c"
       }
     ]
   }
