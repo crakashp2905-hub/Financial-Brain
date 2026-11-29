@@ -20964,16 +20964,20 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/research_campaign.py adds register_baseline_hypothesis() and requires Campaign.rehearse() candidates to descend from a registered baseline or earlier candidate.",
+        "Each child hypothesis ID must be new and its family_id must exactly match the registered parent; invalid parent/family/duplicate lineage is rejected.",
+        "Baseline registrations and candidate proposal events are traced; durable campaign reopen verifies and reconstructs parent/family relationships. Durable roots must be registered through the logged method.",
+        "docs/research/campaign-hypothesis-lineage-v1.md documents the contract and scope. Scientific novelty, search-accounting coverage of all strategy paths and production registry integration remain open; item remains PARTIAL."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "last_audited_at_utc": "2026-11-29T06:59:25Z",
+      "commit": "83026676",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "tests/test_research_campaign.py tests/test_campaign_trace_store.py tests/test_research_context.py: 21 focused tests passed, including unknown parent, family switch, duplicate ID, durable baseline/child restoration and grandchild lineage.",
+        "tests/test_capability_ownership.py: 3 passed; inventory verifies 33 capability contracts and 589 assigned modules, including campaign_hypothesis_family_lineage.",
+        "Ruff, mypy and compileall passed for changed modules; source inventory, capability ownership, dependency graph, checklist audit, readiness report and evidence-bundle checks are run for this package."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "Twenty-four focused lineage, campaign, context, durable-trace and capability-ownership tests pass; Ruff, mypy and compileall pass. Scientific novelty and full production registry/search-accounting integration remain incomplete; SL-26-04 is PARTIAL."
     },
     {
       "id": "SL-26-05",
