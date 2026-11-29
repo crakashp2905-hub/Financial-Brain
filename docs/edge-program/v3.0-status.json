@@ -15644,13 +15644,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Daily PortfolioAlpha uses opening equity and explicit charge/financing/cash-interest items, while canonical ledger stores marks; executable-side valuation, external cash-flow adjustment and position-derived equity are not unified for RL steps."
+        "src/financial_brain/learning/equity_step_return.py defines post-cost equity from reconciled cash plus signed holdings, using bid marks for long positions and ask marks for shorts.",
+        "Cash flow adjustment uses signed, timestamped deposits/withdrawals and Modified Dietz weighting; quote freshness/availability and posted-cost inclusion are validated, with hashes retained.",
+        "tests/test_equity_step_return.py: 5 passed; Ruff and mypy passed."
       ],
-      "blocker": "No single reward equity series with flow adjustment and executable marks.",
-      "last_audited_at_utc": "2026-11-24T20:42:00Z",
-      "commit": "caf6490e",
+      "blocker": "No ForwardSessionRunner or learning-store integration emits reconciled equity snapshots automatically; cash-flow and posted-cost facts remain caller supplied, and episode/action attribution is absent.",
+      "last_audited_at_utc": "2026-11-30T03:00:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of portfolio alpha, paper accounting, strategy attribution, canonical ledger, options/MF/futures accounting and trade-admissibility modules; no RL reward pipeline found."
+        "python -m pytest -q tests/test_equity_step_return.py: 5 passed.",
+        "python -m ruff check src/financial_brain/learning/equity_step_return.py tests/test_equity_step_return.py: passed.",
+        "python -m mypy src/financial_brain/learning/equity_step_return.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-05-01-flow-adjusted-equity-step-return-2026-11-30.json",
+          "sha256": "05acfc11afb783801ed820e920647601285c615eda0848d4ab26c1f2e162ddf2"
+        }
       ]
     },
     {

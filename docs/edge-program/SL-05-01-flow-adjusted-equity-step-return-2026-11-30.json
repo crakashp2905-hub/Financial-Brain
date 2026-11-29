@@ -1,0 +1,29 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-01",
+  "title": "Flow-adjusted marked-equity learning return",
+  "status": "PARTIAL",
+  "implemented": [
+    "ReconciledEquitySnapshot derives equity from cash plus signed open positions marked at the executable exit-side quote: bid for longs and ask for shorts.",
+    "Quote marks must be same-instrument, two-sided, uncrossed, available by snapshot time, and within a declared maximum age; missing marks fail closed.",
+    "compute_equity_step_return excludes evidenced external deposits/withdrawals from net P&L and uses time-weighted Modified Dietz capital for the return denominator.",
+    "Cash must be reconciled and already include posted costs; fees are not deducted a second time. The result carries start/end quote and ledger hashes."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner and the learning transition store do not yet emit these snapshots automatically after each portfolio transition.",
+    "External cash flow objects and cash-includes-posted-costs flags are supplied by the caller; this package does not yet source them atomically from the canonical cash-flow and ledger journal.",
+    "A full episode pipeline still needs to attribute every step return to its frozen policy action and realized reward availability clock."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_equity_step_return.py",
+    "result": "5 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/equity_step_return.py": "9e95863b9f0215277ec5965a9dbcb16d3881fcf7f3fae366f2c27592c0986eb6",
+    "tests/test_equity_step_return.py": "c77117b333fa52b7ba180df2f87f8ee657dca9dedfe301e15b1d20faf46ce1e0"
+  }
+}
