@@ -1,0 +1,28 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-06-06",
+  "title": "Optimistic/base/stressed execution-cost suite with stressed-profitability gate",
+  "status": "PARTIAL",
+  "implemented": [
+    "Added a required three-tier cost suite with identical gross outcomes and trade denominator, identified scenario evidence, per-trade costs and net outcomes.",
+    "Profitability passes only when aggregate net P&L under the supplied STRESSED scenario exceeds the caller's required threshold; optimistic/base outcomes cannot compensate for a failed stress gate.",
+    "Reports per-trade cost-over-gross counts, hashes the report, and never authorizes promotion."
+  ],
+  "remaining_scope": [
+    "The common suite is not wired as a mandatory gate in all research, paper, champion/challenger and promotion evaluation paths.",
+    "Cost assumptions remain caller-supplied and require source/coverage evidence; this suite is not a statistical edge test."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_forward_edge_cost_suite.py tests/test_forward_edge_cost_sensitivity.py tests/test_forward_edge_profit_robustness.py -q",
+    "result": "19 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/forward_edge/cost_suite.py": "7a3abd94f5efe10bddb9c84eb21e2bde5d473d47dd97cf08e5381443a27a4c43",
+    "tests/test_forward_edge_cost_suite.py": "19b5e8230c23d53d2975d4064e5714b1ca14eced53d6a92d9ff2d5a67aa7c7b8"
+  }
+}
