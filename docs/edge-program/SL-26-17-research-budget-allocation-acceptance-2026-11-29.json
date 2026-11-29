@@ -1,0 +1,72 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-26-17",
+  "title": "Allocate prospective research effort to evidence-backed, under-funded hypotheses",
+  "verified_at_utc": "2026-11-29T02:36:16Z",
+  "verification_commit": "a9348faf",
+  "source_sha256": {
+    "src/financial_brain/agents/research_budget.py": "0ede6ad846bf4f52b8921824bce58970f560127aaa6cfde9343213bcd02ef0ae",
+    "src/financial_brain/cli.py": "f94d65b3e29c381e53fed8ab3cc1156c96085faa4cc446eea500cbd90880954e",
+    "tests/test_research_budget.py": "873bec1e079114fd6f59969562d0c64051f82edab1d4192188b3e40eb6af2e29",
+    "docs/research/budget-allocation-v1.md": "f7f9c556b2a7d2a18242dc39e68b7240a771800da332af801ff29097ba50bf32",
+    "docs/research/examples/research-budget-allocation.v1.json": "85bea674f8fdd3f0c8f1cd86434a5d4e2d3f7d0516e2b8d355f6345ec71a5ab9",
+    "docs/audits/capability-matrix.v2.json": "a6c250a3a949d6fdd01d6f36aad894bf67bb864358105c0ca0401a89733d723e",
+    "scripts/capability_ownership.py": "55d85e7b03e4bd07dab0e4a7a5d031d2b039bc6966768240d973788a54c49ab9",
+    "scripts/source_inventory.py": "e90bc58463849f4378055f3b3478f06cd3e1d20094f0bd394bfa20bb823e4a7e"
+  },
+  "verification": [
+    {
+      "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_research_budget.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_capability_ownership.py tests/test_capability_matrix.py tests/test_source_inventory.py -q --tb=short",
+      "exit_code": 0,
+      "result": "43 passed in 80.19 seconds. Covers source-linked preregistration, evidence and score thresholds, whole-unit period budgets, per-family caps, first-pass family coverage, under-testing priority, no in-sample metric fields, duplicate hypothesis/mechanism rejection, idempotent and conflicting plans, immutable journal checks, and semantic rejection after the local hash chain is recomputed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/research_budget.py src/financial_brain/cli.py scripts/capability_ownership.py scripts/source_inventory.py tests/test_research_budget.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/research_budget.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    },
+    {
+      "command": "python scripts/validate_capability_matrix.py",
+      "exit_code": 0,
+      "result": "Capability matrix paths and conservative statuses verified."
+    },
+    {
+      "command": "python scripts/capability_ownership.py --check",
+      "exit_code": 0,
+      "result": "Capability ownership inventory verified (26 contracts, 583 modules)."
+    },
+    {
+      "command": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check",
+      "exit_code": 0,
+      "result": "827 Python files; source inventory is current."
+    },
+    {
+      "command": "python scripts/forward_engine_graph.py --check",
+      "exit_code": 0,
+      "result": "Forward-engine dependency graph verified."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "No whitespace errors."
+    }
+  ],
+  "acceptance": [
+    "A strict request admits only a new descendant with source-hash references, a sealed protocol (data manifest/cutoff, cost model, baseline, metric, sample floor, protocol version), prior evidence strength >= 0.5, positive expected information gain, and a whole-resource-unit cost.",
+    "Priority is deterministic: prior evidence strength times expected information gain divided by the square root of prior allocator effort assigned to the family. The strict proposal schema contains no performance or in-sample metric field.",
+    "The allocator enforces a fixed budget and family cap for each period, gives each family a first-pass slot before additional slots, blocks duplicate hypothesis IDs and previously funded family/mechanism pairs, and refuses partial experiments.",
+    "Plan history is append-only and hash chained. Verification recomputes allocation decisions from the stored preregistration and earlier rows, so a locally rehashed altered allocation fails semantic verification.",
+    "The CLI creates a planning report and verified ledger only. It cannot run candidate code, access markets, place orders, or authorize real capital."
+  ],
+  "scope_limits": [
+    "Prior-evidence and information-gain values are researcher-declared; cited sources are hash-bound but their origin and scientific quality are not independently authenticated.",
+    "Historical strategy-search records remain incomplete and contradictory (150 vs. 151); no historical global denominator is claimed. The allocation ledger starts a prospective budget history from its first plan.",
+    "Resource units are abstract planning slots, not measured CPU/GPU/human-hour/cloud spend; an allocation records planned effort, not proof of execution.",
+    "The local SQLite hash chain is not externally signed and does not protect against replacement of the entire database file."
+  ]
+}
