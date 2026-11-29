@@ -11,6 +11,10 @@ OUTPUT = ROOT / "docs/edge-program/capability-ownership.v1.json"
 sys.path.insert(0, str(ROOT / "src"))
 
 CAPABILITIES = [
+    {"id": "readonly_research_context_catalog", "category": "research",
+     "owner": "src/financial_brain/agents/research_context.py", "owner_symbol": "ResearchContextCatalog",
+     "implementations": ["src/financial_brain/agents/research_campaign.py", "tests/test_research_context.py", "docs/research/research-context-catalog-v1.md"],
+     "boundary": "Provides immutable, hash-bound summaries for allowlisted dataset catalogs, failed trials, source revisions, economics and research notes. Dataset entries require availability timestamps; risky instruction text and unsafe references are rejected. The caller still supplies authorized sources; this module does not fetch data or prove provider rights."},
     {"id": "durable_research_campaign_trace", "category": "research",
      "owner": "src/financial_brain/agents/campaign_trace.py", "owner_symbol": "CampaignTraceStore",
      "implementations": ["src/financial_brain/agents/research_campaign.py", "tests/test_campaign_trace_store.py", "docs/research/campaign-trace-ledger-v1.md"],
