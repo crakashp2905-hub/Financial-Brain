@@ -1,9 +1,16 @@
 from __future__ import annotations
 
 import json
+import base64
+from dataclasses import replace
+
+import pytest
 
 from financial_brain.cli import main
 from financial_brain.agents.research_campaign import Candidate, seal_contract
+from financial_brain.agents.independent_reproduction import (
+    BaselineEvidence, CandidateIdentity, IndependentReproductionReceipt, receipt_signing_message,
+)
 
 
 FIXTURE = "docs/research/examples/campaign-rehearsal.v1.json"
@@ -68,3 +75,54 @@ def test_campaign_cli_archives_negative_outcome_idempotently(capsys, tmp_path) -
     stored = ResearchOutcomeArchive(archive)
     assert stored.verify()
     assert stored.records()[0]["outcome"] == "NO_EDGE_FOUND"
+
+
+def test_campaign_cli_requires_signed_baseline_reproduction_before_novelty_review(capsys, tmp_path) -> None:
+    pytest.importorskip("cryptography")
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    candidate = CandidateIdentity("candidate-2", "agent-1", "a" * 64)
+    baseline = BaselineEvidence("baseline-1", "researcher-1", "b" * 64, "c" * 64,
+                                "d" * 64, "e" * 64, "f" * 64, "1" * 64)
+    receipt = IndependentReproductionReceipt(
+        baseline_hypothesis_id=baseline.hypothesis_id, algorithm_sha256=baseline.algorithm_sha256,
+        protocol_sha256=baseline.protocol_sha256, dataset_manifest_sha256=baseline.dataset_manifest_sha256,
+        environment_lock_sha256=baseline.environment_lock_sha256, runner_sha256=baseline.runner_sha256,
+        result_sha256=baseline.result_sha256, evaluator_id="reviewer-3", key_id="reviewer-key-v1",
+        attested_at_utc="2026-11-29T10:00:00Z", signature_b64="",
+    )
+    private_key = Ed25519PrivateKey.generate()
+    receipt = replace(receipt, signature_b64=base64.b64encode(
+        private_key.sign(receipt_signing_message(receipt))
+    ).decode("ascii"))
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw
+    )
+    claim_path = tmp_path / "claim.json"
+    roots_path = tmp_path / "trust-roots.json"
+    output_path = tmp_path / "report.json"
+    claim_path.write_text(json.dumps({
+        "schema": "fb.independent-novelty-claim.v1",
+        "candidate": candidate.__dict__, "baseline": baseline.__dict__, "reproduction": receipt.__dict__,
+    }), encoding="utf-8")
+    roots_path.write_text(json.dumps({
+        "schema": "fb.independent-evaluator-trust-roots.v1",
+        "trust_roots": [{"evaluator_id": "reviewer-3", "key_id": "reviewer-key-v1",
+                         "public_key_b64": base64.b64encode(public_key).decode("ascii")}],
+    }), encoding="utf-8")
+
+    argv = ["research-campaign", "assess-novelty", "--claim", str(claim_path),
+            "--trust-roots", str(roots_path), "--output", str(output_path)]
+    assert main(argv) == 0
+    report = json.loads(output_path.read_text(encoding="utf-8"))
+    assert report["baseline_reproduction_verified"] is True
+    assert report["novelty_status"] == "ELIGIBLE_FOR_HUMAN_REVIEW"
+    assert report["scientific_novelty_accepted"] is False
+    assert report["trace_verified"] is True
+
+    claim = json.loads(claim_path.read_text(encoding="utf-8"))
+    claim["reproduction"]["result_sha256"] = "9" * 64
+    claim_path.write_text(json.dumps(claim), encoding="utf-8")
+    assert main(argv) == 1
+    assert "baseline_reproduction_verified\": false" in output_path.read_text(encoding="utf-8")
