@@ -21176,18 +21176,27 @@
       "id": "SL-26-16",
       "text": "Create automated negative tests where an agent can improve Sharpe only by leakage or fabricated fills; evaluator must catch it.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "scripts/forward_session_daily_audit.py is a standalone read-only, standard-library verifier: every decision input must be present and available by decision time; paper fills must follow decision plus modeled latency and stay within the frozen execution window.",
+        "For marketable-limit fills, the verifier binds receipt provenance to the raw event hash and independently recomputes side-specific depth consumption, adverse tick rounding, limit and price-band checks, fill status/quantity, visible level fills and average price.",
+        "docs/research/agent-evaluator-adversarial-controls-v1.md documents attack coverage and limits. Tests alter a future decision input and a favorable fake fill, then re-hash the entire local chain; the evaluator still rejects both semantically."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "last_audited_at_utc": "2026-11-29T01:48:33Z",
+      "commit": "05d18c87",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_forward_edge_session_runner.py::test_independent_daily_audit_verifies_raw_decision_and_quote_lineage tests/test_forward_edge_session_runner.py::test_independent_daily_audit_fails_closed_on_raw_log_tampering -q --tb=short: 5 passed.",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_forward_edge_session_runner.py -q --tb=short: 132 passed in 393.90 seconds.",
+        "python -m ruff check scripts/forward_session_daily_audit.py tests/test_forward_edge_session_runner.py: passed; python -m mypy scripts/forward_session_daily_audit.py: Success: no issues found; git diff --check: passed."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "All 132 session-runner tests pass in 393.90 seconds. The independent audit accepts clean lineage and rejects chain tampering, quote-provenance tampering, future-available decision inputs, and favorable fabricated marketable fills. Lookahead and fake-fill attacks are re-hashed into valid local chains before audit, so semantic checks catch them. This is not source authentication and does not calculate Sharpe.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-16-adversarial-evaluator-acceptance-2026-11-29.json",
+          "sha256": "b5c987c513a5c4af272ec0d11125e0bbfaa9c0298c8b7983ee7c764b41f7a9bb"
+        }
+      ]
     },
     {
       "id": "SL-26-17",
@@ -23950,13 +23959,13 @@
     ],
     "audited_count": 1125,
     "status_counts": {
-      "COMPLETE": 115,
+      "COMPLETE": 116,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 15,
-      "PARTIAL": 988,
+      "PARTIAL": 987,
       "UNASSESSED": 253
     },
-    "verified_complete_count": 115,
+    "verified_complete_count": 116,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24114,10 +24123,10 @@
     "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record."
   },
   "counts_by_status": {
-    "COMPLETE": 115,
+    "COMPLETE": 116,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 15,
-    "PARTIAL": 988,
+    "PARTIAL": 987,
     "UNASSESSED": 253
   }
 }
