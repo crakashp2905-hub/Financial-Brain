@@ -2913,6 +2913,12 @@
       "module_owner": "src/financial_brain/learning/options_bandit.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/policy_freeze.py",
+      "path": "src/financial_brain/learning/policy_freeze.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/policy_freeze.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/policy_registry.py",
       "path": "src/financial_brain/learning/policy_registry.py",
       "module_role": "offline_learning_or_bandit",
