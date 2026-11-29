@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 874,
+  "source_count": 875,
   "sources": [
     {
       "capability_ids": [],
@@ -10471,6 +10471,25 @@
       "imports": [
         "__future__",
         "dataclasses",
+        "decimal",
+        "financial_brain.learning.pomdp",
+        "hashlib",
+        "json",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/learning/differential.py",
+      "source_sha256": "5bf33d81b6746d71fd8aafd6576c908144c11e892ba8bd904203f45835bb8ecd",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
         "datetime",
         "enum",
         "hashlib",
@@ -16020,6 +16039,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 839,
-  "unassigned_role_count": 502
+  "unassessed_count": 840,
+  "unassigned_role_count": 503
 }
