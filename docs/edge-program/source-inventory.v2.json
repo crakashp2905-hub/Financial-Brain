@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 887,
+  "source_count": 888,
   "sources": [
     {
       "capability_ids": [],
@@ -3261,13 +3261,14 @@
       "capability_ids": [],
       "human_owner": null,
       "imports": [
-        "definition"
+        "definition",
+        "families"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/features/__init__.py",
-      "source_sha256": "c25de29d3ed329aaf11d8513b233787a5f12c7f63da40135eb2e0452360af28b",
+      "source_sha256": "f76bbd47b2fab90d0fb30210258b977efdd30f5a90f01ab91aaaf63f1b4dc6b4",
       "test_paths": []
     },
     {
@@ -3607,6 +3608,24 @@
       "parse_status": "ok",
       "source": "src/financial_brain/features/events.py",
       "source_sha256": "63a6d8341b6515bb02eb84def0520f0fd035490ebff9c9a6dfe75e418fd381ee",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "ast",
+        "dataclasses",
+        "definition",
+        "hashlib",
+        "pathlib"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/features/families.py",
+      "source_sha256": "83d6885e7fc43554f53cb18a03e54470e7c2f6f6665c8a95386eeb3d49ee5d74",
       "test_paths": []
     },
     {
@@ -5808,7 +5827,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/option_surface.py",
-      "source_sha256": "d56d30312c12bea76e19298ab3fb23d966493f1b20dee26c1f7ac5358f3009d0",
+      "source_sha256": "4a1524158d94ab864db5f2a8038ebbd59feb9971518dcb8acb8816232a9e448c",
       "test_paths": []
     },
     {
@@ -16134,6 +16153,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 852,
+  "unassessed_count": 853,
   "unassigned_role_count": 510
 }
