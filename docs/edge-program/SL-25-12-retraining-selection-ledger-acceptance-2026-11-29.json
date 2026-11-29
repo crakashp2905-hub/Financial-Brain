@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "item": "SL-25-12",
+  "title": "Distinct scheduled/performance retrain selection decisions",
+  "audited_at_utc": "2026-11-29T11:13:11Z",
+  "implementation": [
+    "Added an append-only durable SQLite ledger that classifies scheduled and performance-triggered retraining requests separately and counts each accepted request as one policy-family selection decision.",
+    "Scheduled records require a schedule-slot reference and prohibit metric fields; performance records require a threshold breach, metric evidence and unique alert reference.",
+    "Every event binds selection ID, policy family, trigger identity, request time, eligible-data cutoff, dataset/protocol/evidence hashes and an immutable global hash chain.",
+    "Identical retries are idempotent; reused trigger references, conflicting IDs, future data cutoffs and non-breaching performance alerts fail closed."
+  ],
+  "test_evidence": [
+    "python -m pytest tests/test_retraining_decisions.py -q: 9 passed.",
+    "python -m pytest tests/test_retraining_decisions.py tests/test_learning_policy_registry.py tests/test_sequential_ope.py -q: 19 passed.",
+    "Ruff and scoped mypy passed for the ledger and tests; git diff --check passed."
+  ],
+  "source_sha256": {
+    "src/financial_brain/learning/retraining_decisions.py": "e507762548a012e3554b4f4ee9f93065f0677b5d8528a95093dedaa370bb3d83",
+    "tests/test_retraining_decisions.py": "81dc0cdfd4cca1958e045fea4cb76ed2dd75dfadf356521796b3419ff0325f8b",
+    "docs/research/retraining-selection-decision-ledger-v1.md": "e093d4bcc02eba69c56aa3b5df2c16b157be722243e47d670707ecc858f22ea4"
+  },
+  "limitations": [
+    "The ledger does not generate schedules, monitor metrics, invoke training, freeze the champion or register resulting candidates.",
+    "Trigger evidence, dataset/protocol hashes and policy-family identity are caller supplied and not independently authenticated.",
+    "Global multiplicity accounting and integration into actual trainer workflows remain outstanding; SL-25-12 remains PARTIAL."
+  ],
+  "status": "PARTIAL"
+}

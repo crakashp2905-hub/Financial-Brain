@@ -4,6 +4,12 @@
 
 > **Holdout integrity correction:** the committed `grid.json` contains 2024+ `TEST` metrics for **all 128 variants**, not only the top-ranked variant. Therefore the TEST period was not isolated as the original protocol text claimed. Treat every 2024+ result here as exploratory and correlated with the search; there is no untouched historical test left for these variants. The committed NPZ market inputs are also absent from this repository, so this artifact is not independently rerunnable from the checkout. Do not describe its TEST column as independent validation or promotion evidence.
 
+The grid runner was subsequently changed to prevent this error in future studies. It keeps the
+2024+ bars out of discovery/validation, corrects the complete discovery family, and opens TEST
+only for one candidate that also has positive validation net return; it computes only that
+candidate's frozen exit configuration. This is a process control, not a reanalysis or repair of
+the contaminated results below.
+
 ## Setup
 
 - Data: 5-minute NSE bars for 207 stocks, 2016-01 to 2026-11 (`data/_explore_5m`).
