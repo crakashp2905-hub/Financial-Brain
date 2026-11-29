@@ -76,6 +76,9 @@ def promotion_allowed(*, status: str, preauthorized: bool, verified_sessions: in
 # ---- FE-0129 human approval for economic risk ----
 
 ECONOMIC_KINDS = ("CAPITAL", "LEVERAGE", "MICRO_RISK_BUDGET", "LIVE_CASH_ENABLE")
+HUMAN_CONTROL_KINDS = frozenset({
+    "STATISTICAL_THRESHOLD", "CAPITAL_CAP", "STRATEGY_FAMILY", "BROKER_FLAG", "HOLDOUT_ACCESS",
+})
 
 
 def authorize_economic_change(kind: str, subject: str, scope_sha256: str, approval: Approval | None, now: datetime) -> None:
@@ -87,6 +90,20 @@ def authorize_economic_change(kind: str, subject: str, scope_sha256: str, approv
         validate_approval(approval, kind=kind, subject=subject, scope_sha256=scope_sha256, now=now)
     except ApprovalError as exc:
         raise GovernanceError(f"change refused: {exc}") from exc
+
+
+def authorize_control_change(kind: str, subject: str, scope_sha256: str,
+                             approval: Approval | None, now: datetime) -> None:
+    """Require exact-scope, current human approval for safety-critical control changes."""
+    if kind not in HUMAN_CONTROL_KINDS:
+        raise GovernanceError("not a protected control-change kind")
+    if approval is None:
+        raise GovernanceError("a human approval is required")
+    try:
+        validate_approval(approval, kind=kind, subject=subject,
+                          scope_sha256=scope_sha256, now=now)
+    except ApprovalError as exc:
+        raise GovernanceError(f"control change refused: {exc}") from exc
 
 
 # ---- FE-0130 transition log ----

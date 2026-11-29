@@ -4435,7 +4435,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/approvals.py",
-      "source_sha256": "953e54d2e9ee010896f661e77da876174f954497f161ebd0f709f7c8660928dd",
+      "source_sha256": "21c92ba93ba86111dca7827897c95b75b15f7e7dcb758bb126698b09471ad1cf",
       "test_paths": []
     },
     {
@@ -5511,7 +5511,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/governance.py",
-      "source_sha256": "01b310b7096eca97fde352871211b4573b5ccff32eea5cdf3d5cb8a9b99053d3",
+      "source_sha256": "0cfe7e9e0d2828dd4d45f63aa23355492ce0e60375662e36bb74dbd139eb5b14",
       "test_paths": []
     },
     {
