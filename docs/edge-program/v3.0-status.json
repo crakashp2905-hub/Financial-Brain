@@ -21166,7 +21166,7 @@
       ],
       "blocker": "Durable trace storage is implemented, but not every research/model/tool/code/test path emits to it; independent signing and backup/restore verification remain outstanding.",
       "last_audited_at_utc": "2026-11-29T06:13:28Z",
-      "commit": null,
+      "commit": "3710c501",
       "test_evidence": [
         "tests/test_campaign_trace_store.py: 4 passed, covering persistence, retry/idempotency, required rationale, append-only enforcement and hash-chain tamper detection.",
         "tests/test_capability_ownership.py: 3 passed; capability inventory verifies 30 contracts and 589 modules, including durable_research_campaign_trace.",
