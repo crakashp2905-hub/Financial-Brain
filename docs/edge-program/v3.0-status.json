@@ -21035,15 +21035,29 @@
       "id": "SL-26-09",
       "text": "Generate first-party Python code or strategy DSL under pinned static imports with no external network or credential access.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "COMPLETE",
       "evidence": [
-        "Source audit found no implementation of the required operating-system isolation/pinned code sandbox or the specified control; current fixture rehearsal does not satisfy this checklist item."
+        "src/financial_brain/agents/research_strategy_dsl.py and docs/research/strategy-dsl-v1.md: bounded expression DSL with a content-hashed standard-library-only primitive allowlist; JSON AST representation; caller-supplied numeric snapshot evaluation; no Python eval/exec, generated Python, network, broker, or credential interface.",
+        "src/financial_brain/cli.py: research-dsl compile/evaluate commands emit versioned program and mask-count/provenance outputs; no orders or P&L.",
+        "docs/edge-program/SL-26-09-restricted-strategy-dsl-acceptance-2026-11-29.json (source hashes, tests, validators, scope limits; SHA-256 b8216917d8fca38e2a0d994efdf977885c25a083a7ad5585ba743c51997ae488)",
+        "tests/test_research_strategy_dsl.py: safety, portability, contract, snapshot and CLI regression coverage."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
-      "test_evidence": [],
-      "test_result": null
+      "last_audited_at_utc": "2026-11-29T03:49:22Z",
+      "commit": "80791b1a",
+      "test_evidence": [
+        "70 focused tests passed across DSL, campaign, budget allocation, archive, capability ownership/matrix and source inventory in 65.51 seconds.",
+        "Ruff, scoped mypy, capability matrix, capability ownership, source inventory, forward-engine graph, and git diff checks passed.",
+        "tests/test_research_strategy_dsl.py: 27 DSL tests passed, including execution of the checked-in example program independent of installed NumPy versions."
+      ],
+      "test_result": "The restricted compiler emits a content-hashed JSON AST for a standard-library-only primitive/feature registry and evaluation contract. The evaluator accepts only validated caller-provided numeric feature columns and emits entry/exit masks. Invalid syntax, features, data, tampering and numeric errors are rejected. No code execution, market access, credentials, P&L or orders are exposed.",
+      "artifact_hash": "7426f4f4f4563fe9adb94614f663b88833d3f88b41e5ef05dc458b4a903b061b",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-09-restricted-strategy-dsl-acceptance-2026-11-29.json",
+          "sha256": "7426f4f4f4563fe9adb94614f663b88833d3f88b41e5ef05dc458b4a903b061b"
+        }
+      ]
     },
     {
       "id": "SL-26-10",
@@ -22841,7 +22855,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T02:36:16Z",
+    "as_of_utc": "2026-11-29T03:49:22Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23971,13 +23985,13 @@
     ],
     "audited_count": 1125,
     "status_counts": {
-      "COMPLETE": 117,
+      "COMPLETE": 118,
       "PARTIAL": 987,
-      "NOT_STARTED": 14,
+      "NOT_STARTED": 13,
       "EXTERNAL_BLOCKED": 7,
       "UNASSESSED": 253
     },
-    "verified_complete_count": 117,
+    "verified_complete_count": 118,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24135,9 +24149,9 @@
     "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record."
   },
   "counts_by_status": {
-    "COMPLETE": 117,
+    "COMPLETE": 118,
     "PARTIAL": 987,
-    "NOT_STARTED": 14,
+    "NOT_STARTED": 13,
     "EXTERNAL_BLOCKED": 7,
     "UNASSESSED": 253
   }

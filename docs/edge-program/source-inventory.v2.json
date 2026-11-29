@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 834,
+  "source_count": 835,
   "sources": [
     {
       "capability_ids": [],
@@ -152,6 +152,30 @@
       "test_paths": []
     },
     {
+      "capability_ids": [
+        "restricted-research-strategy-dsl"
+      ],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "ast",
+        "hashlib",
+        "json",
+        "math",
+        "operator",
+        "re",
+        "typing"
+      ],
+      "maturity": "locally_mapped",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/research_strategy_dsl.py",
+      "source_sha256": "290e8c5c4f598e91a9ef51e6e2d136fd605d8cec08de75a9e96203030a23c25d",
+      "test_paths": [
+        "tests/test_research_strategy_dsl.py"
+      ]
+    },
+    {
       "capability_ids": [],
       "human_owner": null,
       "imports": [
@@ -289,7 +313,8 @@
     {
       "capability_ids": [
         "mf-action-decision-journal",
-        "prospective-research-budget-allocation"
+        "prospective-research-budget-allocation",
+        "restricted-research-strategy-dsl"
       ],
       "human_owner": null,
       "imports": [
@@ -300,6 +325,7 @@
         "agents.research_budget",
         "agents.research_campaign",
         "agents.research_outcome_archive",
+        "agents.research_strategy_dsl",
         "argparse",
         "brief.render",
         "collections",
@@ -377,10 +403,11 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "f94d65b3e29c381e53fed8ab3cc1156c96085faa4cc446eea500cbd90880954e",
+      "source_sha256": "fc6d166d8d121698301fd4513ad417a812326e19a5e27014204fcc227ad44803",
       "test_paths": [
         "tests/test_mf_decisions.py",
-        "tests/test_research_budget.py"
+        "tests/test_research_budget.py",
+        "tests/test_research_strategy_dsl.py"
       ]
     },
     {
