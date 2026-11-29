@@ -15514,13 +15514,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Research/null baselines exist; no-trade and fixed-rule policies are not run through the same RL simulator because that simulator is absent."
+        "src/financial_brain/learning/baselines.py adds deterministic NO_TRADE and single-feature fixed-threshold entry baselines.",
+        "run_baseline_episode runs a baseline through the caller-supplied common stepper, checks observation/action identity, accumulates after-cost RealizedTransition rewards and emits a hashed result with profitability_claim=false.",
+        "tests/test_learning_baselines.py and tests/test_learning_pomdp.py: 14 passed, including matched common-stepper runs and cost-aware outcomes; Ruff and mypy passed.",
+        "docs/edge-program/SL-04-16-deterministic-policy-baselines-2026-11-29.json records the baseline implementation and missing runner integration."
       ],
-      "blocker": "Shared simulator policy baseline harness absent.",
-      "last_audited_at_utc": "2026-11-24T18:10:00Z",
-      "commit": "2b34a2f8",
+      "blocker": "Candidate strategies and baselines are not yet run side-by-side through a frozen shared ForwardSessionRunner cohort; only a basic threshold family is implemented.",
+      "last_audited_at_utc": "2026-11-29T19:05:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of market event, forward runner, durable journal, execution scenario, exit replay, portfolio ledger and trade-admissibility modules; no new implementation claimed."
+        "python -m pytest -q tests/test_learning_baselines.py tests/test_learning_pomdp.py: 14 passed.",
+        "python -m ruff check src/financial_brain/learning/baselines.py tests/test_learning_baselines.py: passed.",
+        "python -m mypy src/financial_brain/learning/baselines.py --follow-imports=silent: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-04-16-deterministic-policy-baselines-2026-11-29.json",
+          "sha256": "c77eacca55a87edc4b85380a1c0400ad0d2e643f7b4ad6e954cff5a52a30364c"
+        }
       ]
     },
     {
