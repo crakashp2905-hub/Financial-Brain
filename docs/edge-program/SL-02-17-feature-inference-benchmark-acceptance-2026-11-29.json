@@ -1,0 +1,52 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-17",
+  "title": "Benchmark feature inference latency and memory on multi-index and liquid-stock universe workloads",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T15:14:25Z",
+  "acceptance": [
+    "A checked-in command reproducibly benchmarks the streaming bar feature path with a configurable instrument/minute workload.",
+    "The default workload covers five index identifiers plus 100 stock placeholders, 375 minutes and all six configured intervals.",
+    "Wall-clock latency is measured without tracemalloc; Python allocation memory is measured in a separate pass.",
+    "A hashed machine-readable run artifact records exact input scale, hardware/runtime, per-run latency, throughput and memory.",
+    "Focused test, Ruff and mypy checks pass."
+  ],
+  "source_sha256": {
+    "scripts/benchmark_feature_inference.py": "67b3c18499907eacb237e65bdb2a70bc7111ad14a60175ca012e81d1b3623e44",
+    "tests/test_feature_inference_benchmark.py": "9033a34c2986cfb10d84d99a1f6ee15d58f788474895d4b83be820a10508e995",
+    "docs/research/feature-inference-benchmark-v1.md": "60a3ed7c4a5d62517bf28a3ec422b88c856fb03ada2b9d8090dc2c6d3cbe3f06"
+  },
+  "benchmark_artifact": {
+    "path": "docs/edge-program/SL-02-17-feature-inference-benchmark-2026-11-29.json",
+    "sha256": "3cb477af7f004476e7e77085ff78b1e16ba33bc843b0ed53a0593882ebd24b25"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_feature_inference_benchmark.py -q",
+      "exit_code": 0,
+      "result": "5 passed in 3.61s (rerun in this worktree)."
+    },
+    {
+      "command": "python -m ruff check scripts/benchmark_feature_inference.py tests/test_feature_inference_benchmark.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy scripts/benchmark_feature_inference.py tests/test_feature_inference_benchmark.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    },
+    {
+      "command": "python scripts/benchmark_feature_inference.py --instruments 105 --minutes 375 --warmups 1 --repeats 3 --output docs/edge-program/SL-02-17-feature-inference-benchmark-2026-11-29.json",
+      "exit_code": 0,
+      "result": "39,375 inputs; 52,080 bars; median 11.238s; p95 11.251s (3 samples); 3,504 events/s; peak traced allocations 57,687,945 bytes."
+    }
+  ],
+  "limitations": [
+    "Synthetic index and stock identifiers and generated OHLCV are performance workload placeholders, not Kite or exchange observations.",
+    "Only streaming OHLCV aggregation is benchmarked; other feature families, full strategy inference, network, storage and RSS/native memory are excluded.",
+    "Three timing samples do not establish reliable p95 service levels, capacity bounds or production SLOs."
+  ],
+  "research_note": "docs/research/feature-inference-benchmark-v1.md"
+}
