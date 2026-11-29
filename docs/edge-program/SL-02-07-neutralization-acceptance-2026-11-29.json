@@ -1,0 +1,44 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-07",
+  "title": "Past-sample cross-sectional neutralization for Indian equity exposures",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T13:56:36Z",
+  "acceptance": [
+    "Fit sector, size, liquidity, beta and corporate-action coefficients from observations strictly earlier than the decision timestamp and available at their own historical observation time.",
+    "Apply a frozen estimator to one current cross-section without refitting; unseen sectors and rank-deficient designs fail closed.",
+    "Standardization uses training-only means/scales; constant exposures are listed unsupported and degrade status rather than being claimed neutralized.",
+    "Canonical training/current panel fingerprints, training end, row/session counts and active/unsupported controls are returned."
+  ],
+  "source_sha256": {
+    "src/financial_brain/features/neutralization.py": "a4134b2a1e0cf4e9930cea8d61b0dff368dec7767278758a8bec6a3b7af5fcf6",
+    "src/financial_brain/features/__init__.py": "9eb65cbaa4d55d19e91d2ad574a90a3ec4db0fb5f1533a3f0cbe226d2a0299e1",
+    "tests/test_past_only_neutralization.py": "0692b13295be78581ad717a324ce4210d337fb09f99029ce27194cbbb7002461",
+    "tests/test_phase5_neutral.py": "31d90ab9dedcb6fc821cf857af54e8cccab709ee2c8a8af2e747aafcb984d720",
+    "docs/research/past-only-cross-sectional-neutralization-v1.md": "32dd1ed0b0c2ad84ed3e6ed4e56f6571c7b0b7b0f65ec1099dda7f05c35c1c46"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_past_only_neutralization.py tests/test_phase5_neutral.py -q",
+      "exit_code": 0,
+      "result": "7 passed in 6.83s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/features/neutralization.py src/financial_brain/features/__init__.py tests/test_past_only_neutralization.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/features/neutralization.py src/financial_brain/features/__init__.py tests/test_past_only_neutralization.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files."
+    }
+  ],
+  "limitations": [
+    "This is not integrated into existing neutralized-IC research, FeatureSnapshot production, or the forward runner.",
+    "Historical point-in-time sector, market-cap, liquidity, beta and corporate-action coverage is not guaranteed; log turnover remains an existing size proxy in parts of the repo.",
+    "The cross-sectional estimator has not been walk-forward validated for stability or prospective net alpha."
+  ],
+  "research_note": "docs/research/past-only-cross-sectional-neutralization-v1.md"
+}
