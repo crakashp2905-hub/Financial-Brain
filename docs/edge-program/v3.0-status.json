@@ -15922,13 +15922,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Canonical ledger has futures variation-margin primitives and OMS margin checks; no learner simulator differentiates futures margin/liquidation stress from equity cash accounting."
+        "Added futures learner lifecycle evaluator reconciling variation-margin source events, price continuity, signed units, multipliers and canonical cash postings.",
+        "Computes economic gross P&L as posted VM plus movement since last settlement mark, avoiding double count with canonical mark-to-entry unrealized P&L.",
+        "Evaluates base margin and directional stress-liquidity gates separately and labels broker margin/liquidation as unobserved.",
+        "Acceptance artifact: docs/edge-program/SL-05-12-futures-learning-lifecycle-2026-11-30.json."
       ],
-      "blocker": "Not connected to sequential learning.",
-      "last_audited_at_utc": "2026-11-24T20:42:00Z",
-      "commit": "caf6490e",
+      "blocker": "Runner/learner integration absent; margin/collateral/stress inputs lack a frozen canonical calculator; rolls, partial closes and expiry are not yet represented in this evaluator.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of portfolio alpha, paper accounting, strategy attribution, canonical ledger, options/MF/futures accounting and trade-admissibility modules; no RL reward pipeline found."
+        "python -m pytest -q --basetemp .pytest-futures-lifecycle tests/test_learning_futures_lifecycle.py tests/test_canonical_portfolio_ledger.py: 29 passed.",
+        "python -m ruff check src/financial_brain/learning/futures_lifecycle.py tests/test_learning_futures_lifecycle.py: passed.",
+        "python -m mypy src/financial_brain/learning/futures_lifecycle.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-05-12-futures-learning-lifecycle-2026-11-30.json",
+          "sha256": "72b18d349d78a9fb31ac0352155648aea6ffc6c2330228746b4e7889678c048b"
+        }
       ]
     },
     {
