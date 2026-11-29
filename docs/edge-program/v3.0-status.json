@@ -21076,15 +21076,29 @@
       "id": "SL-26-10",
       "text": "Execute in isolated child process with CPU, memory, disk, wall-clock, file and import allowlists; no access to real portfolio data outside scoped snapshots.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "Source audit found no implementation of the required operating-system isolation/pinned code sandbox or the specified control; current fixture rehearsal does not satisfy this checklist item."
+        "src/financial_brain/research/oci_sandbox.py implements a fail-closed OCI runner requiring a digest-pinned local image, no network, read-only root, non-root identity, dropped capabilities, bounded CPU/memory/pids/scratch/wall time/output, and individually declared read-only file mounts.",
+        "src/financial_brain/research/sandbox_worker.py enforces declared imports for a JSON handler; tests/test_oci_sandbox.py verifies policy construction, runner behavior, output bounds, and missing-runtime denial.",
+        "docs/edge-program/SL-26-10-oci-sandbox-evidence-2026-11-29.json records hashes, tests, host runtime availability, and unmet deployment verification."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
-      "test_evidence": [],
-      "test_result": null
+      "blocker": "No OCI runtime or approved digest-pinned image is provisioned locally. Linux and Windows adversarial integration, direct filesystem denial, runtime resource-limit verification, and protected-store OS ACL checks remain outstanding; the Python import guard is not itself a security boundary.",
+      "last_audited_at_utc": "2026-11-29T05:31:31Z",
+      "commit": "0bf9c4eb",
+      "test_evidence": [
+        "tests/test_oci_sandbox.py: 13 passed, 1 skipped; command construction, missing-runtime fail-closed behavior, mocked runner, payload/output caps, and import allowlist.",
+        "tests/test_oci_sandbox.py tests/test_oci_sandbox_integration.py tests/test_research_clean_room.py tests/test_sealed_holdout_consumers.py tests/test_research_campaign.py: 34 passed, 4 skipped with explicit short basetemp; OCI runtime integration tests skip locally because no runtime/image is provisioned.",
+        "Ruff, scoped mypy, capability matrix, ownership inventory, source inventory, and forward-engine dependency graph passed.",
+        "GitHub Actions sandbox-integration job 141241722248 (run 46229434397): 17 passed on Ubuntu 24.04 with an actual Docker host; file-denial, scoped-read, scratch quota and wall-time controls exercised."
+      ],
+      "test_result": "Policy tests and Ubuntu Docker host integration pass (17 tests). The host integration verifies declared file mounts, rejection of an unmounted host file, bounded non-root scratch, and wall-clock kill. Windows-host behavior and protected-store OS ACLs are not verified; status remains PARTIAL.",
+      "artifact_hash": "48e9a8d935574bdae28a5f354f1e39f17dd80e395a1cc9785316189efc9738aa",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-10-oci-sandbox-evidence-2026-11-29.json",
+          "sha256": "48e9a8d935574bdae28a5f354f1e39f17dd80e395a1cc9785316189efc9738aa"
+        }
+      ]
     },
     {
       "id": "SL-26-11",
@@ -23999,9 +24013,9 @@
     "audited_count": 1125,
     "status_counts": {
       "COMPLETE": 118,
-      "PARTIAL": 988,
-      "NOT_STARTED": 12,
+      "PARTIAL": 989,
       "EXTERNAL_BLOCKED": 7,
+      "NOT_STARTED": 11,
       "UNASSESSED": 253
     },
     "verified_complete_count": 118,
@@ -24163,9 +24177,9 @@
   },
   "counts_by_status": {
     "COMPLETE": 118,
-    "PARTIAL": 988,
-    "NOT_STARTED": 12,
+    "PARTIAL": 989,
     "EXTERNAL_BLOCKED": 7,
+    "NOT_STARTED": 11,
     "UNASSESSED": 253
   }
 }
