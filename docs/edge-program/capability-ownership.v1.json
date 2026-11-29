@@ -4,6 +4,18 @@
   "generated_by": "scripts/capability_ownership.py",
   "capabilities": [
     {
+      "id": "readonly_research_context_catalog",
+      "category": "research",
+      "owner": "src/financial_brain/agents/research_context.py",
+      "owner_symbol": "ResearchContextCatalog",
+      "implementations": [
+        "src/financial_brain/agents/research_campaign.py",
+        "tests/test_research_context.py",
+        "docs/research/research-context-catalog-v1.md"
+      ],
+      "boundary": "Provides immutable, hash-bound summaries for allowlisted dataset catalogs, failed trials, source revisions, economics and research notes. Dataset entries require availability timestamps; risky instruction text and unsafe references are rejected. The caller still supplies authorized sources; this module does not fetch data or prove provider rights."
+    },
+    {
       "id": "durable_research_campaign_trace",
       "category": "research",
       "owner": "src/financial_brain/agents/campaign_trace.py",

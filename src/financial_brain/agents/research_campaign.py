@@ -23,6 +23,7 @@ from .independent_reproduction import (
 )
 from ..forward_edge.approvals import Approval, ApprovalError, validate_approval
 from .campaign_trace import CampaignTraceError, CampaignTraceStore
+from .research_context import CONTEXT_CATEGORIES, ResearchContextCatalog, ResearchContextRecord
 
 
 ALLOWED_ACTIONS = frozenset({"PROPOSE_DSL", "WRITE_SCRATCH_CODE", "RUN_FIXTURE_BACKTEST", "REQUEST_HUMAN_REVIEW"})
@@ -100,6 +101,7 @@ class Campaign:
     _last_hash: str = "0" * 64
     trace_store: CampaignTraceStore | None = field(default=None, repr=False, compare=False)
     campaign_id: str | None = None
+    context_catalog: ResearchContextCatalog | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if (self.trace_store is None) != (self.campaign_id is None):
@@ -142,12 +144,27 @@ class Campaign:
         self._last_hash = digest
 
     def read_context(self, key: str) -> tuple[str, ...]:
-        """Expose only caller-supplied identifiers from the declared read-only catalog."""
-        if key not in self.allowed_context:
-            raise PermissionError("context is outside the declared research catalog")
-        result = tuple(self.allowed_context[key])
-        self._record("CONTEXT_READ", {"catalog": key, "items": list(result)})
-        return result
+        """Expose identifiers from a legacy allowlist or the typed frozen catalog."""
+        if key in self.allowed_context:
+            result = tuple(self.allowed_context[key])
+            self._record("CONTEXT_READ", {"catalog": key, "items": list(result)})
+            return result
+        if self.context_catalog is not None and key in CONTEXT_CATEGORIES:
+            records = self.read_context_records(key)
+            return tuple(record.record_id for record in records)
+        raise PermissionError("context is outside the declared research catalog")
+
+    def read_context_records(self, category: str) -> tuple[ResearchContextRecord, ...]:
+        """Expose immutable, hash-bound source summaries from the typed catalog."""
+        if self.context_catalog is None or category not in CONTEXT_CATEGORIES:
+            raise PermissionError("typed context is outside the declared research catalog")
+        records = self.context_catalog.read(category)
+        self._record("CONTEXT_READ", {
+            "catalog_sha256": self.context_catalog.snapshot_sha256,
+            "category": category,
+            "items": [asdict(record) for record in records],
+        })
+        return records
 
     def authorize(self, action: str) -> bool:
         if action in DENIED_ACTIONS or action not in ALLOWED_ACTIONS:
