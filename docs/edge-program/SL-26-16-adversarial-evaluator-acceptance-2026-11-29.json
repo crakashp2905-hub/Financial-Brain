@@ -1,0 +1,40 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-26-16",
+  "title": "Catch lookahead and fabricated paper fills in independent evaluation",
+  "verified_at_utc": "2026-11-29T01:48:33Z",
+  "verification_commit": "05d18c87",
+  "source_sha256": {
+    "scripts/forward_session_daily_audit.py": "5df90ef1de362c892771aea20e4fbee9e2424a43b8c739a95678939f3acc144a",
+    "tests/test_forward_edge_session_runner.py": "84a3c26311f832aaa70d750497ac333a5f4db301e0186ba6cb1c3fd4f5ca4b58",
+    "docs/research/agent-evaluator-adversarial-controls-v1.md": "e1f2adc7419ac845719cac96e1340d1032baa4362d25c2fc36a6523398870098"
+  },
+  "verification": [
+    {
+      "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_forward_edge_session_runner.py::test_independent_daily_audit_verifies_raw_decision_and_quote_lineage tests/test_forward_edge_session_runner.py::test_independent_daily_audit_fails_closed_on_raw_log_tampering -q --tb=short",
+      "exit_code": 0,
+      "result": "5 passed. A clean paper session passes; chain tampering, quote lineage tampering, a future-available decision input, and a favorable fabricated fill each fail the independent audit. The lookahead and fabricated-fill attacks are re-hashed into a valid local chain before evaluation, so semantic checks—not only hash validation—catch them."
+    },
+    {
+      "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_forward_edge_session_runner.py -q --tb=short",
+      "exit_code": 0,
+      "result": "132 passed in 393.90 seconds, covering the complete session-runner regression suite including all audit and receipt paths."
+    },
+    {
+      "command": "python -m ruff check scripts/forward_session_daily_audit.py tests/test_forward_edge_session_runner.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "No whitespace errors."
+    }
+  ],
+  "acceptance": [
+    "The standalone read-only audit rejects decision inputs unavailable at decision time and verifies decision plus modeled latency before marketable execution, including the frozen wait window.",
+    "Marketable fill status, quantity, adverse tick rounding, limit feasibility, visible quote depth, level fills and average fill price are recomputed from the raw quote event and compared with the receipt.",
+    "A fabricated favorable fill and lookahead input are both rejected even after an attacker recomputes the complete local audit hash chain; the evaluator report returns FAIL rather than providing a clean evidence cohort.",
+    "The audit does not authenticate market-data origin or entitlement, prove an external reference journal is independent, estimate queue position for passive fills, or calculate Sharpe. These limitations are explicit in the research note."
+  ]
+}
