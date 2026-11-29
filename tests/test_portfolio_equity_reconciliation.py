@@ -17,6 +17,7 @@ from financial_brain.portfolio.canonical_ledger import (
 from financial_brain.portfolio.equity_reconciliation import (
     EquityReconciliationError,
     EquityReconciliationRegistry,
+    replay_raw_ledger_pnl,
     reconcile_account_equity,
     reconcile_source_events,
     require_reconciled,
@@ -81,6 +82,63 @@ def test_equity_change_reconciles_external_flows_trades_marks_distributions_and_
     require_reconciled(result)
     registry = EquityReconciliationRegistry(tmp_path / "equity.sqlite")
     assert registry.status(report_sha256=result.report_sha256)["status"] == "CURRENT"
+
+
+def test_raw_event_pnl_replay_needs_no_reported_pnl_or_model_text(tmp_path):
+    ledger = _ledger(tmp_path / "raw-pnl.sqlite")
+
+    result = replay_raw_ledger_pnl(
+        ledger=ledger, account_id=ACCOUNT, opening_as_of=START, closing_as_of=END)
+
+    assert result.reproducible is True
+    assert result.opening_equity_inr == Decimal("100000.00")
+    assert result.closing_equity_inr == Decimal("100590.00")
+    assert result.external_flows_inr == Decimal("500.00")
+    assert result.net_investment_pnl_inr == Decimal("90.00")
+    assert result.realized_pnl_change_inr == Decimal("0.00")
+    assert result.unrealized_pnl_change_inr == Decimal("100.00")
+    assert result.distributions_inr == Decimal("10.00")
+    assert result.fees_inr == Decimal("20.00")
+    assert result.component_net_pnl_inr == result.net_investment_pnl_inr
+    assert result.component_difference_inr == Decimal("0.00")
+    assert result.event_sha256 and len(result.event_sha256) == 64
+    assert len(result.report_sha256) == 64
+    assert result.blockers == ()
+
+
+def test_raw_event_pnl_replay_blocks_unmarked_and_unresolved_positions(tmp_path):
+    ledger = _ledger(tmp_path / "raw-pnl-blocked.sqlite")
+    ledger.append(_event("unresolved", EventKind.UNRESOLVED_POSITION,
+                         END - timedelta(minutes=1), asset_class=AssetClass.EQUITY,
+                         instrument_id="NSE:OLD", quantity="1",
+                         metadata={"reason": "missing execution receipt"}))
+
+    result = replay_raw_ledger_pnl(
+        ledger=ledger, account_id=ACCOUNT, opening_as_of=START, closing_as_of=END)
+
+    assert result.reproducible is False
+    assert result.net_investment_pnl_inr is None
+    assert "CLOSING_UNRESOLVED_POSITIONS" in result.blockers
+    assert "CLOSING_PROJECTION_INCOMPLETE" in result.blockers
+
+
+def test_raw_event_pnl_replay_blocks_future_basis_not_represented_in_ledger(tmp_path):
+    ledger = CanonicalPortfolioLedger(tmp_path / "futures-raw-pnl.sqlite")
+    ledger.import_events([
+        _event("opening", EventKind.CASH_FLOW, START - timedelta(minutes=1), cash_delta="100000",
+               metadata={"cash_flow_type": "OPENING_BALANCE"}),
+        _event("future-buy", EventKind.FILL, START + timedelta(minutes=1),
+               asset_class=AssetClass.FUTURE, instrument_id="NFO:NIFTY-FUT", side="BUY",
+               quantity="25", price="22000", multiplier="25"),
+        _event("future-mark", EventKind.MARK, END, asset_class=AssetClass.FUTURE,
+               instrument_id="NFO:NIFTY-FUT", price="22010"),
+    ])
+
+    result = replay_raw_ledger_pnl(
+        ledger=ledger, account_id=ACCOUNT, opening_as_of=START, closing_as_of=END)
+
+    assert result.reproducible is False
+    assert "FUTURES_SETTLEMENT_BASIS_NOT_REPRODUCIBLE_FROM_CURRENT_LEDGER_SCHEMA" in result.blockers
 
 
 def test_unsettled_cash_receivable_remains_part_of_reconciled_equity(tmp_path):
