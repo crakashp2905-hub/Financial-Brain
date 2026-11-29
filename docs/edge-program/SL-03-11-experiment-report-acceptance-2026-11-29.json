@@ -1,0 +1,41 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-03-11",
+  "title": "Create structured machine-readable experiment reports and human-readable economic rationale, with no success claims from test count",
+  "status": "COMPLETE",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T17:07:43Z",
+  "acceptance": [
+    "ExperimentReport emits deterministic machine-readable JSON with trial identity, verdict, gross/cost/net economics, uncertainty, sample size, capacity, risk budget, provenance, limitations and available-at clock.",
+    "Human renderer derives from the same frozen report and explains after-cost economics.",
+    "Engineering validation is explicitly separated from performance evidence; test counts are absent from the report schema and are not success evidence.",
+    "Net edge is validated as gross expected edge minus modeled cost; typed point-in-time evidence is required.",
+    "Nine report-contract tests pass; Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/agents/reports.py": "42b1d1468a221e8ff6835a95ac32bf289803d51e198f5c035feb59a192800b8a",
+    "src/financial_brain/agents/__init__.py": "e4d50f4829fe43fc20435268e75b6150f03d13a1fed0392e7f6bcfdaedbbdca4",
+    "tests/test_agent_experiment_reports.py": "e2b6b88d1ccc32ba07a21ff56ebbbdc8d27538ef0c75e9f1b84d56bde9bdca33",
+    "docs/research/experiment-report-contract-v1.md": "89b41daad88dde58b52e3492babfa065d8e1f1c6be2701553136eca8e2b2caef"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_agent_experiment_reports.py",
+      "exit_code": 0,
+      "result": "9 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/reports.py src/financial_brain/agents/__init__.py tests/test_agent_experiment_reports.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/reports.py src/financial_brain/agents/__init__.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "limitations": [
+    "The report schema validates declared values but does not establish economic truth, calibration, or statistical validity."
+  ]
+}

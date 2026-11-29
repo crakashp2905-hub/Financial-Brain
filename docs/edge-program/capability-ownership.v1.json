@@ -675,6 +675,12 @@
   "strategy_catalogue_sha256": "92764e72bad129a784a6b7d761b971c2b0e1e69e98d4c6d8a4c3369ab713beb6",
   "module_inventory": [
     {
+      "capability_id": "module:src/financial_brain/agents/reports.py",
+      "path": "src/financial_brain/agents/reports.py",
+      "module_role": "signal_report_or_trader_renderer",
+      "module_owner": "src/financial_brain/agents/reports.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/agents/research_budget.py",
       "path": "src/financial_brain/agents/research_budget.py",
       "module_role": "canonical_contract_or_signal_output",
