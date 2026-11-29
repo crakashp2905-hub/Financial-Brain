@@ -26,6 +26,12 @@ from .schema_lineage import (
     MigrationReceipt,
 )
 from .snapshot import FeatureSnapshot, FeatureSnapshotError, FeatureSourceHash, FeatureValue
+from .stability import (
+    FeatureObservation,
+    FeatureStabilityError,
+    FeatureStabilityPolicy,
+    evaluate_feature_stability,
+)
 from .temporal_guards import (
     SessionPolicy,
     TemporalFeatureError,
@@ -45,3 +51,5 @@ __all__ += ["SessionPolicy", "TemporalFeatureError", "TemporalFeatureUse",
 __all__ += ["CorrectionInvalidation", "FeatureLineageIndex", "FeatureMigrationRegistry",
             "FeatureSchemaError", "FeatureSchemaMigration", "MigrationOperation",
             "MigrationReceipt"]
+__all__ += ["FeatureObservation", "FeatureStabilityError", "FeatureStabilityPolicy",
+            "evaluate_feature_stability"]
