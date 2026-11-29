@@ -12,7 +12,7 @@ import json
 import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import TypedDict
+from typing import TypedDict, cast
 
 from financial_brain.kernel.options import OptionError, greeks, implied_vol
 
@@ -37,6 +37,9 @@ class OptionSurfaceQuote:
     ask: float
     bid_quantity: int
     ask_quantity: int
+    open_interest: int | None = None
+    oi_observed_at: datetime | None = None
+    oi_available_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +73,16 @@ def _aware_utc(value: datetime, name: str) -> datetime:
     return value.astimezone(timezone.utc)
 
 
+def _wing_iv(points: dict[str, list[dict[str, float]]], side: str,
+             target_delta: float) -> float | None:
+    eligible = [point for point in points[side]
+                if abs(abs(point["delta"]) - target_delta) <= 0.10]
+    if not eligible:
+        return None
+    closest = min(eligible, key=lambda point: abs(abs(point["delta"]) - target_delta))
+    return closest["iv"]
+
+
 def build_option_surface(request: OptionSurfaceRequest) -> dict[str, object]:
     """Build immutable IV/Greek points from one decision-time, source-hashed snapshot."""
     if not isinstance(request, OptionSurfaceRequest) or not request.quotes:
@@ -85,6 +98,7 @@ def build_option_surface(request: OptionSurfaceRequest) -> dict[str, object]:
         raise OptionSurfaceError("quote IDs must be unique in a snapshot")
 
     calls: dict[datetime, dict[float, dict[str, _QuotePoint]]] = {}
+    oi_values: dict[datetime, dict[str, list[int]]] = {}
     excluded_quotes: list[dict[str, str]] = []
     for quote in request.quotes:
         expiry = _aware_utc(quote.expiry_at, "expiry_at")
@@ -109,6 +123,15 @@ def build_option_surface(request: OptionSurfaceRequest) -> dict[str, object]:
                 or type(quote.bid_quantity) is not int or type(quote.ask_quantity) is not int
                 or quote.bid_quantity <= 0 or quote.ask_quantity <= 0):
             raise OptionSurfaceError("positive, uncrossed bid/ask and displayed quantities are required")
+        if quote.open_interest is not None:
+            if (type(quote.open_interest) is not int or quote.open_interest < 0
+                    or quote.oi_observed_at is None or quote.oi_available_at is None):
+                raise OptionSurfaceError("open interest needs a non-negative integer and both timestamps")
+            oi_observed = _aware_utc(quote.oi_observed_at, "oi_observed_at")
+            oi_available = _aware_utc(quote.oi_available_at, "oi_available_at")
+            if (oi_observed > as_of or oi_available > as_of or oi_available < oi_observed
+                    or (as_of - oi_observed).total_seconds() > request.max_quote_age_seconds):
+                raise OptionSurfaceError("open interest is future-dated, unavailable, or stale")
         mid = (quote.bid + quote.ask) / 2
         spread_bps = (quote.ask - quote.bid) / mid * 10_000
         if spread_bps > request.max_spread_bps:
@@ -141,9 +164,13 @@ def build_option_surface(request: OptionSurfaceRequest) -> dict[str, object]:
             "observed_at": observed.isoformat(), "available_at": available.isoformat(),
             "spread_bps": spread_bps,
         }
+        oi_rows = oi_values.setdefault(expiry, {"CE": [], "PE": []})
+        if quote.open_interest is not None:
+            oi_rows[quote.option_type].append(quote.open_interest)
 
     points: list[dict[str, object]] = []
     diagnostics: list[dict[str, object]] = []
+    expiry_summaries: list[dict[str, object]] = []
     for expiry in sorted(calls):
         strikes = calls[expiry]
         if len(strikes) < 3:
@@ -175,33 +202,61 @@ def build_option_surface(request: OptionSurfaceRequest) -> dict[str, object]:
             raise OptionSurfaceError("call prices are not convex across strike (butterfly violation)")
         diagnostics.append({"expiry_at": expiry.isoformat(), "strike_count": len(rows),
                             "call_monotonicity": "PASS", "butterfly_convexity": "PASS"})
+        side_points: dict[str, list[dict[str, float]]] = {"CE": [], "PE": []}
         for strike, call_mid, _chosen in rows:
             side_rows = strikes[strike]
-            if "CE" in side_rows:
-                iv_source = side_rows["CE"]
-                iv = float(iv_source["iv"])
-                greek_values = iv_source["greeks"]
-            else:
-                iv_source = side_rows["PE"]
-                iv = float(iv_source["iv"])
-                greek_values = iv_source["greeks"]
-            points.append({"expiry_at": expiry.isoformat(), "strike": strike,
-                           "call_equivalent_mid": call_mid, "implied_volatility": iv,
-                           "greeks": greek_values, "source_quote_id": iv_source["quote_id"],
-                           "source_id": iv_source["source_id"],
-                           "source_sha256": iv_source["source_sha256"],
-                           "instrument_id": iv_source["instrument_id"],
-                           "spread_bps": iv_source["spread_bps"]})
+            for side, iv_source in side_rows.items():
+                side_points[side].append({"strike": strike, "iv": float(iv_source["iv"]),
+                                          "delta": float(iv_source["greeks"]["delta"])})
+                points.append({"expiry_at": expiry.isoformat(), "strike": strike,
+                               "option_type": side, "call_equivalent_mid": call_mid,
+                               "implied_volatility": float(iv_source["iv"]),
+                               "greeks": iv_source["greeks"], "source_quote_id": iv_source["quote_id"],
+                               "source_id": iv_source["source_id"],
+                               "source_sha256": iv_source["source_sha256"],
+                               "instrument_id": iv_source["instrument_id"],
+                               "observed_at": iv_source["observed_at"],
+                               "available_at": iv_source["available_at"],
+                               "spread_bps": iv_source["spread_bps"]})
+        atm_strike = min(strikes, key=lambda value: abs(value - request.spot))
+        atm_vols = [float(side_rows["iv"]) for side_rows in strikes[atm_strike].values()]
+        atm_iv = sum(atm_vols) / len(atm_vols)
+        call_25d = _wing_iv(side_points, "CE", 0.25)
+        put_25d = _wing_iv(side_points, "PE", 0.25)
+        oi_side = oi_values.get(expiry, {"CE": [], "PE": []})
+        expected_oi = sum(1 for strike_rows in strikes.values() for side in strike_rows)
+        oi_count = len(oi_side["CE"]) + len(oi_side["PE"])
+        oi_status = "COMPLETE" if oi_count == expected_oi and bool(oi_count) else (
+            "MISSING" if not oi_count else "PARTIAL")
+        call_oi = sum(oi_side["CE"]) if oi_status == "COMPLETE" else None
+        put_oi = sum(oi_side["PE"]) if oi_status == "COMPLETE" else None
+        expiry_summaries.append({
+            "expiry_at": expiry.isoformat(), "atm_strike": atm_strike, "atm_iv": atm_iv,
+            "call_25d_iv": call_25d, "put_25d_iv": put_25d,
+            "risk_reversal_25d": call_25d - put_25d if call_25d is not None and put_25d is not None else None,
+            "skew_status": "SUPPORTED" if call_25d is not None and put_25d is not None else "INSUFFICIENT_DELTA_COVERAGE",
+            "open_interest_status": oi_status, "call_open_interest": call_oi,
+            "put_open_interest": put_oi,
+            "put_call_oi_ratio": (put_oi / call_oi if isinstance(call_oi, int) and call_oi > 0
+                                   and isinstance(put_oi, int) else None),
+        })
+
+    term_structure = []
+    for previous, current in zip(expiry_summaries, expiry_summaries[1:]):
+        term_structure.append({"from_expiry": previous["expiry_at"], "to_expiry": current["expiry_at"],
+                               "atm_iv_change": cast(float, current["atm_iv"])
+                               - cast(float, previous["atm_iv"])})
 
     body: dict[str, object] = {
-        "schema": "fb.option-iv-surface.v1", "underlying_id": request.underlying_id,
+        "schema": "fb.option-iv-surface.v2", "underlying_id": request.underlying_id,
         "spot": request.spot, "rate": request.rate, "dividend_yield": request.dividend_yield,
         "as_of": as_of.isoformat(), "quality_gate": "PASS",
         "coverage_status": "DEGRADED" if excluded_quotes else "COMPLETE",
         "excluded_quotes": sorted(excluded_quotes, key=lambda row: row["quote_id"]),
         "arbitrage_checks": diagnostics,
         "calendar_spread_arbitrage": "NOT_TESTED",
-        "points": points,
+        "points": points, "expiry_summaries": expiry_summaries,
+        "term_structure": term_structure,
     }
     encoded = json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False)
     body["snapshot_sha256"] = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
