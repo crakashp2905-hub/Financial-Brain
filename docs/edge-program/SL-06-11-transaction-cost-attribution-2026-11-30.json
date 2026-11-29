@@ -1,0 +1,31 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-06-11",
+  "title": "Fill-level transaction-cost attribution from quote to paper ledger",
+  "status": "PARTIAL",
+  "implemented": [
+    "For costed paper fills, runner links the decision and exact arrival quote to the simulator receipt and decomposes signed shortfall into arrival spread, quote-market movement, displayed-depth impact and simulator slippage.",
+    "Reconciles fee receipt items into brokerage, STT, exchange, SEBI, stamp, GST, DP, scheduled impact and simulated adverse-selection components.",
+    "Receipt attribution hash is attached to both canonical FILL and FEE event metadata; the costed-fill integration test verifies the shared attribution hash reaches the ledger.",
+    "Fills with missing fee schedule, decision quote or sufficient quote/depth evidence are explicitly marked unavailable rather than assigned zero attribution."
+  ],
+  "remaining_scope": [
+    "Uncosted legacy paper runs and fills lacking an evidenced decision quote cannot produce the complete attribution; schedule coverage must be universal.",
+    "Attribution describes simulator execution and caller-provided Indian fee schedules; it is not an exchange execution statement or independently validated tariff calculation."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_forward_edge_session_runner.py::test_forward_cost_schedule_reduces_realized_pnl_and_preserves_negative_net tests/test_forward_edge_transaction_cost_attribution.py tests/test_forward_edge_execution_shortfall.py -q",
+    "result": "13 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/forward_edge/transaction_cost_attribution.py": "20362eaea5302d73f167e7409908b346faddf29c67a46974181b0ac8bfcd2f7b",
+    "src/financial_brain/forward_edge/session_runner.py": "fc9ed15dc418adad617f6087cb44bdb21b30418a3512df9d91919c42a483c7c2",
+    "tests/test_forward_edge_transaction_cost_attribution.py": "e92942422a0860e9bd8f031e2f68e70bed36187f1c1672091d6ec967299f39b8",
+    "tests/test_forward_edge_session_runner.py": "c745ea5cc938c1200635822e219eafdd2580ad84e5721bad6c22f3d113eef9dc"
+  }
+}

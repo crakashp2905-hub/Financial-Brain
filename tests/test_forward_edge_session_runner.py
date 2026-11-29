@@ -2149,6 +2149,10 @@ def test_forward_cost_schedule_reduces_realized_pnl_and_preserves_negative_net(t
         freeze_limit=10, slice_size=10, adverse_slippage_bps=Decimal("10"), latency_ms=100,
         simulated_at=decided + timedelta(milliseconds=100))
     assert buy["charges_inr"] > "0"
+    assert buy["transaction_cost_attribution_status"] == "RECONCILED"
+    attribution = buy["transaction_cost_attribution"]
+    assert attribution["price_effects_inr"]["bridge_reconciles"] is True
+    assert attribution["fees_inr"]["total"] == buy["charges_inr"]
     assert buy["cost_fidelity"]["schema"] == "fb.cost_fidelity.v1"
     assert buy["cost_fidelity"]["quote_source"] == "FIXTURE"
     assert buy["cost_fidelity"]["provider_clock"] == fill_event.event_time.isoformat()
@@ -2185,6 +2189,12 @@ def test_forward_cost_schedule_reduces_realized_pnl_and_preserves_negative_net(t
     assert canonical["cash"]["INR"] == Decimal(accounting["cash_inr"]) - Decimal("100000")
     assert sum(1 for row in CanonicalPortfolioLedger(tmp_path / "journal.sqlite").events("ledger-1")
                if row["event_kind"] == "FEE") == 2
+    attributed_events = [row for row in CanonicalPortfolioLedger(tmp_path / "journal.sqlite").events("ledger-1")
+                         if row.get("metadata", {}).get("order_id") == "buy"
+                         and row["event_kind"] in {"FILL", "FEE"}]
+    assert len(attributed_events) == 2
+    assert all(row["metadata"]["transaction_cost_attribution_sha256"] ==
+               attribution["attribution_sha256"] for row in attributed_events)
     runner.close()
 
 

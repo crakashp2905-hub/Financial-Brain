@@ -46,6 +46,10 @@ from financial_brain.forward_edge.incident_lifecycle import (
 )
 from financial_brain.forward_edge.market_data import executable_quote
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
+from financial_brain.forward_edge.transaction_cost_attribution import (
+    TransactionCostAttributionError,
+    attribute_transaction_costs,
+)
 from financial_brain.forward_edge.order_journal import OrderEvent, OrderJournal, OrderJournalError
 from financial_brain.forward_edge.provenance import repository_provenance
 from financial_brain.forward_edge.quote_archive import QuoteArchive
@@ -1986,6 +1990,9 @@ class ForwardSessionRunner:
                           "decision_id": str(intent["decision_id"]),
                           "reservation_id": f"{session_id}::{order_id}",
                           "execution_receipt_sha256": receipt_sha256,
+                          "transaction_cost_attribution_sha256": (
+                              receipt.get("transaction_cost_attribution", {}).get("attribution_sha256")
+                              if isinstance(receipt.get("transaction_cost_attribution"), dict) else None),
                           "simulation_fidelity": receipt.get("simulation_fidelity")},
             )
             fee = None
@@ -2010,6 +2017,9 @@ class ForwardSessionRunner:
                         metadata={"session_id": session_id, "order_id": order_id,
                                   "fill_event_id": f"{session_id}:{order_id}:fill",
                                   "execution_receipt_sha256": receipt_sha256,
+                                  "transaction_cost_attribution_sha256": (
+                                      receipt.get("transaction_cost_attribution", {}).get("attribution_sha256")
+                                      if isinstance(receipt.get("transaction_cost_attribution"), dict) else None),
                                   "charges_inr": format(charges, "f"), "cost_items": cost_items,
                                   "cost_fidelity": receipt.get("cost_fidelity")},
                     )
@@ -2759,6 +2769,7 @@ class ForwardSessionRunner:
                     slice_size=slice_size, adverse_slippage_bps=slippage,
                     price_band=band)
             body = {"session_id": session_id, "order_id": order_id, "status": scenario.status,
+                    "side": request["side"],
                     "requested_quantity": scenario.requested_quantity,
                     "quantity_unit": quantity_unit,
                     "filled_quantity": scenario.filled_quantity, "inventory_delta": scenario.inventory_delta,
@@ -2805,6 +2816,20 @@ class ForwardSessionRunner:
             if scenario.filled_quantity:
                 self._attach_cost_evidence(session_id, request, body, price=scenario.average_price,
                                            filled_quantity=scenario.filled_quantity)
+                decision_at = datetime.fromisoformat(decision["decided_at"])
+                if body.get("cost_items") and signal_event.kind is EventKind.QUOTE:
+                    try:
+                        body["transaction_cost_attribution"] = attribute_transaction_costs(
+                            decision_quote=signal_event, arrival_quote=event,
+                            decision_at=decision_at, fill_receipt=body)
+                        body["transaction_cost_attribution_status"] = "RECONCILED"
+                    except TransactionCostAttributionError as exc:
+                        body["transaction_cost_attribution_status"] = "UNAVAILABLE_EVIDENCE_GAP"
+                        body["transaction_cost_attribution_reason"] = str(exc)
+                elif not body.get("cost_items"):
+                    body["transaction_cost_attribution_status"] = "UNAVAILABLE_ITEMIZED_FEES"
+                else:
+                    body["transaction_cost_attribution_status"] = "UNAVAILABLE_DECISION_QUOTE"
             from financial_brain.forward_edge.simulator_invariants import (
                 SimulatorInvariantError, validate_simulated_receipt,
             )
