@@ -51,6 +51,71 @@ class CoverageReport:
         return "LIVE_OBSERVED" if self.source_classes == ("live",) else "FIXTURE_OR_MIXED"
 
 
+@dataclass(frozen=True)
+class QuoteHistoryCoverage:
+    """Hash-bound, per-instrument valid quote coverage for an explicit point-in-time window."""
+
+    venue: str
+    instrument_id: str
+    start: datetime
+    end: datetime
+    as_of: datetime
+    observed_valid_quotes: int
+    expected_quotes: int
+    coverage_fraction: float
+    sources: tuple[str, ...]
+    events_sha256: str
+    report_sha256: str
+
+    def __post_init__(self) -> None:
+        if not self.venue.strip() or not self.instrument_id.strip():
+            raise QuoteArchiveError("quote-history venue and instrument are required")
+        clocks = (self.start, self.end, self.as_of)
+        if any(value.tzinfo is None or value.utcoffset() is None for value in clocks):
+            raise QuoteArchiveError("quote-history clocks must be timezone aware")
+        if self.end <= self.start or self.as_of < self.start:
+            raise QuoteArchiveError("quote-history interval and cutoff are invalid")
+        if (type(self.expected_quotes) is not int or self.expected_quotes < 1
+                or type(self.observed_valid_quotes) is not int
+                or not 0 <= self.observed_valid_quotes):
+            raise QuoteArchiveError("quote-history counts are invalid")
+        if (not math.isfinite(self.coverage_fraction)
+                or not 0 <= self.coverage_fraction <= 1
+                or not math.isclose(self.coverage_fraction,
+                                    min(1.0, self.observed_valid_quotes / self.expected_quotes),
+                                    rel_tol=0.0, abs_tol=1e-12)):
+            raise QuoteArchiveError("quote-history coverage does not match its counts")
+        for value in (self.events_sha256, self.report_sha256):
+            if len(value) != 64 or any(char not in "0123456789abcdef" for char in value):
+                raise QuoteArchiveError("quote-history hashes must be lowercase SHA-256")
+        if (not isinstance(self.sources, tuple) or tuple(sorted(set(self.sources))) != self.sources
+                or any(not isinstance(source, str) or not source.strip() for source in self.sources)):
+            raise QuoteArchiveError("quote-history sources must be unique and sorted")
+        expected_hash = _quote_history_report_hash(
+            venue=self.venue, instrument_id=self.instrument_id, start=self.start, end=self.end,
+            as_of=self.as_of, observed_valid_quotes=self.observed_valid_quotes,
+            expected_quotes=self.expected_quotes, coverage_fraction=self.coverage_fraction,
+            sources=self.sources, events_sha256=self.events_sha256,
+        )
+        if self.report_sha256 != expected_hash:
+            raise QuoteArchiveError("quote-history report hash does not match its content")
+
+
+def _quote_history_report_hash(*, venue: str, instrument_id: str, start: datetime,
+                               end: datetime, as_of: datetime, observed_valid_quotes: int,
+                               expected_quotes: int, coverage_fraction: float,
+                               sources: tuple[str, ...], events_sha256: str) -> str:
+    payload = {"schema": "fb.quote_history_coverage.v1", "venue": venue,
+               "instrument_id": instrument_id, "start": start.astimezone(timezone.utc).isoformat(),
+               "end": end.astimezone(timezone.utc).isoformat(),
+               "as_of": as_of.astimezone(timezone.utc).isoformat(),
+               "observed_valid_quotes": observed_valid_quotes, "expected_quotes": expected_quotes,
+               "coverage_fraction": coverage_fraction, "sources": sources,
+               "events_sha256": events_sha256}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                                   allow_nan=False).encode("utf-8")).hexdigest()
+
+
 class QuoteArchive:
     def __init__(self, path: Path, *, clock: ClockProvider | None = None) -> None:
         self.path = Path(path)
@@ -236,6 +301,58 @@ class QuoteArchive:
         canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False)
         body["snapshot_sha256"] = __import__("hashlib").sha256(canonical.encode("utf-8")).hexdigest()
         return body
+
+    def quote_history_coverage(self, *, venue: str, instrument_id: str, start: datetime,
+                               end: datetime, as_of: datetime,
+                               expected_quote_observations: int) -> QuoteHistoryCoverage:
+        """Measure valid two-sided quote history for one instrument/window at an availability cutoff."""
+        clocks = (start, end, as_of)
+        if any(value.tzinfo is None or value.utcoffset() is None for value in clocks):
+            raise QuoteArchiveError("quote-history clocks must be timezone aware")
+        if end <= start or as_of < start or not venue.strip() or not instrument_id.strip():
+            raise QuoteArchiveError("quote-history interval, cutoff or instrument is invalid")
+        if type(expected_quote_observations) is not int or expected_quote_observations < 1:
+            raise QuoteArchiveError("expected quote observation count must be positive")
+        lower, upper, cutoff = (value.astimezone(timezone.utc).isoformat()
+                                for value in (start, end, as_of))
+        rows = self._con.execute("""SELECT event_id, event_sha256, event_json, source FROM market_events
+            WHERE venue=? AND instrument_id=? AND kind='quote' AND event_time>=? AND event_time<?
+              AND available_at<=? ORDER BY available_at, event_id""",
+            [venue.upper(), instrument_id, lower, upper, cutoff]).fetchall()
+        valid = 0
+        sources: set[str] = set()
+        members = []
+        for event_id, event_sha, body_raw, source in rows:
+            sources.add(str(source))
+            members.append({"event_id": event_id, "sha256": event_sha, "source": source})
+            payload = json.loads(body_raw).get("payload", {})
+            if not isinstance(payload, dict):
+                continue
+            bid, ask = payload.get("bid"), payload.get("ask")
+            try:
+                if (isinstance(bid, (int, float)) and not isinstance(bid, bool)
+                        and isinstance(ask, (int, float)) and not isinstance(ask, bool)
+                        and math.isfinite(float(bid)) and math.isfinite(float(ask))
+                        and 0 < float(bid) <= float(ask)):
+                    valid += 1
+            except (OverflowError, TypeError, ValueError):
+                continue
+        events_sha = hashlib.sha256(json.dumps(
+            members, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")).hexdigest()
+        fraction = min(1.0, valid / expected_quote_observations)
+        source_tuple = tuple(sorted(sources))
+        start_utc, end_utc, as_of_utc = (value.astimezone(timezone.utc)
+                                         for value in (start, end, as_of))
+        report_sha = _quote_history_report_hash(
+            venue=venue.upper(), instrument_id=instrument_id, start=start_utc, end=end_utc,
+            as_of=as_of_utc, observed_valid_quotes=valid,
+            expected_quotes=expected_quote_observations, coverage_fraction=fraction,
+            sources=source_tuple, events_sha256=events_sha,
+        )
+        return QuoteHistoryCoverage(venue.upper(), instrument_id, start_utc, end_utc, as_of_utc,
+                                    valid, expected_quote_observations, fraction, source_tuple,
+                                    events_sha, report_sha)
 
     def health(self, *, venue: str, instrument_id: str, as_of: datetime | None = None) -> FeedHealth:
         # `as_of` is retained for a stable report contract; rows are not filtered

@@ -12,12 +12,15 @@ import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from enum import StrEnum
 from pathlib import Path
 import tempfile
 from types import MappingProxyType
 from typing import Any
+
+from financial_brain.forward_edge.data_permissions import DataPermission, DataUse
+from financial_brain.forward_edge.quote_archive import QuoteHistoryCoverage
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -207,14 +210,170 @@ class Transition:
 
 @dataclass(frozen=True, slots=True)
 class TrajectorySnapshot:
-    """Canonical dataset snapshot; unresolved rows remain visible and block training use."""
+    """Canonical audit snapshot with invalid episodes excluded from its training partition."""
 
     payload: bytes
     sha256: str
     transition_count: int
     episode_count: int
+    eligible_transition_count: int
+    excluded_episode_count: int
     training_ready: bool
     blockers: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class TransitionRewardEligibility:
+    """Point-in-time reward/data-rights gate bound to one immutable transition hash."""
+
+    decision_id: str
+    transition_sha256: str
+    eligible: bool
+    blockers: tuple[str, ...]
+    quote_coverage_fraction: float
+    quote_evidence_sha256: str
+    report_payload: bytes
+    report_sha256: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.decision_id, str) or not self.decision_id.strip():
+            raise TrajectoryError("reward-eligibility decision identity is required")
+        _hash(self.transition_sha256, "transition_sha256")
+        _hash(self.quote_evidence_sha256, "quote_evidence_sha256")
+        _hash(self.report_sha256, "report_sha256")
+        if (not isinstance(self.report_payload, bytes)
+                or hashlib.sha256(self.report_payload).hexdigest() != self.report_sha256):
+            raise TrajectoryError("reward-eligibility report payload hash mismatch")
+        if (isinstance(self.quote_coverage_fraction, bool)
+                or not isinstance(self.quote_coverage_fraction, (int, float))
+                or not math.isfinite(self.quote_coverage_fraction)
+                or not 0 <= self.quote_coverage_fraction <= 1):
+            raise TrajectoryError("reward-eligibility quote coverage must be a finite fraction")
+        if (type(self.eligible) is not bool or not isinstance(self.blockers, tuple)
+                or any(not isinstance(reason, str) or not reason for reason in self.blockers)
+                or tuple(sorted(set(self.blockers))) != self.blockers
+                or self.eligible != (not self.blockers)):
+            raise TrajectoryError("reward-eligibility state and blocker list are inconsistent")
+        try:
+            report = json.loads(self.report_payload)
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise TrajectoryError("reward-eligibility report is not valid JSON") from exc
+        if (not isinstance(report, dict)
+                or report.get("decision_id") != self.decision_id
+                or report.get("transition_sha256") != self.transition_sha256
+                or report.get("eligible") is not self.eligible
+                or tuple(report.get("blockers", ())) != self.blockers
+                or report.get("observed_quote_coverage") != self.quote_coverage_fraction
+                or report.get("quote_evidence_sha256") != self.quote_evidence_sha256):
+            raise TrajectoryError("reward-eligibility report and typed summary are inconsistent")
+
+
+def evaluate_transition_reward_eligibility(
+    transition: Transition, *, unresolved_fill_count: int,
+    quote_history: QuoteHistoryCoverage, minimum_quote_coverage: float,
+    required_sources: tuple[str, ...],
+    permissions: tuple[DataPermission, ...], observed_on: date,
+    retention_checked_on: date,
+) -> TransitionRewardEligibility:
+    """Fail closed unless outcome, quote coverage and source-specific rights are evidenced.
+
+    Permission evidence is purpose-scoped: RESEARCH must cover the session's observation
+    date and RETENTION must cover the dataset's current retention-check date. The caller
+    must pass the coverage report's content hash rather than a narrative or display label.
+    """
+    if not isinstance(transition, Transition):
+        raise TrajectoryError("reward eligibility needs a validated transition")
+    if type(unresolved_fill_count) is not int or unresolved_fill_count < 0:
+        raise TrajectoryError("unresolved fill count must be a non-negative integer")
+    if not isinstance(quote_history, QuoteHistoryCoverage):
+        raise TrajectoryError("interval-scoped archived quote-history evidence is required")
+    if (isinstance(minimum_quote_coverage, bool) or not isinstance(minimum_quote_coverage, (int, float))
+            or not math.isfinite(minimum_quote_coverage) or not 0 < minimum_quote_coverage <= 1):
+        raise TrajectoryError("minimum quote coverage must be a finite fraction in (0, 1]")
+    observed_quote_coverage = quote_history.coverage_fraction
+    quote_hash = _hash(quote_history.report_sha256, "quote_history.report_sha256")
+    if not isinstance(required_sources, tuple) or not required_sources or any(
+        not isinstance(source, str) or not source.strip() for source in required_sources
+    ) or len(set(required_sources)) != len(required_sources):
+        raise TrajectoryError("unique required data source IDs are required")
+    if not isinstance(permissions, tuple) or any(not isinstance(row, DataPermission) for row in permissions):
+        raise TrajectoryError("typed source permissions are required")
+    if not isinstance(observed_on, date) or not isinstance(retention_checked_on, date):
+        raise TrajectoryError("permission check dates are required")
+
+    blockers: list[str] = []
+    if transition.reward is None or transition.next_state is None:
+        blockers.append("REWARD_OUTCOME_UNRESOLVED")
+    if transition.outcome_status in {"PENDING", "UNKNOWN"}:
+        blockers.append("EXECUTION_OUTCOME_UNRESOLVED")
+    if transition.outcome_status in {"OBSERVED_FILL", "FILLED", "PARTIAL_FILL"} and transition.fill is None:
+        blockers.append("FILL_EVIDENCE_MISSING")
+    if unresolved_fill_count:
+        blockers.append("UNRESOLVED_FILLS_PRESENT")
+    if quote_history.instrument_id != transition.episode.instrument_id:
+        blockers.append("QUOTE_HISTORY_INSTRUMENT_MISMATCH")
+    if (quote_history.start > transition.action_decision_ts
+            or quote_history.end < transition.first_eligible_fill_ts
+            or quote_history.as_of < quote_history.end):
+        blockers.append("QUOTE_HISTORY_WINDOW_INCOMPLETE")
+    if observed_quote_coverage < minimum_quote_coverage:
+        blockers.append("INSUFFICIENT_QUOTE_HISTORY")
+
+    permission_evidence: list[dict[str, str]] = []
+    sources_for_rights = set(required_sources) | set(quote_history.sources)
+    for source_id in sorted(sources_for_rights):
+        for use, checked_on in ((DataUse.RESEARCH, observed_on),
+                                (DataUse.RETENTION, retention_checked_on)):
+            effective = sorted(
+                (permission for permission in permissions
+                 if permission.allows(source_id=source_id, use=use, on=checked_on)),
+                key=lambda permission: (permission.evidence_ref, permission.reviewer or ""),
+            )
+            if not effective:
+                blockers.append(f"DATA_RIGHTS_MISSING:{source_id}:{use.value}")
+            for permission in effective:
+                permission_evidence.append({
+                    "source_id": permission.source_id,
+                    "use": permission.use.value,
+                    "effective_from": permission.effective_from.isoformat()
+                    if permission.effective_from else "",
+                    "effective_through": permission.effective_through.isoformat()
+                    if permission.effective_through else "",
+                    "evidence_ref": permission.evidence_ref,
+                    "reviewer": permission.reviewer or "",
+                    "status": permission.status.value,
+                })
+    blockers = sorted(set(blockers))
+    report = {
+        "decision_id": transition.decision_id,
+        "transition_sha256": transition.row_sha256,
+        "unresolved_fill_count": unresolved_fill_count,
+        "observed_quote_coverage": observed_quote_coverage,
+        "minimum_quote_coverage": minimum_quote_coverage,
+        "quote_evidence_sha256": quote_hash,
+        "quote_history": {
+            "venue": quote_history.venue, "instrument_id": quote_history.instrument_id,
+            "start": quote_history.start.isoformat(), "end": quote_history.end.isoformat(),
+            "as_of": quote_history.as_of.isoformat(),
+            "observed_valid_quotes": quote_history.observed_valid_quotes,
+            "expected_quotes": quote_history.expected_quotes,
+            "sources": quote_history.sources,
+            "events_sha256": quote_history.events_sha256,
+            "report_sha256": quote_history.report_sha256,
+        },
+        "required_sources": sorted(required_sources),
+        "permission_check_dates": {"observed_on": observed_on.isoformat(),
+                                   "retention_checked_on": retention_checked_on.isoformat()},
+        "permissions": permission_evidence,
+        "eligible": not blockers,
+        "blockers": blockers,
+    }
+    report_payload = json.dumps(report, sort_keys=True, separators=(",", ":"),
+                                ensure_ascii=True).encode("utf-8")
+    report_sha = hashlib.sha256(report_payload).hexdigest()
+    return TransitionRewardEligibility(transition.decision_id, transition.row_sha256,
+                                      not blockers, tuple(blockers), observed_quote_coverage,
+                                      quote_hash, report_payload, report_sha)
 
 
 def _episode_sort_key(episode: EpisodeKey) -> tuple[str, ...]:
@@ -223,13 +382,17 @@ def _episode_sort_key(episode: EpisodeKey) -> tuple[str, ...]:
             episode.episode_id)
 
 
-def build_trajectory_snapshot(transitions: tuple[Transition, ...]) -> TrajectorySnapshot:
+def build_trajectory_snapshot(
+    transitions: tuple[Transition, ...], *,
+    reward_eligibility: tuple[TransitionRewardEligibility, ...] = (),
+) -> TrajectorySnapshot:
     """Build deterministic, chronological JSON bytes from immutable transitions.
 
     Caller order and host filesystem do not affect the snapshot. A single episode cannot
     contain duplicate decisions, non-increasing decision clocks, rows after a terminal row,
     or a broken state-to-next-state link. Unresolved outcomes are preserved for audit but
-    explicitly prevent the snapshot from being used as a training dataset.
+    prevent their entire episode from entering the training partition, while valid episodes
+    remain usable and every excluded row stays in the audit section.
     """
     if not isinstance(transitions, tuple) or not transitions:
         raise TrajectoryError("trajectory snapshot needs a non-empty transition tuple")
@@ -239,16 +402,34 @@ def build_trajectory_snapshot(transitions: tuple[Transition, ...]) -> Trajectory
     ordered = sorted(transitions, key=lambda row: (
         _episode_sort_key(row.episode), row.action_decision_ts, row.decision_id,
     ))
+    dataset_decisions = [row.decision_id for row in ordered]
+    if len(dataset_decisions) != len(set(dataset_decisions)):
+        raise TrajectoryError("decision IDs must be unique within a dataset snapshot")
     groups: dict[EpisodeKey, list[Transition]] = {}
     for row in ordered:
         groups.setdefault(row.episode, []).append(row)
 
+    if not isinstance(reward_eligibility, tuple) or any(
+        not isinstance(row, TransitionRewardEligibility) for row in reward_eligibility
+    ):
+        raise TrajectoryError("typed reward-eligibility evidence is required")
+    evidence_by_decision: dict[str, TransitionRewardEligibility] = {}
+    for evidence in reward_eligibility:
+        if evidence.decision_id in evidence_by_decision:
+            raise TrajectoryError("reward-eligibility evidence must be unique per decision")
+        evidence_by_decision[evidence.decision_id] = evidence
+
     blockers: list[str] = []
     rows: list[dict[str, Any]] = []
+    training_episodes: list[dict[str, Any]] = []
+    excluded_episodes: list[dict[str, Any]] = []
+    used_evidence: set[str] = set()
     for episode_key in sorted(groups, key=_episode_sort_key):
         episode_rows = groups[episode_key]
         seen_decisions: set[str] = set()
         previous: Transition | None = None
+        episode_blockers: list[str] = []
+        episode_payloads: list[dict[str, Any]] = []
         for row in episode_rows:
             if row.decision_id in seen_decisions:
                 raise TrajectoryError("decision IDs must be unique within an episode")
@@ -261,22 +442,80 @@ def build_trajectory_snapshot(transitions: tuple[Transition, ...]) -> Trajectory
                 if previous.next_state is None or dict(previous.next_state) != dict(row.state):
                     raise TrajectoryError("adjacent transitions must link previous next_state to current state")
             if row.reward is None or row.next_state is None:
-                blockers.append(f"UNRESOLVED_REWARD:{row.episode.episode_id}:{row.decision_id}")
+                episode_blockers.append(f"UNRESOLVED_REWARD:{row.episode.episode_id}:{row.decision_id}")
+            eligibility = evidence_by_decision.get(row.decision_id)
+            if eligibility is None:
+                episode_blockers.append(f"REWARD_ELIGIBILITY_UNVERIFIED:{row.decision_id}")
+            elif eligibility.transition_sha256 != row.row_sha256:
+                raise TrajectoryError("reward-eligibility evidence belongs to another transition row")
+            else:
+                if hashlib.sha256(eligibility.report_payload).hexdigest() != eligibility.report_sha256:
+                    raise TrajectoryError("reward-eligibility report hash mismatch")
+                try:
+                    report = json.loads(eligibility.report_payload)
+                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                    raise TrajectoryError("reward-eligibility report is not valid JSON") from exc
+                if (not isinstance(report, dict)
+                        or report.get("decision_id") != row.decision_id
+                        or report.get("transition_sha256") != row.row_sha256
+                        or report.get("eligible") is not eligibility.eligible
+                        or tuple(report.get("blockers", ())) != eligibility.blockers
+                        or report.get("observed_quote_coverage") != eligibility.quote_coverage_fraction
+                        or report.get("quote_evidence_sha256") != eligibility.quote_evidence_sha256):
+                    raise TrajectoryError("reward-eligibility report does not match its typed summary")
+                used_evidence.add(row.decision_id)
+                if not eligibility.eligible:
+                    episode_blockers.extend(f"{row.decision_id}:{reason}"
+                                             for reason in eligibility.blockers)
             payload = row._payload()
             payload["row_sha256"] = row.row_sha256
             rows.append(payload)
+            episode_payloads.append(payload)
             previous = row
+        if episode_blockers:
+            blockers.extend(episode_blockers)
+            excluded_episodes.append({
+                "episode": {name: getattr(episode_key, name)
+                            for name in episode_key.__dataclass_fields__},
+                "decision_ids": [row.decision_id for row in episode_rows],
+                "blockers": sorted(set(episode_blockers)),
+            })
+        else:
+            training_episodes.append({
+                "episode": {name: getattr(episode_key, name)
+                            for name in episode_key.__dataclass_fields__},
+                "transitions": episode_payloads,
+            })
+
+    unused_evidence = set(evidence_by_decision) - used_evidence
+    if unused_evidence:
+        raise TrajectoryError("reward-eligibility evidence contains rows outside the snapshot")
 
     document = {
         "schema": "fb.learning.trajectory_snapshot.v1",
         "transition_count": len(rows),
         "episode_count": len(groups),
         "transitions": rows,
+        "training_ready": bool(training_episodes),
+        "training_transition_count": sum(len(item["transitions"]) for item in training_episodes),
+        "training_episodes": training_episodes,
+        "excluded_episodes": excluded_episodes,
+        "reward_eligibility": [
+            {"decision_id": row.decision_id, "transition_sha256": row.transition_sha256,
+             "eligible": row.eligible, "blockers": row.blockers,
+             "quote_coverage_fraction": row.quote_coverage_fraction,
+             "quote_evidence_sha256": row.quote_evidence_sha256,
+             "report_sha256": row.report_sha256,
+             "report": json.loads(row.report_payload)}
+            for row in sorted(reward_eligibility, key=lambda item: item.decision_id)
+        ],
     }
     encoded = json.dumps(document, sort_keys=True, separators=(",", ":"),
                          ensure_ascii=True, allow_nan=False).encode("utf-8")
+    eligible_count = sum(len(item["transitions"]) for item in training_episodes)
     return TrajectorySnapshot(encoded, hashlib.sha256(encoded).hexdigest(), len(rows),
-                              len(groups), not blockers, tuple(blockers))
+                              len(groups), eligible_count, len(excluded_episodes),
+                              bool(training_episodes), tuple(sorted(set(blockers))))
 
 
 def write_trajectory_snapshot(snapshot: TrajectorySnapshot, path: str | Path) -> str:
@@ -304,5 +543,6 @@ def write_trajectory_snapshot(snapshot: TrajectorySnapshot, path: str | Path) ->
     return snapshot.sha256
 
 
-__all__ = ["EpisodeKey", "PropensityStatus", "TrajectoryError", "TrajectorySnapshot", "Transition",
-           "TransitionEvidence", "build_trajectory_snapshot", "write_trajectory_snapshot"]
+__all__ = ["EpisodeKey", "PropensityStatus", "TrajectoryError", "TransitionRewardEligibility",
+           "TrajectorySnapshot", "Transition", "TransitionEvidence", "build_trajectory_snapshot",
+           "evaluate_transition_reward_eligibility", "write_trajectory_snapshot"]

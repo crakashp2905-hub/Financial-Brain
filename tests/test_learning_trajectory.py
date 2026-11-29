@@ -1,9 +1,12 @@
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 import json
 
 import pytest
 
+from financial_brain.forward_edge.data_permissions import DataPermission, DataUse, PermissionStatus
+from financial_brain.forward_edge.market_events import EventKind, MarketEvent
+from financial_brain.forward_edge.quote_archive import QuoteArchive
 from financial_brain.learning.trajectory import (
     EpisodeKey,
     PropensityStatus,
@@ -11,6 +14,7 @@ from financial_brain.learning.trajectory import (
     Transition,
     TransitionEvidence,
     build_trajectory_snapshot,
+    evaluate_transition_reward_eligibility,
     write_trajectory_snapshot,
 )
 
@@ -90,6 +94,7 @@ def test_row_hash_mismatch_is_rejected():
 
 def _resolved_pair():
     first = row(
+        outcome_status="RESOLVED",
         reward=1.0,
         next_state={"mid": 101.0, "nested": {"vol": 0.2}},
     )
@@ -97,6 +102,7 @@ def _resolved_pair():
         decision_id="decision-2",
         action_decision_ts=T0 + timedelta(seconds=2),
         first_eligible_fill_ts=T0 + timedelta(seconds=3),
+        outcome_status="RESOLVED",
         state={"mid": 101.0, "nested": {"vol": 0.2}},
         reward=2.0,
         next_state={"mid": 103.0},
@@ -105,27 +111,159 @@ def _resolved_pair():
     return first, second
 
 
+def _quote_history(path, *, fraction=1.0, instrument_id="NSE:INFY", window_end_offset=11):
+    expected = 10
+    observed = int(fraction * expected)
+    archive = QuoteArchive(path)
+    try:
+        for seq in range(1, observed + 1):
+            received = T0 + timedelta(seconds=seq)
+            archive.append(MarketEvent(
+                f"quote-{seq}", EventKind.QUOTE, "NSE", instrument_id,
+                received - timedelta(milliseconds=10), received, received,
+                {"bid": 100 + seq, "ask": 101 + seq}, "kite-fixture", sequence=seq,
+                evidence_id="fixture:trajectory-coverage",
+            ))
+        return archive.quote_history_coverage(
+            venue="NSE", instrument_id=instrument_id, start=T0,
+            end=T0 + timedelta(seconds=window_end_offset),
+            as_of=T0 + timedelta(seconds=window_end_offset),
+            expected_quote_observations=expected,
+        )
+    finally:
+        archive.close()
+
+
+def _reward_gate(transition, tmp_path, **changes):
+    source = "kite-fixture"
+    permissions = (
+        DataPermission(source, DataUse.RESEARCH, PermissionStatus.USE_ALLOWED,
+                       date(2026, 11, 24), None, "research-approval", "reviewer"),
+        DataPermission(source, DataUse.RETENTION, PermissionStatus.USE_ALLOWED,
+                       date(2026, 11, 24), None, "retention-approval", "reviewer"),
+    )
+    values = {
+        "unresolved_fill_count": 0,
+        "quote_history": _quote_history(tmp_path / f"quotes-{transition.decision_id}.sqlite"),
+        "minimum_quote_coverage": 0.95,
+        "required_sources": (source,),
+        "permissions": permissions,
+        "observed_on": date(2026, 11, 24),
+        "retention_checked_on": date(2026, 11, 24),
+    }
+    return evaluate_transition_reward_eligibility(transition, **(values | changes))
+
+
 def test_snapshot_bytes_are_independent_of_input_order_and_persist_exactly(tmp_path):
     first, second = _resolved_pair()
 
-    forward = build_trajectory_snapshot((first, second))
-    reversed_input = build_trajectory_snapshot((second, first))
+    eligibility = (_reward_gate(first, tmp_path), _reward_gate(second, tmp_path))
+    forward = build_trajectory_snapshot((first, second), reward_eligibility=eligibility)
+    reversed_input = build_trajectory_snapshot((second, first), reward_eligibility=eligibility)
 
     assert forward.payload == reversed_input.payload
     assert forward.sha256 == reversed_input.sha256
     assert forward.training_ready is True
     assert forward.transition_count == 2
     assert forward.episode_count == 1
+    assert forward.eligible_transition_count == 2
+    assert forward.excluded_episode_count == 0
     assert json.loads(forward.payload)["transitions"][0]["decision_id"] == "decision-1"
     assert write_trajectory_snapshot(forward, tmp_path / "nested" / "snapshot.json") == forward.sha256
     assert (tmp_path / "nested" / "snapshot.json").read_bytes() == forward.payload
 
 
-def test_snapshot_keeps_pending_rows_but_blocks_training_use():
-    snapshot = build_trajectory_snapshot((row(),))
+def test_snapshot_keeps_pending_rows_but_blocks_training_use(tmp_path):
+    pending = row()
+    snapshot = build_trajectory_snapshot((pending,), reward_eligibility=(_reward_gate(pending, tmp_path),))
 
     assert snapshot.training_ready is False
-    assert snapshot.blockers == ("UNRESOLVED_REWARD:ep-1:decision-1",)
+    assert "UNRESOLVED_REWARD:ep-1:decision-1" in snapshot.blockers
+    assert "decision-1:EXECUTION_OUTCOME_UNRESOLVED" in snapshot.blockers
+    assert snapshot.eligible_transition_count == 0
+    assert snapshot.excluded_episode_count == 1
+
+
+def test_snapshot_without_reward_eligibility_is_not_training_ready():
+    first, second = _resolved_pair()
+
+    snapshot = build_trajectory_snapshot((first, second))
+
+    assert snapshot.training_ready is False
+    assert "REWARD_ELIGIBILITY_UNVERIFIED:decision-1" in snapshot.blockers
+    assert "REWARD_ELIGIBILITY_UNVERIFIED:decision-2" in snapshot.blockers
+
+
+def test_snapshot_excludes_bad_episode_but_keeps_valid_episode_trainable(tmp_path):
+    valid, _ = _resolved_pair()
+    invalid = row(
+        episode=replace(episode(), episode_id="ep-2"),
+        decision_id="decision-pending",
+    )
+    snapshot = build_trajectory_snapshot(
+        (valid, invalid),
+        reward_eligibility=(_reward_gate(valid, tmp_path), _reward_gate(invalid, tmp_path)),
+    )
+
+    document = json.loads(snapshot.payload)
+    assert snapshot.training_ready is True
+    assert snapshot.eligible_transition_count == 1
+    assert snapshot.excluded_episode_count == 1
+    assert len(document["training_episodes"]) == 1
+    assert document["training_episodes"][0]["episode"]["episode_id"] == "ep-1"
+    assert document["excluded_episodes"][0]["episode"]["episode_id"] == "ep-2"
+
+
+def test_reward_gate_blocks_unresolved_fill_thin_quotes_and_missing_rights(tmp_path):
+    transition = _resolved_pair()[0]
+
+    blocked = _reward_gate(
+        transition, tmp_path, unresolved_fill_count=1,
+        quote_history=_quote_history(tmp_path / "thin-quotes.sqlite", fraction=0.5), permissions=(),
+    )
+
+    assert blocked.eligible is False
+    assert "UNRESOLVED_FILLS_PRESENT" in blocked.blockers
+    assert "INSUFFICIENT_QUOTE_HISTORY" in blocked.blockers
+    assert "DATA_RIGHTS_MISSING:kite-fixture:RESEARCH" in blocked.blockers
+    assert "DATA_RIGHTS_MISSING:kite-fixture:RETENTION" in blocked.blockers
+
+
+def test_reward_gate_rejects_permission_for_wrong_source_or_purpose(tmp_path):
+    transition = _resolved_pair()[0]
+    wrong = DataPermission(
+        "other-source", DataUse.PAPER_SIMULATION, PermissionStatus.USE_ALLOWED,
+        date(2026, 11, 24), None, "paper-only", "reviewer",
+    )
+
+    result = _reward_gate(transition, tmp_path, permissions=(wrong,))
+
+    assert result.eligible is False
+    assert set(result.blockers) == {
+        "DATA_RIGHTS_MISSING:kite-fixture:RESEARCH",
+        "DATA_RIGHTS_MISSING:kite-fixture:RETENTION",
+    }
+
+
+def test_reward_evidence_typed_summary_cannot_be_detached_from_report(tmp_path):
+    result = _reward_gate(_resolved_pair()[0], tmp_path)
+
+    with pytest.raises(TrajectoryError, match="typed summary are inconsistent"):
+        replace(result, quote_coverage_fraction=0.5)
+
+
+def test_reward_gate_rejects_quote_coverage_for_wrong_instrument_or_incomplete_window(tmp_path):
+    transition = _resolved_pair()[0]
+    wrong_instrument = _quote_history(
+        tmp_path / "wrong-instrument.sqlite", instrument_id="NSE:OTHER")
+    too_short_window = _quote_history(
+        tmp_path / "short-window.sqlite", window_end_offset=0.5)
+
+    wrong_symbol = _reward_gate(transition, tmp_path, quote_history=wrong_instrument)
+    short = _reward_gate(transition, tmp_path, quote_history=too_short_window)
+
+    assert "QUOTE_HISTORY_INSTRUMENT_MISMATCH" in wrong_symbol.blockers
+    assert "QUOTE_HISTORY_WINDOW_INCOMPLETE" in short.blockers
 
 
 def test_snapshot_rejects_broken_state_link_and_rows_after_terminal():
@@ -143,5 +281,5 @@ def test_snapshot_rejects_duplicate_decisions_within_episode():
     first, _ = _resolved_pair()
     duplicate = replace(first, action_decision_ts=T0 + timedelta(seconds=1), row_sha256="")
 
-    with pytest.raises(TrajectoryError, match="unique within an episode"):
+    with pytest.raises(TrajectoryError, match="unique within a dataset snapshot"):
         build_trajectory_snapshot((first, duplicate))
