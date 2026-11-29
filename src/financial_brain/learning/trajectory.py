@@ -8,11 +8,14 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import StrEnum
+from pathlib import Path
+import tempfile
 from types import MappingProxyType
 from typing import Any
 
@@ -202,4 +205,104 @@ class Transition:
         }
 
 
-__all__ = ["EpisodeKey", "PropensityStatus", "TrajectoryError", "Transition", "TransitionEvidence"]
+@dataclass(frozen=True, slots=True)
+class TrajectorySnapshot:
+    """Canonical dataset snapshot; unresolved rows remain visible and block training use."""
+
+    payload: bytes
+    sha256: str
+    transition_count: int
+    episode_count: int
+    training_ready: bool
+    blockers: tuple[str, ...]
+
+
+def _episode_sort_key(episode: EpisodeKey) -> tuple[str, ...]:
+    return (episode.dataset_version, episode.instrument_id, episode.session_id,
+            episode.strategy_id, episode.behavior_policy_version, episode.account_id,
+            episode.episode_id)
+
+
+def build_trajectory_snapshot(transitions: tuple[Transition, ...]) -> TrajectorySnapshot:
+    """Build deterministic, chronological JSON bytes from immutable transitions.
+
+    Caller order and host filesystem do not affect the snapshot. A single episode cannot
+    contain duplicate decisions, non-increasing decision clocks, rows after a terminal row,
+    or a broken state-to-next-state link. Unresolved outcomes are preserved for audit but
+    explicitly prevent the snapshot from being used as a training dataset.
+    """
+    if not isinstance(transitions, tuple) or not transitions:
+        raise TrajectoryError("trajectory snapshot needs a non-empty transition tuple")
+    if any(not isinstance(row, Transition) for row in transitions):
+        raise TrajectoryError("trajectory snapshot accepts only validated Transition rows")
+
+    ordered = sorted(transitions, key=lambda row: (
+        _episode_sort_key(row.episode), row.action_decision_ts, row.decision_id,
+    ))
+    groups: dict[EpisodeKey, list[Transition]] = {}
+    for row in ordered:
+        groups.setdefault(row.episode, []).append(row)
+
+    blockers: list[str] = []
+    rows: list[dict[str, Any]] = []
+    for episode_key in sorted(groups, key=_episode_sort_key):
+        episode_rows = groups[episode_key]
+        seen_decisions: set[str] = set()
+        previous: Transition | None = None
+        for row in episode_rows:
+            if row.decision_id in seen_decisions:
+                raise TrajectoryError("decision IDs must be unique within an episode")
+            seen_decisions.add(row.decision_id)
+            if previous is not None:
+                if row.action_decision_ts <= previous.action_decision_ts:
+                    raise TrajectoryError("episode decision clocks must be strictly increasing")
+                if previous.done:
+                    raise TrajectoryError("terminal transition cannot be followed by another row")
+                if previous.next_state is None or dict(previous.next_state) != dict(row.state):
+                    raise TrajectoryError("adjacent transitions must link previous next_state to current state")
+            if row.reward is None or row.next_state is None:
+                blockers.append(f"UNRESOLVED_REWARD:{row.episode.episode_id}:{row.decision_id}")
+            payload = row._payload()
+            payload["row_sha256"] = row.row_sha256
+            rows.append(payload)
+            previous = row
+
+    document = {
+        "schema": "fb.learning.trajectory_snapshot.v1",
+        "transition_count": len(rows),
+        "episode_count": len(groups),
+        "transitions": rows,
+    }
+    encoded = json.dumps(document, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=True, allow_nan=False).encode("utf-8")
+    return TrajectorySnapshot(encoded, hashlib.sha256(encoded).hexdigest(), len(rows),
+                              len(groups), not blockers, tuple(blockers))
+
+
+def write_trajectory_snapshot(snapshot: TrajectorySnapshot, path: str | Path) -> str:
+    """Atomically persist canonical snapshot bytes and return their verified SHA-256."""
+    if not isinstance(snapshot, TrajectorySnapshot):
+        raise TrajectoryError("a validated trajectory snapshot is required")
+    if hashlib.sha256(snapshot.payload).hexdigest() != snapshot.sha256:
+        raise TrajectoryError("snapshot payload hash mismatch")
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=destination.parent, prefix=f".{destination.name}.",
+                                         suffix=".tmp", delete=False) as handle:
+            temporary_path = handle.name
+            handle.write(snapshot.payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary_path, destination)
+    finally:
+        if temporary_path is not None and os.path.exists(temporary_path):
+            os.unlink(temporary_path)
+    if hashlib.sha256(destination.read_bytes()).hexdigest() != snapshot.sha256:
+        raise TrajectoryError("persisted snapshot hash differs from canonical content")
+    return snapshot.sha256
+
+
+__all__ = ["EpisodeKey", "PropensityStatus", "TrajectoryError", "TrajectorySnapshot", "Transition",
+           "TransitionEvidence", "build_trajectory_snapshot", "write_trajectory_snapshot"]
