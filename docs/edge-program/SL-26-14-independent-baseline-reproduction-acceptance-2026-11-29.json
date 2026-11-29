@@ -1,0 +1,39 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-26-14",
+  "title": "Enforce independent baseline reproduction before scientific-novelty acceptance",
+  "verified_at_utc": "2026-11-29T00:53:22Z",
+  "verification_commit": "aedde7e1",
+  "source_sha256": {
+    "src/financial_brain/agents/independent_reproduction.py": "3fc932335a0e55ea2b96f404489fe72f96c945c82baf3df570c323519752d68b",
+    "src/financial_brain/agents/research_campaign.py": "0ff2c05d27661a110e09ac2204b611914c2a52dc559117c5e01f171796c8370f",
+    "src/financial_brain/forward_edge/approvals.py": "cf7ffaaae9ebea8f9b298f29b94d827c71f23f62b1da430733efd65892d5569c",
+    "src/financial_brain/cli.py": "07c8b8c3e175adb0280f0ff2a4c7314488c7b6130ad158c99917a346d6f04bf3",
+    "tests/test_independent_reproduction.py": "b51cce8a9ed021bd9d107595fd2d59a8c6f0f6bd362d2f5bc385d09565caa28d",
+    "tests/test_research_campaign_cli.py": "dde60defcadb2f97f04934fcb3ee6147c56ff1e6a870c78613c54729f482e2a3",
+    "docs/research/independent-baseline-reproduction-v1.md": "ca44c9144b63a1307c85d05438b70731c39570868590cf38f83cb0dd5143399b"
+  },
+  "verification": [
+    {
+      "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_independent_reproduction.py tests/test_research_campaign.py tests/test_research_campaign_cli.py -q --tb=short",
+      "exit_code": 0,
+      "result": "24 passed. Valid independent Ed25519 attestation only unlocks human review; mismatched fingerprints, unpinned evaluators, invalid signatures, author/evaluator conflicts, duplicate acceptance, invalid approval scope and unverified reports fail closed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/independent_reproduction.py src/financial_brain/agents/research_campaign.py src/financial_brain/forward_edge/approvals.py src/financial_brain/cli.py tests/test_independent_reproduction.py tests/test_research_campaign.py tests/test_research_campaign_cli.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/independent_reproduction.py src/financial_brain/agents/research_campaign.py src/financial_brain/forward_edge/approvals.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files."
+    }
+  ],
+  "acceptance": [
+    "Campaign novelty assessment requires a signed receipt matching the registered baseline algorithm, protocol, point-in-time data manifest, environment lock, runner and result hashes.",
+    "The evaluator key must be caller-pinned and the evaluator identity must differ from the candidate and baseline authors; missing or invalid trust evidence is blocked.",
+    "A valid baseline receipt only marks a candidate ELIGIBLE_FOR_HUMAN_REVIEW. Campaign.accept_novelty re-verifies the receipt, requires a non-agent scoped SCIENTIFIC_NOVELTY approval, checks expiry/scope, and records a hash-chained acceptance event. The assessment itself never self-accepts.",
+    "No strategy code is executed and no OS-level isolation or external trust-root governance is claimed. The common approval contract records human actor metadata but does not cryptographically authenticate that identity."
+  ]
+}

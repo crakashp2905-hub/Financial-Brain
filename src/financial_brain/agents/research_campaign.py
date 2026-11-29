@@ -10,7 +10,18 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
 from typing import Any
+
+from .independent_reproduction import (
+    BaselineEvidence,
+    CandidateIdentity,
+    EvaluatorTrustRoot,
+    IndependentReproductionError,
+    IndependentReproductionReceipt,
+    verify_independent_baseline,
+)
+from ..forward_edge.approvals import Approval, ApprovalError, validate_approval
 
 
 ALLOWED_ACTIONS = frozenset({"PROPOSE_DSL", "WRITE_SCRATCH_CODE", "RUN_FIXTURE_BACKTEST", "REQUEST_HUMAN_REVIEW"})
@@ -153,6 +164,94 @@ class Campaign:
         result["critique"] = findings
         result["trace_sha256"] = self._last_hash
         return result
+
+    def assess_novelty(
+        self,
+        *,
+        candidate: CandidateIdentity,
+        baseline: BaselineEvidence,
+        receipt: IndependentReproductionReceipt,
+        trust_roots: dict[tuple[str, str], EvaluatorTrustRoot],
+    ) -> dict[str, Any]:
+        """Gate a novelty claim on a signed independent baseline reproduction.
+
+        A passing result only makes the claim eligible for human review; the campaign
+        cannot accept scientific novelty or promote a strategy by itself.
+        """
+        try:
+            report = verify_independent_baseline(candidate=candidate, baseline=baseline,
+                                                 receipt=receipt, trust_roots=trust_roots)
+        except IndependentReproductionError as exc:
+            report = {
+                "schema": "fb.independent-novelty-gate.v1",
+                "candidate_hypothesis_id": candidate.hypothesis_id,
+                "baseline_hypothesis_id": baseline.hypothesis_id,
+                "baseline_reproduction_verified": False,
+                "novelty_status": "BLOCKED",
+                "scientific_novelty_accepted": False,
+                "reason": str(exc),
+            }
+            self._record("BASELINE_REPRODUCTION_BLOCKED", report)
+        else:
+            self._record("BASELINE_REPRODUCTION_VERIFIED", report)
+        report["trace_sha256"] = self._last_hash
+        return report
+
+    def accept_novelty(
+        self,
+        *,
+        candidate: CandidateIdentity,
+        baseline: BaselineEvidence,
+        receipt: IndependentReproductionReceipt,
+        trust_roots: dict[tuple[str, str], EvaluatorTrustRoot],
+        gate_report: dict[str, Any],
+        human_approval: Approval,
+        now: datetime,
+    ) -> dict[str, Any]:
+        """Accept a novelty claim only after re-verifying the external receipt and human approval."""
+        if not isinstance(gate_report, dict):
+            raise ValueError("verified novelty gate report is required")
+        if any(event.get("kind") == "SCIENTIFIC_NOVELTY_ACCEPTED"
+               and event.get("payload", {}).get("candidate_hypothesis_id") == candidate.hypothesis_id
+               for event in self.events):
+            raise ValueError("scientific novelty is already accepted for this candidate in this campaign")
+        verified = verify_independent_baseline(candidate=candidate, baseline=baseline,
+                                               receipt=receipt, trust_roots=trust_roots)
+        if gate_report.get("report_sha256") != verified["report_sha256"]:
+            raise ValueError("novelty gate report is absent, altered, or bound to different evidence")
+        if gate_report.get("baseline_reproduction_verified") is not True:
+            raise ValueError("independent baseline reproduction is not verified")
+        if gate_report.get("novelty_status") != "ELIGIBLE_FOR_HUMAN_REVIEW":
+            raise ValueError("novelty claim is not eligible for human review")
+        if gate_report.get("scientific_novelty_accepted") is not False:
+            raise ValueError("novelty assessment cannot self-accept its own claim")
+        try:
+            validate_approval(human_approval, kind="SCIENTIFIC_NOVELTY",
+                              subject=candidate.hypothesis_id,
+                              scope_sha256=verified["report_sha256"], now=now)
+        except ApprovalError as exc:
+            raise ValueError(f"human novelty approval rejected: {exc}") from exc
+
+        approval_event = {
+            "candidate_hypothesis_id": candidate.hypothesis_id,
+            "baseline_hypothesis_id": baseline.hypothesis_id,
+            "baseline_reproduction_report_sha256": verified["report_sha256"],
+            "reviewer_id": human_approval.actor_id,
+            "reviewer_type": human_approval.actor_type,
+            "approved_at_utc": human_approval.approved_at_utc.astimezone(timezone.utc).isoformat(),
+            "approval_expires_at_utc": human_approval.expires_at_utc.astimezone(timezone.utc).isoformat(),
+            "accepted_at_utc": now.astimezone(timezone.utc).isoformat(),
+        }
+        self._record("SCIENTIFIC_NOVELTY_ACCEPTED", approval_event)
+        accepted = {
+            **verified,
+            "novelty_status": "ACCEPTED_AFTER_HUMAN_REVIEW",
+            "scientific_novelty_accepted": True,
+            "human_approval": approval_event,
+            "gate_trace_sha256": gate_report.get("trace_sha256"),
+            "trace_sha256": self._last_hash,
+        }
+        return accepted
 
     def verify_trace(self) -> bool:
         previous = "0" * 64
