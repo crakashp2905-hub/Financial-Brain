@@ -10,6 +10,26 @@ env:
   PYTHONHASHSEED: "20261112"
 
 jobs:
+  sandbox-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.5"
+      - name: Install project test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Build isolated worker fixture image
+        run: docker build --file tests/oci_sandbox/Dockerfile --tag fb-oci-sandbox-test .
+      - name: Run host-integrated sandbox tests
+        shell: bash
+        run: |
+          image_id="$(docker image inspect --format='{{.Id}}' fb-oci-sandbox-test)"
+          export FB_TEST_SANDBOX_IMAGE="$image_id"
+          python -m pytest tests/test_oci_sandbox.py tests/test_oci_sandbox_integration.py -q --tb=short
   test:
     strategy:
       fail-fast: false
