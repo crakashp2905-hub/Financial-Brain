@@ -16376,13 +16376,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "forward_edge.capacity produces bounded participation/notional scenarios and only recommends size with live-attested calibration plus depth; confidence bands are not provided and current source/quote coverage is limited."
+        "Implemented matched-session net-return capacity curves with deterministic stationary-block pointwise confidence intervals, explicit no-fill rows and observed-evidence classification. Acceptance evidence is recorded in docs/edge-program/SL-06-12-capacity-confidence-bands-acceptance-2026-11-30.json.",
+        "Focused validation: 11 tests pass; Ruff and mypy pass. This is an analysis primitive only and has not yet been wired to durable market observations or validated as empirical capacity."
       ],
-      "blocker": "Dependence-robust capacity confidence intervals and attested coverage absent.",
-      "last_audited_at_utc": "2026-11-24T21:10:00Z",
-      "commit": "4bd28f7e",
+      "blocker": "Estimator is not yet connected to durable execution-generated observations; attested quote/depth coverage and reconciled paper outcomes are still required to validate usable capacity.",
+      "last_audited_at_utc": "2026-11-29T22:33:35Z",
+      "commit": "e5ab4acd36a486f62c6e661d929aae2428a0a01f",
       "test_evidence": [
-        "Source audit of effective cost schedules, execution feasibility/scenarios, cost sensitivity, capacity, execution receipts, cost models, capital scaling and portfolio accounting; no new SL-06 implementation claimed."
+        "python -m pytest tests/test_forward_edge_capacity_curve.py -q: 11 passed",
+        "python -m ruff check src/financial_brain/forward_edge/capacity_curve.py tests/test_forward_edge_capacity_curve.py: passed",
+        "python -m mypy src/financial_brain/forward_edge/capacity_curve.py: passed"
+      ],
+      "test_result": "SL-06-12 capacity confidence estimator validated; runtime integration and market evidence pending.",
+      "artifact_hash": "8568ec64155800cdab379e7637caa16e1c3c0279629510090ec6cfe769aecd66",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-06-12-capacity-confidence-bands-acceptance-2026-11-30.json",
+          "sha256": "8568ec64155800cdab379e7637caa16e1c3c0279629510090ec6cfe769aecd66"
+        }
       ]
     },
     {
