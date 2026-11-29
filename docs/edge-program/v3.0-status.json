@@ -13154,12 +13154,24 @@
     {
       "id": "PA-18-03",
       "text": "Implement encrypted credential storage and secret scanning; remove broker API secrets from logs, diagnostics, export files and screenshots.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "scripts/scan_secrets.py scans tracked and non-ignored untracked files, reports only location/rule, and skips binary or >5 MB inputs.",
+        "tests/test_secret_scan.py: regression tests cover Kite-token detection without echoing values, extensionless private-key detection and binary skipping.",
+        ".github/workflows/ci.yml runs the scanner on pushes and pull requests.",
+        "Existing src/financial_brain/env.py and Kite providers use environment-based secrets; src/financial_brain/kernel/governance.py has a general-purpose output scrubber.",
+        "docs/edge-program/PA-18-03-secret-scanning-acceptance-2026-11-29.json binds source hashes, test results, and explicit residual gaps."
+      ],
+      "blocker": "Encrypted OS credential-vault integration, complete runtime log/diagnostic/export/screenshot controls, and historical Git-secret scan/rotation evidence are absent.",
+      "last_audited_at_utc": "2026-11-29T12:24:00Z",
+      "commit": null,
+      "test_evidence": [
+        "python -m pytest tests/test_secret_scan.py tests/test_kernel_batch20f.py::test_key_like_strings_are_found_by_the_scanner -q: 4 passed.",
+        "python -m ruff check scripts/scan_secrets.py tests/test_secret_scan.py tests/test_kernel_batch20f.py: passed.",
+        "python scripts/scan_secrets.py --include-untracked: passed; no high-confidence credential patterns found."
+      ],
+      "test_result": "Current-tree secret scan and tests pass; credential storage and complete leakage-path coverage remain unimplemented, so this item is PARTIAL."
     },
     {
       "id": "PA-18-04",
@@ -23002,7 +23014,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T12:04:46Z",
+    "as_of_utc": "2026-11-29T12:24:00Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23704,6 +23716,7 @@
       "PA-17-17",
       "PA-17-18",
       "PA-18-01",
+      "PA-18-03",
       "PA-18-06",
       "PA-18-07",
       "PA-18-09",
@@ -24131,13 +24144,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1126,
+    "audited_count": 1127,
     "status_counts": {
       "COMPLETE": 119,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 996,
-      "UNASSESSED": 252
+      "PARTIAL": 997,
+      "UNASSESSED": 251
     },
     "verified_complete_count": 119,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -24294,13 +24307,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record."
+    "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record. PA-18-03 advanced to PARTIAL with current-tree secret scanning; encrypted vault and comprehensive leakage-path coverage remain open."
   },
   "counts_by_status": {
     "COMPLETE": 119,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 996,
-    "UNASSESSED": 252
+    "PARTIAL": 997,
+    "UNASSESSED": 251
   }
 }
