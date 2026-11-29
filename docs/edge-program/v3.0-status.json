@@ -16048,13 +16048,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "No held-out reward misspecification audit compares learned reward rank with a defined actual economic objective."
+        "Added a grouped holdout reward ranking audit with Spearman correlation, pairwise concordance and deterministic cluster-bootstrap confidence bound.",
+        "Audit requires one frozen reward model, named economic objective, unique candidate rows, HOLDOUT partition labels, and fails closed on insufficient groups or unsupported ranking.",
+        "Acceptance artifact: docs/edge-program/SL-05-17-reward-misspecification-holdout-audit-2026-11-30.json."
       ],
-      "blocker": "No learning reward audit implementation.",
-      "last_audited_at_utc": "2026-11-24T20:42:00Z",
-      "commit": "caf6490e",
+      "blocker": "Frozen holdout observations are not yet generated from disjoint experiment cohorts and the audit is not integrated with source lineage, canonical economics, or promotion controls.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "95acd17f",
       "test_evidence": [
-        "Source audit of portfolio alpha, paper accounting, strategy attribution, canonical ledger, options/MF/futures accounting and trade-admissibility modules; no RL reward pipeline found."
+        "python -m pytest tests/test_learning_reward_misspecification.py tests/test_learning_action_reward.py -q: 9 passed.",
+        "ruff check src/financial_brain/learning/reward_misspecification.py tests/test_learning_reward_misspecification.py: passed.",
+        "mypy src/financial_brain/learning/reward_misspecification.py tests/test_learning_reward_misspecification.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-05-17-reward-misspecification-holdout-audit-2026-11-30.json",
+          "sha256": "b0d9180ed4634caa34bd52cd2b52e09e6a8cec5c3fc3df571e2105629d1c8234"
+        }
       ]
     },
     {
