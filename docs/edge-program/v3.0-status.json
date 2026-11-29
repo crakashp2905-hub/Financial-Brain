@@ -14740,12 +14740,29 @@
     {
       "id": "SL-03-01",
       "text": "Implement `ResearchAgent`, `HypothesisGenerator`, `ExperimentExecutor`, `Evaluator`, `PolicyRegistry`, `RiskGovernor`, `PaperOperator`, `Auditor` interfaces.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "src/financial_brain/agents/contracts.py and src/financial_brain/agents/__init__.py expose all eight runtime-checkable specialist interfaces and shared typed request/result contracts.",
+        "tests/test_agent_contracts.py confirms structural interface shape, existing SQLite PolicyRegistry conformance, point-in-time evidence, clocks, hashing, reason codes, and paper-only recommendations.",
+        "docs/research/financial-brain-agent-contracts-v1.md records that this acceptance covers interfaces only; concrete agent implementations/orchestration remain separate requirements."
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-29T16:06:19Z",
+      "commit": null,
+      "test_evidence": [
+        "python -m pytest tests/test_agent_contracts.py -q --basetemp .tmp-pytest-agent-contracts: 8 passed in 3.18s.",
+        "python -m ruff check src/financial_brain/agents/contracts.py src/financial_brain/agents/__init__.py tests/test_agent_contracts.py: all checks passed.",
+        "python -m mypy src/financial_brain/agents/contracts.py src/financial_brain/agents/__init__.py tests/test_agent_contracts.py --follow-imports=skip: success, no issues in 3 source files."
+      ],
+      "test_result": "All eight requested agent role interfaces are defined and exported; the existing policy registry satisfies its protocol. This is interface completion only and does not claim autonomous specialist implementations.",
+      "artifact_hash": "2105f5f01e268574dd26fff8e7777024ea3ea423bf18d24eacfad4b896bd1e81",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-03-01-agent-interface-contracts-acceptance-2026-11-29.json",
+          "sha256": "2105f5f01e268574dd26fff8e7777024ea3ea423bf18d24eacfad4b896bd1e81"
+        }
+      ]
     },
     {
       "id": "SL-03-02",
@@ -23307,7 +23324,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T15:55:58Z",
+    "as_of_utc": "2026-11-29T16:06:19Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -24067,6 +24084,7 @@
       "SL-02-16",
       "SL-02-17",
       "SL-02-18",
+      "SL-03-01",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24454,15 +24472,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1144,
+    "audited_count": 1145,
     "status_counts": {
-      "COMPLETE": 120,
+      "COMPLETE": 121,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 1013,
-      "UNASSESSED": 234
+      "UNASSESSED": 233
     },
-    "verified_complete_count": 120,
+    "verified_complete_count": 121,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24617,13 +24635,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-02-18 advanced to PARTIAL: decision manifest v2 now requires complete feature ID/schema/availability evidence; LIVE_PAPER runner and candidate strategy pipeline bind the contract. 185 affected regression tests pass plus 2 new fail-closed cases, Ruff and mypy pass. Model registry binding, provider-side missingness proof, feature-value replay storage, and complete policy inventory remain open."
+    "evidence_update": "SL-03-01 completed: all eight requested agent interfaces and shared data contracts are defined, exported, and tested. Existing SQLite PolicyRegistry conforms; paper operator has no broker-order method. Concrete agent implementations and orchestration remain separate requirements."
   },
   "counts_by_status": {
-    "COMPLETE": 120,
+    "COMPLETE": 121,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 1013,
-    "UNASSESSED": 234
+    "UNASSESSED": 233
   }
 }
