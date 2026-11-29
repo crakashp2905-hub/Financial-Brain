@@ -37,6 +37,7 @@ def test_command_is_digest_pinned_non_networked_and_resource_bounded(tmp_path: P
     argv = build_oci_command(request, "docker", "fb-test-worker")
 
     assert "--network=none" in argv
+    assert "--interactive" in argv
     assert "--read-only" in argv
     assert "--cpus=0.5" in argv
     assert "--memory=134217728" in argv

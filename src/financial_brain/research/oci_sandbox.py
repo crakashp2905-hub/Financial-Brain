@@ -100,7 +100,7 @@ def build_oci_command(request: SandboxRequest, runtime: str, container_name: str
     if len(request.input_files) > 128:
         raise SandboxError("at most 128 individually allowlisted input files may be mounted")
 
-    argv = [runtime, "run", "--rm", "--pull=never", "--name", container_name,
+    argv = [runtime, "run", "--interactive", "--rm", "--pull=never", "--name", container_name,
             "--network=none", "--read-only", f"--cpus={request.limits.cpu_cores:g}",
             f"--memory={request.limits.memory_bytes}",
             f"--memory-swap={request.limits.memory_bytes}",
