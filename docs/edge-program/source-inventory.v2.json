@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 849,
+  "source_count": 850,
   "sources": [
     {
       "capability_ids": [],
@@ -3145,13 +3145,14 @@
         "price_series",
         "schema_lineage",
         "snapshot",
+        "stability",
         "temporal_guards"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/features/__init__.py",
-      "source_sha256": "26f353ce1e31a4433f5a70438cf365c6db1742bb5982dc24e5421276512d1cbe",
+      "source_sha256": "2766ca2c711aa91b9101a51c643f340661f30b7ea06fd45bebbe39449d216c4c",
       "test_paths": []
     },
     {
@@ -3709,6 +3710,25 @@
       "parse_status": "ok",
       "source": "src/financial_brain/features/snapshot.py",
       "source_sha256": "dbdea92aa50c938c0c1c9d324c38ef53f31a973d2e6e082dabca95224eeae354",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "bisect",
+        "dataclasses",
+        "datetime",
+        "math",
+        "statistics",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/features/stability.py",
+      "source_sha256": "fb95e0fef4bfb1a3e51b0d18f3ddbb8e1028c9d37bdaeaac918d8f5c598b1930",
       "test_paths": []
     },
     {
@@ -15508,6 +15528,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 814,
+  "unassessed_count": 815,
   "unassigned_role_count": 488
 }
