@@ -9,7 +9,7 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_FLOOR
 from types import MappingProxyType
 from enum import StrEnum
@@ -220,6 +220,157 @@ class ProjectedPolicyAction:
     physical_execution_authorized: bool = False
 
 
+@dataclass(frozen=True, slots=True)
+class StepExecutionConstraints:
+    """Frozen, evidence-linked execution limits for one learner decision step.
+
+    This is a research/paper constraint contract, not a substitute for a broker's
+    current instrument master. Missing settlement or market-rule coverage is rejected.
+    """
+
+    instrument_id: str
+    observed_at_utc: datetime
+    session_date: date
+    asset_class: str
+    instrument_eligible: bool
+    eligibility_reasons: tuple[str, ...]
+    trading_phase: str
+    lot_size: Decimal
+    maximum_order_quantity: Decimal
+    reference_price_inr: Decimal
+    lower_price_limit_inr: Decimal | None
+    upper_price_limit_inr: Decimal | None
+    expiry: date | None
+    short_allowed: bool
+    available_cash_inr: Decimal
+    cash_debit_per_unit_inr: Decimal
+    available_margin_inr: Decimal
+    margin_per_unit_inr: Decimal
+    settlement_debit_per_unit_inr: Mapping[str, Decimal]
+    available_cash_by_settlement_date_inr: Mapping[str, Decimal]
+    evidence: tuple[EvidenceRef, ...]
+
+    def __post_init__(self) -> None:
+        if not self.instrument_id.strip() or not isinstance(self.session_date, date):
+            raise POMDPError("constraint snapshot needs an instrument and session date")
+        observed = _aware(self.observed_at_utc, "constraint observation time")
+        object.__setattr__(self, "observed_at_utc", observed)
+        if self.asset_class not in {"EQUITY", "ETF", "OPTION", "FUTURE"}:
+            raise POMDPError("unsupported or missing constraint asset class")
+        if type(self.instrument_eligible) is not bool or type(self.short_allowed) is not bool:
+            raise POMDPError("eligibility and short permission must be explicit booleans")
+        if self.instrument_eligible and self.eligibility_reasons:
+            raise POMDPError("eligible instrument cannot have blocking eligibility reasons")
+        if not self.instrument_eligible and not self.eligibility_reasons:
+            raise POMDPError("ineligible instrument requires explicit blocking reasons")
+        if self.trading_phase != "CONTINUOUS":
+            raise POMDPError("learner orders require an explicitly continuous trading phase")
+        if self.asset_class in {"OPTION", "FUTURE"} and (
+                self.expiry is None or self.expiry <= self.session_date):
+            raise POMDPError("derivative contract is missing or expired for this session")
+        if self.asset_class in {"EQUITY", "ETF"} and self.expiry is not None:
+            raise POMDPError("cash instrument cannot carry derivative expiry")
+        for name in ("lot_size", "maximum_order_quantity", "reference_price_inr",
+                     "available_cash_inr", "cash_debit_per_unit_inr", "available_margin_inr",
+                     "margin_per_unit_inr"):
+            value = _decimal(getattr(self, name), name)
+            if value < 0 or (name in {"lot_size", "maximum_order_quantity", "reference_price_inr"}
+                             and value <= 0):
+                raise POMDPError(f"{name} must be nonnegative and positive where required")
+            if name in {"lot_size", "maximum_order_quantity"} and value != value.to_integral_value():
+                raise POMDPError(f"{name} must use whole share/contract units")
+            object.__setattr__(self, name, value)
+        for name in ("lower_price_limit_inr", "upper_price_limit_inr"):
+            raw = getattr(self, name)
+            if raw is not None:
+                value = _decimal(raw, name)
+                if value <= 0:
+                    raise POMDPError(f"{name} must be positive")
+                object.__setattr__(self, name, value)
+        if (self.lower_price_limit_inr is not None and
+                self.reference_price_inr <= self.lower_price_limit_inr) or (
+                self.upper_price_limit_inr is not None and
+                self.reference_price_inr >= self.upper_price_limit_inr):
+            raise POMDPError("reference price is at or outside the exchange price limits")
+        if (not isinstance(self.settlement_debit_per_unit_inr, Mapping)
+                or not self.settlement_debit_per_unit_inr
+                or not isinstance(self.available_cash_by_settlement_date_inr, Mapping)
+                or set(self.settlement_debit_per_unit_inr) != set(self.available_cash_by_settlement_date_inr)):
+            raise POMDPError("settlement cash debits and available cash must cover identical dates")
+        debits: dict[str, Decimal] = {}
+        cash: dict[str, Decimal] = {}
+        for day, raw in self.settlement_debit_per_unit_inr.items():
+            try:
+                parsed_day = date.fromisoformat(day)
+            except (TypeError, ValueError) as exc:
+                raise POMDPError("settlement dates must be ISO calendar dates") from exc
+            if parsed_day.isoformat() != day or parsed_day < self.session_date:
+                raise POMDPError("settlement date is noncanonical or precedes the session")
+            debit = _decimal(raw, f"settlement debit {day}")
+            balance = _decimal(self.available_cash_by_settlement_date_inr[day], f"settlement cash {day}")
+            if debit < 0 or balance < 0:
+                raise POMDPError("settlement debits and available cash cannot be negative")
+            debits[day], cash[day] = debit, balance
+        if not isinstance(self.evidence, tuple) or not self.evidence or any(
+                not isinstance(ref, EvidenceRef) or ref.available_at_utc > observed for ref in self.evidence):
+            raise POMDPError("constraint snapshot requires decision-time evidence")
+        object.__setattr__(self, "settlement_debit_per_unit_inr", MappingProxyType(debits))
+        object.__setattr__(self, "available_cash_by_settlement_date_inr", MappingProxyType(cash))
+
+    def maximum_feasible_quantity(self, decision_time: datetime, *, closing: bool = False) -> Decimal:
+        """Compute whole-lot capacity under exchange, cash, margin and dated settlement caps."""
+        cutoff = _aware(decision_time, "decision time")
+        if self.observed_at_utc > cutoff or any(ref.available_at_utc > cutoff for ref in self.evidence):
+            raise POMDPError("execution constraints were not available at the policy decision")
+        capacity = self.maximum_order_quantity
+        if not closing:
+            if self.cash_debit_per_unit_inr > 0:
+                capacity = min(capacity, self.available_cash_inr / self.cash_debit_per_unit_inr)
+            if self.margin_per_unit_inr > 0:
+                capacity = min(capacity, self.available_margin_inr / self.margin_per_unit_inr)
+        cumulative_settlement_debit = Decimal(0)
+        for day in sorted(self.settlement_debit_per_unit_inr):
+            debit = self.settlement_debit_per_unit_inr[day]
+            if debit > 0:
+                cumulative_settlement_debit += debit
+                capacity = min(capacity, self.available_cash_by_settlement_date_inr[day]
+                               / cumulative_settlement_debit)
+        lots = (capacity / self.lot_size).to_integral_value(rounding=ROUND_FLOOR)
+        return lots * self.lot_size
+
+
+def project_policy_action_with_constraints(
+    choice: PolicyChoice, observation: TradingObservation, *, risk_decision: TradeDecision,
+    constraints: StepExecutionConstraints, gate_evidence: EvidenceRef,
+) -> ProjectedPolicyAction:
+    """Project each policy action through frozen, point-in-time execution constraints."""
+    choice.validate_for(observation)
+    if choice.action in {PolicyAction.HOLD, PolicyAction.ABSTAIN}:
+        return project_policy_action(
+            choice, observation, risk_decision=risk_decision,
+            instrument_eligible=True, reference_price_inr=Decimal(1),
+            max_feasible_quantity=Decimal(0), lot_size=Decimal(1), gate_evidence=gate_evidence)
+    assert choice.instrument_id is not None and choice.quantity is not None
+    if choice.instrument_id != constraints.instrument_id:
+        raise POMDPError("constraint snapshot instrument does not match policy action")
+    quantity = constraints.maximum_feasible_quantity(
+        observation.observed_at_utc, closing=choice.action is PolicyAction.CLOSE_POSITION)
+    if choice.action is PolicyAction.ENTER_SHORT and not constraints.short_allowed:
+        quantity = Decimal(0)
+    projected = project_policy_action(
+        choice, observation, risk_decision=risk_decision,
+        instrument_eligible=constraints.instrument_eligible,
+        reference_price_inr=constraints.reference_price_inr,
+        max_feasible_quantity=quantity, lot_size=constraints.lot_size,
+        gate_evidence=gate_evidence)
+    if not constraints.instrument_eligible and projected.action is PolicyAction.ABSTAIN:
+        return ProjectedPolicyAction(
+            projected.action, None, None, projected.requested_quantity,
+            constraints.eligibility_reasons, projected.risk_decision_sha256,
+            _digest([ref.sha256 for ref in constraints.evidence]))
+    return projected
+
+
 def project_policy_action(choice: PolicyChoice, observation: TradingObservation, *,
                           risk_decision: TradeDecision, instrument_eligible: bool,
                           reference_price_inr: Decimal | str | int | float,
@@ -353,4 +504,5 @@ class RealizedTransition:
 
 
 __all__ = ["DataHealth", "PolicyAction", "PolicyChoice", "POMDPError", "ProjectedPolicyAction",
-           "RealizedTransition", "TradingObservation", "project_policy_action"]
+           "RealizedTransition", "StepExecutionConstraints", "TradingObservation",
+           "project_policy_action", "project_policy_action_with_constraints"]

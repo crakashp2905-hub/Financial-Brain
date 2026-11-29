@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
@@ -10,8 +10,10 @@ from financial_brain.learning.pomdp import (
     PolicyChoice,
     POMDPError,
     RealizedTransition,
+    StepExecutionConstraints,
     TradingObservation,
     project_policy_action,
+    project_policy_action_with_constraints,
 )
 from financial_brain.kernel.trade_admissibility import DecisionReason, DecisionState, TradeDecision
 
@@ -137,3 +139,66 @@ def test_risk_governor_denies_or_abstains_when_action_is_not_feasible(state, cap
     assert projected.action is PolicyAction.ABSTAIN
     assert projected.quantity is None
     assert expected_reason in projected.reason_codes
+
+
+def execution_constraints(**changes):
+    values = {
+        "instrument_id": "NSE:INFY", "observed_at_utc": NOW,
+        "session_date": date(2026, 11, 29), "asset_class": "EQUITY",
+        "instrument_eligible": True, "eligibility_reasons": (),
+        "trading_phase": "CONTINUOUS", "lot_size": 25,
+        "maximum_order_quantity": 100, "reference_price_inr": 100,
+        "lower_price_limit_inr": 90, "upper_price_limit_inr": 110,
+        "expiry": None, "short_allowed": False, "available_cash_inr": 5000,
+        "cash_debit_per_unit_inr": 100, "available_margin_inr": 2000,
+        "margin_per_unit_inr": 40,
+        "settlement_debit_per_unit_inr": {"2026-12-01": 100, "2026-12-02": 50},
+        "available_cash_by_settlement_date_inr": {"2026-12-01": 3000, "2026-12-02": 4500},
+        "evidence": (ref("instrument-rules"), ref("account-cash")),
+    }
+    values.update(changes)
+    return StepExecutionConstraints(**values)
+
+
+def test_step_constraints_bound_action_by_cash_margin_lot_and_cumulative_settlement():
+    state = observation("obs-1")
+    choice = PolicyChoice(PolicyAction.ENTER_LONG,
+                          (PolicyAction.ABSTAIN, PolicyAction.ENTER_LONG), "TARGET_EXPOSURE",
+                          "NSE:INFY", Decimal(75))
+    risk = TradeDecision(DecisionState.TRADE, (), "b" * 64, Decimal("250"),
+                         Decimal("20"), "c" * 64)
+    constraints = execution_constraints()
+    assert constraints.maximum_feasible_quantity(NOW) == Decimal(25)
+    projected = project_policy_action_with_constraints(
+        choice, state, risk_decision=risk, constraints=constraints,
+        gate_evidence=ref("risk-verdict"))
+    assert projected.action is PolicyAction.ENTER_LONG
+    assert projected.quantity == Decimal(25)
+    assert projected.reason_codes == ("SIZE_PROJECTED_BY_RISK_GOVERNOR",)
+
+
+def test_step_constraints_fail_closed_for_ineligible_or_expired_contracts():
+    state = observation("obs-1")
+    choice = PolicyChoice(PolicyAction.ENTER_LONG,
+                          (PolicyAction.ABSTAIN, PolicyAction.ENTER_LONG), "TARGET_EXPOSURE",
+                          "NSE:INFY", Decimal(25))
+    risk = TradeDecision(DecisionState.TRADE, (), "b" * 64, Decimal("250"),
+                         Decimal("20"), "c" * 64)
+    blocked = execution_constraints(instrument_eligible=False,
+                                    eligibility_reasons=("EXCHANGE_FREEZE_LIMIT_MISSING",))
+    projected = project_policy_action_with_constraints(
+        choice, state, risk_decision=risk, constraints=blocked,
+        gate_evidence=ref("risk-verdict"))
+    assert projected.action is PolicyAction.ABSTAIN
+    assert projected.reason_codes == ("EXCHANGE_FREEZE_LIMIT_MISSING",)
+    with pytest.raises(POMDPError, match="expired"):
+        execution_constraints(asset_class="OPTION", expiry=date(2026, 11, 29))
+
+
+def test_step_constraints_reject_future_evidence_and_out_of_limit_prices():
+    with pytest.raises(POMDPError, match="decision-time evidence"):
+        execution_constraints(evidence=(ref("future", NOW + timedelta(seconds=1)),))
+    with pytest.raises(POMDPError, match="at or outside the exchange price limits"):
+        execution_constraints(reference_price_inr=Decimal(111))
+    with pytest.raises(POMDPError, match="whole share/contract units"):
+        execution_constraints(lot_size=Decimal("0.5"))
