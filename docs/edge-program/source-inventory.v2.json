@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 864,
+  "source_count": 865,
   "sources": [
     {
       "capability_ids": [],
@@ -10592,6 +10592,29 @@
         "__future__",
         "dataclasses",
         "datetime",
+        "decimal",
+        "enum",
+        "financial_brain.agents.contracts",
+        "hashlib",
+        "json",
+        "math",
+        "types",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/learning/pomdp.py",
+      "source_sha256": "8cb19190047236cdf911ec94c41facd20e2b9b8ec3a8527014731ed8420091e7",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
         "hashlib",
         "json",
         "math",
@@ -15808,6 +15831,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 829,
-  "unassigned_role_count": 492
+  "unassessed_count": 830,
+  "unassigned_role_count": 493
 }

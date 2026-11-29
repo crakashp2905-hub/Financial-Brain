@@ -2937,6 +2937,12 @@
       "module_owner": "src/financial_brain/learning/policy_registry.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/pomdp.py",
+      "path": "src/financial_brain/learning/pomdp.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/pomdp.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/prequential.py",
       "path": "src/financial_brain/learning/prequential.py",
       "module_role": "offline_learning_or_bandit",

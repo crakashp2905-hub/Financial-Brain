@@ -15163,14 +15163,18 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Existing timestamped event, forward session and replay components provide chronological inputs, but no RL/POMDP environment or sequential policy-learning interface exists.",
-        "Evidence: src/financial_brain/forward_edge/market_events.py; src/financial_brain/forward_edge/session_runner.py; src/financial_brain/kernel/exit_scenarios.py."
+        "src/financial_brain/learning/pomdp.py defines a causal learner-facing observation, explicit supported actions including ABSTAIN and CLOSE_POSITION, and realized transitions that require a later observed state.",
+        "Transition rewards are net of realized costs and hash-link source evidence; the contract exposes no future trajectory and grants no execution or promotion authority.",
+        "tests/test_learning_pomdp.py: 6 passed; Ruff and mypy passed.",
+        "docs/edge-program/SL-04-01-pomdp-contract-acceptance-2026-11-29.json records scope and source/test hashes."
       ],
-      "blocker": "Learner-facing state/action/transition/reward environment is absent.",
-      "last_audited_at_utc": "2026-11-24T18:10:00Z",
-      "commit": "2b34a2f8",
+      "blocker": "The typed POMDP contract is not yet connected to live paper-session events, policy training/evaluation, or a prospective outcome learner; it remains an interface, not an operating agent environment.",
+      "last_audited_at_utc": "2026-11-29T20:00:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of market event, forward runner, durable journal, execution scenario, exit replay, portfolio ledger and trade-admissibility modules; no new implementation claimed."
+        "python -m pytest -q tests/test_learning_pomdp.py: 6 passed.",
+        "python -m ruff check src/financial_brain/learning/pomdp.py tests/test_learning_pomdp.py: passed.",
+        "python -m mypy src/financial_brain/learning/pomdp.py --follow-imports=skip: passed."
       ]
     },
     {
@@ -15179,11 +15183,13 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Portfolio ledger and forward-run state store capture cash/positions and session evidence independently; no canonical learner observation combines market features, holdings, cash, drawdown, orders, time, feed health and uncertainty."
+        "TradingObservation in src/financial_brain/learning/pomdp.py combines point-in-time market features, holdings, cash, drawdown, outstanding orders, remaining time, data health, model uncertainty, and typed source EvidenceRefs.",
+        "Evidence availability is checked against observation time; state payloads are canonicalized and hashed, and nested inputs are frozen against caller mutation.",
+        "tests/test_learning_pomdp.py verifies observation immutability and rejects future evidence."
       ],
-      "blocker": "Unified point-in-time learner observation schema is absent.",
-      "last_audited_at_utc": "2026-11-24T18:10:00Z",
-      "commit": "2b34a2f8",
+      "blocker": "The unified schema is not yet populated directly from canonical market, OMS, portfolio and model-uncertainty owners at runtime; this contract currently accepts caller-composed observations.",
+      "last_audited_at_utc": "2026-11-29T20:00:00Z",
+      "commit": null,
       "test_evidence": [
         "Source audit of market event, forward runner, durable journal, execution scenario, exit replay, portfolio ledger and trade-admissibility modules; no new implementation claimed."
       ]
