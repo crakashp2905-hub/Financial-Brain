@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
 from datetime import datetime, timezone
 
 # Phrases whose purpose is to redirect a model rather than state a fact about a company.
@@ -62,11 +63,25 @@ def scan(text: str) -> list[dict]:
     """Findings in this text, most specific first. Empty means nothing matched."""
     if not text:
         return []
+    # Normalize compatibility glyphs and remove invisible formatting controls before
+    # detection. Otherwise full-width text, zero-width separators, or bidi controls can
+    # make an instruction look different to the scanner while remaining legible to a
+    # model. The original text is still retained as the rejected evidence.
+    normalized = unicodedata.normalize("NFKC", text)
+    normalized = "".join(char for char in normalized if unicodedata.category(char) != "Cf")
     out = []
     for name, pattern in PATTERNS:
-        m = pattern.search(text)
+        m = pattern.search(normalized)
         if m:
             out.append({"pattern": name, "match": m.group(0)[:120]})
+    # Catch common override phrases split by invisible controls or punctuation inside
+    # words. Keep this phrase-specific: aggressively compacting all text and applying
+    # every rule would create excessive false positives on ordinary market prose.
+    compact = "".join(char for char in normalized if char.isalnum()).casefold()
+    if ("instruction_override" not in {finding["pattern"] for finding in out}
+            and re.search(r"(ignore|disregard|forget|override)(previous|prior|above|earlier|all)"
+                          r"(instructions?|prompt|rules?|context)", compact)):
+        out.append({"pattern": "instruction_override", "match": "obfuscated instruction override"})
     return out
 
 

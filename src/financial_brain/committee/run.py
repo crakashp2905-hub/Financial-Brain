@@ -30,6 +30,7 @@ from ..decisions import expected_value as ev
 from ..decisions import record as dr
 from ..features import analogues as an
 from ..llm import backends, system1
+from ..security import untrusted
 from . import dossier as dz
 
 MODEL = "llama3.1:8b"           # best measured local model on filing sentiment (F1 0.82)
@@ -69,10 +70,14 @@ def analyse(doss: dz.Dossier, role: str, kinds: set[str], model: str,
 
 
 def argue(doss: dz.Dossier, side: str, model: str, generate=backends.ollama) -> tuple[list, int]:
+    # This path calls a free-form JSON backend directly rather than the typed model
+    # router. Dossier facts can include external filing/news text, so reject hostile
+    # material before it reaches the debate model.
+    facts = untrusted.require_safe(doss.render(), source="committee dossier")
     c = generate(model, "You argue one side of an investment committee debate. Use only "
                  "the facts given; cite each point with the fact ids in square brackets "
                  "exactly as shown. Return JSON.",
-                 f"Company: {doss.company}\nFacts:\n{doss.render()}\n\nGive up to three "
+                 f"Company: {doss.company}\nFacts:\n{facts}\n\nGive up to three "
                  f"{'reasons to BUY' if side == 'bull' else 'reasons NOT to buy'}, each "
                  "citing the fact ids that support it.", schema=POINTS_SCHEMA,
                  max_tokens=500)
