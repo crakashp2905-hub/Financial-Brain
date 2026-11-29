@@ -21195,18 +21195,26 @@
       "id": "SL-26-18",
       "text": "Archive `NO_EDGE_FOUND` and `REJECTED` research outcomes as useful discoveries, not failures to be erased.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/research_outcome_archive.py provides a durable append-only SQLite archive for NO_EDGE_FOUND and REJECTED campaign results, with hash-chain verification and conflict-safe idempotency.",
+        "src/financial_brain/cli.py exposes explicit `fb research-campaign rehearse --archive PATH`; docs/research/campaign-outcome-archive-v1.md documents provenance and integrity limits."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "last_audited_at_utc": "2026-11-28T23:40:30Z",
+      "commit": "7cb59702",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "tests/test_research_outcome_archive.py: 6 tests cover durable negative outcomes, idempotency, conflicts, forbidden update/delete, tamper detection, and invalid metrics/fingerprints.",
+        "tests/test_research_campaign_cli.py: verifies CLI archive creation and idempotent repeat; tests/test_research_campaign.py verifies campaign trace."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "17 focused tests passed; Ruff and scoped mypy passed. Archive authenticity is limited to supplied fixture bytes and the archive file is not tamper-proof against an administrator.",
+      "artifact_hash": "d190223e4e98f4db4bec620de119e2a9104a574ea928f878d2abaa747dad55d6",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-18-outcome-archive-acceptance-2026-11-29.json",
+          "sha256": "d190223e4e98f4db4bec620de119e2a9104a574ea928f878d2abaa747dad55d6"
+        }
+      ]
     },
     {
       "id": "SL-26-19",
@@ -22792,7 +22800,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-28T23:02:32Z",
+    "as_of_utc": "2026-11-28T23:40:30Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23924,11 +23932,11 @@
     "status_counts": {
       "UNASSESSED": 253,
       "NOT_STARTED": 16,
-      "PARTIAL": 990,
-      "COMPLETE": 112,
+      "PARTIAL": 989,
+      "COMPLETE": 113,
       "EXTERNAL_BLOCKED": 7
     },
-    "verified_complete_count": 112,
+    "verified_complete_count": 113,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24088,8 +24096,8 @@
   "counts_by_status": {
     "UNASSESSED": 253,
     "NOT_STARTED": 16,
-    "PARTIAL": 990,
-    "COMPLETE": 112,
+    "PARTIAL": 989,
+    "COMPLETE": 113,
     "EXTERNAL_BLOCKED": 7
   }
 }

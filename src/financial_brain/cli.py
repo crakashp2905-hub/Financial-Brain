@@ -124,6 +124,7 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
     from pathlib import Path
 
     from .agents.research_campaign import Campaign, Candidate
+    from .agents.research_outcome_archive import ResearchOutcomeArchive
 
     try:
         source = Path(args.fixture)
@@ -156,6 +157,14 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
                        "live_market_access": False, "protected_data_access": False,
                        "denied_actions": denied, "trace": campaign.events,
                        "trace_verified": True})
+        if args.archive:
+            archive = ResearchOutcomeArchive(args.archive)
+            archived = archive.archive(result, hashlib.sha256(source.read_bytes()).hexdigest())
+            if not archive.verify():
+                raise ValueError("research outcome archive failed its integrity check")
+            result["archive"] = {"path": str(Path(args.archive)), "verified": True,
+                                 "created": archived["created"],
+                                 "record_sha256": archived["record_sha256"]}
         rendered = json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
         if args.output:
             output = Path(args.output)
@@ -3009,6 +3018,7 @@ def main(argv: list[str] | None = None) -> int:
     rehearsal.add_argument("--fixture", default="docs/research/examples/campaign-rehearsal.v1.json",
                            help="versioned candidate and fixture JSON; no candidate code is executed")
     rehearsal.add_argument("--output", help="write the rehearsal report without modifying the fixture")
+    rehearsal.add_argument("--archive", help="append NO_EDGE_FOUND/REJECTED evidence to this SQLite archive")
     rehearsal.set_defaults(fn=cmd_research_campaign_rehearse)
 
     g = sub.add_parser("inverse", help="read-only inverse-policy research")

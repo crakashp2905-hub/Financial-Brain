@@ -3,6 +3,10 @@
 Run `fb research-campaign rehearse` from the repository root to execute the checked-in
 `docs/research/examples/campaign-rehearsal.v1.json` contract. `--fixture PATH` selects
 another JSON fixture and `--output PATH` writes the report without overwriting the input.
+Use `--archive PATH` to persist a `NO_EDGE_FOUND` or `REJECTED` result in an explicit
+SQLite archive; without that option, rehearsal output remains stdout-only.
+Use `--archive PATH` to persist a `NO_EDGE_FOUND` or `REJECTED` result in an explicit
+SQLite archive; without that option, rehearsal output remains stdout-only.
 
 The command validates a versioned candidate, reads only the explicitly listed fixture
 catalog, checks that the fixture matches the candidate's sealed evaluation contract,
