@@ -21122,15 +21122,27 @@
       "id": "SL-26-14",
       "text": "Enforce independent baseline reproduction before accepting any agent-created new algorithm as scientifically novel.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "COMPLETE",
       "evidence": [
-        "Source audit found no implementation of the required operating-system isolation/pinned code sandbox or the specified control; current fixture rehearsal does not satisfy this checklist item."
+        "src/financial_brain/agents/independent_reproduction.py verifies an Ed25519-signed reproduction of the registered baseline algorithm, protocol, point-in-time dataset manifest, environment lock, runner and result fingerprints against an evaluator key supplied through pinned trust roots.",
+        "Campaign.assess_novelty blocks absent, mismatched, unpinned or invalid evaluator evidence; Campaign.accept_novelty re-verifies the receipt, binds non-agent SCIENTIFIC_NOVELTY approval to the report hash and candidate, checks its time window, and appends the acceptance event to the hash-chained trace.",
+        "docs/research/independent-baseline-reproduction-v1.md documents the evidence contract and boundaries; the gate never self-accepts novelty and does not execute candidate code."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
-      "test_evidence": [],
-      "test_result": null
+      "last_audited_at_utc": "2026-11-29T00:53:22Z",
+      "commit": "aedde7e1",
+      "test_evidence": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_independent_reproduction.py tests/test_research_campaign.py tests/test_research_campaign_cli.py -q --tb=short: 24 passed.",
+        "Ruff passed for independent_reproduction.py, research_campaign.py, approvals.py, cli.py and the changed campaign tests.",
+        "Scoped mypy passed for independent_reproduction.py, research_campaign.py and approvals.py."
+      ],
+      "test_result": "Signed independent baseline evidence is required before a claim can be considered. The evaluator must differ from candidate and baseline authors and match an externally pinned key. Assessment only unlocks human review; the only campaign acceptance transition rechecks the receipt and requires scoped human approval. No strategy code is run.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-14-independent-baseline-reproduction-acceptance-2026-11-29.json",
+          "sha256": "2e861b723d6788b488647a36af25ba392ff0e6408431aa3a8168da77370d7d00"
+        }
+      ]
     },
     {
       "id": "SL-26-15",
@@ -23938,13 +23950,13 @@
     ],
     "audited_count": 1125,
     "status_counts": {
-      "UNASSESSED": 253,
-      "NOT_STARTED": 16,
+      "COMPLETE": 115,
+      "EXTERNAL_BLOCKED": 7,
+      "NOT_STARTED": 15,
       "PARTIAL": 988,
-      "COMPLETE": 114,
-      "EXTERNAL_BLOCKED": 7
+      "UNASSESSED": 253
     },
-    "verified_complete_count": 114,
+    "verified_complete_count": 115,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24102,10 +24114,10 @@
     "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record."
   },
   "counts_by_status": {
-    "UNASSESSED": 253,
-    "NOT_STARTED": 16,
+    "COMPLETE": 115,
+    "EXTERNAL_BLOCKED": 7,
+    "NOT_STARTED": 15,
     "PARTIAL": 988,
-    "COMPLETE": 114,
-    "EXTERNAL_BLOCKED": 7
+    "UNASSESSED": 253
   }
 }
