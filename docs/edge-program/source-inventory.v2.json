@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 851,
+  "source_count": 852,
   "sources": [
     {
       "capability_ids": [],
@@ -5079,6 +5079,28 @@
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/eligibility.py",
       "source_sha256": "08d90290d8731a3ed9b5617f9bac22e7c65068d4b21cb7b53c10edfffbd9346b",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "collections",
+        "data_gate",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "pathlib",
+        "sqlite3",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/forward_edge/eligibility_journal.py",
+      "source_sha256": "3ed0c1766c9f513b885e1330466d862891326bfbac542840394950ea6135982a",
       "test_paths": []
     },
     {
@@ -15546,6 +15568,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 816,
-  "unassigned_role_count": 488
+  "unassessed_count": 817,
+  "unassigned_role_count": 489
 }

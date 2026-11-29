@@ -1887,6 +1887,12 @@
       "module_owner": "src/financial_brain/forward_edge/eligibility.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/eligibility_journal.py",
+      "path": "src/financial_brain/forward_edge/eligibility_journal.py",
+      "module_role": "ledger_or_journal",
+      "module_owner": "src/financial_brain/forward_edge/eligibility_journal.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/evidence_bundle.py",
       "path": "src/financial_brain/forward_edge/evidence_bundle.py",
       "module_role": "forward_trading_contract_or_support",
