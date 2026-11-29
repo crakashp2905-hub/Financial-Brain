@@ -65,7 +65,8 @@ def test_transition_rejects_fill_before_decision_and_unsupported_action():
 
 
 def test_replay_and_fixtures_cannot_be_claimed_as_observed_fills():
-    for evidence in (TransitionEvidence.HISTORICAL_REPLAY, TransitionEvidence.DETERMINISTIC_FIXTURE):
+    for evidence in (TransitionEvidence.HISTORICAL_REPLAY, TransitionEvidence.DETERMINISTIC_FIXTURE,
+                     TransitionEvidence.SYNTHETIC_STRESS):
         with pytest.raises(TrajectoryError, match="cannot be labeled observed"):
             row(evidence=evidence, outcome_status="OBSERVED_FILL", fill={"quantity": 1})
 

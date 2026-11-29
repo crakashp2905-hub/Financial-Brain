@@ -15461,13 +15461,25 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Historical replay, fixture/research adapters and prospective paper runner exist with distinct evidence labels in adjacent code; there is no RL API sharing one environment across those three modes."
+        "src/financial_brain/learning/simulation_modes.py adds a closed typed evidence contract for HISTORICAL_REPLAY, SYNTHETIC_STRESS and PROSPECTIVE_PAPER with mode-specific source requirements and immutable provenance digests.",
+        "Synthetic stress descriptors expose scenario and seed commitments only (never the seed/RNG state); prospective paper requires a session identity and KITE_CONNECT_READ_ONLY source; all descriptors deny independent attestation.",
+        "src/financial_brain/learning/trajectory.py adds SYNTHETIC_STRESS evidence and rejects labeling its fills as observed.",
+        "tests/test_learning_simulation_modes.py and tests/test_learning_trajectory.py: 12 passed; Ruff and mypy passed.",
+        "docs/edge-program/SL-04-14-distinct-simulator-evidence-modes-2026-11-29.json records current contract scope and integration gaps."
       ],
-      "blocker": "Three evidence modes are not represented behind the same simulator contract.",
-      "last_audited_at_utc": "2026-11-24T18:10:00Z",
-      "commit": "2b34a2f8",
+      "blocker": "No three production simulators dispatch through a shared runner contract yet; ForwardSessionRunner does not attach mode descriptors automatically and random-seed custody is not isolated from policy code.",
+      "last_audited_at_utc": "2026-11-29T18:55:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of market event, forward runner, durable journal, execution scenario, exit replay, portfolio ledger and trade-admissibility modules; no new implementation claimed."
+        "python -m pytest -q tests/test_learning_simulation_modes.py tests/test_learning_trajectory.py: 12 passed.",
+        "python -m ruff check src/financial_brain/learning/simulation_modes.py src/financial_brain/learning/trajectory.py tests/test_learning_simulation_modes.py tests/test_learning_trajectory.py: passed.",
+        "python -m mypy src/financial_brain/learning/simulation_modes.py src/financial_brain/learning/trajectory.py --follow-imports=silent: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-04-14-distinct-simulator-evidence-modes-2026-11-29.json",
+          "sha256": "11d388fe17ef2115ea1d45789157daefa7467ef4d248e8e3e96a896c2fb8d9cd"
+        }
       ]
     },
     {

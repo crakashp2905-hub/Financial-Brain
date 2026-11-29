@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 870,
+  "source_count": 871,
   "sources": [
     {
       "capability_ids": [],
@@ -10785,6 +10785,25 @@
       "imports": [
         "__future__",
         "dataclasses",
+        "datetime",
+        "enum",
+        "hashlib",
+        "json",
+        "re"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/learning/simulation_modes.py",
+      "source_sha256": "16daf3441f57cf5c25e7a18abaa3e06fec599715f49e4751e479799a99b9cfcb",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
         "enum",
         "hashlib",
         "json",
@@ -10819,7 +10838,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/learning/trajectory.py",
-      "source_sha256": "e4cee9ef780edf33e66f77a369e1a7017cea419ef76a01c2baa1602834339d1c",
+      "source_sha256": "a9ad0f2490cee7fcecddfd397bc7885c1f740db7fd82fa78835633711a9a7cd6",
       "test_paths": []
     },
     {
@@ -15942,6 +15961,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 835,
-  "unassigned_role_count": 498
+  "unassessed_count": 836,
+  "unassigned_role_count": 499
 }

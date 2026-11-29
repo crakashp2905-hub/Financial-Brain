@@ -30,6 +30,7 @@ class PropensityStatus(StrEnum):
 
 class TransitionEvidence(StrEnum):
     HISTORICAL_REPLAY = "HISTORICAL_REPLAY"
+    SYNTHETIC_STRESS = "SYNTHETIC_STRESS"
     DETERMINISTIC_FIXTURE = "DETERMINISTIC_FIXTURE"
     LOCAL_PAPER = "LOCAL_PAPER"
     PROSPECTIVELY_OBSERVED_SESSION = "PROSPECTIVELY_OBSERVED_SESSION"
@@ -148,8 +149,9 @@ class Transition:
             raise TrajectoryError("non-executed or unresolved transition cannot contain a fill")
         if self.evidence is TransitionEvidence.HISTORICAL_REPLAY and self.outcome_status == "OBSERVED_FILL":
             raise TrajectoryError("historical replay fill cannot be labeled observed")
-        if self.evidence is TransitionEvidence.DETERMINISTIC_FIXTURE and self.outcome_status == "OBSERVED_FILL":
-            raise TrajectoryError("fixture fill cannot be labeled observed")
+        if self.evidence in {TransitionEvidence.DETERMINISTIC_FIXTURE,
+                             TransitionEvidence.SYNTHETIC_STRESS} and self.outcome_status == "OBSERVED_FILL":
+            raise TrajectoryError("fixture/stress fill cannot be labeled observed")
         for value, name in ((self.provenance_sha256, "provenance_sha256"),
                             (self.source_event_sha256, "source_event_sha256")):
             _hash(value, name)
