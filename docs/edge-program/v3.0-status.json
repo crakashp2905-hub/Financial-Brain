@@ -21139,7 +21139,7 @@
       ],
       "blocker": "Pattern-based detection does not establish resistance to novel/obfuscated attacks. Repository-wide tool execution, every web/log/filing consumer, generated-code execution and all agent/model-output paths are not yet inventoried or sandbox-verified.",
       "last_audited_at_utc": "2026-11-29T05:57:30Z",
-      "commit": null,
+      "commit": "76294b50",
       "test_evidence": [
         "python -m pytest tests/test_phase2_security.py tests/test_phase2_router.py -q: 25 passed in 194.97s.",
         "python -m pytest tests/test_phase2_security.py -q: 18 passed in 89.22s.",
