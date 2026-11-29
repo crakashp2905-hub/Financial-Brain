@@ -1,0 +1,74 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-26-06",
+  "title": "Require structured self-critique across research risk dimensions",
+  "verified_at_utc": "2026-11-29T07:55:53Z",
+  "verification_commit": "13b5a3988734a3b00ca4394e0b4afae6135d396c",
+  "source_sha256": {
+    "src/financial_brain/agents/research_campaign.py": "8be2108e235a84a098036446c23fe010ca651c8af6aa07f43e5496a0fec0696e",
+    "src/financial_brain/agents/research_context.py": "94cffa96b55c8ef06df579751ae065bec0535b0fd60975a483392012e61913bd",
+    "src/financial_brain/cli.py": "c9eb36b370bb4a50686b1c4ef3415521ce9b3d6dbf61fa32ec280194472e20a7",
+    "tests/test_research_campaign.py": "50074d0f727961e78409846ab721689765899b857b5ef128ff8f9cfb493722ec",
+    "tests/test_research_campaign_cli.py": "2733811d4fe8e090dff29c67ac317c1d54c3bbcf0726457155b1bd8082469bb5",
+    "tests/test_research_outcome_archive.py": "d6daacd48cb7dd5c68b0ad24848918b6d9155be8733bd3a9cc9c56371facfe03",
+    "tests/test_campaign_trace_store.py": "c7f472be524eeac72274fe97a0411cc876cbf5c6d4fd6520bf0915e13828a9ac",
+    "tests/test_research_context.py": "ac31b047773c640ed410fa825bf5f734414b8aed4f32f56a4737cb763bd088a8",
+    "tests/test_capability_ownership.py": "59d3ea7461c5b029b4e4addad60feb184393be07bea4210b5357407ffcee4f9b",
+    "scripts/capability_ownership.py": "1412c0619d811527aa3c32ed1de0f1a423a36a13e25dbbe51173b2d202ac9603",
+    "docs/edge-program/capability-ownership.v1.json": "3e328dc5ad723da64ed212cfb828f5c41031e6642b3388974a845a2cfc9cfffe",
+    "docs/research/campaign-rehearsal-v1.md": "9fe9b607fb8cd5e2d8e7abbc5903cacc7a80199d998b2e49f109bf407d9a6c78",
+    "docs/research/examples/campaign-rehearsal.v1.json": "a2b8072a7a3780bed5f6076a0ee40d5fbfc32f701ddc8d95c3884566849202c7"
+  },
+  "verification": [
+    {
+      "command": "pytest -q tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_campaign_trace_store.py tests/test_research_context.py tests/test_capability_ownership.py",
+      "exit_code": 0,
+      "result": "46 passed. Verifies six mandatory dimensions, source-category matching, rejection of missing dimensions, all REVIEW_REQUIRED/no-clear behavior, durable trace integrity and CLI fixture operation."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/research_campaign.py src/financial_brain/cli.py scripts/capability_ownership.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_capability_ownership.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/research_campaign.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    },
+    {
+      "command": "python -m compileall -q src/financial_brain/agents/research_campaign.py src/financial_brain/cli.py scripts/capability_ownership.py",
+      "exit_code": 0,
+      "result": "Passed."
+    },
+    {
+      "command": "python -c \"import sys; sys.path.insert(0,'src'); from financial_brain.cli import main; raise SystemExit(main(['research-campaign','rehearse','--fixture','docs/research/examples/campaign-rehearsal.v1.json']))\"",
+      "exit_code": 0,
+      "result": "NO_EDGE_FOUND fixture output includes six author self-critique dimensions, source hashes and catalog digest; all six remain REVIEW_REQUIRED, trace verifies, protected actions are denied."
+    },
+    {
+      "command": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check; python scripts/forward_engine_graph.py --check; python scripts/capability_ownership.py --check",
+      "exit_code": 0,
+      "result": "Current snapshots; 834 Python files inventoried; 35 capability contracts and 589 assigned modules."
+    },
+    {
+      "command": "python scripts/checklist_completion_gate.py --check --strict",
+      "exit_code": 0,
+      "result": "0 of 120 COMPLETE items have evidence gaps."
+    },
+    {
+      "command": "python scripts/profit_readiness.py --check",
+      "exit_code": 0,
+      "result": "Generated report current; overall RED; 120 of 1,378 checklist items COMPLETE."
+    },
+    {
+      "command": "python scripts/build_checklist_evidence_bundle.py --check; python scripts/export_checklist_audit.py --check",
+      "exit_code": 0,
+      "result": "Evidence bundle and 1,378 audit rows current; bundle SHA-256 2fdf8461678ae8cb79a53b14e41e3630cfa40c9eb0b47eaa3390188b2d9eb650."
+    }
+  ],
+  "acceptance": [
+    "Each campaign candidate supplies exactly one structured author assessment for lookahead, costs, multiple testing, survivorship, capacity and novelty, with category-appropriate frozen source IDs.",
+    "The rehearsal checks every source against the declared context allowlist and frozen catalog, records hashes/categories/availability in the campaign trace, and exposes each finding as REVIEW_REQUIRED with no self-cleared dimensions.",
+    "This package implements the fixture-only candidate self-critique contract, not an independent evaluator, autonomous LLM author, production evidence assessment, provider-rights check, or profitability claim."
+  ]
+}

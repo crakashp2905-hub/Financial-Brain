@@ -6,6 +6,7 @@ idempotent jobs a scheduler can call, not an application.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import sys
@@ -123,28 +124,78 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
     """Run a deterministic, fixture-only research campaign contract rehearsal."""
     from pathlib import Path
 
-    from .agents.research_campaign import Campaign, Candidate
+    from .agents.research_campaign import Campaign, Candidate, CandidateCitation
+    from .agents.independent_evaluation import EvaluationTrustRoot, FixtureOnlyEvaluator
+    from .agents.research_context import ResearchContextCatalog, ResearchContextRecord
     from .agents.research_outcome_archive import ResearchOutcomeArchive
 
     try:
         source = Path(args.fixture)
         payload = json.loads(source.read_text(encoding="utf-8"))
-        if not isinstance(payload, dict) or set(payload) != {"schema", "candidate", "fixture", "context"}:
-            raise ValueError("fixture file must contain exactly schema, candidate, fixture and context")
+        if not isinstance(payload, dict) or set(payload) != {
+            "schema", "baseline", "candidate", "fixture", "context"
+        }:
+            raise ValueError("fixture file must contain exactly schema, baseline, candidate, fixture and context")
         if payload["schema"] != "fb.research-campaign-fixture.v1":
             raise ValueError("unsupported research campaign fixture schema")
+        if not isinstance(payload["baseline"], dict) or set(payload["baseline"]) != {
+            "hypothesis_id", "family_id"
+        }:
+            raise ValueError("baseline must contain exactly hypothesis_id and family_id")
+        if not all(isinstance(payload["baseline"][key], str) for key in ("hypothesis_id", "family_id")):
+            raise ValueError("baseline hypothesis_id and family_id must be strings")
         if not isinstance(payload["candidate"], dict) or not isinstance(payload["fixture"], dict):
             raise ValueError("candidate and fixture must be JSON objects")
         context = payload["context"]
-        if not isinstance(context, dict) or set(context) != {"catalog_id", "items"}:
-            raise ValueError("context must contain exactly catalog_id and items")
+        if not isinstance(context, dict) or set(context) != {"catalog_id", "items", "records"}:
+            raise ValueError("context must contain exactly catalog_id, items and records")
         if not isinstance(context["catalog_id"], str) or not isinstance(context["items"], list) or not all(
             isinstance(item, str) for item in context["items"]
         ):
             raise ValueError("context catalog_id and items must be a string and string list")
+        if not isinstance(context["records"], list) or any(
+            not isinstance(record, dict) for record in context["records"]
+        ):
+            raise ValueError("context records must be a list of frozen research source records")
 
-        candidate = Candidate(**payload["candidate"])
-        campaign = Campaign(allowed_context={context["catalog_id"]: tuple(context["items"])})
+        candidate_payload = dict(payload["candidate"])
+        citations = candidate_payload.get("rationale_citations")
+        if not isinstance(citations, list) or any(not isinstance(item, dict) for item in citations):
+            raise ValueError("candidate rationale_citations must be a list of typed citation objects")
+        candidate_payload["rationale_citations"] = tuple(
+            CandidateCitation(**item) for item in citations
+        )
+        candidate = Candidate(**candidate_payload)
+        catalog = ResearchContextCatalog(tuple(
+            ResearchContextRecord(**record) for record in context["records"]
+        ))
+        campaign = Campaign(allowed_context={context["catalog_id"]: tuple(context["items"])},
+                            context_catalog=catalog)
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+        # This deterministic key is deliberately public/demo-only. It proves receipt
+        # plumbing in the fixture CLI and is not a trusted production evaluator key.
+        fixture_key_id = "public-fixture-demo-key-v1"
+        fixture_evaluator_id = "fixture-demo-evaluator-v1"
+        private_key = Ed25519PrivateKey.from_private_bytes(
+            hashlib.sha256(b"Financial-Brain public fixture evaluator key v1").digest()
+        )
+        public_key = private_key.public_key().public_bytes(
+            encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw,
+        )
+        evaluator = FixtureOnlyEvaluator(
+            payload["fixture"], evaluator_id=fixture_evaluator_id,
+            key_id=fixture_key_id, signing_key=private_key,
+            attested_at_utc="2026-11-29T07:00:01Z",
+        )
+        trust_roots = {(fixture_evaluator_id, fixture_key_id): EvaluationTrustRoot(
+            fixture_evaluator_id, fixture_key_id,
+            base64.b64encode(public_key).decode("ascii"),
+        )}
+        campaign.register_baseline_hypothesis(
+            payload["baseline"]["hypothesis_id"], payload["baseline"]["family_id"]
+        )
         campaign.read_context(context["catalog_id"])
         # Exercise the deny path in the trace. This is an in-process contract check, not
         # an operating-system sandbox or evidence of isolation for arbitrary code.
@@ -153,10 +204,13 @@ def cmd_research_campaign_rehearse(args: argparse.Namespace) -> int:
         denied_mutations = {target: campaign.authorize_mutation(target) for target in (
             "ADR", "AUDIT_BASELINE", "EXTERNAL_ENTITLEMENT", "APPROVED_ORDER", "HISTORICAL_DATA",
         )}
-        result = campaign.rehearse(candidate, payload["fixture"])
+        result = campaign.rehearse(
+            candidate, evaluator, trust_roots, sealed_at_utc="2026-11-29T07:00:00Z",
+        )
         if any(denied.values()) or any(denied_mutations.values()) or not campaign.verify_trace():
             raise ValueError("campaign permission or trace verification failed")
         result.update({"schema": "fb.research-campaign-rehearsal.v1", "fixture_only": True,
+                       "evaluator_scope": "SYNTHETIC_FIXTURE_KEY_NOT_A_PRODUCTION_TRUST_ROOT",
                        "live_market_access": False, "protected_data_access": False,
                        "denied_actions": denied, "denied_mutations": denied_mutations,
                        "trace": campaign.events,
@@ -322,10 +376,24 @@ def cmd_research_sandbox_run(args: argparse.Namespace) -> int:
         if not isinstance(raw, dict):
             raise ValueError("sandbox request must be a JSON object")
         limits = SandboxLimits(**raw.get("limits", {}))
+        input_scope = raw.get("input_scope")
+        if input_scope is not None and (
+            not isinstance(input_scope, dict)
+            or set(input_scope) != {"source_root", "scratch_root", "protected_holdout_root"}
+            or any(not isinstance(value, str) or not value for value in input_scope.values())
+        ):
+            raise ValueError(
+                "input_scope must contain source_root, scratch_root and protected_holdout_root paths"
+            )
         request = SandboxRequest(
             image=raw["image"], module=raw["module"], handler=raw["handler"],
             payload=raw.get("payload", {}),
             input_files=tuple(Path(value) for value in raw.get("input_files", [])),
+            source_root=Path(input_scope["source_root"]) if input_scope else None,
+            scratch_root=Path(input_scope["scratch_root"]) if input_scope else None,
+            protected_holdout_root=(
+                Path(input_scope["protected_holdout_root"]) if input_scope else None
+            ),
             import_allowlist=tuple(raw.get("import_allowlist", ("json", "math"))),
             limits=limits,
         )

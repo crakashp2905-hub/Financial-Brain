@@ -20964,50 +20964,76 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/research_campaign.py adds register_baseline_hypothesis() and requires Campaign.rehearse() candidates to descend from a registered baseline or earlier candidate.",
+        "Each child hypothesis ID must be new and its family_id must exactly match the registered parent; invalid parent/family/duplicate lineage is rejected.",
+        "Baseline registrations and candidate proposal events are traced; durable campaign reopen verifies and reconstructs parent/family relationships. Durable roots must be registered through the logged method.",
+        "src/financial_brain/cli.py and docs/research/examples/campaign-rehearsal.v1.json now require an explicit baseline in the fixture input and reject missing roots or family changes before fixture metrics are accepted.",
+        "docs/research/campaign-hypothesis-lineage-v1.md documents the contract. Scientific novelty, complete search-accounting coverage and production registry integration remain open; item remains PARTIAL."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "last_audited_at_utc": "2026-11-29T07:19:13Z",
+      "commit": "f03eb20f",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_campaign_trace_store.py tests/test_research_context.py tests/test_independent_reproduction.py: 40 focused tests passed, including unknown parent, family switch, duplicate ID, durable lineage restoration, and CLI missing-baseline/family-switch rejection.",
+        "tests/test_capability_ownership.py: 3 passed; inventory verifies 33 capability contracts and 589 assigned modules, including campaign_hypothesis_family_lineage.",
+        "Ruff, mypy and compileall passed for changed code; source inventory, capability ownership, dependency graph, checklist audit, readiness report and evidence bundle checks passed."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "Forty-three focused lineage, CLI, campaign, context, durable-trace, independent-reproduction and capability-ownership tests pass; Ruff, mypy and compileall pass. Scientific novelty and full production registry/search-accounting integration remain incomplete; SL-26-04 is PARTIAL."
     },
     {
       "id": "SL-26-05",
       "text": "Require candidate author to cite data availability, economic mechanism and how it differs from failed previous versions.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/research_campaign.py: CandidateCitation requires typed claims for data availability, economic mechanism, and failed-version difference; Campaign resolves source category, allowlist membership, dataset contract identity and availability timestamp before metrics.",
+        "RATIONALE_CITATIONS_VERIFIED trace event records the frozen catalog digest, category, source content hash, availability timestamp and claimed difference before fixture metrics are read.",
+        "docs/research/campaign-rehearsal-v1.md and docs/research/examples/campaign-rehearsal.v1.json document and exercise the source-backed rationale contract.",
+        "docs/edge-program/capability-ownership.v1.json assigns candidate_rationale_citations to the campaign research capability owner.",
+        "Acceptance snapshot: docs/edge-program/SL-26-05-candidate-rationale-acceptance-2026-11-29.json."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "last_audited_at_utc": "2026-11-29T07:43:00Z",
+      "commit": "7b94e65f",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "pytest -q tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_campaign_trace_store.py tests/test_research_context.py tests/test_capability_ownership.py: 44 passed.",
+        "Ruff, targeted mypy, compileall, CLI fixture rehearsal, source inventory freshness, dependency graph freshness and capability ownership checks passed."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "Structured rationale citations are enforced against the frozen allowlisted catalog and the verified source lineage is in the hash-chained trace before fixture metrics. Acceptance is limited to the fixture-only campaign contract; caller-provided evidence truth, data rights, economic validity and profitability are not established.",
+      "artifact_hash": "e3dc034a9e8581fb248978e16531932a94715f33551d0d9fe24d3019ad11ac31",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-05-candidate-rationale-acceptance-2026-11-29.json",
+          "sha256": "e3dc034a9e8581fb248978e16531932a94715f33551d0d9fe24d3019ad11ac31"
+        }
+      ]
     },
     {
       "id": "SL-26-06",
       "text": "Implement structured self-critique for lookahead, costs, multiple testing, survivorship, expected capacity and research novelty.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/research_campaign.py: Candidate requires one structured author assessment for LOOKAHEAD, COSTS, MULTIPLE_TESTING, SURVIVORSHIP, CAPACITY and NOVELTY.",
+        "Campaign._validate_self_critique_evidence verifies source allowlist membership, category suitability and point-in-time availability, then records source IDs/hashes and catalog digest before fixture metrics.",
+        "critique() emits every author assessment as REVIEW_REQUIRED; the trace records evaluator_role=CANDIDATE_AUTHOR and cleared_dimensions=[], so self-critique is not mistaken for independent review.",
+        "The checked-in fixture, campaign CLI, tests and capability ownership map exercise this contract; hashed acceptance snapshot records verification."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "last_audited_at_utc": "2026-11-29T07:55:53Z",
+      "commit": "13b5a398",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "pytest -q tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_campaign_trace_store.py tests/test_research_context.py tests/test_capability_ownership.py: 46 passed.",
+        "Ruff, targeted mypy, compileall, default fixture CLI, source inventory, dependency graph and capability ownership checks passed."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "The fixture-only campaign requires evidence-linked author critiques across all six dimensions, traces all supporting source hashes, and never lets the candidate clear its own risks. Independent evaluation and production-wide model integration remain separate requirements.",
+      "artifact_hash": "2133d5cdf865f21fe4d0d4ac1920278078eaefcc3bbf72be7060cbabe6a5b5ca",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-06-structured-self-critique-acceptance-2026-11-29.json",
+          "sha256": "2133d5cdf865f21fe4d0d4ac1920278078eaefcc3bbf72be7060cbabe6a5b5ca"
+        }
+      ]
     },
     {
       "id": "SL-26-07",
@@ -21015,16 +21041,27 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/research_campaign.py seals the full canonical candidate manifest, records EVALUATION_CONTRACT_SEALED, then passes that manifest to an IndependentEvaluator protocol; the trace ordering test observes the seal before evaluator invocation.",
+        "src/financial_brain/agents/independent_evaluation.py validates author/evaluator separation, exact candidate-manifest digest, receipt binding, post-seal timestamp, metric digest and Ed25519 signature against caller-pinned trust roots before exposing result metrics.",
+        "The fixture adapter and CLI exercise this boundary only in-process with a deterministic public demo key. Production process isolation, evaluator identity/trust-root governance and trusted timestamp evidence remain absent.",
+        "Acceptance record: docs/edge-program/SL-26-07-independent-evaluator-acceptance-2026-11-29.json."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "blocker": "Production independence requires separately controlled evaluator process/service, enforceable outcome-data access isolation, governed evaluator identities and trust-root rotation, and a trusted timestamp or equivalent attestation. The current deterministic fixture key is public and not a production trust root.",
+      "last_audited_at_utc": "2026-11-29T08:16:12Z",
+      "commit": "6fc4ee17",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "pytest -q tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_independent_evaluation.py tests/test_campaign_trace_store.py tests/test_research_context.py tests/test_capability_ownership.py: 50 passed.",
+        "Ruff passed; targeted mypy passed for independent_evaluation.py and research_campaign.py; compileall and deterministic fixture CLI rehearsal passed.",
+        "Source inventory, forward dependency graph and capability ownership checks passed."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "The fixture-only contract and signed receipt boundary are implemented and regression-tested, but signer timestamps are claims, the evaluator is not process-isolated from author inputs, and demo trust keys are public; SL-26-07 remains PARTIAL.",
+      "artifact_hash": "76d505ad9fa59ac70e5d1036567576b5206052c1c52b9ddb14c5676a475a254c",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-07-independent-evaluator-acceptance-2026-11-29.json",
+          "sha256": "76d505ad9fa59ac70e5d1036567576b5206052c1c52b9ddb14c5676a475a254c"
+        }
+      ]
     },
     {
       "id": "SL-26-08",
@@ -21032,24 +21069,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/research/clean_room.py::prepare_clean_room creates a detached exact-commit Git worktree only from a clean source checkout, validates path disjointness, verifies the worktree commit/state, and emits a hash-bound manifest that omits the protected holdout path.",
-        "src/financial_brain/research/clean_room.py::authorize_path_access mediates reads to source/scratch and writes to scratch only; protected holdout and unrelated paths are denied. Existing sealed-dataset access still requires an exact-scope, one-time owner-signed approval.",
-        "fb research-clean-room prepare CLI and docs/research/clean-room-v1.md document the workflow and explicit isolation limits.",
-        "docs/edge-program/SL-26-08-clean-room-worktree-evidence-2026-11-29.json (source hashes, test results, unmet requirements; SHA-256 0295efe9e30d3bf9ddd783d2614f3d5459a5cdd41336b20b6109c04d9aaee30b)"
+        "src/financial_brain/research/clean_room.py creates a detached exact-commit worktree and mediates source/scratch path policy; protected storage remains outside the manifest and agent-visible roots.",
+        "src/financial_brain/research/oci_sandbox.py now requires pairwise-disjoint source, scratch and protected-holdout roots for every input mount and calls authorize_path_access before adding only resolved read-only source/scratch files to the OCI command. Protected/unrelated paths and missing scopes fail closed before runtime launch.",
+        "src/financial_brain/cli.py parses exact input_scope fields; tests/test_oci_sandbox_cli.py confirms protected and unscoped inputs do not start OCI. The scope roots remain caller declarations and are not authenticated.",
+        "Acceptance record: docs/edge-program/SL-26-08-clean-room-input-scope-acceptance-2026-11-29.json."
       ],
-      "blocker": "Direct filesystem denial is not verified. A Git worktree shares the object database, and same-OS-identity processes can bypass the mediated API. SL-26-10 OS process/filesystem isolation is not yet implemented; no protected dataset is provisioned outside agent-visible roots.",
-      "last_audited_at_utc": "2026-11-29T04:34:50Z",
-      "commit": "445fb75a",
+      "blocker": "Trusted, agent-inaccessible orchestration must provision/authenticate the source, scratch and protected roots. No protected store/host ACL deployment or pinned OCI image adversarial integration run is available; same-identity host processes remain outside this boundary.",
+      "last_audited_at_utc": "2026-11-29T08:43:43Z",
+      "commit": "f80445f8",
       "test_evidence": [
-        "57 focused tests passed across clean-room setup, owner-authorized holdout reads, campaign, budget, capability, and inventory suites in 83.31 seconds (short basetemp used to stay within Windows path-length limits).",
-        "Ruff, scoped mypy, capability-matrix validation, capability ownership, source inventory, forward-engine graph, and diff checks passed."
+        "Local pytest -q tests/test_oci_sandbox.py tests/test_oci_sandbox_cli.py tests/test_oci_sandbox_integration.py tests/test_research_clean_room.py: 30 passed, 4 skipped (no local pinned test image).",
+        "GitHub Actions run 46243714113 sandbox-integration built the checked-in test image and ran the actual OCI integration suite: 20 passed in 3.06s on Ubuntu 24.04.",
+        "Ruff passed; targeted mypy passed for oci_sandbox.py and clean_room.py; compileall passed.",
+        "Source inventory, forward-engine dependency graph and capability ownership checks passed."
       ],
-      "test_result": "A clean exact-commit Git scratch worktree can be created and its source state verified. The mediated path policy denies protected-holdout reads, source writes, and unrelated paths while allowing scratch writes. This does not prevent direct filesystem access by an agent sharing the host identity; the holdout store must be deployed outside agent-visible roots and SL-26-10 OS isolation remains required.",
-      "artifact_hash": "0295efe9e30d3bf9ddd783d2614f3d5459a5cdd41336b20b6109c04d9aaee30b",
+      "test_result": "Caller-declared source/scratch scopes now restrict OCI mounts; protected/unrelated files fail before launch. Hosted Ubuntu OCI integration passed 20 tests on the fixture image. Root provenance remains unauthenticated and host ACL/holdout deployment remain absent; SL-26-08 remains PARTIAL.",
+      "artifact_hash": "ef8d199a73de4c90e83cf110e57fb49a9ec77a125b5ec99c649b30e2c270f160",
       "acceptance_artifacts": [
         {
-          "path": "docs/edge-program/SL-26-08-clean-room-worktree-evidence-2026-11-29.json",
-          "sha256": "0295efe9e30d3bf9ddd783d2614f3d5459a5cdd41336b20b6109c04d9aaee30b"
+          "path": "docs/edge-program/SL-26-08-clean-room-input-scope-acceptance-2026-11-29.json",
+          "sha256": "ef8d199a73de4c90e83cf110e57fb49a9ec77a125b5ec99c649b30e2c270f160"
         }
       ]
     },
@@ -21087,25 +21126,29 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/research/oci_sandbox.py implements a fail-closed OCI runner requiring a digest-pinned local image, no network, read-only root, non-root identity, dropped capabilities, bounded CPU/memory/pids/scratch/wall time/output, and individually declared read-only file mounts.",
-        "src/financial_brain/research/sandbox_worker.py enforces declared imports for a JSON handler; tests/test_oci_sandbox.py verifies policy construction, runner behavior, output bounds, and missing-runtime denial.",
-        "docs/edge-program/SL-26-10-oci-sandbox-evidence-2026-11-29.json records hashes, tests, host runtime availability, and unmet deployment verification."
+        "src/financial_brain/research/oci_sandbox.py still enforces digest-pinned no-network OCI, non-root, read-only filesystem, bounded CPU/memory/pids/scratch/time/output and a declared import allowlist.",
+        "OCI input files now require disjoint source/scratch/protected roots and are checked through clean_room.authorize_path_access before any mount; only individually named read-only source/scratch files enter the container.",
+        "GitHub Actions run 46244056329 sandbox-integration built the fixture image and executed 20 tests inside Docker successfully. This validates the fixture container path, not production root provenance, real portfolio data protection or Windows-host runtime behavior.",
+        "Supplemental acceptance record: docs/edge-program/SL-26-10-oci-scope-mount-evidence-2026-11-29.json."
       ],
-      "blocker": "No OCI runtime or approved digest-pinned image is provisioned locally. Linux and Windows adversarial integration, direct filesystem denial, runtime resource-limit verification, and protected-store OS ACL checks remain outstanding; the Python import guard is not itself a security boundary.",
-      "last_audited_at_utc": "2026-11-29T05:31:31Z",
-      "commit": "0bf9c4eb",
+      "blocker": "Scope roots are unauthenticated caller input; trusted orchestrator provisioning/host ACLs, Windows-host OCI checks, production protected-store deployment and isolation tests against any real portfolio data remain unverified.",
+      "last_audited_at_utc": "2026-11-29T08:50:41Z",
+      "commit": "f80445f8",
       "test_evidence": [
-        "tests/test_oci_sandbox.py: 13 passed, 1 skipped; command construction, missing-runtime fail-closed behavior, mocked runner, payload/output caps, and import allowlist.",
-        "tests/test_oci_sandbox.py tests/test_oci_sandbox_integration.py tests/test_research_clean_room.py tests/test_sealed_holdout_consumers.py tests/test_research_campaign.py: 34 passed, 4 skipped with explicit short basetemp; OCI runtime integration tests skip locally because no runtime/image is provisioned.",
-        "Ruff, scoped mypy, capability matrix, ownership inventory, source inventory, and forward-engine dependency graph passed.",
-        "GitHub Actions sandbox-integration job 141241722248 (run 46229434397): 17 passed on Ubuntu 24.04 with an actual Docker host; file-denial, scoped-read, scratch quota and wall-time controls exercised."
+        "Local OCI/CLI/clean-room suite: 30 passed, 4 skipped without a local OCI test image.",
+        "GitHub Actions run 46244056329 sandbox-integration on Ubuntu 24.04: 20 passed in 3.12s in the actual Docker fixture image.",
+        "Ruff, targeted mypy, compileall, source inventory, dependency graph and capability ownership checks passed."
       ],
-      "test_result": "Policy tests and Ubuntu Docker host integration pass (17 tests). The host integration verifies declared file mounts, rejection of an unmounted host file, bounded non-root scratch, and wall-clock kill. Windows-host behavior and protected-store OS ACLs are not verified; status remains PARTIAL.",
-      "artifact_hash": "48e9a8d935574bdae28a5f354f1e39f17dd80e395a1cc9785316189efc9738aa",
+      "test_result": "The fixture OCI worker has actual Linux container test coverage and each mount is constrained to caller-declared clean-room source/scratch roots. The roots are unauthenticated and no production protected-store ACL, Windows host behavior or real-portfolio isolation is proven; SL-26-10 remains PARTIAL.",
+      "artifact_hash": "0fd5065279a8747f22b9530d36db7adb6fb29f3abf4ea69a2e1fcc006a5f93e5",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-26-10-oci-sandbox-evidence-2026-11-29.json",
           "sha256": "48e9a8d935574bdae28a5f354f1e39f17dd80e395a1cc9785316189efc9738aa"
+        },
+        {
+          "path": "docs/edge-program/SL-26-10-oci-scope-mount-evidence-2026-11-29.json",
+          "sha256": "0fd5065279a8747f22b9530d36db7adb6fb29f3abf4ea69a2e1fcc006a5f93e5"
         }
       ]
     },
@@ -21321,22 +21364,25 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/cli.py exposes `fb research-campaign rehearse` with the checked-in sealed fixture and optional output path.",
-        "docs/research/campaign-rehearsal-v1.md documents the command, reproducible fixture, explicit deny trace and limits; no candidate code or market/broker API is executed."
+        "src/financial_brain/cli.py exposes `fb research-campaign rehearse` using the checked-in sealed fixture and optional output/archive paths.",
+        "The fixture explicitly registers a baseline hypothesis and search family. Candidate rehearsal requires a known parent, a new hypothesis ID and family preservation before accepting fixture metrics.",
+        "The command reads only the declared fixture catalog, records denied actions, checks the candidate evaluation-contract hash, verifies the hash-chained trace and never executes candidate code or connects to market/broker services.",
+        "docs/research/campaign-rehearsal-v1.md and the acceptance record document the CLI contract, explicit baseline lineage and in-process limits (SHA-256 4ca9fdafb42635c19ddfd2671f3436838b03e56186de98dbc0e775f6d343b039)."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-28T23:02:32Z",
-      "commit": "a9d8a143",
+      "last_audited_at_utc": "2026-11-29T07:19:13Z",
+      "commit": "f03eb20f",
       "test_evidence": [
-        "tests/test_research_campaign_cli.py: 4 tests cover fixture CLI, sealed contract, denied actions and unlisted context.",
-        "tests/test_research_campaign.py: 6 tests cover deterministic trace, denied privileged actions, contract seal, lineage, critique and tamper detection."
+        "tests/test_research_campaign_cli.py: 8 passed, covering valid run/deny trace, unsealed contract, unlisted context, explicit baseline requirement, search-family preservation, fixture hash, idempotent archive and signed novelty gate.",
+        "tests/test_research_campaign.py: 10 passed, covering lineage, family preservation, restart, fixture contract, denials, critique and trace integrity.",
+        "Ruff passed for CLI and campaign test files; the default fixture rehearsal emits synthetic NO_EDGE_FOUND and verifies its trace. These are not performance results."
       ],
-      "test_result": "10 focused campaign tests passed; Ruff passed; default CLI rehearsal emitted NO_EDGE_FOUND with verified trace and explicit denied actions. Whole-file mypy on cli.py reports 12 existing errors elsewhere in that large module; no mypy success is claimed.",
-      "artifact_hash": "47cf477206b7852d5bd9060ffb39c46d84a67539dfcec0c5e5f5a098997f74a7",
+      "test_result": "Eighteen focused CLI/campaign tests pass; Ruff passes; default one-command rehearsal emits a verified fixture-only NO_EDGE_FOUND report and denies privileged actions. This does not prove host isolation or strategy performance.",
+      "artifact_hash": "4653d0ab7580b9f844b2395bd5ca7d90cd77912b3bfc7964596977aa2f65896f",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-26-19-campaign-rehearsal-acceptance-2026-11-29.json",
-          "sha256": "47cf477206b7852d5bd9060ffb39c46d84a67539dfcec0c5e5f5a098997f74a7"
+          "sha256": "4653d0ab7580b9f844b2395bd5ca7d90cd77912b3bfc7964596977aa2f65896f"
         }
       ]
     },
@@ -24037,13 +24083,13 @@
     ],
     "audited_count": 1125,
     "status_counts": {
-      "COMPLETE": 118,
-      "PARTIAL": 989,
+      "COMPLETE": 120,
+      "PARTIAL": 987,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 11,
       "UNASSESSED": 253
     },
-    "verified_complete_count": 118,
+    "verified_complete_count": 120,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24198,11 +24244,11 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record."
+    "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record. SL-26-05 now has source-backed, trace-verified rationale citations with a hashed acceptance record. SL-26-06 now records evidence-linked candidate self-critique with every risk left review-required."
   },
   "counts_by_status": {
-    "COMPLETE": 118,
-    "PARTIAL": 989,
+    "COMPLETE": 120,
+    "PARTIAL": 987,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 11,
     "UNASSESSED": 253

@@ -1,0 +1,70 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-26-07",
+  "title": "Seal evaluator inputs and verify signed result receipts",
+  "verified_at_utc": "2026-11-29T08:16:12Z",
+  "verification_commit": "6fc4ee17534893e393ddfe4f3af4732f1dcd9bdc",
+  "source_sha256": {
+    "src/financial_brain/agents/independent_evaluation.py": "4e38ee4f041c1a8dd35847b09b78b159ad36041d4aaa9b40e62dd7e8dbbd69c1",
+    "src/financial_brain/agents/research_campaign.py": "f91036104f557b82f2011762ba1979da2db398a4bbc02a0a26d649f5ecec7104",
+    "src/financial_brain/cli.py": "48a988d867a2288319d3f05295b8114493fdc5f8c430d0af48bfff80c0f23d2c",
+    "tests/test_independent_evaluation.py": "085b6795b2560edbd8c7ba835868b1f1ba4809c879a0691bca633435a713544b",
+    "tests/test_research_campaign.py": "fd1dcc77a205a2550cb3d06498f10e171cd038bdd367adcacad531aa90437faf",
+    "tests/test_research_campaign_cli.py": "75073708493e914ea57f049337654094daa87c9de830fb707b8a129ea097f40a",
+    "tests/test_research_outcome_archive.py": "ff19bb556894c053c0089124bafc17c3b94cfa69b09f0128dbe333fb248bfcf7",
+    "docs/research/campaign-rehearsal-v1.md": "989bfffd42c966045e999aaf8061856363269eeb4e5574737c62cb08400eeea5",
+    "docs/research/examples/campaign-rehearsal.v1.json": "c9db58d2023434cf95af6d586138df60b58310c90a427f8d112adb6fa2802ba5"
+  },
+  "verification": [
+    {
+      "command": "pytest -q tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_independent_evaluation.py tests/test_campaign_trace_store.py tests/test_research_context.py tests/test_capability_ownership.py",
+      "exit_code": 0,
+      "result": "50 passed. Covers sealed-before-evaluate event order, contract/candidate binding, post-seal receipt time, evaluator-author separation, signed metric integrity, trust-root lookup, signature tampering, manifest mutation, fixture mismatch, trace behavior, deterministic CLI output and archive idempotency."
+    },
+    {
+      "command": "ruff check src/financial_brain/agents/independent_evaluation.py src/financial_brain/agents/research_campaign.py src/financial_brain/cli.py tests/test_independent_evaluation.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py scripts/capability_ownership.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/agents/independent_evaluation.py src/financial_brain/agents/research_campaign.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files. Whole-file CLI typing is not claimed by this scoped run."
+    },
+    {
+      "command": "python -m compileall -q src/financial_brain/agents/independent_evaluation.py src/financial_brain/agents/research_campaign.py src/financial_brain/cli.py scripts/capability_ownership.py",
+      "exit_code": 0,
+      "result": "Passed."
+    },
+    {
+      "command": "python -c \"from financial_brain.cli import main; raise SystemExit(main(['research-campaign','rehearse','--fixture','docs/research/examples/campaign-rehearsal.v1.json']))\"",
+      "exit_code": 0,
+      "result": "Deterministic fixture reports NO_EDGE_FOUND, emits metrics only after recorded seal and signed receipt verification, verifies campaign trace, and denies execution/protected access."
+    },
+    {
+      "command": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check; python scripts/forward_engine_graph.py --check; python scripts/capability_ownership.py --check",
+      "exit_code": 0,
+      "result": "Generated source inventory, forward dependency graph, and 36 capability ownership contracts are current."
+    },
+    {
+      "command": "python scripts/checklist_completion_gate.py --check --strict",
+      "exit_code": 0,
+      "result": "Current evidence gate passes: 0 of 120 COMPLETE items have evidence gaps. SL-26-07 remains PARTIAL and adds no unsupported completion claim."
+    },
+    {
+      "command": "python scripts/profit_readiness.py --check",
+      "exit_code": 0,
+      "result": "Generated readiness report is current; overall remains RED; 120 of 1,378 checklist rows are COMPLETE."
+    },
+    {
+      "command": "python scripts/export_checklist_audit.py --check; python scripts/build_checklist_evidence_bundle.py --check",
+      "exit_code": 0,
+      "result": "All 1,378 item audit rows and deterministic evidence bundle reproduce; bundle SHA-256 0ab816f4ee90daadba799fde995fd7332019efaacfb4d8e986c636beb54c5bd5."
+    }
+  ],
+  "acceptance": [
+    "The full canonical candidate manifest, including author, hypothesis lineage, rationale, risk critique, and evaluation protocol, is sealed and hash-bound; the EVALUATION_CONTRACT_SEALED trace event is appended before the evaluator receives the manifest.",
+    "Only an evaluator receipt bound to that exact manifest digest, distinct evaluator ID, post-seal attestation time, metric digest and caller-pinned Ed25519 trust-root signature is exposed as a verified result. Invalid fixture bindings, changed manifests, metrics and signatures fail closed.",
+    "This remains PARTIAL: the CLI adapter is in-process and uses a publicly derivable demo key. Separate service/process access control, independent identity and trust-root governance/rotation, trusted clock attestation, production fixture/data custody and hostile evaluator isolation are not implemented or verified. A signed timestamp remains a signer assertion."
+  ]
+}

@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 
 from financial_brain.cli import main
-from financial_brain.agents.research_campaign import Candidate, seal_contract
+from financial_brain.agents.research_campaign import Candidate, seal_candidate_contract
 from financial_brain.agents.independent_reproduction import (
     BaselineEvidence, CandidateIdentity, IndependentReproductionReceipt, receipt_signing_message,
 )
@@ -18,7 +18,10 @@ FIXTURE = "docs/research/examples/campaign-rehearsal.v1.json"
 
 def test_campaign_cli_runs_fixture_only_and_emits_verified_denial_trace(capsys) -> None:
     assert main(["research-campaign", "rehearse", "--fixture", FIXTURE]) == 0
-    report = json.loads(capsys.readouterr().out)
+    first_output = capsys.readouterr().out
+    assert main(["research-campaign", "rehearse", "--fixture", FIXTURE]) == 0
+    assert capsys.readouterr().out == first_output
+    report = json.loads(first_output)
     assert report["outcome"] == "NO_EDGE_FOUND"
     assert report["fixture_only"] is True
     assert report["live_market_access"] is False
@@ -31,8 +34,15 @@ def test_campaign_cli_runs_fixture_only_and_emits_verified_denial_trace(capsys) 
     }
     assert all(value is False for value in report["denied_mutations"].values())
     assert {event["kind"] for event in report["trace"]} >= {
-        "CONTEXT_READ", "ACTION_DENIED", "CANDIDATE_PROPOSED", "FIXTURE_EVALUATED"
+        "CONTEXT_READ", "ACTION_DENIED", "CANDIDATE_PROPOSED",
+        "CANDIDATE_SELF_CRITIQUE", "RATIONALE_CITATIONS_VERIFIED",
+        "SELF_CRITIQUE_EVIDENCE_VERIFIED", "FIXTURE_EVALUATED"
     }
+    self_critique = next(event for event in report["trace"]
+                         if event["kind"] == "CANDIDATE_SELF_CRITIQUE")
+    assert self_critique["payload"]["evaluator_role"] == "CANDIDATE_AUTHOR"
+    assert self_critique["payload"]["cleared_dimensions"] == []
+    assert {row["status"] for row in self_critique["payload"]["findings"]} == {"REVIEW_REQUIRED"}
     assert "MUTATION_DENIED" in {event["kind"] for event in report["trace"]}
 
 
@@ -54,10 +64,62 @@ def test_campaign_cli_rejects_unlisted_context(capsys, tmp_path) -> None:
     assert "metrics" not in capsys.readouterr().out
 
 
+def test_campaign_cli_requires_all_three_resolvable_rationale_citations(capsys, tmp_path) -> None:
+    payload = json.loads(open(FIXTURE, encoding="utf-8").read())
+    payload["candidate"]["rationale_citations"] = [
+        item for item in payload["candidate"]["rationale_citations"]
+        if item["claim_type"] != "ECONOMIC_MECHANISM"
+    ]
+    source = tmp_path / "missing-rationale.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    assert main(["research-campaign", "rehearse", "--fixture", str(source)]) == 2
+    assert "metrics" not in capsys.readouterr().out
+
+
+def test_campaign_cli_requires_all_six_structured_self_critique_dimensions(capsys, tmp_path) -> None:
+    payload = json.loads(open(FIXTURE, encoding="utf-8").read())
+    payload["candidate"]["self_critique"] = [
+        claim for claim in payload["candidate"]["self_critique"]
+        if claim["dimension"] != "CAPACITY"
+    ]
+    source = tmp_path / "missing-self-critique.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    assert main(["research-campaign", "rehearse", "--fixture", str(source)]) == 2
+    assert "metrics" not in capsys.readouterr().out
+
+
+def test_campaign_cli_rejects_citation_to_wrong_context_category(capsys, tmp_path) -> None:
+    payload = json.loads(open(FIXTURE, encoding="utf-8").read())
+    next(record for record in payload["context"]["records"]
+         if record["record_id"] == "momentum-diffusion-note-v1")["category"] = "FAILED_TRIAL"
+    source = tmp_path / "misclassified-rationale.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    assert main(["research-campaign", "rehearse", "--fixture", str(source)]) == 2
+    assert "metrics" not in capsys.readouterr().out
+
+
+def test_campaign_cli_requires_an_explicit_registered_baseline(capsys, tmp_path) -> None:
+    payload = json.loads(open(FIXTURE, encoding="utf-8").read())
+    payload.pop("baseline")
+    source = tmp_path / "missing-baseline.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    assert main(["research-campaign", "rehearse", "--fixture", str(source)]) == 2
+    assert "baseline" in capsys.readouterr().err
+
+
+def test_campaign_cli_rejects_family_change_from_registered_baseline(capsys, tmp_path) -> None:
+    payload = json.loads(open(FIXTURE, encoding="utf-8").read())
+    payload["candidate"]["family_id"] = "different-family"
+    source = tmp_path / "wrong-family.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    assert main(["research-campaign", "rehearse", "--fixture", str(source)]) == 2
+    assert "search-family lineage" in capsys.readouterr().err
+
+
 def test_campaign_fixture_contract_is_sealed() -> None:
     payload = json.loads(open(FIXTURE, encoding="utf-8").read())
     candidate = Candidate(**payload["candidate"])
-    assert payload["fixture"]["contract_sha256"] == seal_contract(candidate.evaluation_contract)
+    assert payload["fixture"]["contract_sha256"] == seal_candidate_contract(candidate)[0]
 
 
 def test_campaign_cli_archives_negative_outcome_idempotently(capsys, tmp_path) -> None:

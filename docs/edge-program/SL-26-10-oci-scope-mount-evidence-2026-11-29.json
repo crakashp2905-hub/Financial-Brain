@@ -1,0 +1,39 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-26-10",
+  "title": "Bind OCI worker input mounts to clean-room source and scratch paths",
+  "verified_at_utc": "2026-11-29T08:50:41Z",
+  "verification_commit": "f80445f8be9ea9c01d2a7a84adc0c2a52159e414",
+  "source_sha256": {
+    "src/financial_brain/research/oci_sandbox.py": "f72452c2092150f18a4cf23cc4fbdc38a1df1e3fe3255a246e3fc85f9b4fdaed",
+    "src/financial_brain/research/clean_room.py": "8199fdf7244de695a38a660550cba292b5a66c6beeebe3585e92f31bd0340b41",
+    "src/financial_brain/research/sandbox_worker.py": "5a6a65fe2a3a37debad065a59e6db4f8f35fd2c69bccb8a86a1c7b2681414f60",
+    "src/financial_brain/cli.py": "20097a656c59cad1f5a59ac186747cd2e4dc0d57c00e6978681457832e28e27d",
+    "tests/test_oci_sandbox.py": "4e388ed77ba527daf69b1adfd71c33cfbb1692ab6fc149db6c84190b1b23d127",
+    "tests/test_oci_sandbox_cli.py": "e28d41089a03aa67dbc389cb1fc2b4f998d3801a844b7679768ac2c880ae546b",
+    "tests/test_oci_sandbox_integration.py": "fb99b6bf08cd631d36ece389b2e6a41ed69cc7f43493bf1e6d1418b0d7f51f5f",
+    "docs/research/clean-room-v1.md": "e8bf22d78accd6a34720e2458b27c9cfd0c36a85dc0d4b2ef4537cd6345dad0d",
+    "scripts/capability_ownership.py": "da9b1eadacdb30fa48a55b143438441abc7369a97e037340acdbcb4294c09ec0"
+  },
+  "verification": [
+    {
+      "command": "pytest -q tests/test_oci_sandbox.py tests/test_oci_sandbox_cli.py tests/test_oci_sandbox_integration.py tests/test_research_clean_room.py",
+      "exit_code": 0,
+      "result": "30 passed, 4 skipped locally (no local test image). Covers request-level path policy, scoped input allowlist, denial before OCI start, bounded worker construction and clean-room behavior."
+    },
+    {
+      "command": "GitHub Actions run 46244056329 sandbox-integration job 141287096717",
+      "exit_code": 0,
+      "result": "Built the checked-in fixture OCI image on Ubuntu 24.04 and ran tests/test_oci_sandbox.py plus tests/test_oci_sandbox_integration.py inside Docker: 20 passed in 3.12s. Host integration verifies actual container access only to individually mounted read-only inputs, no network, non-root execution, bounded scratch and timeout termination."
+    },
+    {
+      "command": "Ruff; targeted mypy src/financial_brain/research/oci_sandbox.py src/financial_brain/research/clean_room.py; compileall; source inventory; forward dependency graph; capability ownership",
+      "exit_code": 0,
+      "result": "All passed; 36 capability contracts, 589 assigned modules and 835 Python files inventoried."
+    }
+  ],
+  "acceptance": [
+    "For each OCI file mount, the request now declares pairwise-disjoint source, scratch and protected-holdout roots. The runner resolves the file and admits it only through authorize_path_access; protected/unrelated paths fail before OCI invocation. The container receives only listed files as read-only mounts.",
+    "SL-26-10 remains PARTIAL. The roots are caller-provided and unauthenticated, so this code does not prove a malicious agent cannot choose false roots or access host files outside the runner. Trusted orchestrator provisioning, Windows-host OCI behavior, production store ACLs, and real protected-portfolio isolation are unverified. No actual portfolio dataset was mounted or accessed."
+  ]
+}

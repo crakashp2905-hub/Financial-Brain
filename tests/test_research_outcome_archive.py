@@ -1,25 +1,88 @@
 from __future__ import annotations
 
 import hashlib
+import base64
 import sqlite3
 
 import pytest
 
-from financial_brain.agents.research_campaign import Campaign, Candidate, seal_contract
+from financial_brain.agents.research_campaign import (
+    Campaign, Candidate, CandidateCitation, SelfCritiqueClaim,
+    seal_candidate_contract,
+)
+from financial_brain.agents.independent_evaluation import EvaluationTrustRoot, FixtureOnlyEvaluator
+from financial_brain.agents.research_context import ResearchContextCatalog, ResearchContextRecord
 from financial_brain.agents.research_outcome_archive import ArchiveConflict, ResearchOutcomeArchive
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+
+def _rehearse(campaign: Campaign, candidate: Candidate, fixture: dict) -> dict:
+    private_key = Ed25519PrivateKey.from_private_bytes(
+        hashlib.sha256(b"deterministic research outcome archive test evaluator").digest()
+    )
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw,
+    )
+    evaluator_id, key_id = "independent-archive-evaluator", "archive-evaluation-key"
+    evaluator = FixtureOnlyEvaluator(
+        fixture, evaluator_id=evaluator_id, key_id=key_id, signing_key=private_key,
+        attested_at_utc="2026-11-29T07:00:01Z",
+    )
+    trust_roots = {(evaluator_id, key_id): EvaluationTrustRoot(
+        evaluator_id, key_id, base64.b64encode(public_key).decode("ascii"),
+    )}
+    return campaign.rehearse(
+        candidate, evaluator, trust_roots, sealed_at_utc="2026-11-29T07:00:00Z",
+    )
 
 
 def result(outcome: str = "NO_EDGE_FOUND") -> dict:
+    summaries = {
+        "fixture-v1": ("DATASET_CATALOG", "Fixture data", "Point-in-time fixture bars.",
+                       "2026-11-01T00:00:00Z"),
+        "mechanism-v1": ("ECONOMIC_RESEARCH", "Mechanism", "Gradual information diffusion.", None),
+        "failed-v1": ("FAILED_TRIAL", "Failed prior", "Prior baseline omitted liquidity filtering.", None),
+        "cost-v1": ("RESEARCH_NOTE", "Costs", "Fixed fees exclude impact tails.", None),
+        "search-v1": ("RESEARCH_NOTE", "Search", "Full family trial counts are not provided.", None),
+    }
+    catalog = ResearchContextCatalog(tuple(
+        ResearchContextRecord(
+            record_id=record_id, category=category, title=title, summary=summary,
+            source_ref="tests/test_research_outcome_archive.py",
+            content_sha256=hashlib.sha256(summary.encode()).hexdigest(),
+            available_at_utc=available_at,
+        )
+        for record_id, (category, title, summary, available_at) in summaries.items()
+    ))
     candidate = Candidate(
         hypothesis_id="child-1", parent_hypothesis_id="parent-1", family_id="family-1",
+        author_id="archive-agent",
         title="negative fixture finding", proposal="sealed fixture proposal",
         data_availability="point-in-time fixture", mechanism="fixed mechanism",
         distinction_from_failures="different from baseline",
         evaluation_contract={"dataset": "fixture-v1", "costs": "costs-v1"},
+        rationale_citations=(
+            CandidateCitation("DATA_AVAILABILITY", "fixture-v1"),
+            CandidateCitation("ECONOMIC_MECHANISM", "mechanism-v1"),
+            CandidateCitation("FAILED_VERSION_DIFFERENCE", "failed-v1", "Adds liquidity filtering."),
+        ),
+        self_critique=(
+            SelfCritiqueClaim("LOOKAHEAD", "Availability is point-in-time; universe history remains unverified.", ("fixture-v1",)),
+            SelfCritiqueClaim("COSTS", "Fixed costs omit market-impact tails.", ("cost-v1",)),
+            SelfCritiqueClaim("MULTIPLE_TESTING", "Full family search counts are missing.", ("search-v1",)),
+            SelfCritiqueClaim("SURVIVORSHIP", "Delisted universe completeness remains unverified.", ("fixture-v1",)),
+            SelfCritiqueClaim("CAPACITY", "Fixture depth does not establish capacity.", ("cost-v1",)),
+            SelfCritiqueClaim("NOVELTY", "The cited failed version omitted liquidity filtering.", ("failed-v1",)),
+        ),
     )
-    campaign = Campaign()
-    value = campaign.rehearse(candidate, {
-        "contract_sha256": seal_contract(candidate.evaluation_contract),
+    campaign = Campaign(
+        context_catalog=catalog,
+        allowed_context={"archive-fixture-catalog": tuple(summaries)},
+    )
+    campaign.register_baseline_hypothesis("parent-1", "family-1")
+    value = _rehearse(campaign, candidate, {
+        "contract_sha256": seal_candidate_contract(candidate)[0],
         "metrics": {"net_return": -0.01}, "outcome": outcome,
     })
     value["trace_sha256"] = campaign.events[-1]["sha256"]
