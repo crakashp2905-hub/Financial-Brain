@@ -20,17 +20,24 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def git(*args: str) -> str:
+def git(*args: str, strip: bool = True) -> str:
+    """Run git in ROOT. Text output is stripped; pass strip=False when whitespace is data."""
     result = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True)
-    return result.stdout.strip()
+    return result.stdout.strip() if strip else result.stdout
+
+
+def git_records(*args: str) -> list[str]:
+    """Records of NUL-terminated (`-z`) git output, with nothing stripped.
+
+    Leading whitespace belongs to the first record: a modified tracked file is reported as " M path", and
+    stripping the space shifts the path column by one, so `record[3:]` yields "ocs/..." instead of "docs/...".
+    """
+    return [record for record in git(*args, strip=False).split("\0") if record]
 
 
 def source_dirty(generated_paths: set[str]) -> bool:
     """Ignore only declared test/report outputs; tracked and untracked source edits remain dirty."""
-    entries = git("status", "--porcelain", "-z").split("\0")
-    for entry in entries:
-        if not entry:
-            continue
+    for entry in git_records("status", "--porcelain", "-z"):
         path = entry[3:].replace("\\", "/")
         if path not in generated_paths:
             return True
@@ -39,10 +46,10 @@ def source_dirty(generated_paths: set[str]) -> bool:
 
 def worktree_digest(generated_paths: set[str]) -> str:
     """Hash all tracked and non-ignored untracked bytes, except emitted test/report artifacts."""
-    tracked = git("ls-files", "-z").split("\0")
-    untracked = git("ls-files", "--others", "--exclude-standard", "-z").split("\0")
+    tracked = git_records("ls-files", "-z")
+    untracked = git_records("ls-files", "--others", "--exclude-standard", "-z")
     digest = hashlib.sha256()
-    for relative in sorted({item.replace("\\", "/") for item in tracked + untracked if item}
+    for relative in sorted({item.replace("\\", "/") for item in tracked + untracked}
                            - generated_paths):
         digest.update(relative.encode("utf-8"))
         digest.update(b"\0")
