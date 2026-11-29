@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 829,
+  "source_count": 830,
   "sources": [
     {
       "capability_ids": [],
@@ -150,6 +150,30 @@
       "source": "src/financial_brain/agents/research_outcome_archive.py",
       "source_sha256": "7605fbcaad7af4c990d8744130ee92f32818fa7934acd7a23ec6616f840bef11",
       "test_paths": []
+    },
+    {
+      "capability_ids": [
+        "restricted-research-strategy-dsl"
+      ],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "ast",
+        "hashlib",
+        "json",
+        "math",
+        "operator",
+        "re",
+        "typing"
+      ],
+      "maturity": "locally_mapped",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/research_strategy_dsl.py",
+      "source_sha256": "290e8c5c4f598e91a9ef51e6e2d136fd605d8cec08de75a9e96203030a23c25d",
+      "test_paths": [
+        "tests/test_research_strategy_dsl.py"
+      ]
     },
     {
       "capability_ids": [],
@@ -311,7 +335,8 @@
     {
       "capability_ids": [
         "mf-action-decision-journal",
-        "prospective-research-budget-allocation"
+        "prospective-research-budget-allocation",
+        "restricted-research-strategy-dsl"
       ],
       "human_owner": null,
       "imports": [
@@ -322,6 +347,7 @@
         "agents.research_budget",
         "agents.research_campaign",
         "agents.research_outcome_archive",
+        "agents.research_strategy_dsl",
         "argparse",
         "brief.render",
         "collections",
@@ -399,10 +425,11 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "a401245e0648571e44821c47528b84b496e193edd5322c0131d93e0c35c3fd93",
+      "source_sha256": "4cd60c34918cb625fc69dedb9cbf277cab4675fedc81d908ec05cbdeed65099c",
       "test_paths": [
         "tests/test_mf_decisions.py",
-        "tests/test_research_budget.py"
+        "tests/test_research_budget.py",
+        "tests/test_research_strategy_dsl.py"
       ]
     },
     {
