@@ -1,0 +1,43 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-01",
+  "title": "Canonical feature definition, lineage and point-in-time contract",
+  "status": "COMPLETE",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T13:01:09Z",
+  "acceptance": [
+    "FeatureDefinition records formula and formula SHA-256, bar window, market, horizon, versioned input lineage, lag in bars, leakage-test references and a declared data type.",
+    "Canonical JSON serialization and identity hash bind every field; optional supplied formula hashes are checked against the formula content.",
+    "Input lineage requires source ID, schema SHA-256, event-time field and availability-time field.",
+    "Point-in-time validation requires aware timestamps, enforces the lag cutoff, and refuses data unavailable at the decision time.",
+    "FeatureRegistry accepts an identical retry and refuses silent mutation of a registered feature ID; formula metadata is never evaluated."
+  ],
+  "source_sha256": {
+    "src/financial_brain/features/definition.py": "6fc245ca134999fabdfd6e3213d21e27c70bd0e3caa889311d5f74c737761a22",
+    "src/financial_brain/features/__init__.py": "c25de29d3ed329aaf11d8513b233787a5f12c7f63da40135eb2e0452360af28b",
+    "tests/test_feature_definition.py": "85fb47d00a84a8a27054a9c8ad2202a7ca8d772a017b0c6be581f7f44baefda5",
+    "docs/research/feature-definition-contract-v1.md": "fa8de959cdbe26a2df188f88d7c489bce845b76f45b8e590674c8548eedc9d35"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_feature_definition.py -q",
+      "exit_code": 0,
+      "result": "12 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/features/definition.py src/financial_brain/features/__init__.py tests/test_feature_definition.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/features/definition.py src/financial_brain/features/__init__.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "limitations": [
+    "The new registry is in-memory; durable registry storage and universal migration of existing feature implementations are separate requirements.",
+    "Formula strings are descriptive metadata; implementations remain reviewed Python code and must be explicitly associated with their leakage tests."
+  ],
+  "research_note": "docs/research/feature-definition-contract-v1.md"
+}
