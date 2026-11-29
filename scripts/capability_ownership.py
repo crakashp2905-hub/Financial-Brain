@@ -11,6 +11,10 @@ OUTPUT = ROOT / "docs/edge-program/capability-ownership.v1.json"
 sys.path.insert(0, str(ROOT / "src"))
 
 CAPABILITIES = [
+    {"id": "restricted_research_strategy_dsl", "category": "research",
+     "owner": "src/financial_brain/agents/research_strategy_dsl.py", "owner_symbol": "compile_strategy_dsl/evaluate_strategy_dsl",
+     "implementations": ["src/financial_brain/agents/research_budget.py", "src/financial_brain/agents/research_campaign.py", "src/financial_brain/cli.py"],
+     "boundary": "Compiles restricted boolean expressions to content-hashed JSON and interprets only static registered NumPy primitives over caller-supplied numeric columns. It does not execute arbitrary Python, access market/broker/credential interfaces, compute P&L, authenticate feature rights, or provide OS resource isolation."},
     {"id": "prospective_research_budget_allocation", "category": "research",
      "owner": "src/financial_brain/agents/research_budget.py", "owner_symbol": "ResearchBudgetLedger",
      "implementations": ["src/financial_brain/agents/research_campaign.py", "src/financial_brain/agents/research_outcome_archive.py", "src/financial_brain/cli.py"],
@@ -148,6 +152,7 @@ def module_inventory() -> list[dict[str, str]]:
         "src/financial_brain/signals/watch.py", "src/financial_brain/paper/board.py",
         "src/financial_brain/paper/live_view.py", "src/financial_brain/paper/signals.py",
         "src/financial_brain/cli.py", "src/financial_brain/agents/research_budget.py",
+        "src/financial_brain/agents/research_strategy_dsl.py",
     ]
     for relative in explicit:
         path = ROOT / relative
