@@ -15,7 +15,7 @@
         "physical_orders": false,
         "realized_net_pnl_inr": "-34.001499999999999",
         "receipt_count": 2,
-        "records_sha256": "05cda9238eb94e25369a087b9c6c5252b110884216235388ac42624c2ae04c68",
+        "records_sha256": "bb07c6ca8738439be6101fe0b1678aacbc177605d0b9ba4710382a459ba571ce",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
@@ -47,7 +47,7 @@
         "physical_orders": false,
         "realized_net_pnl_inr": null,
         "receipt_count": 1,
-        "records_sha256": "9845814d34c71b9a46eca0a9d7c67c084e7c35ccea35c41033e4500b19a167de",
+        "records_sha256": "bb8c6c5c5b81f1a7c7f5304328a6faf92241880a71770a62e3f357f77f538c45",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
@@ -83,7 +83,7 @@
         "physical_orders": false,
         "realized_net_pnl_inr": "-209.4401499999999995",
         "receipt_count": 2,
-        "records_sha256": "f15541e7ba3190761e07ffa69fea0af36e74e2143d2ddf475c5a754867e6b051",
+        "records_sha256": "30bac4cde3b598c62b56bc406d5edfb956f31a95fcb9345f87dd8f37466911e2",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
@@ -117,7 +117,7 @@
         "physical_orders": false,
         "realized_net_pnl_inr": null,
         "receipt_count": 1,
-        "records_sha256": "6f93c1feaf09171c508324d136dd271a6675998bca6d09428339460e6b100bd5",
+        "records_sha256": "8ddd64a2136694ed626cbf25a5dcd7bbbfbde8e0afd3a08d4355790b465fc0f9",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
@@ -154,7 +154,7 @@
         "physical_orders": false,
         "realized_net_pnl_inr": null,
         "receipt_count": 0,
-        "records_sha256": "66ec261b7644c04ca17d7e35982a20bdb2d26472cdf6f45e5c58a2148cf47bbb",
+        "records_sha256": "d0e75e62e6b214504c028dd7d2dbe1afaabe56976bd8e130b8c2e39fee28d31e",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
@@ -190,7 +190,7 @@
         "physical_orders": false,
         "realized_net_pnl_inr": null,
         "receipt_count": 1,
-        "records_sha256": "447cd784495fe579a1985a17feba6c39db77f9885f30715376cf90d6b5add54f",
+        "records_sha256": "2798a6eeb0a6282977fdad54ac64509c19b6d82b59b29032100d10da4ab29fb1",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
@@ -228,7 +228,7 @@
         "physical_orders": false,
         "realized_net_pnl_inr": null,
         "receipt_count": 0,
-        "records_sha256": "a3e9bf7bce67e5bdbeac35fd267e39fa2402356a992a5e499f68bcc4b1e32da7",
+        "records_sha256": "e2748f1b5f36178db82f259952272a8574ae262c444cd3b3cbf599100d2b1666",
         "report_status": "INCOMPLETE"
       },
       "legacy_pipeline": {
@@ -260,7 +260,7 @@
         "physical_orders": false,
         "realized_net_pnl_inr": "190.43985",
         "receipt_count": 2,
-        "records_sha256": "f402a1cb2b594d7c9795487c778e7ded66a7c4a62a526a9ecb9cc7962c69ead7",
+        "records_sha256": "7da6a7fdb76a1f5bcc61a7e6e388946d16ed840b852f3e0d83d6ff250a955be9",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
