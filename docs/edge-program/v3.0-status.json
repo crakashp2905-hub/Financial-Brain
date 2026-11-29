@@ -15488,13 +15488,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Durable runner checkpoints and immutable journals support operational recovery; no deterministic simulator snapshot/rewind API with hidden future random seeds exists."
+        "src/financial_brain/learning/simulator_snapshots.py adds a rewindable in-process snapshot API that binds canonical simulator state, event cursor and an opaque random-state commitment.",
+        "Rewind restores the internal random stream and returns only public state; public snapshots omit random seed/RNG state and reject forged metadata or cross-run use.",
+        "tests/test_learning_simulator_snapshots.py: 3 passed, including deterministic replay after rewind, immutability and tamper/cross-run rejection; Ruff and mypy passed.",
+        "docs/edge-program/SL-04-15-opaque-rng-replay-snapshots-2026-11-29.json records the current integrity boundary and required integration."
       ],
-      "blocker": "No simulator state snapshot API or seed secrecy contract.",
-      "last_audited_at_utc": "2026-11-24T18:10:00Z",
-      "commit": "2b34a2f8",
+      "blocker": "Snapshots are only in-memory and not integrated with runner/OMS/ledger state; same-process Python privacy cannot defend against hostile policy code, so true seed secrecy requires process isolation.",
+      "last_audited_at_utc": "2026-11-29T19:00:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of market event, forward runner, durable journal, execution scenario, exit replay, portfolio ledger and trade-admissibility modules; no new implementation claimed."
+        "python -m pytest -q tests/test_learning_simulator_snapshots.py: 3 passed.",
+        "python -m ruff check src/financial_brain/learning/simulator_snapshots.py tests/test_learning_simulator_snapshots.py: passed.",
+        "python -m mypy src/financial_brain/learning/simulator_snapshots.py --follow-imports=silent: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-04-15-opaque-rng-replay-snapshots-2026-11-29.json",
+          "sha256": "95b6f88e11ec5e630f44f2c5faa0c319f05b065798a6e3110dbd5c22ec1b97b1"
+        }
       ]
     },
     {
