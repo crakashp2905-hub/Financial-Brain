@@ -76,7 +76,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_campaign.py",
-      "source_sha256": "f972fddecce03766d4bc4c5678111f281a4c7dbad849e123bf232d6d17287a86",
+      "source_sha256": "47d9613b94cf76ea74f7dececdf9001afd904a9a7e7049e3cd42a1c8a679e700",
       "test_paths": []
     },
     {
@@ -343,7 +343,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "29b4ac113f4dc8d9fa2a17376bc792cee3b4219bc16b957f2a548bed1113514e",
+      "source_sha256": "b108680153cab4b469190bfffb0044f3256c1376b2aafde9210d218047c1b92b",
       "test_paths": [
         "tests/test_mf_decisions.py"
       ]
