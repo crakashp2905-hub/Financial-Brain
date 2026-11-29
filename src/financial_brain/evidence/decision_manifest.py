@@ -18,16 +18,22 @@ class ManifestError(ValueError):
     pass
 
 
-TOP = {"schema", "day", "decision_id", "author", "strategy_sha256", "model_sha256",
+TOP_V1 = {"schema", "day", "decision_id", "author", "strategy_sha256", "model_sha256",
        "data_sha256", "universe_sha256", "picks_sha256", "calendar_sha256",
        "cost_model_sha256", "risk_limits_sha256", "decision_at_utc",
        "entry_earliest_at_utc", "exit_scheduled_at_utc", "data_watermark_at_utc",
        "exchange_session_id", "holding_sessions", "benchmark_id",
        "capital_inr", "predicted_return_fraction", "predicted_cost_fraction", "forecast",
        "selections", "exclusions", "sources", "no_trade_reasons"}
+TOP = TOP_V1 | {"feature_ids",
+       "feature_schema_sha256", "feature_evidence"}
 SELECTION = {"lineage", "symbol", "weight_fraction", "quantity"}
 EXCLUSION = {"lineage", "reason"}
 SOURCE = {"source_id", "sha256", "published_at_utc", "received_at_utc", "available_at_utc"}
+FEATURE_EVIDENCE = {"feature_id", "feature_version", "definition_sha256", "status",
+                    "evaluated_at_utc", "observed_at_utc", "available_at_utc",
+                    "value_sha256", "source_hashes", "missing_reason"}
+FEATURE_SOURCE = {"source_id", "sha256"}
 FORECAST = {"p10_fraction", "p50_fraction", "p90_fraction", "probability_exceeds_cost"}
 DECIMAL = re.compile(r"^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$")
 SHA = re.compile(r"^[0-9a-f]{64}$")
@@ -77,8 +83,14 @@ def _utc(value: Any, label: str) -> datetime:
 
 def canonical_bytes(value: dict) -> bytes:
     """Validate and serialize a full decision, with order-independent member lists."""
-    data = dict(_fields(value, TOP, "manifest"))
-    if data["schema"] != "fb.decision.v1":
+    if not isinstance(value, dict):
+        raise ManifestError("manifest: missing or unexpected fields")
+    schema = value.get("schema")
+    if schema == "fb.decision.v1":
+        data = dict(_fields(value, TOP_V1, "manifest"))
+    elif schema == "fb.decision.v2":
+        data = dict(_fields(value, TOP, "manifest"))
+    else:
         raise ManifestError("unsupported manifest schema")
     for key in ("decision_id", "author", "benchmark_id", "exchange_session_id"):
         _name(data[key], key)
@@ -153,8 +165,80 @@ def canonical_bytes(value: dict) -> bytes:
     latest_source = max(_utc(item["available_at_utc"], "availability") for item in data["sources"])
     if watermark < latest_source:
         raise ManifestError("data watermark predates a decision source")
+
+    if schema == "fb.decision.v2":
+        # The feature ID list is the frozen policy input contract. Every declared
+        # input must have a point-in-time availability record, including explicit
+        # missingness when the policy could not observe it.
+        feature_ids = data["feature_ids"]
+        evidence = data["feature_evidence"]
+        if (not isinstance(feature_ids, list) or not feature_ids or
+                any(not isinstance(value, str) or not value.strip() for value in feature_ids) or
+                len(set(feature_ids)) != len(feature_ids)):
+            raise ManifestError("feature_ids must be a nonempty, unique list of policy inputs")
+        if feature_ids != sorted(feature_ids):
+            raise ManifestError("feature_ids must be sorted for deterministic policy comparison")
+        if not isinstance(evidence, list) or not evidence:
+            raise ManifestError("feature_evidence must cover every policy input")
+        definitions: dict[str, tuple[str, str]] = {}
+        source_map = {row["source_id"]: row["sha256"] for row in data["sources"]}
+        for item in evidence:
+            _fields(item, FEATURE_EVIDENCE, "feature evidence")
+            feature_id = _name(item["feature_id"], "feature ID")
+            version = _name(item["feature_version"], "feature version")
+            definition_sha = _sha(item["definition_sha256"], "feature definition hash")
+            if feature_id in definitions:
+                raise ManifestError("duplicate feature evidence")
+            definitions[feature_id] = (version, definition_sha)
+            evaluated_at = _utc(item["evaluated_at_utc"], "feature evaluation")
+            if evaluated_at > decision:
+                raise ManifestError("feature was evaluated after the decision")
+            if item["status"] == "AVAILABLE":
+                observed_at = _utc(item["observed_at_utc"], "feature observation")
+                available_at = _utc(item["available_at_utc"], "feature availability")
+                if observed_at > available_at or available_at > evaluated_at:
+                    raise ManifestError("feature availability clocks are out of order")
+                _sha(item["value_sha256"], "feature value hash")
+                if item["missing_reason"] is not None:
+                    raise ManifestError("available feature cannot have a missing reason")
+                hashes = item["source_hashes"]
+                if not isinstance(hashes, list) or not hashes:
+                    raise ManifestError("available feature requires source hashes")
+                referenced: set[str] = set()
+                for source in hashes:
+                    _fields(source, FEATURE_SOURCE, "feature source")
+                    source_id = _name(source["source_id"], "feature source ID")
+                    source_hash = _sha(source["sha256"], "feature source hash")
+                    if source_id in referenced or source_map.get(source_id) != source_hash:
+                        raise ManifestError("feature source must match a unique manifest source")
+                    referenced.add(source_id)
+                source_clock = max(_utc(row["available_at_utc"], "source availability")
+                                   for row in data["sources"] if row["source_id"] in referenced)
+                if source_clock > available_at:
+                    raise ManifestError("feature was available before one of its source records")
+            elif item["status"] == "MISSING":
+                if (item["observed_at_utc"] is not None or item["available_at_utc"] is not None
+                        or item["value_sha256"] is not None or item["source_hashes"] != []):
+                    raise ManifestError("missing feature cannot claim an observed value or source")
+                _name(item["missing_reason"], "missing feature reason")
+            else:
+                raise ManifestError("feature status must be AVAILABLE or MISSING")
+        if set(feature_ids) != set(definitions):
+            raise ManifestError("feature evidence IDs must exactly cover the frozen feature_ids list")
+        if data["feature_schema_sha256"] != feature_schema_digest(evidence):
+            raise ManifestError("feature schema hash does not match declared policy inputs")
+
     for key, sort_key in (("selections", "lineage"), ("exclusions", "lineage"), ("sources", "source_id")):
         data[key] = sorted((dict(row) for row in data[key]), key=lambda row: row[sort_key])
+    if schema == "fb.decision.v2":
+        data["feature_ids"] = sorted(feature_ids)
+        data["feature_evidence"] = sorted((dict(row) for row in evidence), key=lambda row: row["feature_id"])
+        for item in data["feature_evidence"]:
+            item["evaluated_at_utc"] = _utc(item["evaluated_at_utc"], "feature evaluation").isoformat().replace("+00:00", "Z")
+            if item["status"] == "AVAILABLE":
+                for key in ("observed_at_utc", "available_at_utc"):
+                    item[key] = _utc(item[key], key).isoformat().replace("+00:00", "Z")
+                item["source_hashes"] = sorted(item["source_hashes"], key=lambda row: row["source_id"])
     data["decision_at_utc"] = decision.isoformat().replace("+00:00", "Z")
     data["entry_earliest_at_utc"] = entry.isoformat().replace("+00:00", "Z")
     data["exit_scheduled_at_utc"] = exit_at.isoformat().replace("+00:00", "Z")
@@ -169,3 +253,13 @@ def canonical_bytes(value: dict) -> bytes:
 
 def digest(value: dict) -> str:
     return hashlib.sha256(canonical_bytes(value)).hexdigest()
+
+
+def feature_schema_digest(feature_evidence: list[dict]) -> str:
+    """Hash the declared model input schema independently of values and source clocks."""
+    rows = [{"feature_id": row["feature_id"], "feature_version": row["feature_version"],
+             "definition_sha256": row["definition_sha256"]} for row in feature_evidence]
+    rows.sort(key=lambda row: row["feature_id"])
+    encoded = json.dumps(rows, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                         allow_nan=False).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()

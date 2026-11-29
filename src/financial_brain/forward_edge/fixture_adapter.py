@@ -22,6 +22,7 @@ from financial_brain.forward_edge.instrument_rules import fixture_rule_book
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 from financial_brain.forward_edge.session_runner import ForwardSessionRunner
 from financial_brain.forward_edge.session_state import ForwardRunConfig, ForwardSessionStore, SessionState
+from financial_brain.evidence.decision_manifest import feature_schema_digest
 
 IST = ZoneInfo("Asia/Kolkata")
 FIXTURE_PROVENANCE: dict[str, str | None] = {
@@ -65,6 +66,20 @@ def _quote_event(event_id: str, instrument: str, price_row: dict[str, Any], at: 
                        "SYNTHETIC_FIXTURE", evidence_id=evidence_id)
 
 
+def _feature_evidence(source: MarketEvent, source_sha: str, evaluated_at: datetime) -> list[dict[str, Any]]:
+    return [{
+        "feature_id": "fixture.quote_mid", "feature_version": "fixture-v1",
+        "definition_sha256": hashlib.sha256(b"synthetic fixture midpoint").hexdigest(),
+        "status": "AVAILABLE", "evaluated_at_utc": evaluated_at.isoformat(),
+        "observed_at_utc": source.event_time.isoformat(),
+        "available_at_utc": source.available_at.isoformat(),
+        "value_sha256": hashlib.sha256(str((float(source.payload["bid"])
+                                             + float(source.payload["ask"])) / 2).encode()).hexdigest(),
+        "source_hashes": [{"source_id": source.event_id, "sha256": source_sha}],
+        "missing_reason": None,
+    }]
+
+
 def _manifest(*, runner: ForwardSessionRunner, session_id: str, decision_id: str,
               decision_at: datetime, source: MarketEvent, instrument: str, quantity: int,
               strategy_sha256: str, risk_sha256: str, benchmark: str,
@@ -74,8 +89,9 @@ def _manifest(*, runner: ForwardSessionRunner, session_id: str, decision_id: str
         [session_id, source.event_id]).fetchone()[0]
     selected_row = [{"lineage": instrument, "symbol": instrument, "weight_fraction": "0.01",
                      "quantity": quantity}] if selected else []
+    feature_evidence = _feature_evidence(source, source_sha, decision_at)
     return {
-        "schema": "fb.decision.v1", "day": decision_at.astimezone(IST).date().isoformat(),
+        "schema": "fb.decision.v2", "day": decision_at.astimezone(IST).date().isoformat(),
         "decision_id": decision_id, "author": "offline-fixture-adapter",
         "strategy_sha256": strategy_sha256, "model_sha256": risk_sha256,
         "data_sha256": source_sha,
@@ -97,6 +113,9 @@ def _manifest(*, runner: ForwardSessionRunner, session_id: str, decision_id: str
                      "published_at_utc": source.event_time.isoformat(),
                      "received_at_utc": source.received_at.isoformat(),
                      "available_at_utc": source.available_at.isoformat()}],
+        "feature_ids": ["fixture.quote_mid"],
+        "feature_schema_sha256": feature_schema_digest(feature_evidence),
+        "feature_evidence": feature_evidence,
         "no_trade_reasons": [] if selected else ["FIXTURE_NO_TRADE"],
     }
 
@@ -182,10 +201,16 @@ def record_fixture_decision(fx: dict[str, Any], legacy_result: dict[str, Any], *
 
         outcome = str(legacy_result["outcome"])
         no_trade = outcome == "NO_TRADE"
+        source_sha = runner._con.execute(
+            "SELECT event_sha256 FROM runner_events WHERE session_id=? AND event_id=?",
+            [session_id, event.event_id]).fetchone()[0]
+        features = _feature_evidence(event, source_sha, decision_at)
         runner.decide(session_id=session_id, strategy_id="fixture-legacy-v1", decision_id=decision_id,
                       outcome="NO_TRADE" if no_trade else "TRADE", decided_at=decision_at,
                       input_event_ids=(event.event_id,), reason_codes=("FIXTURE_NO_TRADE",) if no_trade else (),
-                      payload={"legacy_outcome": outcome, "legacy_signature": legacy_result["signature"]})
+                      payload={"legacy_outcome": outcome, "legacy_signature": legacy_result["signature"],
+                               "feature_ids": ["fixture.quote_mid"],
+                               "feature_schema_sha256": feature_schema_digest(features)})
         is_trade = not no_trade
         manifest = _manifest(
             runner=runner, session_id=session_id, decision_id=decision_id, decision_at=decision_at,
@@ -284,10 +309,16 @@ def record_fixture_decision(fx: dict[str, Any], legacy_result: dict[str, Any], *
             if entry_receipt is not None and int(entry_receipt["filled_quantity"]) > 0:
                 exit_decision_at = simulated_at + timedelta(milliseconds=1)
                 exit_decision_id = f"fixture-{identity}-exit"
+                exit_source_sha = runner._con.execute(
+                    "SELECT event_sha256 FROM runner_events WHERE session_id=? AND event_id=?",
+                    [session_id, fill_event.event_id]).fetchone()[0]
+                exit_features = _feature_evidence(fill_event, exit_source_sha, exit_decision_at)
                 runner.decide(session_id=session_id, strategy_id="fixture-exit-v1",
                               decision_id=exit_decision_id, outcome="TRADE", decided_at=exit_decision_at,
                               input_event_ids=(fill_event.event_id,),
-                              payload={"role": "fixture-close", "legacy_outcome": outcome})
+                              payload={"role": "fixture-close", "legacy_outcome": outcome,
+                                       "feature_ids": ["fixture.quote_mid"],
+                                       "feature_schema_sha256": feature_schema_digest(exit_features)})
                 exit_quantity = int(entry_receipt["filled_quantity"])
                 runner.record_decision_manifest(
                     session_id=session_id, decision_id=exit_decision_id,
