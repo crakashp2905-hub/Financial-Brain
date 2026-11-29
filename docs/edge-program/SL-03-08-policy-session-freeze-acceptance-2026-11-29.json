@@ -4,7 +4,7 @@
   "title": "Freeze deployed policy weights, state definitions and reward functions for every active session",
   "status": "PARTIAL",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-29T16:53:07Z",
+  "verified_at_utc": "2026-11-29T17:22:19Z",
   "acceptance": [
     "Persist per-session policy, artifact/weights, state-definition and reward-definition digests with aware start clock.",
     "Identical freeze retries are idempotent; conflicting policy identities fail closed.",
@@ -14,7 +14,7 @@
   ],
   "source_sha256": {
     "src/financial_brain/learning/policy_freeze.py": "ec6cf8e18fe5069d35165fb0ed6fa2fa787d7855ca4eee2bea6a835af64928b1",
-    "src/financial_brain/learning/__init__.py": "a6763b97f16360b680388f30d7d304f3879025807b03cc24785fb0955164e7f2",
+    "src/financial_brain/learning/__init__.py": "1bfa5d18731fbb5fd7343d5a247489c6ee5aefd50ca70411479f6ca6c275add0",
     "tests/test_policy_freeze.py": "0d4fc7688a869ae3b742506f07cbe68f4edd39ab135e7dffb03e17bfd7ae03e5",
     "docs/research/policy-session-freeze-v1.md": "f252a328a07828c09e0b5ddcc6c7803ed54d9a71465a63cce55c12ffdcf2ca11"
   },

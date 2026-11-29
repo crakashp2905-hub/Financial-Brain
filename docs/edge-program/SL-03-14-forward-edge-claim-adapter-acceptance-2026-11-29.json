@@ -1,0 +1,45 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-03-14",
+  "title": "Integrate learning with existing forward-edge claim tiers and ADRs via adapters; do not create a weaker promotion path",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T17:22:19Z",
+  "acceptance": [
+    "Learning evidence adapts to the canonical ClaimTier/TierEvidence types and delegates qualification to qualify_claim.",
+    "ADR-0004, ADR-0005 and ADR-0006 are explicit and their file digests are bound to the adapted claim.",
+    "The adapter is claim-label-only and always denies promotion and release authority.",
+    "Seven adapter/claim-tier tests pass; Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/learning/forward_edge_adapter.py": "658d0b712cc7d956d2c65960581bacda349283e386e4d6729c4e63f36d45493f",
+    "src/financial_brain/learning/__init__.py": "1bfa5d18731fbb5fd7343d5a247489c6ee5aefd50ca70411479f6ca6c275add0",
+    "src/financial_brain/forward_edge/claim_tier.py": "f136cdd4908b2c66c387ee39318aeeaaab131db04fb78aae8de2df2bba8cfa06",
+    "docs/adr/0004-one-evidence-standard.md": "a2cabd3193c57605d4074657fa8ffc0048a549707d41b34d97202195fdb80492",
+    "docs/adr/0005-broker-path-behind-stages.md": "35cc7cbb651aef15d0d7735e110a004e04474a759e0cfcbd1ccf8014539e77ce",
+    "docs/adr/0006-small-allocation-tier.md": "36147bd8192b153cc47515d3c039bdea5cef83fee5630ee304474da0d51ae7d3",
+    "tests/test_learning_forward_edge_adapter.py": "2a7c97e22b1a5cbc66d9a763a31d96eb3b5658a35d1c836493bb62666b8a032f",
+    "tests/test_forward_edge_claim_tier.py": "46e289874b40f07548a1df47eb54b79c74e3dc77a91583fed9c15d01b05c9e8f",
+    "docs/research/learning-forward-edge-claim-adapter-v1.md": "0045de3f04d1addfc96a8735c750c683ad45ed00d5b282ee3ea5e7450b84063f"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_learning_forward_edge_adapter.py tests/test_forward_edge_claim_tier.py",
+      "exit_code": 0,
+      "result": "7 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/learning/forward_edge_adapter.py src/financial_brain/learning/__init__.py tests/test_learning_forward_edge_adapter.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/learning/forward_edge_adapter.py src/financial_brain/learning/__init__.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "limitations": [
+    "Learning lifecycle, policy registry and every downstream renderer do not yet invoke this adapter automatically."
+  ]
+}
