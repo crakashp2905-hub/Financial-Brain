@@ -1,0 +1,31 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-08",
+  "title": "Durable OMS to learning order-state adapter",
+  "status": "PARTIAL",
+  "implemented": [
+    "The adapter verifies the existing OMS write-ahead hash chain before reading one order history.",
+    "OMS states map into the required canonical NEW/ACK/PARTIAL/FILLED/CANCELLED/REJECTED/UNKNOWN state vocabulary.",
+    "Canonical replay rejects illegal transitions, decreasing fills, malformed quantities, timestamp regression, and corrupt source journals.",
+    "Verified updates convert to causal LearningEvents that append to the learner's SQLite WAL stream and recover after close/reopen."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner and OMS do not automatically subscribe/publish transitions through this adapter; current integration is explicit replay/bridge code.",
+    "The existing OMS hash chain does not attest independently trusted exchange timestamps; the adapter uses local journal recorded_at as event and availability time.",
+    "The OMS currently persists strategy order states in DuckDB while learning events persist in a separate SQLite WAL; cross-store atomicity/outbox recovery remains unimplemented."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_order_state.py",
+    "result": "3 passed, including journal and learning-stream restart recovery"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/order_state.py": "f14a4d29a258de482739dc3f350da42e8967a434391e10bd14c93f0da6ac64d6",
+    "tests/test_learning_order_state.py": "c16fb8da7a3d34ddf82a1777b24c8845ae1fab836598e38d4cc80a7f663f6c5d",
+    "src/financial_brain/learning/event_stream.py": "3c339630a7778ba7278999f1cf9ccd70042c71e20a54c448bda42c7996c35dd0",
+    "src/financial_brain/execution/oms/journal.py": "a49d4ed53cce3a8cbb613b8344b58124c0e7d20a922639f665a4743b61a0c3e4"
+  }
+}

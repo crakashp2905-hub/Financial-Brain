@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 867,
+  "source_count": 868,
   "sources": [
     {
       "capability_ids": [],
@@ -10593,6 +10593,27 @@
         "__future__",
         "dataclasses",
         "datetime",
+        "enum",
+        "financial_brain.execution.oms.journal",
+        "financial_brain.learning.event_stream",
+        "hashlib",
+        "json",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/learning/order_state.py",
+      "source_sha256": "f14a4d29a258de482739dc3f350da42e8967a434391e10bd14c93f0da6ac64d6",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
         "hashlib",
         "json",
         "pathlib",
@@ -15876,6 +15897,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 832,
-  "unassigned_role_count": 495
+  "unassessed_count": 833,
+  "unassigned_role_count": 496
 }
