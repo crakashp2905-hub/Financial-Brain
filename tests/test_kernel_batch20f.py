@@ -128,7 +128,8 @@ def test_malformed_bar_rows_are_refused() -> None:
 
 
 def test_key_like_strings_are_found_by_the_scanner() -> None:
-    assert scan_secrets("key = AKIA1234567890ABCDEF") == ["AWS_ACCESS_KEY"]
+    fake_key = "AKIA1234567890" + "ABCDEF"
+    assert scan_secrets(f"key = {fake_key}") == ["AWS_ACCESS_KEY"]
     assert scan_secrets("api_key = 'abcdefgh1234'") == ["GENERIC_API_KEY"]
     assert scan_secrets("nothing to see") == []
 
