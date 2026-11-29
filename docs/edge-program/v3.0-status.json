@@ -15896,13 +15896,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Options risk/scenario modules model some Greeks and expiry; canonical position P&L is not a complete option exercise/assignment/theta/IV/defined-risk reward lifecycle."
+        "DerivativesSubledger now exposes leg-contract/requested-quantity/side evidence with its hash-chained premium and expiry lifecycle.",
+        "Added learner-facing reconciliation of each canonical option position to subledger fills; open spreads require balanced defined-risk legs, fresh canonical marks and reconciled per-leg theta/IV bridges.",
+        "Expired packages require subledger settlement evidence for every contract and zero canonical option units; gross position P&L and premium cash flows are distinct from posted charges.",
+        "Acceptance artifact: docs/edge-program/SL-05-11-option-lifecycle-learning-2026-11-30.json."
       ],
-      "blocker": "Complete option lifecycle accounting is not integrated.",
-      "last_audited_at_utc": "2026-11-24T20:42:00Z",
-      "commit": "caf6490e",
+      "blocker": "ForwardSessionRunner does not invoke the adapter automatically; quote provenance/executable-side marking, atomic cost and flow joins, and authoritative exercise/assignment settlement evidence remain.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of portfolio alpha, paper accounting, strategy attribution, canonical ledger, options/MF/futures accounting and trade-admissibility modules; no RL reward pipeline found."
+        "python -m pytest -q --basetemp .pytest-options-lifecycle tests/test_learning_options_lifecycle.py tests/test_derivatives_subledger.py tests/test_derivatives_portfolio_adapter.py tests/test_forward_edge_options_attribution.py: 21 passed.",
+        "python -m ruff check src/financial_brain/paper/derivatives_subledger.py src/financial_brain/learning/options_lifecycle.py tests/test_learning_options_lifecycle.py: passed.",
+        "python -m mypy src/financial_brain/paper/derivatives_subledger.py src/financial_brain/learning/options_lifecycle.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-05-11-option-lifecycle-learning-2026-11-30.json",
+          "sha256": "04fc830158f1025c10b6fde0d3bf73d9b9401c570dad8030f03f082834a5c239"
+        }
       ]
     },
     {

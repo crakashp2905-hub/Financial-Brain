@@ -304,6 +304,11 @@ class DerivativesSubledger:
         return {"package_id": package_id, "structure": structure, "status": status,
                 "leg_filled_quantities": fills, "premium_cash_flow_inr": premium_cash,
                 "leg_premium_cash_flows_inr": leg_premium_cash,
+                "leg_contract_ids": {leg["leg_id"]: leg["contract"]["contract_id"]
+                                     for leg in definition["legs"]},
+                "leg_requested_quantities": {leg["leg_id"]: leg["quantity"]
+                                              for leg in definition["legs"]},
+                "leg_sides": {leg["leg_id"]: leg["side"] for leg in definition["legs"]},
                 "defined_risk": defined_risk and not settled,
                 "capital_deployment_allowed": defined_risk and not settled,
                 "settlement_status": "SETTLED" if settled else "PARTIALLY_SETTLED" if settlement_events else "NOT_SETTLED",
