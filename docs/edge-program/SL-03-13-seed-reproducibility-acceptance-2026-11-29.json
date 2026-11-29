@@ -1,0 +1,41 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-03-13",
+  "title": "Declare deterministic simulation mode and probabilistic training mode with seed registers and reproducibility reports",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T17:17:15Z",
+  "acceptance": [
+    "Declare deterministic simulation and probabilistic training modes with typed seed assignments.",
+    "Pin data, protocol, code, and environment hashes in a canonical seed-register digest.",
+    "Deterministic simulation reports compare repeated outputs and metrics and flag drift.",
+    "Probabilistic training requires multiple distinct registered replica seeds and full replicate evidence coverage.",
+    "Eight focused reproducibility tests pass; Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/agents/reproducibility.py": "ac0910211f702a5f7a3c3fe01b2362366c40cb176aaea72f891ca5d204e3b466",
+    "src/financial_brain/agents/__init__.py": "b3d95e39fe4aa00cb8ef4ebcda1a5b349293d5bef38ba4066c05307c61e22d2c",
+    "tests/test_agent_reproducibility.py": "ecfa051554718237bda14a2881d21a6f62b9e809333041ebd5cc772224f87fbf",
+    "docs/research/seed-registers-and-reproducibility-v1.md": "77f8b2402ad871019ad626266d09718345ca0fc3094704801d7bd79601d2f302"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_agent_reproducibility.py",
+      "exit_code": 0,
+      "result": "8 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/reproducibility.py src/financial_brain/agents/__init__.py tests/test_agent_reproducibility.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/reproducibility.py src/financial_brain/agents/__init__.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "limitations": [
+    "Existing experiment executors and model/simulation functions do not yet consume the seed register to initialize all RNGs or automatically emit these reports."
+  ]
+}

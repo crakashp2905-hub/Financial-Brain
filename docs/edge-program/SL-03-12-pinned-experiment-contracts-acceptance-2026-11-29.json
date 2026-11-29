@@ -4,7 +4,7 @@
   "title": "Implement data/reward/protocol contracts as schemas with Pydantic or pure typed validators, pinned by hashes",
   "status": "COMPLETE",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-29T17:12:46Z",
+  "verified_at_utc": "2026-11-29T17:17:15Z",
   "acceptance": [
     "Typed versioned DataContract, RewardContract, and ProtocolContract validate required research fields.",
     "Each contract has a stable schema ID and canonical SHA-256 content digest.",
@@ -14,7 +14,7 @@
   ],
   "source_sha256": {
     "src/financial_brain/agents/experiment_contracts.py": "368a21c73193816c6f9cc5dc11ac16b75947a056366f6fdae522028eb575eef0",
-    "src/financial_brain/agents/__init__.py": "645dd69aa11c8186b448258b41babe9797823231b1548baebd5b4350302a5b2f",
+    "src/financial_brain/agents/__init__.py": "b3d95e39fe4aa00cb8ef4ebcda1a5b349293d5bef38ba4066c05307c61e22d2c",
     "src/financial_brain/learning/lifecycle.py": "c5c4d1009a0204d8e9761d458b07f74b76f141ae031a3349cd4aeaed569de9f0",
     "tests/test_agent_experiment_contracts.py": "7afb3d97831139eaba816415f709409f7a5639076990c70557c81cd1c9a9400a",
     "tests/test_learning_lifecycle.py": "1dfcb4b3dbe190866fbe6c75acc83a441aeaf2bcee6c6bf8422a8cba549a4429",

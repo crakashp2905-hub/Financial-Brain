@@ -41,6 +41,13 @@ from .experiment_contracts import (
     ProtocolContract,
     RewardContract,
 )
+from .reproducibility import (
+    ReproducibilityError,
+    ReproducibilityReport,
+    SeedAssignment,
+    SeedRegister,
+    SeedRunEvidence,
+)
 
 __all__ = [
     "AgentContractError", "AgentReport", "AuditRequest", "Auditor", "EvaluationResult",
@@ -56,5 +63,7 @@ __all__ = [
     "ExperimentReport", "ExperimentReportError", "ValidationEvidence",
     "DataContract", "RewardContract", "ProtocolContract", "ExperimentContractBundle",
     "ExperimentContractError",
+    "ReproducibilityError", "ReproducibilityReport", "SeedAssignment", "SeedRegister",
+    "SeedRunEvidence",
     "RiskVerdict",
 ]

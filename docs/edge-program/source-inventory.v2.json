@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 861,
+  "source_count": 862,
   "sources": [
     {
       "capability_ids": [],
@@ -23,13 +23,14 @@
         "permissions",
         "rejections",
         "reports",
+        "reproducibility",
         "runtime_budget"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/__init__.py",
-      "source_sha256": "58ef0f18765271a6d974a4b79c8a2e155ed77fee7f68ac110daed211698bf09c",
+      "source_sha256": "0844d6437fc265ff1ec9590e4ff60c2ef9a305372d849aa4019c949ddc0b34ee",
       "test_paths": []
     },
     {
@@ -177,6 +178,25 @@
       "parse_status": "ok",
       "source": "src/financial_brain/agents/reports.py",
       "source_sha256": "42b1d1468a221e8ff6835a95ac32bf289803d51e198f5c035feb59a192800b8a",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "experiment_contracts",
+        "hashlib",
+        "json",
+        "re",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/reproducibility.py",
+      "source_sha256": "ac0910211f702a5f7a3c3fe01b2362366c40cb176aaea72f891ca5d204e3b466",
       "test_paths": []
     },
     {
@@ -15748,6 +15768,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 826,
+  "unassessed_count": 827,
   "unassigned_role_count": 491
 }
