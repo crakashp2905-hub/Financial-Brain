@@ -20904,16 +20904,20 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/forward_edge/approvals.py: approval kinds now include DATA_SOURCE_ENROLLMENT and HIGH_RISK_DERIVATIVE; approval_scope_sha256 hashes canonical finite JSON.",
+        "src/financial_brain/forward_edge/source_enrollment.py: source identity, product, license basis, permitted use, storage and redistribution policy are bound to exact-scope human approval.",
+        "src/financial_brain/forward_edge/options_risk.py: unbounded or undefined short-option risk requires exact-scope human approval; the receipt is explicitly research-only.",
+        "Existing governance.py authorize_economic_change, trials.py budget amendment gates, and capital_scaling.py approval gate cover leverage, changed trial budgets and capital changes.",
+        "Remaining: source enrollment is not yet enforced across every provider factory/ingestion path; approval receipts are not durable or cryptographically authenticated; options review is not wired into all strategy and paper-book paths."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
+      "blocker": "Human-review contracts exist for the named changes, but provider-wide enforcement, durable approval storage/authentication, and end-to-end options path integration remain outstanding.",
+      "last_audited_at_utc": "2026-11-29T05:41:20Z",
       "commit": null,
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "tests/test_forward_edge_human_review.py: exact-scope source approval, altered licensing terms, agent rejection, short-option approval, changed-order rejection, and non-finite scope rejection.",
+        "tests/test_forward_edge_options_risk.py: existing debit-spread risk and quote validation regression coverage."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "14 focused tests passed; Ruff passed. Item remains PARTIAL because enforcement and durable authenticated approval remain incomplete."
     },
     {
       "id": "SL-26-02",
