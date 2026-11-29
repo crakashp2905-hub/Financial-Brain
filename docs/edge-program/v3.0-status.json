@@ -15434,13 +15434,25 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Point-in-time cost schedules and exchange rules exist in execution/provider modules; no RL environment applies instrument-category, effective-dated taxes/fees/impact on every simulated transition."
+        "src/financial_brain/forward_edge/instrument_cost_rules.py adds an effective-dated category rule book over the existing CostScheduleBook and Indian CostModel.",
+        "Rules bind equity/ETF/index-future/stock-future/index-option/stock-option categories to segment, liquidity bucket, participation cap and source hash; itemized fee/tax/impact results include schedule/rule/observed-volume provenance.",
+        "Assessment rejects unavailable/future volume, cross-session volume, category mismatch, missing effective rules and participation above the configured ceiling.",
+        "tests/test_forward_edge_instrument_cost_rules.py and tests/test_forward_edge_cost_schedule.py: 13 passed; Ruff and mypy passed.",
+        "docs/edge-program/SL-04-13-instrument-category-cost-rules-2026-11-29.json records implementation, hashes and integration gaps."
       ],
-      "blocker": "No unified environment cost adapter.",
-      "last_audited_at_utc": "2026-11-24T18:10:00Z",
-      "commit": "2b34a2f8",
+      "blocker": "No universal simulator/runner path consumes the resolver yet; configured tariff/classification/participation inputs need comprehensive source validation, and derivative unit conventions require provider-specific adapters.",
+      "last_audited_at_utc": "2026-11-29T18:50:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of market event, forward runner, durable journal, execution scenario, exit replay, portfolio ledger and trade-admissibility modules; no new implementation claimed."
+        "python -m pytest -q tests/test_forward_edge_instrument_cost_rules.py tests/test_forward_edge_cost_schedule.py: 13 passed.",
+        "python -m ruff check src/financial_brain/forward_edge/instrument_cost_rules.py tests/test_forward_edge_instrument_cost_rules.py: passed.",
+        "python -m mypy src/financial_brain/forward_edge/instrument_cost_rules.py --follow-imports=silent: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-04-13-instrument-category-cost-rules-2026-11-29.json",
+          "sha256": "19b792be38929d505ff5956e1afbcffe2fdd794c62b7fdd823f87486d8c0547e"
+        }
       ]
     },
     {
