@@ -1,6 +1,7 @@
 """Feature engineering contracts and implementations."""
 
 from .definition import FeatureDefinition, FeatureDefinitionError, FeatureInput, FeatureRegistry
+from .event_batch import FeatureEventBatch, FeatureEventBatchError, FeatureInputEvent
 from .event_availability import EventAvailabilityError, SourceEvent, build_event_availability
 from .families import CausalFeatureFamily, build_causal_feature_families
 from .index_context import (
@@ -62,3 +63,4 @@ __all__ += ["FeatureObservation", "FeatureStabilityError", "FeatureStabilityPoli
             "evaluate_feature_stability"]
 __all__ += ["AdjustmentBasis", "LeakageMechanism", "ProxyLeakageError",
             "ProxyLeakageUse", "audit_proxy_leakage"]
+__all__ += ["FeatureEventBatch", "FeatureEventBatchError", "FeatureInputEvent"]
