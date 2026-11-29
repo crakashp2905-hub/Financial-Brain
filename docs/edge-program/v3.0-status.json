@@ -6216,14 +6216,21 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Existing append-only forward session and option records provide partial immutable provenance; no unified forecast event schema for this strategy.",
-        "Related repository implementations exist, but the index-specific checklist acceptance path is not integrated; see the source audit in docs/edge-program/V3.0_PROGRESS.md."
+        "src/financial_brain/forecasting/index_journal.py now persists forecast/index identities, bar cutoff and source clocks, model/feature/config hashes, prediction probabilities, option quote snapshot, expected cost, and explicit paper eligibility/refusal reason in an append-only event.",
+        "Paper-eligible events require observed source-hashed bid/ask/depth evidence, valid observation/availability chronology and quote freshness; stale or absent option quotes cannot be marked eligible.",
+        "connect() migrates existing journals without rewriting old event rows; historical evidence fields remain explicit UNKNOWN_LEGACY and old entries remain ineligible.",
+        "Acceptance record docs/edge-program/FB-2421-index-forecast-event-evidence-acceptance-2026-11-29.json; focused journal suite 8 passed and combined index journal/forecast/market suite 31 passed; Ruff and mypy passed."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
+      "blocker": "The actual index forecast runtime is not wired to append every valid decision event, and no permissioned live quote/cost source evidence is integrated.",
+      "last_audited_at_utc": "2026-11-29T11:47:28Z",
       "commit": null,
-      "test_evidence": [],
-      "test_result": null
+      "test_evidence": [
+        "python -m pytest tests/test_forecasting_index_journal.py tests/test_forecasting_index_15m.py tests/test_forecasting_index_market.py -q: 31 passed",
+        "python -m ruff check src/financial_brain/forecasting/index_journal.py tests/test_forecasting_index_journal.py: passed",
+        "python -m mypy src/financial_brain/forecasting/index_journal.py: success, no issues found"
+      ],
+      "test_result": "Forecast event evidence and legacy-schema migration verified with 31 focused tests; runtime automatic append path remains unintegrated.",
+      "artifact_sha256": "b2386f341a0b402445a0728e0cb17dc6ceace432ef56ac87e58eb6ad057488e9"
     },
     {
       "id": "FB-2422",
@@ -22976,7 +22983,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T11:32:26Z",
+    "as_of_utc": "2026-11-29T11:47:28Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",

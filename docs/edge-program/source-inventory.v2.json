@@ -3757,6 +3757,7 @@
         "hashlib",
         "index_15m",
         "json",
+        "math",
         "pathlib",
         "sqlite3",
         "typing",
@@ -3766,7 +3767,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/forecasting/index_journal.py",
-      "source_sha256": "5c91ce82ea7b280d41b94ccf702a68eba4ce1e00734ee1d87198cc3d9b7d4ee9",
+      "source_sha256": "3fa445fe771291b2f001e6a88e3031fac7b58a64c71d731479ebd18a19d1dd46",
       "test_paths": []
     },
     {
