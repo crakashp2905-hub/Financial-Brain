@@ -14684,12 +14684,30 @@
     {
       "id": "SL-02-17",
       "text": "Benchmark feature inference latency and memory on realistic multi-index and liquid-stock universes.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "scripts/benchmark_feature_inference.py benchmarks the production StreamingOHLCVAggregator using a deterministic 105-instrument x 375-minute workload over all six configured horizons.",
+        "docs/edge-program/SL-02-17-feature-inference-benchmark-2026-11-29.json records exact environment, inputs, output bars, three untraced timings, throughput, and a separate tracemalloc peak.",
+        "docs/research/feature-inference-benchmark-v1.md documents scope and limitations; generated data is synthetic, and capacity/SLO conclusions are explicitly withheld."
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-29T15:14:25Z",
+      "commit": null,
+      "test_evidence": [
+        "python -m pytest tests/test_feature_inference_benchmark.py -q: 5 passed in 3.61s.",
+        "python -m ruff check scripts/benchmark_feature_inference.py tests/test_feature_inference_benchmark.py: all checks passed.",
+        "python -m mypy scripts/benchmark_feature_inference.py tests/test_feature_inference_benchmark.py --follow-imports=skip: success, no issues in 2 source files.",
+        "python scripts/benchmark_feature_inference.py --instruments 105 --minutes 375 --warmups 1 --repeats 3 --output docs/edge-program/SL-02-17-feature-inference-benchmark-2026-11-29.json: 39,375 input events; 52,080 bars; median 11.238 seconds; 3-sample p95 11.251 seconds; 3,504 events/second; 57,687,945 peak traced bytes."
+      ],
+      "test_result": "Synthetic streaming-bar benchmark is reproducible and instrumented for latency and Python allocation memory. It is not a full feature-inference, observed-market, RSS, or production capacity/SLO benchmark; those wider acceptance criteria remain open.",
+      "artifact_hash": "396de2417fad821119d102a2aed85a517e46ffd6aeb1b2f9c413cb656cd5e10e",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-02-17-feature-inference-benchmark-acceptance-2026-11-29.json",
+          "sha256": "396de2417fad821119d102a2aed85a517e46ffd6aeb1b2f9c413cb656cd5e10e"
+        }
+      ]
     },
     {
       "id": "SL-02-18",
@@ -23271,7 +23289,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T14:11:50Z",
+    "as_of_utc": "2026-11-29T15:14:25Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -24029,6 +24047,7 @@
       "SL-02-14",
       "SL-02-15",
       "SL-02-16",
+      "SL-02-17",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24416,13 +24435,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1142,
+    "audited_count": 1143,
     "status_counts": {
       "COMPLETE": 120,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 1011,
-      "UNASSESSED": 236
+      "PARTIAL": 1012,
+      "UNASSESSED": 235
     },
     "verified_complete_count": 120,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -24579,13 +24598,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record. PA-18-03 advanced to PARTIAL with current-tree secret scanning; encrypted vault and comprehensive leakage-path coverage remain open. SL-02-01 completed: immutable FeatureDefinition captures formula, window, market/horizon, versioned lineage, lag, leakage-test references and type with tested point-in-time validation. SL-02-03 advanced to PARTIAL: nine existing feature families are now cataloged with hashes, lineage, test references, and availability gaps."
+    "evidence_update": "SL-02-17 benchmark completed as a synthetic streaming OHLCV microbenchmark; 5 focused tests pass, Ruff and mypy pass. It benchmarks only StreamingOHLCVAggregator, so broader feature-family, observed-market and production capacity/SLO claims remain unverified."
   },
   "counts_by_status": {
     "COMPLETE": 120,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 1011,
-    "UNASSESSED": 236
+    "PARTIAL": 1012,
+    "UNASSESSED": 235
   }
 }
