@@ -2729,6 +2729,19 @@ class ForwardSessionRunner:
             if scenario.filled_quantity:
                 self._attach_cost_evidence(session_id, request, body, price=scenario.average_price,
                                            filled_quantity=scenario.filled_quantity)
+            from financial_brain.forward_edge.simulator_invariants import (
+                SimulatorInvariantError, validate_simulated_receipt,
+            )
+            try:
+                body["simulator_invariants"] = validate_simulated_receipt(
+                    request=request, receipt=body,
+                    cash_before_inr=Decimal(str(accounting["cash_inr"])),
+                    position_before=int(accounting["positions"].get(instrument, 0)),
+                    session_date=config.exchange_date,
+                    cost_schedule_configured=config.constraints.get("cost_schedule") is not None,
+                )
+            except SimulatorInvariantError as exc:
+                raise ForwardSessionRunnerError(f"paper simulation invariant rejected receipt: {exc}") from exc
             self._persist_paper_receipt(session_id, order_id, body, commit=False)
 
         outbox = self._outbox_kernel()

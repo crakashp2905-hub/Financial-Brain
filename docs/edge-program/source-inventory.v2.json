@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 875,
+  "source_count": 876,
   "sources": [
     {
       "capability_ids": [],
@@ -5764,7 +5764,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/instrument_rules.py",
-      "source_sha256": "ef29ed23a853c00c6da3cb5cd4d704c573a987d9296c07fa862b48aa73636d89",
+      "source_sha256": "9634b9ae4de8d371ad514c67b280106775dd63673664558d63bd7124388fd8a9",
       "test_paths": []
     },
     {
@@ -6877,6 +6877,7 @@
         "financial_brain.forward_edge.session_ops",
         "financial_brain.forward_edge.session_recovery",
         "financial_brain.forward_edge.session_state",
+        "financial_brain.forward_edge.simulator_invariants",
         "financial_brain.forward_edge.venue_calendar",
         "financial_brain.kernel.events",
         "financial_brain.kernel.units",
@@ -6897,7 +6898,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/session_runner.py",
-      "source_sha256": "8697d2fdd82dc865a0c65efec6c13c8b1968ab3956ddd85190247e22883e4dbf",
+      "source_sha256": "1bff16782ddf0c815392e018883f8c135fffe1d3993f4497e7737dc591a134ee",
       "test_paths": [
         "tests/test_forward_edge_f00.py",
         "tests/test_forward_edge_session_runner.py"
@@ -7003,6 +7004,23 @@
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/signal_trace.py",
       "source_sha256": "b9e014fe59063790bf2faa766b20b713c0b8b4f6c0ae9a2b1749f0dcc7b3fd14",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "datetime",
+        "decimal",
+        "re",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/forward_edge/simulator_invariants.py",
+      "source_sha256": "8de0754ea8fb455c5975e92707a55401df0bbf415d216822b96505196c1d06ef",
       "test_paths": []
     },
     {
@@ -16039,6 +16057,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 840,
-  "unassigned_role_count": 503
+  "unassessed_count": 841,
+  "unassigned_role_count": 504
 }

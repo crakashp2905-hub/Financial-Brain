@@ -98,6 +98,10 @@ class InstrumentRuleBook:
         rule = self.resolve(instrument, day)
         if rule.expiry is not None and day > rule.expiry:
             raise InstrumentRuleError("instrument expired on the requested session date")
+        if quantity_unit is not None and rule.quantity_unit == "UNSPECIFIED":
+            raise InstrumentRuleError("instrument quantity unit is unknown")
+        if rule.quantity_unit in {"OPTION_CONTRACTS", "FUTURES_CONTRACTS"} and rule.expiry is None:
+            raise InstrumentRuleError("derivative contract expiry is missing from effective instrument rules")
         if rule.status != "ACTIVE":
             raise InstrumentRuleError(f"instrument status {rule.status} blocks paper orders")
         phase = session_phase.strip().upper()
@@ -105,8 +109,6 @@ class InstrumentRuleBook:
             raise InstrumentRuleError(f"instrument is not eligible during {phase or 'UNKNOWN'} session phase")
         if quantity < 1 or quantity % rule.lot_size:
             raise InstrumentRuleError(f"quantity must be a positive multiple of lot size {rule.lot_size}")
-        if quantity_unit is not None and rule.quantity_unit == "UNSPECIFIED":
-            raise InstrumentRuleError("effective instrument quantity unit is unknown")
         if quantity_unit is not None and quantity_unit != rule.quantity_unit:
             raise InstrumentRuleError(
                 f"quantity unit {quantity_unit!r} differs from effective instrument unit {rule.quantity_unit!r}"

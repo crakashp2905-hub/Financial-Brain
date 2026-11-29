@@ -1,0 +1,30 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-19",
+  "title": "Paper simulator impossibility assertions",
+  "status": "COMPLETE",
+  "implemented": [
+    "ForwardSessionRunner validates every receipt after scenario generation and cost attachment, before durable receipt persistence.",
+    "Cash and inventory invariants prevent a fill from creating negative cash without reserved buying power/margin or selling more than the observed long position.",
+    "Effective instrument rules are required for every order; derivative contract units require an explicit expiry and a contract cannot be filled after expiry.",
+    "A configured cost schedule must produce positive itemized costs that reconcile to the simulated receipt; an absent schedule is labeled GROSS_ONLY and zero latency is labeled UNMODELED_ZERO_LATENCY.",
+    "Every fill must reference the intent quote and must occur no earlier than the quote's availability and the modeled order-eligibility time; all outputs mark brokerage_execution_observed=false."
+  ],
+  "remaining_scope": [],
+  "test": {
+    "command": "python -m pytest -q --basetemp .pytest-simulator-invariants tests/test_forward_edge_session_runner.py tests/test_forward_edge_instrument_rules.py tests/test_simulator_invariants.py",
+    "result": "147 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/forward_edge/simulator_invariants.py": "8de0754ea8fb455c5975e92707a55401df0bbf415d216822b96505196c1d06ef",
+    "src/financial_brain/forward_edge/session_runner.py": "6af498d557ea0b7537255e32b7e61c0a815153f636c3a1688ebb8410971aa1ad",
+    "src/financial_brain/forward_edge/instrument_rules.py": "7ca6e4ea14cf9e9d2aa0ba3eb37bf7e16f4910be7b4ab944df30d08364c590c8",
+    "tests/test_simulator_invariants.py": "b714ee531ec1706f74726082f39fdbeb4d98961d38bdec3c0668a85fc0881348",
+    "tests/test_forward_edge_instrument_rules.py": "89ac104a15dbb207a3fca86a1e2501c7988578c0ca4a57f55572ce54a5f4e9e7",
+    "tests/test_forward_edge_session_runner.py": "500a48b7371024161b7c10c69e5c0dd997e0b1b1ba986269cc7da7f692f6be92"
+  }
+}

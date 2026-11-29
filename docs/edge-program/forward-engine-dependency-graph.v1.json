@@ -29,6 +29,7 @@
       "financial_brain.forward_edge.session_recovery",
       "financial_brain.forward_edge.session_runner",
       "financial_brain.forward_edge.session_state",
+      "financial_brain.forward_edge.simulator_invariants",
       "financial_brain.forward_edge.venue_calendar",
       "financial_brain.kernel.clock",
       "financial_brain.kernel.events",
@@ -271,6 +272,10 @@
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.forward_edge.simulator_invariants"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.forward_edge.venue_calendar"
     },
     {
@@ -475,6 +480,6 @@
     "financial_brain.forward_edge.quote_archive",
     "financial_brain.kernel.units"
   ],
-  "source_count": 875,
-  "source_tree_sha256": "dd01714dc96ea2218d659b6729e72619bf6c6154907bcea9981b9f375fa1554a"
+  "source_count": 876,
+  "source_tree_sha256": "0d16daa5f81e0535cd53b7e7d3c636cf90793d2fb01142496c260edccb0e2bd7"
 }

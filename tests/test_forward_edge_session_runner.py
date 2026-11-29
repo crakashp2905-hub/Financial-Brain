@@ -1594,7 +1594,8 @@ def test_futures_paper_fill_reserves_margin_and_risk_without_notional_cash(tmp_p
     from financial_brain.portfolio.durable_reservations import DurableReservationLedger
 
     config = make_config_with_constraints({
-        "instrument_rules": fixture_rule_book("NSE:INFY", quantity_unit="FUTURES_CONTRACTS"),
+        "instrument_rules": fixture_rule_book("NSE:INFY", quantity_unit="FUTURES_CONTRACTS",
+                                               expiry=date(2026, 12, 31)),
         "position_accounting": {"NSE:INFY": {
             "asset_class": "FUTURE", "currency": "INR", "multiplier": "25"}},
         "reservation_resource_amounts": {"NSE:INFY": {"MARGIN": "100", "RISK_CAPITAL": "50"}},
