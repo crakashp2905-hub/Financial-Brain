@@ -628,13 +628,14 @@
         "decisions",
         "features",
         "json",
-        "llm"
+        "llm",
+        "security"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/committee/run.py",
-      "source_sha256": "942fd8f915931239242579ecee546c07c0dc529f1ca2b5f8f1a409b0719fa602",
+      "source_sha256": "bf368d1b3e4e5149fe5f0ec617e61c2a7100e30526eb7c279121581c9e66afcb",
       "test_paths": []
     },
     {
@@ -14391,13 +14392,14 @@
         "__future__",
         "datetime",
         "math",
-        "re"
+        "re",
+        "unicodedata"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/security/untrusted.py",
-      "source_sha256": "073cde5c9b29958453f15f821a168143dd0c89baa3ea9afa2033b5650b0d6e11",
+      "source_sha256": "2a459fdc26ac2a07316cf78a08b0ea4e3720c99ef05901556f8bca44e5948fb4",
       "test_paths": []
     },
     {
