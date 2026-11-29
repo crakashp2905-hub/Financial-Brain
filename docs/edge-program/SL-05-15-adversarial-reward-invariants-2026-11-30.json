@@ -1,0 +1,30 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-15",
+  "title": "Adversarial reward invariants against fake wins, replay and hidden losses",
+  "status": "PARTIAL",
+  "implemented": [
+    "Added a reward rejection test for fabricated reported P&L inconsistent with canonical equity.",
+    "Added an open adverse mark case whose reconciled reward is negative, plus an unmarked open-position case that cannot produce a reward.",
+    "Added a simulated crash/reopen test: replaying the same persisted valuation reward is idempotent and preserves the event hash.",
+    "Fixed canonical event reconstruction for equity reconciliation to retain position_action, allowing source payload hashes for explicit fills to verify correctly."
+  ],
+  "remaining_scope": [
+    "The tests exercise canonical reconciliation and durable reward event storage, not the production paper-session episode runner or learner update pipeline.",
+    "Deferred loss realization and all crash points across order/fill/accounting/reward writes need end-to-end runner recovery tests.",
+    "No live or prospective paper trading claims are established by these unit and component tests."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_learning_valuation_reward.py tests/test_canonical_portfolio_ledger.py -q",
+    "result": "29 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/portfolio/equity_reconciliation.py": "beca39224843f4426d3e6fc1b0a8a7b299b540b7f531efda0e515afda85b3af3",
+    "tests/test_learning_valuation_reward.py": "d2bff63d2b842182cf4bed9aeba38332579089e5f06e4be6791838bafc88d1d0"
+  }
+}

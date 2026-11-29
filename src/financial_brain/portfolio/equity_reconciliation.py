@@ -406,6 +406,7 @@ def _event(row: dict[str, object]) -> PortfolioEvent:
         cash_delta=str(row["cash_delta"]) if row.get("cash_delta") is not None else None,
         evidence_class=str(row["evidence_class"]),
         metadata=metadata if isinstance(metadata, dict) else {},
+        position_action=str(row["position_action"]) if row.get("position_action") else None,
     )
 
 
