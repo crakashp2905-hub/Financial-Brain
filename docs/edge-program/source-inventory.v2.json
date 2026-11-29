@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 856,
+  "source_count": 857,
   "sources": [
     {
       "capability_ids": [],
@@ -19,13 +19,14 @@
       "human_owner": null,
       "imports": [
         "contracts",
-        "permissions"
+        "permissions",
+        "rejections"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/__init__.py",
-      "source_sha256": "1637cfe5679c885691dbec4a046d690957e2f409e56c95c6de50ca5aca9cd222",
+      "source_sha256": "3198d6d327184cb8347818f62b464eb639de790dd3a2f35028fb7b2baa9a832a",
       "test_paths": []
     },
     {
@@ -117,6 +118,23 @@
       "parse_status": "ok",
       "source": "src/financial_brain/agents/permissions.py",
       "source_sha256": "eb3ca73b1be5f292f56c2991eff82211c8e557b1b9683d2911b7ef81bb6a8f02",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "enum",
+        "math",
+        "re"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/rejections.py",
+      "source_sha256": "3b2c4748c35247269a67931524f7350cd9d4cf33226748a075d78a0096928f76",
       "test_paths": []
     },
     {
@@ -15649,6 +15667,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 821,
+  "unassessed_count": 822,
   "unassigned_role_count": 490
 }

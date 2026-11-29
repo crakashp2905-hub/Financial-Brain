@@ -24,6 +24,13 @@ from .contracts import (
     RiskVerdict,
 )
 from .permissions import AgentPermissionError, WriteDomain, authorize_write, capabilities_for
+from .rejections import (
+    RejectionCode,
+    ResearchGateError,
+    ResearchGateInputs,
+    ResearchGateResult,
+    evaluate_research_gate,
+)
 
 __all__ = [
     "AgentContractError", "AgentReport", "AuditRequest", "Auditor", "EvaluationResult",
@@ -32,5 +39,7 @@ __all__ = [
     "OwnershipGate",
     "PolicyRegistry", "ResearchAgent", "ResearchRequest", "RiskGovernor", "RiskRequest",
     "AgentPermissionError", "WriteDomain", "authorize_write", "capabilities_for",
+    "RejectionCode", "ResearchGateError", "ResearchGateInputs", "ResearchGateResult",
+    "evaluate_research_gate",
     "RiskVerdict",
 ]

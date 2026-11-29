@@ -4,7 +4,7 @@
   "title": "Model strategy recommendations as PROPOSE, WATCH, NO_TRADE, EXIT_PROPOSAL; ownership gates decide eligibility",
   "status": "COMPLETE",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-29T16:42:49Z",
+  "verified_at_utc": "2026-11-29T16:46:29Z",
   "acceptance": [
     "Paper recommendation vocabulary is restricted to the four requested values; live order labels are rejected.",
     "Every PaperOperation requires an evidence-hashed OwnershipGate with an account owner identifier.",
@@ -15,7 +15,7 @@
   ],
   "source_sha256": {
     "src/financial_brain/agents/contracts.py": "3c0d609b0743d457b32e841b41be47a167216522166e6b572d4a2b9d86487828",
-    "src/financial_brain/agents/__init__.py": "79bf1833e97b0682b18f1cca25fdd583caea5f6779e87a430223592bb83bfdd8",
+    "src/financial_brain/agents/__init__.py": "fd776b340ad23de0b244f1c71f1df98a2c93f68c951b24f48844d3a1da87f9c3",
     "tests/test_agent_contracts.py": "a63f8a9bc3830c17ab1276e3ffdb5057bb461e41c77307c40f57dd373e753fcb",
     "docs/research/agent-paper-recommendations-v1.md": "85b91879563f1ebfff383d2108cf0944500289b2e55eeda9e82270cde7ca48ae"
   },
