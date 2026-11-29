@@ -216,7 +216,7 @@
       "artifact_hash": "2ceb2382ecee21e24d448eacb947f9f5b3c931b036b975b6afe8b4f2db85cb20",
       "test_evidence": [
         "scripts/validate_market_data_sources.py passed (source inventory schema and evidence paths)",
-        "Permission register audited by count: 102 UNKNOWN_RIGHTS records, 17 source identities × six uses; no rights were upgraded"
+        "Permission register audited by count: 102 UNKNOWN_RIGHTS records, 17 source identities \u00d7 six uses; no rights were upgraded"
       ],
       "test_result": "Completed official-source terms research and prepared an owner/provider review packet. Repository evidence is insufficient to establish the exact account-specific use and retention permissions; item remains externally blocked."
     },
@@ -720,7 +720,7 @@
     },
     {
       "id": "FB-0203",
-      "text": "Map ETF → underlying benchmark (prefer total-return index), fund house, inception/listing dates, NAV and indicative NAV if available.",
+      "text": "Map ETF \u2192 underlying benchmark (prefer total-return index), fund house, inception/listing dates, NAV and indicative NAV if available.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -1588,7 +1588,7 @@
       "status": "PARTIAL",
       "evidence": [
         "src/financial_brain/kernel/position_signals.py defines frozen EntrySignal and ExitSignal types with UUID IDs, opens/closes position IDs, strategy/version, instrument, side/action, quote source, source hash, timestamp and parent lineage.",
-        "validate_entry_exit_link() enforces matching position, parent-entry signal, strategy/version/instrument, nondecreasing event time, and closing semantics BUY→SELL_TO_CLOSE, SELL_SHORT→BUY_TO_COVER, MF_SUBSCRIBE→MF_REDEEM/MF_SWITCH.",
+        "validate_entry_exit_link() enforces matching position, parent-entry signal, strategy/version/instrument, nondecreasing event time, and closing semantics BUY\u2192SELL_TO_CLOSE, SELL_SHORT\u2192BUY_TO_COVER, MF_SUBSCRIBE\u2192MF_REDEEM/MF_SWITCH.",
         "The linked signal types are not yet emitted by paper OMS entry/exit events, and multi-leg option position identity/quantity closure is not modeled here."
       ],
       "blocker": "Partial: typed linked entry/exit contract and side semantics are implemented, but OMS/position lifecycle integration and multi-leg option quantity handling remain outstanding.",
@@ -2578,7 +2578,7 @@
     },
     {
       "id": "FB-0512",
-      "text": "Emit `ETF_SHADOW_ONLY` when cost or statistical confidence fails—even if a ranking exists.",
+      "text": "Emit `ETF_SHADOW_ONLY` when cost or statistical confidence fails\u2014even if a ranking exists.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -3152,7 +3152,7 @@
       "evidence": [
         "MF lots, subscription/redemption events and redemption reservations now persist folio identity. New subscription and redemption APIs require an explicit folio; redemptions and pending-unit reservations query only the exact account/scheme/plan/option/ISIN/folio.",
         "Unit-based redemption and switch-out orders cannot be accepted without exactly one matching pending reservation in the same folio. Acceptance checks reservations against currently open units; direct redemptions cannot consume units already reserved. Fixed-INR orders reserve their exact fractional units once their eligible NAV is known.",
-        "Economic-flow reinvestments split new lots by owning folio; splits and mergers preserve each lot’s folio. Account valuation and the paper terminal show holdings separately per folio.",
+        "Economic-flow reinvestments split new lots by owning folio; splits and mergers preserve each lot\u2019s folio. Account valuation and the paper terminal show holdings separately per folio.",
         "Legacy databases migrate folio_id as NULL without inferred ownership. Redemption/flows fail closed on unassigned legacy holdings. reconcile_legacy_lot_folio records an operator, evidence reference, SHA-256 digest and immutable assignment; it records supplied evidence but does not independently verify registrar ownership.",
         "Existing sourced minimums, partial/fractional redemption, scheme lock-in, restriction and as-known NAV controls remain enforced.",
         "docs/edge-program/mutual-fund-paper-book-contract.md (mutual-fund paper-book lifecycle, accounting, and evidence contract)",
@@ -3316,7 +3316,7 @@
     },
     {
       "id": "FB-0801",
-      "text": "Wire all existing exchange strategies through one versioned signal→risk→paper-intent→OMS→fill→account ledger.",
+      "text": "Wire all existing exchange strategies through one versioned signal\u2192risk\u2192paper-intent\u2192OMS\u2192fill\u2192account ledger.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -3594,12 +3594,12 @@
     },
     {
       "id": "FB-0906",
-      "text": "Compute MF units × last published NAV + distribution income - load/transaction costs with pending-NAV and pending-cash states.",
+      "text": "Compute MF units \u00d7 last published NAV + distribution income - load/transaction costs with pending-NAV and pending-cash states.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
         "MF flow and redemption modules handle units, distributions, exit loads and restrictions; recommendation model preserves known/pending NAV states.",
-        "No position ledger reconciles units × last published NAV, pending application/cash and loads/fees into consolidated NAV."
+        "No position ledger reconciles units \u00d7 last published NAV, pending application/cash and loads/fees into consolidated NAV."
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-22T00:00:00Z",
@@ -3748,7 +3748,7 @@
     },
     {
       "id": "FB-0917",
-      "text": "Reconcile journal→position quantities→cash/margin→NAV every day, and after every recovery.",
+      "text": "Reconcile journal\u2192position quantities\u2192cash/margin\u2192NAV every day, and after every recovery.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -4059,7 +4059,7 @@
     },
     {
       "id": "FB-1109",
-      "text": "Create trade attribution: thesis→BUY/entry signal→entry fill→precommitted SL/TP→actual SELL/exit signal→exit fill→net P&L, plus skipped/rejected opportunities.",
+      "text": "Create trade attribution: thesis\u2192BUY/entry signal\u2192entry fill\u2192precommitted SL/TP\u2192actual SELL/exit signal\u2192exit fill\u2192net P&L, plus skipped/rejected opportunities.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -4203,7 +4203,7 @@
     },
     {
       "id": "FB-1209",
-      "text": "Robustness to costs 1×/1.5×/2×, volatility and liquidity regimes, latency, opening/closing gaps, strike changes and mutual fund payment delays.",
+      "text": "Robustness to costs 1\u00d7/1.5\u00d7/2\u00d7, volatility and liquidity regimes, latency, opening/closing gaps, strike changes and mutual fund payment delays.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -4321,14 +4321,14 @@
     },
     {
       "id": "FB-1302",
-      "text": "Test daily equity swing 0–5 candidates; no forced trades when expected net does not cover costs.",
+      "text": "Test daily equity swing 0\u20135 candidates; no forced trades when expected net does not cover costs.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
         "src/financial_brain/kernel/trade_admissibility.py and tests/test_kernel_trade_admissibility.py cover cost-aware TRADE/WATCH/REJECT/CASH gating; equity candidates and expense-aware decision constraints are present.",
         "Focused validation command across OMS, ForwardSessionRunner, disaster stress, options quote/surface/vertical, ETF valuation/pricing/returns, MF scheme/terms, payment, NAV eligibility, redemption and lot-book suites: **168 passed in 428.45s**."
       ],
-      "blocker": "No frozen daily equity swing 0–5 candidate cohort or prospective performance report proves the complete daily candidate-count and no-forced-trade behavior across market sessions.",
+      "blocker": "No frozen daily equity swing 0\u20135 candidate cohort or prospective performance report proves the complete daily candidate-count and no-forced-trade behavior across market sessions.",
       "last_audited_at_utc": "2026-11-24T14:23:16Z",
       "commit": "d0d6fc04",
       "test_evidence": [
@@ -6369,7 +6369,7 @@
     },
     {
       "id": "FB-2431",
-      "text": "Schedule one event at completion of every eligible 15m interval (e.g. bar ending 09:30 → predict 09:30–09:45 IST), using exchange-aware calendars and checks for fully observed bars; keep 30m, 60m, EOD as separately labeled horizons.",
+      "text": "Schedule one event at completion of every eligible 15m interval (e.g. bar ending 09:30 \u2192 predict 09:30\u201309:45 IST), using exchange-aware calendars and checks for fully observed bars; keep 30m, 60m, EOD as separately labeled horizons.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -6561,7 +6561,7 @@
     },
     {
       "id": "FB-2503",
-      "text": "Flag BUY exception text (“below N2”) as contradictory to normal BUY (“above N2”); require explicit owner-confirmed interpretation before executable signals. **Acceptance:** Ambiguous BUY variant fails closed.",
+      "text": "Flag BUY exception text (\u201cbelow N2\u201d) as contradictory to normal BUY (\u201cabove N2\u201d); require explicit owner-confirmed interpretation before executable signals. **Acceptance:** Ambiguous BUY variant fails closed.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -6594,7 +6594,7 @@
     },
     {
       "id": "FB-2505",
-      "text": "Flag N2 sell <= 20C Low, N2 buy <= 20C High, and original “20H High” typo; confirm intended comparator, reference bar and inclusive equality. **Acceptance:** Tests show behavior on boundary cases.",
+      "text": "Flag N2 sell <= 20C Low, N2 buy <= 20C High, and original \u201c20H High\u201d typo; confirm intended comparator, reference bar and inclusive equality. **Acceptance:** Tests show behavior on boundary cases.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -6627,7 +6627,7 @@
     },
     {
       "id": "FB-2507",
-      "text": "Specify “significant candle” rigorously: equal upper/lower wick tolerance, both wicks > body or combined wick > body, doji handling, and when checked. **Acceptance:** Explicit fixtures distinguish competing interpretations.",
+      "text": "Specify \u201csignificant candle\u201d rigorously: equal upper/lower wick tolerance, both wicks > body or combined wick > body, doji handling, and when checked. **Acceptance:** Explicit fixtures distinguish competing interpretations.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -6643,7 +6643,7 @@
     },
     {
       "id": "FB-2508",
-      "text": "Define Fibonacci anchors, timezone/session boundaries, daily reset, whether levels come from previous completed day, and levels outside 0–100%; never use current-day final high/low. **Acceptance:** Prior-day-only levels reproduce without lookahead.",
+      "text": "Define Fibonacci anchors, timezone/session boundaries, daily reset, whether levels come from previous completed day, and levels outside 0\u2013100%; never use current-day final high/low. **Acceptance:** Prior-day-only levels reproduce without lookahead.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -6783,11 +6783,11 @@
     },
     {
       "id": "FB-2514",
-      "text": "Implement N1→N2→N3→N4 zigzag state machine, reset/invalidation rules, expiry, same-bar conflict handling and idempotent event replay. **Acceptance:** Deterministic online/replay parity.",
+      "text": "Implement N1\u2192N2\u2192N3\u2192N4 zigzag state machine, reset/invalidation rules, expiry, same-bar conflict handling and idempotent event replay. **Acceptance:** Deterministic online/replay parity.",
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/strategies/four_node/stream.py::FourNodeStateMachine (N1–N4 bounded state, same-side replacement, explicit/session reset, expiry, event-ID idempotence and conflicting-payload rejection)",
+        "src/financial_brain/strategies/four_node/stream.py::FourNodeStateMachine (N1\u2013N4 bounded state, same-side replacement, explicit/session reset, expiry, event-ID idempotence and conflicting-payload rejection)",
         "tests/test_four_node_stream.py (online/batch replay parity, duplicate-event replay, conflicting replay, expiry, session rollover/reset and same-bar conflict fail-closed tests)",
         "Focused Four-Node suite: 44 passed; Ruff and targeted mypy passed.",
         "docs/strategies/four_node/implementation-and-validation-contract.md (Four-Node strategy specification and validation limits)",
@@ -6861,7 +6861,7 @@
     },
     {
       "id": "FB-2518",
-      "text": "Implement D1=|N2−N3| and D2=|entry−N2| with inclusive/exclusive boundaries configurable; original 15/10 pip limits are preserved only for XAU baseline. **Acceptance:** Threshold boundary fixtures pass.",
+      "text": "Implement D1=|N2\u2212N3| and D2=|entry\u2212N2| with inclusive/exclusive boundaries configurable; original 15/10 pip limits are preserved only for XAU baseline. **Acceptance:** Threshold boundary fixtures pass.",
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
@@ -6957,7 +6957,7 @@
     },
     {
       "id": "FB-2522",
-      "text": "Implement the original trailing rule: at +10 pips remove fixed TP and move SL to entry+5 pips for long / entry−5 pips for short; ratchet at each additional +5 pip favorable move. **Acceptance:** State-machine tests cover every threshold and never loosen stops.",
+      "text": "Implement the original trailing rule: at +10 pips remove fixed TP and move SL to entry+5 pips for long / entry\u22125 pips for short; ratchet at each additional +5 pip favorable move. **Acceptance:** State-machine tests cover every threshold and never loosen stops.",
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
@@ -7043,7 +7043,7 @@
     },
     {
       "id": "FB-2526",
-      "text": "Replace forex balance multiplier X with capital-at-risk sizing; retain X=1→0.01 lots per $100 only as original forex demonstration, never apply it to Indian options. **Acceptance:** Risk budget and lot constraints cannot be exceeded.",
+      "text": "Replace forex balance multiplier X with capital-at-risk sizing; retain X=1\u21920.01 lots per $100 only as original forex demonstration, never apply it to Indian options. **Acceptance:** Risk budget and lot constraints cannot be exceeded.",
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
@@ -7334,7 +7334,7 @@
     },
     {
       "id": "FB-2541",
-      "text": "Track funnel: raw pivots → confirmed patterns → qualified setups → buy/sell intents → observed paper fills → closing events → net P&L, including rejects and expirations. **Acceptance:** Every count reconciles to event IDs.",
+      "text": "Track funnel: raw pivots \u2192 confirmed patterns \u2192 qualified setups \u2192 buy/sell intents \u2192 observed paper fills \u2192 closing events \u2192 net P&L, including rejects and expirations. **Acceptance:** Every count reconciles to event IDs.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -7351,7 +7351,7 @@
     },
     {
       "id": "FB-2542",
-      "text": "Add per-trade evidence: N1–N4 coordinates and confirmation times, 20C bands, SMMA8/50/100/200, Fibonacci barriers, D1/D2, spread, SL/TP and exit reason. **Acceptance:** Human-readable trace and machine-verifiable event record.",
+      "text": "Add per-trade evidence: N1\u2013N4 coordinates and confirmation times, 20C bands, SMMA8/50/100/200, Fibonacci barriers, D1/D2, spread, SL/TP and exit reason. **Acceptance:** Human-readable trace and machine-verifiable event record.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -7569,7 +7569,7 @@
           "sha256": "6c83c5354803aa190ab17a45dd639ef8b8edb65e9365ecb62215371fa2bad92a"
         }
       ],
-      "test_result": "Two focused tests and the validator verify exact source refs, registry blob pins, source module counts, the proven PR-36→PR-38 and PR-40→main edges, PR-39 divergence, and fail-closed stale-head detection. Snapshot remains time-bound and does not prove branch behavior."
+      "test_result": "Two focused tests and the validator verify exact source refs, registry blob pins, source module counts, the proven PR-36\u2192PR-38 and PR-40\u2192main edges, PR-39 divergence, and fail-closed stale-head detection. Snapshot remains time-bound and does not prove branch behavior."
     },
     {
       "id": "PA-00-08",
@@ -8847,7 +8847,7 @@
       "status": "PARTIAL",
       "evidence": [
         "`src/financial_brain/execution/oms/stops.py::evaluate_stop` provides side-correct quote triggers: long exits trigger on bid <= stop, short covers on ask >= stop. STOP_MARKET uses the observed executable side, so a gap-through is not filled at the stop price.",
-        "`evaluate_stop_path` now replays timezone-aware observations in timestamp order. The trigger observation arms the order; modeled latency starts at that time; a fill uses only a quote at or after the latency deadline. A STOP_LIMIT may remain live after triggering and fill against a later marketable quote. One snapshot’s displayed quantity bounds the fill; repeated snapshots are not assumed to replenish liquidity.",
+        "`evaluate_stop_path` now replays timezone-aware observations in timestamp order. The trigger observation arms the order; modeled latency starts at that time; a fill uses only a quote at or after the latency deadline. A STOP_LIMIT may remain live after triggering and fill against a later marketable quote. One snapshot\u2019s displayed quantity bounds the fill; repeated snapshots are not assumed to replenish liquidity.",
         "When a triggered stop has no executable depth, it returns no fill. When a stop-limit remains non-marketable, it reports `limit_not_marketable_queue_position_unknown` and does not invent queue priority or a fill.",
         "`StopObservation` now preserves `available_at` separately from source `observed_at`; the evaluator starts stop trigger/latency only when the quote is available and ignores quotes beyond the 30-second maximum source age. `StopExecution` preserves both clocks.",
         "`docs/edge-program/PA-04-09-stop-quote-clock-contract.md` records the clock/freshness contract and remaining integration scope.",
@@ -9096,7 +9096,7 @@
     },
     {
       "id": "PA-05-02",
-      "text": "Separate fixed per-order/per-scrip charges from bps charges; model realistic small-account lot rounding, especially ₹50k–₹2 lakh momentum books.",
+      "text": "Separate fixed per-order/per-scrip charges from bps charges; model realistic small-account lot rounding, especially \u20b950k\u2013\u20b92 lakh momentum books.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -9631,7 +9631,7 @@
         "research.dual_skill_report.build_dual_skill_report computes forecast Brier loss and skill against an explicit null as one scientific outcome, and compounded strategy net return/excess versus a same-session benchmark as a separate economic outcome.",
         "The panels retain distinct forecast/economic source-hash sets and the report defines no combined score; it explicitly labels the economic comparison descriptive and not alpha certification.",
         "Tests verify both panel calculations, the case where positive forecast skill accompanies worse economic performance, and fail-closed missing/duplicate inputs. Three focused tests, Ruff and mypy pass.",
-        "Automatically joining forecasts to one prospective quote-backed and reconciled paper cohort is a separate end-to-end data integration requirement; this checklist item’s two-outcome report is implemented."
+        "Automatically joining forecasts to one prospective quote-backed and reconciled paper cohort is a separate end-to-end data integration requirement; this checklist item\u2019s two-outcome report is implemented."
       ],
       "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
       "last_audited_at_utc": "2026-11-27T02:44:50+05:30",
@@ -9651,7 +9651,7 @@
         "research.fragility.build_fragility_report emits source-hashed descriptive slices by source date, trading session, instrument bucket, regime, exposure bucket, holding-period bucket, cost level, slippage bucket and exclusion filter, and reports top-five instrument concentration.",
         "Every dimension is explicit (including UNKNOWN rather than omission); sparse groups are labeled LOW_SAMPLE, IDs must be unique, and reports preserve both input and output hashes without selecting a winner.",
         "A dedicated source_date field is distinct from the trading session and included in the hashed input and report dimensions. Three focused tests, Ruff and mypy pass.",
-        "The checklist’s fragility-diagnostic capability is implemented. Feeding every prospective cohort and wiring the report into strategy health are separate pipeline requirements, not hidden claims of this item."
+        "The checklist\u2019s fragility-diagnostic capability is implemented. Feeding every prospective cohort and wiring the report into strategy health are separate pipeline requirements, not hidden claims of this item."
       ],
       "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
       "last_audited_at_utc": "2026-11-27T02:34:47+05:30",
@@ -9671,7 +9671,7 @@
         "research.parameter_sensitivity freezes the candidate parameter grid and training/validation/test source identities before scoring, and requires the designated center to be the training-score winner.",
         "The report returns all held-out test values as descriptive-only, never ranks or selects a test winner, and explicitly records that the test period was not used for selection.",
         "A regression test gives a neighboring parameter a much better test score than the training-selected center and confirms the center remains training-selected with no test winner field. Three focused tests, Ruff and mypy pass.",
-        "Wiring every strategy searcher to this contract and running any approved data-backed sensitivity cohort are broader integration/evaluation work; this item’s no-test-selection sensitivity capability is implemented."
+        "Wiring every strategy searcher to this contract and running any approved data-backed sensitivity cohort are broader integration/evaluation work; this item\u2019s no-test-selection sensitivity capability is implemented."
       ],
       "blocker": "PARTIAL: promotion is withheld because the checklist completion evidence gate found: missing_existing_documentation_reference, missing_hashed_acceptance_artifact. Attach accurate item-specific acceptance evidence before restoring COMPLETE.",
       "last_audited_at_utc": "2026-11-27T02:35:35+05:30",
@@ -9862,7 +9862,7 @@
     },
     {
       "id": "PA-07-06",
-      "text": "Reproduce H003's 12–1 momentum divided by trailing 250-day volatility, with safe denominators and missing-history abstention.",
+      "text": "Reproduce H003's 12\u20131 momentum divided by trailing 250-day volatility, with safe denominators and missing-history abstention.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -10223,7 +10223,7 @@
       "evidence": [
         "`portfolio.cross_desk_risk` computes current/shocked portfolio volatility, Euler marginal variance contributions, historical scenario VaR/expected shortfall, and factor exposure from caller-supplied covariance, scenarios and loadings.",
         "`forward_edge.strategy_attribution.attribute_strategy_pnl` reconciles strategy net P&L components to ledger values and emits covariance-based Euler risk contributions by strategy.",
-        "The current components do not estimate each strategy’s marginal expected return, CVaR contribution or expected drawdown under stress as one aligned report; scenario inputs and source lineage remain caller-owned."
+        "The current components do not estimate each strategy\u2019s marginal expected return, CVaR contribution or expected drawdown under stress as one aligned report; scenario inputs and source lineage remain caller-owned."
       ],
       "blocker": "Partial: volatility contributions, scenario portfolio tail losses and per-strategy P&L/risk attribution exist separately, but a per-strategy incremental expected-return, CVaR and expected-drawdown-under-stress decomposition is missing.",
       "last_audited_at_utc": "2026-11-27T04:49:22Z",
@@ -10745,7 +10745,7 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/forward_edge/option_surface.py validates one point-in-time source-hashed quote snapshot, finite expiry/strike terms, quote age and availability, spread limits, Black–Scholes bounds/IV, call monotonicity and butterfly convexity; calendar-spread arbitrage is explicitly not claimed.",
+        "src/financial_brain/forward_edge/option_surface.py validates one point-in-time source-hashed quote snapshot, finite expiry/strike terms, quote age and availability, spread limits, Black\u2013Scholes bounds/IV, call monotonicity and butterfly convexity; calendar-spread arbitrage is explicitly not claimed.",
         "The surface now excludes and records quotes wider than the frozen spread threshold, reports DEGRADED coverage, and still requires at least three clean strikes per expiry before returning a checked surface. tests/test_option_surface.py: 6 focused tests passed, including wide-quote exclusion with surviving arbitrage checks and fail-closed thin coverage. Ruff and mypy passed.",
         "Only synthetic fixture data has been verified; no authorized live-chain coverage, temporal stability, exchange-specific bounds, or calendar-spread test has been evidenced."
       ],
@@ -10756,11 +10756,11 @@
     },
     {
       "id": "PA-10-04",
-      "text": "Implement independently tested Black–Scholes/Black-76 or suitable local pricing approximations for explanatory Greeks; price paper fills from actual quotes, never only theoretical midpoints.",
+      "text": "Implement independently tested Black\u2013Scholes/Black-76 or suitable local pricing approximations for explanatory Greeks; price paper fills from actual quotes, never only theoretical midpoints.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/kernel/options.py implements European Black–Scholes–Merton reference prices, Greeks and bounded implied-volatility inversion with no-arbitrage bounds; the kernel now rejects non-finite rates/dividend yields/prices and invalid solver bounds.",
+        "src/financial_brain/kernel/options.py implements European Black\u2013Scholes\u2013Merton reference prices, Greeks and bounded implied-volatility inversion with no-arbitrage bounds; the kernel now rejects non-finite rates/dividend yields/prices and invalid solver bounds.",
         "tests/test_kernel_options.py covers textbook prices, put-call parity, finite-difference delta/vega, IV round trips, no-arbitrage refusal and invalid numerical inputs. Existing tests/test_paper_options_plan.py and tests/test_option_surface.py verify explanatory surface Greeks while paper plan entries price at observed ask and exits use observed bid; options quote quality requires displayed depth. 33 combined focused tests passed; Ruff and mypy passed.",
         "Model is European BSM and uses supplied carry inputs; exchange-specific settlement/style/early exercise behavior and independent numerical oracle coverage are not established. No live quote session evidence is present."
       ],
@@ -11009,7 +11009,7 @@
     },
     {
       "id": "PA-11-02",
-      "text": "Refrain from optimizing Four-Node on the same 2016–2026 samples until a new preregistered economic mechanism and untouched validation source exist.",
+      "text": "Refrain from optimizing Four-Node on the same 2016\u20132026 samples until a new preregistered economic mechanism and untouched validation source exist.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -11119,7 +11119,7 @@
     },
     {
       "id": "PA-11-09",
-      "text": "Implement N1–N4 pivot confirmation timestamps and trade-time snapshots; chart annotations that appear later must never create earlier entries.",
+      "text": "Implement N1\u2013N4 pivot confirmation timestamps and trade-time snapshots; chart annotations that appear later must never create earlier entries.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -12220,7 +12220,7 @@
       "status": "PARTIAL",
       "evidence": [
         "src/financial_brain/kernel/probability_calibration.py::evaluate_probability_calibration (strict out-of-time holdout, matured labels, model hash, reliability bins and Wilson intervals)",
-        "src/financial_brain/kernel/contextual_calibration.py::evaluate_contextual_calibration (new regime × time-of-day reports; each context must be known by forecast time; low-sample groups remain explicitly uncalibrated)",
+        "src/financial_brain/kernel/contextual_calibration.py::evaluate_contextual_calibration (new regime \u00d7 time-of-day reports; each context must be known by forecast time; low-sample groups remain explicitly uncalibrated)",
         "tests/test_kernel_contextual_calibration.py and tests/test_kernel_probability_calibration.py: 8 passed."
       ],
       "blocker": "Regime and time-of-day contexts are supplied to the report API and are not yet derived from frozen forward-session market features and joined to the durable forecast ledger; prospective calibration cohorts are absent.",
@@ -13512,7 +13512,7 @@
     },
     {
       "id": "SL-00-02",
-      "text": "Generate machine-readable dependency graph of PR #34 and PR #36–#40; reconcile stacked branches without replaying overwritten files as if newly validated.",
+      "text": "Generate machine-readable dependency graph of PR #34 and PR #36\u2013#40; reconcile stacked branches without replaying overwritten files as if newly validated.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -14766,7 +14766,7 @@
     },
     {
       "id": "SL-03-02",
-      "text": "Use one event-sourced learning state machine: `HYPOTHESIS → REGISTERED → TRAINED → OOS_TESTED → SHADOW → FORWARD_CANDIDATE → REVIEWED → RETIRED`.",
+      "text": "Use one event-sourced learning state machine: `HYPOTHESIS \u2192 REGISTERED \u2192 TRAINED \u2192 OOS_TESTED \u2192 SHADOW \u2192 FORWARD_CANDIDATE \u2192 REVIEWED \u2192 RETIRED`.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -15540,25 +15540,25 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-          "src/financial_brain/forward_edge/execution_distribution.py implements finite probability-weighted no-fill/partial/full outcomes and expected fill, cost and notional summaries.",
-          "Provenance distinguishes synthetic stress, observed market inputs and calibrated paper history; every output marks brokerage_execution_observed=false.",
-          "tests/test_execution_distribution.py: 5 passed; Ruff and mypy passed.",
-          "Acceptance evidence: docs/edge-program/SL-04-17-stochastic-execution-distribution-2026-11-30.json."
+        "src/financial_brain/forward_edge/execution_distribution.py implements finite probability-weighted no-fill/partial/full outcomes and expected fill, cost and notional summaries.",
+        "Provenance distinguishes synthetic stress, observed market inputs and calibrated paper history; every output marks brokerage_execution_observed=false.",
+        "tests/test_execution_distribution.py: 5 passed; Ruff and mypy passed.",
+        "Acceptance evidence: docs/edge-program/SL-04-17-stochastic-execution-distribution-2026-11-30.json."
       ],
-        "blocker": "Probabilities are caller-supplied and not empirically calibrated; ForwardSessionRunner and learner transitions do not yet consume the distribution, and no broker-fill reconciliation is wired.",
-        "last_audited_at_utc": "2026-11-30T00:30:00Z",
-        "commit": null,
+      "blocker": "Probabilities are caller-supplied and not empirically calibrated; ForwardSessionRunner and learner transitions do not yet consume the distribution, and no broker-fill reconciliation is wired.",
+      "last_audited_at_utc": "2026-11-30T00:30:00Z",
+      "commit": null,
       "test_evidence": [
-          "python -m pytest -q tests/test_execution_distribution.py: 5 passed.",
-          "python -m ruff check src/financial_brain/forward_edge/execution_distribution.py tests/test_execution_distribution.py: passed.",
-          "python -m mypy src/financial_brain/forward_edge/execution_distribution.py: passed."
-        ],
-        "acceptance_artifacts": [
-          {
-            "path": "docs/edge-program/SL-04-17-stochastic-execution-distribution-2026-11-30.json",
-            "sha256": "f1f603a6c237e86e7b15215188ce4beb58cb12532b3d6a5e509fe8b6ea68db9d"
-          }
-        ]
+        "python -m pytest -q tests/test_execution_distribution.py: 5 passed.",
+        "python -m ruff check src/financial_brain/forward_edge/execution_distribution.py tests/test_execution_distribution.py: passed.",
+        "python -m mypy src/financial_brain/forward_edge/execution_distribution.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-04-17-stochastic-execution-distribution-2026-11-30.json",
+          "sha256": "f1f603a6c237e86e7b15215188ce4beb58cb12532b3d6a5e509fe8b6ea68db9d"
+        }
+      ]
     },
     {
       "id": "SL-04-18",
@@ -15566,24 +15566,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-          "src/financial_brain/learning/differential.py compares each supplied learner checkpoint's cash and positions with a canonical OMS/double-entry-ledger rebuild and rejects unreconciled books.",
-          "tests/test_learning_differential.py builds canonical before-fill/after-fill snapshots and verifies exact agreement plus cash, position, ledger and timestamp mismatch detection; 15 combined tests with POMDP passed, Ruff and mypy passed.",
-          "Acceptance evidence: docs/edge-program/SL-04-18-transition-differential-checks-2026-11-30.json."
+        "src/financial_brain/learning/differential.py compares each supplied learner checkpoint's cash and positions with a canonical OMS/double-entry-ledger rebuild and rejects unreconciled books.",
+        "tests/test_learning_differential.py builds canonical before-fill/after-fill snapshots and verifies exact agreement plus cash, position, ledger and timestamp mismatch detection; 15 combined tests with POMDP passed, Ruff and mypy passed.",
+        "Acceptance evidence: docs/edge-program/SL-04-18-transition-differential-checks-2026-11-30.json."
       ],
-        "blocker": "ForwardSessionRunner does not yet invoke comparison after each transition; differential state omits margin, reservations, per-order states and P&L; test evidence is fixture-only.",
-        "last_audited_at_utc": "2026-11-30T00:45:00Z",
-        "commit": null,
+      "blocker": "ForwardSessionRunner does not yet invoke comparison after each transition; differential state omits margin, reservations, per-order states and P&L; test evidence is fixture-only.",
+      "last_audited_at_utc": "2026-11-30T00:45:00Z",
+      "commit": null,
       "test_evidence": [
-          "python -m pytest -q tests/test_learning_differential.py tests/test_learning_pomdp.py: 15 passed.",
-          "python -m ruff check src/financial_brain/learning/differential.py tests/test_learning_differential.py: passed.",
-          "python -m mypy src/financial_brain/learning/differential.py: passed."
-        ],
-        "acceptance_artifacts": [
-          {
-            "path": "docs/edge-program/SL-04-18-transition-differential-checks-2026-11-30.json",
-            "sha256": "0f3b1d6025d7e4e03ffc61275cfe025c793b4d35fae591742b0443adf3bf5f86"
-          }
-        ]
+        "python -m pytest -q tests/test_learning_differential.py tests/test_learning_pomdp.py: 15 passed.",
+        "python -m ruff check src/financial_brain/learning/differential.py tests/test_learning_differential.py: passed.",
+        "python -m mypy src/financial_brain/learning/differential.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-04-18-transition-differential-checks-2026-11-30.json",
+          "sha256": "0f3b1d6025d7e4e03ffc61275cfe025c793b4d35fae591742b0443adf3bf5f86"
+        }
+      ]
     },
     {
       "id": "SL-04-19",
@@ -15796,7 +15796,7 @@
       "status": "PARTIAL",
       "evidence": [
         "Added frozen risk penalty policy with metric coefficients, version, preregistration timestamp and coefficient evidence hash.",
-        "Penalty calculation requires the exact portfolio snapshot’s hard gate to pass and reports components separately as diagnostic only.",
+        "Penalty calculation requires the exact portfolio snapshot\u2019s hard gate to pass and reports components separately as diagnostic only.",
         "Acceptance artifact: docs/edge-program/SL-05-07-frozen-risk-penalty-2026-11-30.json."
       ],
       "blocker": "No immutable governed preregistration registry or end-to-end ForwardSessionRunner/learner integration; coefficients lack prospective calibration.",
@@ -16173,13 +16173,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Option surface/risk and multi-leg executability modules validate stale/missing/leg quotes in selected paths; an exact-contract depth curve over expiry and strikes is not built from permitted snapshots."
+        "Added exact-contract, source-hashed option depth snapshots with staleness, availability, expiry, contract identity and crossed-book gates.",
+        "Added displayed-depth buy/sell VWAP curves and requested-size spread estimates; requests exceeding displayed depth return unavailable.",
+        "Acceptance artifact: docs/edge-program/SL-06-04-option-depth-curve-2026-11-30.json."
       ],
-      "blocker": "Historical/live option quote coverage and entitlements are incomplete.",
-      "last_audited_at_utc": "2026-11-24T21:10:00Z",
-      "commit": "4bd28f7e",
+      "blocker": "Historical/live option depth entitlements and coverage remain incomplete; production option ranking, execution, OMS and reports do not consume the curve.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "74918a6f",
       "test_evidence": [
-        "Source audit of effective cost schedules, execution feasibility/scenarios, cost sensitivity, capacity, execution receipts, cost models, capital scaling and portfolio accounting; no new SL-06 implementation claimed."
+        "python -m pytest tests/test_option_depth_curve.py tests/test_option_surface.py tests/test_forward_edge_options_spread.py -q: 39 passed.",
+        "ruff check src/financial_brain/forward_edge/option_depth_curve.py tests/test_option_depth_curve.py: passed.",
+        "mypy src/financial_brain/forward_edge/option_depth_curve.py tests/test_option_depth_curve.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-06-04-option-depth-curve-2026-11-30.json",
+          "sha256": "d3686d7d18ab95a798853744819de1365edb24ac4c4560218f73ec3e887decf7"
+        }
       ]
     },
     {
@@ -17214,7 +17224,7 @@
     },
     {
       "id": "SL-10-13",
-      "text": "Prohibit comparing one algorithm trained on 2016–2025 to an inferior baseline trained on older or less complete periods.",
+      "text": "Prohibit comparing one algorithm trained on 2016\u20132025 to an inferior baseline trained on older or less complete periods.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -18711,7 +18721,7 @@
     },
     {
       "id": "SL-16-01",
-      "text": "Define hierarchy levels: global risk governor → desk budget → strategy family → instrument proposal → execution timing.",
+      "text": "Define hierarchy levels: global risk governor \u2192 desk budget \u2192 strategy family \u2192 instrument proposal \u2192 execution timing.",
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
@@ -19031,7 +19041,7 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "PrequentialJournal enforces predict/seal → later observe → later shadow update; no one-step forecast scoring is computed by the journal."
+        "PrequentialJournal enforces predict/seal \u2192 later observe \u2192 later shadow update; no one-step forecast scoring is computed by the journal."
       ],
       "blocker": "No scoring calculation or callable learner update is integrated with the causal journal.",
       "last_audited_at_utc": "2026-11-24T23:25:00+05:30",
@@ -22411,7 +22421,7 @@
     },
     {
       "id": "SL-27-02",
-      "text": "Create evidence graph from hypothesis → inputs → model → backtest → critiques → outcomes → promotion decision.",
+      "text": "Create evidence graph from hypothesis \u2192 inputs \u2192 model \u2192 backtest \u2192 critiques \u2192 outcomes \u2192 promotion decision.",
       "source_checked": false,
       "status": "UNASSESSED",
       "evidence": [],
@@ -23641,7 +23651,7 @@
     },
     {
       "id": "SL-33-11",
-      "text": "Implement end-to-end fixture campaign: auto-propose → register → train → falsify → shadow → reject known bad strategy.",
+      "text": "Implement end-to-end fixture campaign: auto-propose \u2192 register \u2192 train \u2192 falsify \u2192 shadow \u2192 reject known bad strategy.",
       "source_checked": false,
       "status": "UNASSESSED",
       "evidence": [],
