@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 860,
+  "source_count": 861,
   "sources": [
     {
       "capability_ids": [],
@@ -19,6 +19,7 @@
       "human_owner": null,
       "imports": [
         "contracts",
+        "experiment_contracts",
         "permissions",
         "rejections",
         "reports",
@@ -28,7 +29,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/__init__.py",
-      "source_sha256": "b853a6e3ed1c161e618808bf17e50445efc528ef9c228616836b1d8db1f78d3f",
+      "source_sha256": "58ef0f18765271a6d974a4b79c8a2e155ed77fee7f68ac110daed211698bf09c",
       "test_paths": []
     },
     {
@@ -86,6 +87,24 @@
       "parse_status": "ok",
       "source": "src/financial_brain/agents/evaluate.py",
       "source_sha256": "b2049f3c1b8d1bcfe1edc8b526a5122466643e2322b6c6ab81f689788d95a6d0",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "re"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/experiment_contracts.py",
+      "source_sha256": "368a21c73193816c6f9cc5dc11ac16b75947a056366f6fdae522028eb575eef0",
       "test_paths": []
     },
     {
@@ -10421,7 +10440,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/learning/lifecycle.py",
-      "source_sha256": "3de86db6e3aa6112797f6794151a59b5835454cd02b7816521cc98709ba96218",
+      "source_sha256": "862f680feeb6fe8c4bf434d9c3a6ce9447837ab96a52d0fe6481193a8860c76a",
       "test_paths": []
     },
     {
@@ -15729,6 +15748,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 825,
+  "unassessed_count": 826,
   "unassigned_role_count": 491
 }

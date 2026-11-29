@@ -34,6 +34,13 @@ from .rejections import (
 )
 from .runtime_budget import ResearchRuntimeBudget, ResearchRuntimeLimits, RuntimeBudgetError
 from .reports import ExperimentReport, ExperimentReportError, ValidationEvidence
+from .experiment_contracts import (
+    DataContract,
+    ExperimentContractBundle,
+    ExperimentContractError,
+    ProtocolContract,
+    RewardContract,
+)
 
 __all__ = [
     "AgentContractError", "AgentReport", "AuditRequest", "Auditor", "EvaluationResult",
@@ -47,5 +54,7 @@ __all__ = [
     "evaluate_research_gate",
     "ResearchRuntimeBudget", "ResearchRuntimeLimits", "RuntimeBudgetError",
     "ExperimentReport", "ExperimentReportError", "ValidationEvidence",
+    "DataContract", "RewardContract", "ProtocolContract", "ExperimentContractBundle",
+    "ExperimentContractError",
     "RiskVerdict",
 ]

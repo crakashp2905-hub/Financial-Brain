@@ -24,6 +24,7 @@ def identity(trial_id="trial-1"):
         dataset_sha256="b" * 64,
         feature_set=("atr_14", "returns_1m", "volume_zscore"),
         feature_schema_sha256="c" * 64,
+        contract_bundle_sha256="1" * 64,
         action_space=("BUY", "NO_TRADE"),
         reward_definition_sha256="d" * 64,
         code_sha256="e" * 64,

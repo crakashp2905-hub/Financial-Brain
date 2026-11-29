@@ -78,6 +78,7 @@ class TrialIdentity:
     dataset_sha256: str
     feature_set: tuple[str, ...]
     feature_schema_sha256: str
+    contract_bundle_sha256: str
     action_space: tuple[str, ...]
     reward_definition_sha256: str
     code_sha256: str
@@ -87,7 +88,8 @@ class TrialIdentity:
         for field in ("trial_id", "family", "horizon", "dataset_version"):
             _text(getattr(self, field), field)
         for field in ("hypothesis_sha256", "dataset_sha256", "feature_schema_sha256",
-                      "reward_definition_sha256", "code_sha256", "cost_model_sha256"):
+                      "contract_bundle_sha256", "reward_definition_sha256", "code_sha256",
+                      "cost_model_sha256"):
             _sha(getattr(self, field), field)
         for field in ("universe", "feature_set", "action_space"):
             values = getattr(self, field)

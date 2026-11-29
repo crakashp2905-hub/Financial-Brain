@@ -2,7 +2,7 @@
 
 `learning.lifecycle.LearningLifecycle` persists one globally ordered, append-only SQLite event stream for a frozen research trial. Its intended path is exactly `HYPOTHESIS → REGISTERED → TRAINED → OOS_TESTED → SHADOW → FORWARD_CANDIDATE → REVIEWED → RETIRED`; a trial may also be retired early by an authorized reviewer, evaluator, or system-safety actor. Skips, backdated events, conflicting retries, mutation, and revival after retirement fail closed. `REVIEWED` requires a human reviewer and an approval receipt.
 
-Each trial freezes hypothesis, family, sorted instrument universe, horizon, named dataset version and dataset SHA-256, explicit sorted feature set and feature-schema SHA-256, action space, reward definition, code, and cost-model hashes. The database uses WAL with FULL synchronous commits, immutable trial/event triggers, idempotent event IDs, and a global SHA-256 previous-event chain. `verify()` replays the stream, checks every event/identity digest and validates lifecycle transitions.
+Each trial freezes hypothesis, family, sorted instrument universe, horizon, named dataset version and dataset SHA-256, explicit sorted feature set and feature-schema SHA-256, a content-addressed data/reward/protocol contract bundle, action space, reward definition, code, and cost-model hashes. The database uses WAL with FULL synchronous commits, immutable trial/event triggers, idempotent event IDs, and a global SHA-256 previous-event chain. `verify()` replays the stream, checks every event/identity digest and validates lifecycle transitions.
 
 ## Verification
 

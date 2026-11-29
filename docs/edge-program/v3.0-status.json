@@ -14773,7 +14773,7 @@
         "src/financial_brain/learning/lifecycle.py defines one append-only, hash-chained trial lifecycle with immutable trial identity and the exact requested HYPOTHESIS through RETIRED path.",
         "The lifecycle enforces role-specific transitions, no skips/backdating/replay conflicts, human receipt on REVIEWED, terminal retirement, and replay verification.",
         "docs/research/learning-lifecycle-state-machine-v1.md documents the independent evidence from tests and explicitly identifies that existing PolicyRegistry/campaign/executor/paper-book paths are not yet integrated, so the full one-source-of-truth requirement is not complete.",
-        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 4650bacbf4993e6b358d15988e9831762a30f0da4048183f2b21b4610b7c699c)"
+        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 3298d8e2a7ecbdcab6808bd056c359f186f67b80fc9c799b9db9f59578d43552)"
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-29T16:20:12Z",
@@ -14788,7 +14788,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json",
-          "sha256": "4650bacbf4993e6b358d15988e9831762a30f0da4048183f2b21b4610b7c699c"
+          "sha256": "3298d8e2a7ecbdcab6808bd056c359f186f67b80fc9c799b9db9f59578d43552"
         }
       ]
     },
@@ -14799,7 +14799,7 @@
       "status": "COMPLETE",
       "evidence": [
         "src/financial_brain/learning/lifecycle.py and tests/test_learning_lifecycle.py (frozen typed identity, immutability and rejection tests)",
-        "docs/edge-program/SL-03-03-trial-identity-acceptance-2026-11-29.json (SHA-256 e4a5e756faccce03302d21fbc944fa186d4a8d1dd246ae5fd7a0bc652d1fefda)"
+        "docs/edge-program/SL-03-03-trial-identity-acceptance-2026-11-29.json (SHA-256 5af7119009696d58f0ffc3a6c6caa9012c4906d452ae0a8eda813408485b91bd)"
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-29T16:31:37Z",
@@ -14812,7 +14812,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-03-trial-identity-acceptance-2026-11-29.json",
-          "sha256": "e4a5e756faccce03302d21fbc944fa186d4a8d1dd246ae5fd7a0bc652d1fefda"
+          "sha256": "5af7119009696d58f0ffc3a6c6caa9012c4906d452ae0a8eda813408485b91bd"
         }
       ]
     },
@@ -14845,7 +14845,7 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "docs/edge-program/SL-03-05-paper-recommendation-acceptance-2026-11-29.json (SHA-256 875dbce94f02d559a415a973ef1cb707d7b9f6b15603c29bda6d616ab14602e5)"
+        "docs/edge-program/SL-03-05-paper-recommendation-acceptance-2026-11-29.json (SHA-256 75d31d5e4a771d09aa6c3f571311f22ffbc680176d0736f1e9aae94ad58f803e)"
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-29T16:42:49Z",
@@ -14853,7 +14853,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-05-paper-recommendation-acceptance-2026-11-29.json",
-          "sha256": "875dbce94f02d559a415a973ef1cb707d7b9f6b15603c29bda6d616ab14602e5"
+          "sha256": "75d31d5e4a771d09aa6c3f571311f22ffbc680176d0736f1e9aae94ad58f803e"
         }
       ],
       "test_evidence": [
@@ -15003,12 +15003,25 @@
     {
       "id": "SL-03-12",
       "text": "Implement data/reward/protocol contracts as schemas with Pydantic or pure typed validators, pinned by hashes.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "docs/edge-program/SL-03-12-pinned-experiment-contracts-acceptance-2026-11-29.json (SHA-256 5027aaf128c2e3998cdd2c1200055781d37fd000d88c0c6bcbb628a16c5cda22)"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-29T17:12:46Z",
+      "commit": null,
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-03-12-pinned-experiment-contracts-acceptance-2026-11-29.json",
+          "sha256": "5027aaf128c2e3998cdd2c1200055781d37fd000d88c0c6bcbb628a16c5cda22"
+        }
+      ],
+      "test_evidence": [
+        "python -m pytest -q tests/test_agent_experiment_contracts.py: 13 passed",
+        "Ruff passed",
+        "mypy passed"
+      ]
     },
     {
       "id": "SL-03-13",
@@ -24231,6 +24244,7 @@
       "SL-03-09",
       "SL-03-10",
       "SL-03-11",
+      "SL-03-12",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24618,15 +24632,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1155,
+    "audited_count": 1156,
     "status_counts": {
-      "COMPLETE": 125,
+      "COMPLETE": 126,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 1019,
-      "UNASSESSED": 223
+      "UNASSESSED": 222
     },
-    "verified_complete_count": 125,
+    "verified_complete_count": 126,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24784,10 +24798,10 @@
     "evidence_update": "SL-03-02 advanced to PARTIAL: an append-only event-sourced lifecycle now enforces the requested trial states, human review receipt, immutability, retry safety, time ordering, and replay verification. Integration with the existing policy registry, research campaign, experiment executor/evaluator and paper operations remains open."
   },
   "counts_by_status": {
-    "COMPLETE": 125,
+    "COMPLETE": 126,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 1019,
-    "UNASSESSED": 223
+    "UNASSESSED": 222
   }
 }

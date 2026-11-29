@@ -4,7 +4,7 @@
   "title": "Use one event-sourced learning state machine from HYPOTHESIS through RETIRED",
   "status": "PARTIAL",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-29T16:53:07Z",
+  "verified_at_utc": "2026-11-29T17:12:46Z",
   "acceptance": [
     "A frozen trial identity and initial HYPOTHESIS event are persisted atomically.",
     "The exact sequential REGISTERED, TRAINED, OOS_TESTED, SHADOW, FORWARD_CANDIDATE, REVIEWED and RETIRED path is enforced; authorized early retirement is terminal.",
@@ -14,10 +14,10 @@
     "Focused tests, Ruff and mypy pass."
   ],
   "source_sha256": {
-    "src/financial_brain/learning/lifecycle.py": "4408a1e501b4f883fc2162c807e5bd16156388df41217c8c2d9c058198fc91ea",
+    "src/financial_brain/learning/lifecycle.py": "c5c4d1009a0204d8e9761d458b07f74b76f141ae031a3349cd4aeaed569de9f0",
     "src/financial_brain/learning/__init__.py": "a6763b97f16360b680388f30d7d304f3879025807b03cc24785fb0955164e7f2",
-    "tests/test_learning_lifecycle.py": "af6f47719af92a75186a0b4497b2265658430af234e19b76141f363266b16f52",
-    "docs/research/learning-lifecycle-state-machine-v1.md": "dd9f624b70ea13ca00ab9bd4e1fa111af6c430c3f91d93ad7ae18f5e964a5b8f"
+    "tests/test_learning_lifecycle.py": "1dfcb4b3dbe190866fbe6c75acc83a441aeaf2bcee6c6bf8422a8cba549a4429",
+    "docs/research/learning-lifecycle-state-machine-v1.md": "b114fe02adfc50a1ff9222e11b1bc835f42a261b8006233a4b10028a53379339"
   },
   "verification": [
     {
