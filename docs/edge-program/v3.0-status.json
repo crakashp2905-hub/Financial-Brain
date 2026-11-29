@@ -16273,13 +16273,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Cash-only sessions are included in portfolio alpha, canonical ledger holds cash, and MF/ETF dividend/distribution modules exist; monthly equity book cash drag and distributions are not integrated into one learner economics report."
+        "Added a reconciled monthly economics record for price P&L, distributions, cash interest, execution costs, external flows and closing equity.",
+        "Compounds only contiguous complete months; exposes a separate modeled idle-cash opportunity cost and requires source-event hashes.",
+        "Acceptance artifact: docs/edge-program/SL-06-08-monthly-book-economics-2026-11-30.json."
       ],
-      "blocker": "Monthly book and distribution clocks remain split.",
-      "last_audited_at_utc": "2026-11-24T21:10:00Z",
-      "commit": "4bd28f7e",
+      "blocker": "Monthly records are not yet populated from the canonical ledger or actual distribution clocks; cash-drag calculation is an explicit scenario, not a causal estimate.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "a9903954",
       "test_evidence": [
-        "Source audit of effective cost schedules, execution feasibility/scenarios, cost sensitivity, capacity, execution receipts, cost models, capital scaling and portfolio accounting; no new SL-06 implementation claimed."
+        "python -m pytest tests/test_monthly_equity_economics.py -q: 7 passed.",
+        "ruff check src/financial_brain/learning/monthly_equity_economics.py tests/test_monthly_equity_economics.py: passed.",
+        "mypy src/financial_brain/learning/monthly_equity_economics.py tests/test_monthly_equity_economics.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-06-08-monthly-book-economics-2026-11-30.json",
+          "sha256": "d64ad093d38f03f25758c734e8245a3037cf5a67c4678ba27a2ff0131ddfd142"
+        }
       ]
     },
     {
