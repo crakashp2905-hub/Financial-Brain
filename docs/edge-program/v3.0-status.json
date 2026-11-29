@@ -16248,13 +16248,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Whole-unit and lot-size constraints, cost schedules and capital scaling primitives exist; no documented small-capital H005/H003/P3 account sensitivity run at INR 50k/2L/10L is included."
+        "Added a fixed-weight small-account scenario runner for H005/H003/P3 at INR 50k, 2L and 10L with whole-share rounding and itemized Indian cost components.",
+        "Runner hashes frozen strategy books, cost schedule and output; no strategy weights are optimized and output is explicitly scenario-only.",
+        "Acceptance artifact: docs/edge-program/SL-06-07-small-account-scenarios-2026-11-30.json."
       ],
-      "blocker": "Specified scenarios and strategy-comparable runs are missing.",
-      "last_audited_at_utc": "2026-11-24T21:10:00Z",
-      "commit": "4bd28f7e",
+      "blocker": "Actual point-in-time book/price/outcome snapshots were not supplied to generate empirical scenario figures; configured impact remains uncalibrated and the runner is not in paper-session evidence exports.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "7f905237",
       "test_evidence": [
-        "Source audit of effective cost schedules, execution feasibility/scenarios, cost sensitivity, capacity, execution receipts, cost models, capital scaling and portfolio accounting; no new SL-06 implementation claimed."
+        "python -m pytest tests/test_strategy_small_account_sweep.py tests/test_account_size_sweep.py -q: 8 passed.",
+        "ruff check src/financial_brain/execution/strategy_small_account_sweep.py tests/test_strategy_small_account_sweep.py: passed.",
+        "mypy src/financial_brain/execution/strategy_small_account_sweep.py tests/test_strategy_small_account_sweep.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-06-07-small-account-scenarios-2026-11-30.json",
+          "sha256": "ea45521286e09e3c022d6857b19dcc4a59978376b02930583de7ac23d421fa64"
+        }
       ]
     },
     {
