@@ -66,6 +66,19 @@
       "boundary": "Compares frozen paired session-level cost-net returns with N2, opening-range, exposure-matched random and no-trade controls using dependence-aware block-bootstrap intervals. It cannot create market results, authenticate upstream fills/costs or repair a contaminated holdout."
     },
     {
+      "id": "risk_aware_contextual_option_bandit",
+      "category": "learning",
+      "owner": "src/financial_brain/learning/options_bandit.py",
+      "owner_symbol": "ContextualOptionBandit",
+      "implementations": [
+        "src/financial_brain/learning/off_policy.py",
+        "src/financial_brain/learning/trajectory.py",
+        "tests/test_options_bandit.py",
+        "docs/research/options-contextual-bandit-v1.md"
+      ],
+      "boundary": "Research-only per-horizon ridge bandit for exact observed-quote long-option candidates versus explicit NO_TRADE. It uses hard premium/stress limits, uncertainty-adjusted after-cost edge, logged propensity and support-checked one-step OPE. The prototype is in-memory, has no runner/crash-recovery integration, and cannot authenticate quote rights or promote a policy."
+    },
+    {
       "id": "strategy_identity_lifecycle",
       "category": "strategy",
       "owner": "src/financial_brain/forward_edge/registry.py",
@@ -2788,6 +2801,66 @@
       "path": "src/financial_brain/kernel/trade_economics_receipt.py",
       "module_role": "canonical_contract_or_signal_output",
       "module_owner": "src/financial_brain/kernel/trade_economics_receipt.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/bellman.py",
+      "path": "src/financial_brain/learning/bellman.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/bellman.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/execution_reward.py",
+      "path": "src/financial_brain/learning/execution_reward.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/execution_reward.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/hierarchy.py",
+      "path": "src/financial_brain/learning/hierarchy.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/hierarchy.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/off_policy.py",
+      "path": "src/financial_brain/learning/off_policy.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/off_policy.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/options_bandit.py",
+      "path": "src/financial_brain/learning/options_bandit.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/options_bandit.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/policy_registry.py",
+      "path": "src/financial_brain/learning/policy_registry.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/policy_registry.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/prequential.py",
+      "path": "src/financial_brain/learning/prequential.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/prequential.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/risk_distribution.py",
+      "path": "src/financial_brain/learning/risk_distribution.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/risk_distribution.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/trajectory.py",
+      "path": "src/financial_brain/learning/trajectory.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/trajectory.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/world_model.py",
+      "path": "src/financial_brain/learning/world_model.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/world_model.py"
     },
     {
       "capability_id": "module:src/financial_brain/opportunity/conditions.py",

@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 833,
+  "source_count": 834,
   "sources": [
     {
       "capability_ids": [],
@@ -10026,6 +10026,29 @@
         "datetime",
         "hashlib",
         "json",
+        "math",
+        "numpy",
+        "off_policy",
+        "trajectory",
+        "types",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/learning/options_bandit.py",
+      "source_sha256": "8d4972c9e46a6a14b88549888e99859173132981f94fac1d9a57e1545c7a53d1",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
         "pathlib",
         "re",
         "sqlite3",
@@ -15181,6 +15204,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 798,
-  "unassigned_role_count": 482
+  "unassessed_count": 799,
+  "unassigned_role_count": 483
 }

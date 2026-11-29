@@ -31,6 +31,10 @@ CAPABILITIES = [
      "owner": "src/financial_brain/evaluation/matched_baselines.py", "owner_symbol": "compare_matched_baselines",
      "implementations": ["scripts/research/compare_matched_baselines.py", "tests/test_matched_baselines.py", "docs/research/matched-baseline-comparison-v1.md"],
      "boundary": "Compares frozen paired session-level cost-net returns with N2, opening-range, exposure-matched random and no-trade controls using dependence-aware block-bootstrap intervals. It cannot create market results, authenticate upstream fills/costs or repair a contaminated holdout."},
+    {"id": "risk_aware_contextual_option_bandit", "category": "learning",
+     "owner": "src/financial_brain/learning/options_bandit.py", "owner_symbol": "ContextualOptionBandit",
+     "implementations": ["src/financial_brain/learning/off_policy.py", "src/financial_brain/learning/trajectory.py", "tests/test_options_bandit.py", "docs/research/options-contextual-bandit-v1.md"],
+     "boundary": "Research-only per-horizon ridge bandit for exact observed-quote long-option candidates versus explicit NO_TRADE. It uses hard premium/stress limits, uncertainty-adjusted after-cost edge, logged propensity and support-checked one-step OPE. The prototype is in-memory, has no runner/crash-recovery integration, and cannot authenticate quote rights or promote a policy."},
     {"id": "strategy_identity_lifecycle", "category": "strategy", "owner": "src/financial_brain/forward_edge/registry.py",
      "owner_symbol": "StrategySpec", "implementations": ["src/financial_brain/forward_edge/strategy_adapter.py", "src/financial_brain/forward_edge/parameter_freeze.py"],
      "boundary": "Canonical version, benchmark, status-transition and paper eligibility registry. AlgorithmSpec remains the algorithm behavior/clock contract."},
@@ -134,6 +138,7 @@ def module_inventory() -> list[dict[str, str]]:
                          ("portfolio", "portfolio_allocation_or_accounting"),
                          ("execution", "execution_or_cost_model"),
                          ("costs", "transaction_cost_model"),
+                         ("learning", "offline_learning_or_bandit"),
                          ("execution/oms", "broker_oms_component"), ("paper", "paper_engine_or_output"),
                          ("interfaces", "api_or_mcp_output"), ("api", "api_output"),
                          ("commands", "command_output")):
