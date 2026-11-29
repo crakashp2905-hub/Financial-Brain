@@ -1,0 +1,76 @@
+{
+  "schema": "fb.checklist.partial_implementation.v1",
+  "requirement_id": "SL-26-08",
+  "status": "PARTIAL",
+  "title": "Prepare clean-room scratch worktrees and deny protected holdout access through the agent interface",
+  "verified_at_utc": "2026-11-29T04:34:50Z",
+  "verification_commit": "445fb75a",
+  "source_sha256": {
+    "src/financial_brain/research/clean_room.py": "8199fdf7244de695a38a660550cba292b5a66c6beeebe3585e92f31bd0340b41",
+    "src/financial_brain/cli.py": "70e2ed65f6529657934ca441df3efbb4c2fe0546512099cc171f8dd8fdaf66e2",
+    "tests/test_research_clean_room.py": "967c5d2b52bf7e3a893a14f2c109d94afaa25f82c6edf7d969ed8abee316411a",
+    "tests/test_holdout_access.py": "dddaa476b47d954f97d25f74fade020b7bafaa52915dbc2805c2bdab46188a1e",
+    "tests/test_sealed_holdout_consumers.py": "c47abbad3c725319c22c3d19102ea12081f6e4c703070b1c93889bcabe2e21cd",
+    "docs/research/clean-room-v1.md": "bcef047415ab722896c83b2fc586a98e1fcbea70f386da4d606cc2e2c5a3fe52",
+    "docs/audits/capability-matrix.v2.json": "6d4d73756c7ba7fe8b1b9e8b8705b86752141142924938a0b96f08fedbbea833",
+    "scripts/capability_ownership.py": "d6440932884eb141caa5dd06445e7db58c391dfbb1889a7cdc4aa4d06ba877eb",
+    "docs/edge-program/capability-ownership.v1.json": "0898095749805df56bd19fd32349ca8dbc9c1186341a753b035e1c9256b755d5",
+    "docs/edge-program/source-inventory.v2.json": "3478a57a3ff5990596a97e163192e5aa5d95be2ec2daab3fdd2f15c7ac344d78",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "f6fa555494aa1559a5d502b980de17dc7636692b72b42d3ab9c3ffe88906c957"
+  },
+  "verification": [
+    {
+      "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_research_clean_room.py tests/test_holdout_access.py tests/test_sealed_holdout_consumers.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_budget.py tests/test_capability_ownership.py tests/test_capability_matrix.py tests/test_source_inventory.py -q --tb=short --basetemp .pytest-cleanroom",
+      "exit_code": 0,
+      "result": "57 passed in 83.31 seconds. Includes real temporary Git repository/worktree creation, exact-commit and clean-state checks, source/scratch/holdout path separation, path-deny policy, no-op on existing run paths, and existing owner-approved sealed-holdout access controls."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/research/clean_room.py src/financial_brain/cli.py scripts/capability_ownership.py tests/test_research_clean_room.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/research/clean_room.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    },
+    {
+      "command": "python scripts/validate_capability_matrix.py",
+      "exit_code": 0,
+      "result": "Capability matrix paths and conservative statuses verified."
+    },
+    {
+      "command": "python scripts/capability_ownership.py --check",
+      "exit_code": 0,
+      "result": "Capability ownership inventory verified (28 contracts, 585 modules)."
+    },
+    {
+      "command": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check",
+      "exit_code": 0,
+      "result": "829 Python files; 796 unassessed; 481 role-unassigned; inventory current."
+    },
+    {
+      "command": "python scripts/forward_engine_graph.py --check",
+      "exit_code": 0,
+      "result": "Forward-engine dependency graph verified."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "No whitespace errors."
+    }
+  ],
+  "implemented": [
+    "fb research-clean-room prepare creates a detached Git worktree at an exact lowercase commit ID and verifies the worktree HEAD and clean state.",
+    "Creation refuses a dirty source checkout, unsafe/reused run IDs, existing worktree or manifest paths, overlapping source/scratch/protected-holdout roots, or manifest placement inside scratch/protected roots.",
+    "The manifest omits the protected holdout path and binds source commit/tree, agent/run IDs, allowed/denied actions, and explicit absence of order authority.",
+    "authorize_path_access mediates reads to source/scratch, writes to scratch only, and denies protected holdout and unrelated paths; existing sealed-dataset APIs continue to require one-time owner-signed approval."
+  ],
+  "unmet_requirements": [
+    "A Git worktree shares the repository object database and is not an OS security boundary.",
+    "The mediated path policy is not yet wired to an isolated generated-code worker; a process sharing the same OS identity can bypass it with direct filesystem access.",
+    "No real protected dataset was provisioned, opened, or evaluated by this package. Protected storage must be deployed outside all agent-visible roots.",
+    "SL-26-10 process isolation, filesystem/import allowlists, and resource limits remain unimplemented and are required before denied-access protection can be claimed end to end."
+  ],
+  "disposition": "PARTIAL; retain NOT_STARTED→PARTIAL assessment and do not count as a completed checklist item."
+}

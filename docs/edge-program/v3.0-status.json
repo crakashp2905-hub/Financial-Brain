@@ -21021,15 +21021,28 @@
       "id": "SL-26-08",
       "text": "Create clean-room scratch worktrees and denied-access protected holdout datasets for unapproved agents.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "Source audit found no implementation of the required operating-system isolation/pinned code sandbox or the specified control; current fixture rehearsal does not satisfy this checklist item."
+        "src/financial_brain/research/clean_room.py::prepare_clean_room creates a detached exact-commit Git worktree only from a clean source checkout, validates path disjointness, verifies the worktree commit/state, and emits a hash-bound manifest that omits the protected holdout path.",
+        "src/financial_brain/research/clean_room.py::authorize_path_access mediates reads to source/scratch and writes to scratch only; protected holdout and unrelated paths are denied. Existing sealed-dataset access still requires an exact-scope, one-time owner-signed approval.",
+        "fb research-clean-room prepare CLI and docs/research/clean-room-v1.md document the workflow and explicit isolation limits.",
+        "docs/edge-program/SL-26-08-clean-room-worktree-evidence-2026-11-29.json (source hashes, test results, unmet requirements; SHA-256 0295efe9e30d3bf9ddd783d2614f3d5459a5cdd41336b20b6109c04d9aaee30b)"
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
-      "test_evidence": [],
-      "test_result": null
+      "blocker": "Direct filesystem denial is not verified. A Git worktree shares the object database, and same-OS-identity processes can bypass the mediated API. SL-26-10 OS process/filesystem isolation is not yet implemented; no protected dataset is provisioned outside agent-visible roots.",
+      "last_audited_at_utc": "2026-11-29T04:34:50Z",
+      "commit": "445fb75a",
+      "test_evidence": [
+        "57 focused tests passed across clean-room setup, owner-authorized holdout reads, campaign, budget, capability, and inventory suites in 83.31 seconds (short basetemp used to stay within Windows path-length limits).",
+        "Ruff, scoped mypy, capability-matrix validation, capability ownership, source inventory, forward-engine graph, and diff checks passed."
+      ],
+      "test_result": "A clean exact-commit Git scratch worktree can be created and its source state verified. The mediated path policy denies protected-holdout reads, source writes, and unrelated paths while allowing scratch writes. This does not prevent direct filesystem access by an agent sharing the host identity; the holdout store must be deployed outside agent-visible roots and SL-26-10 OS isolation remains required.",
+      "artifact_hash": "0295efe9e30d3bf9ddd783d2614f3d5459a5cdd41336b20b6109c04d9aaee30b",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-08-clean-room-worktree-evidence-2026-11-29.json",
+          "sha256": "0295efe9e30d3bf9ddd783d2614f3d5459a5cdd41336b20b6109c04d9aaee30b"
+        }
+      ]
     },
     {
       "id": "SL-26-09",
@@ -22855,7 +22868,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T03:49:22Z",
+    "as_of_utc": "2026-11-29T04:34:50Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23986,8 +23999,8 @@
     "audited_count": 1125,
     "status_counts": {
       "COMPLETE": 118,
-      "PARTIAL": 987,
-      "NOT_STARTED": 13,
+      "PARTIAL": 988,
+      "NOT_STARTED": 12,
       "EXTERNAL_BLOCKED": 7,
       "UNASSESSED": 253
     },
@@ -24150,8 +24163,8 @@
   },
   "counts_by_status": {
     "COMPLETE": 118,
-    "PARTIAL": 987,
-    "NOT_STARTED": 13,
+    "PARTIAL": 988,
+    "NOT_STARTED": 12,
     "EXTERNAL_BLOCKED": 7,
     "UNASSESSED": 253
   }
