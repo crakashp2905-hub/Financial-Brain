@@ -1,0 +1,44 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-03-09",
+  "title": "Declare learning budgets for CPU/GPU/time/disk/trial counts; stop research automatically at exhaustion",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T16:58:46Z",
+  "acceptance": [
+    "Runtime limits declare CPU/GPU seconds, wall seconds, scratch disk bytes, and trial count.",
+    "Budget monitor checks process CPU, wall time, scratch usage and reported GPU duration; exhaustion latches a stable halt reason.",
+    "Research campaign checks budget before actions and refuses further fixture trials after trial-budget exhaustion.",
+    "16 runtime-budget/campaign tests pass; Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/agents/runtime_budget.py": "76bb71849621fe62ea0282534efa516336dda90a31fea9db45a52ec6ce5f18dd",
+    "src/financial_brain/agents/research_campaign.py": "8fc7d7b456f12b9d66b9aa7dc5b0b2ebd212b6b32e2068dc43ed2b219964df93",
+    "src/financial_brain/agents/__init__.py": "5121de8a4e425a20a3632cf9347438022af458c1ed3680e8b03e64ddb9f5cb60",
+    "tests/test_agent_runtime_budget.py": "181a270284d313bffaf25c7bb1f7f7eb2ae313dd8efe1bbbfe86926ed3b0f0e4",
+    "tests/test_research_campaign.py": "e3732bbe31fb865689f7eefbc63b6864a10c9ca00b1df1cd4f73232e5349b10e",
+    "docs/research/agent-runtime-budget-v1.md": "dff85ac0ab04ac1c774d5873e461c26a34dae5cc3d833b7d44bf6a0d06b4023d"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_agent_runtime_budget.py tests/test_research_campaign.py",
+      "exit_code": 0,
+      "result": "16 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/runtime_budget.py src/financial_brain/agents/research_campaign.py src/financial_brain/agents/__init__.py tests/test_agent_runtime_budget.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/runtime_budget.py src/financial_brain/agents/research_campaign.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "limitations": [
+    "Cooperative checks cannot preempt a currently executing arbitrary task.",
+    "GPU time requires trusted-worker reporting; no device telemetry integration exists.",
+    "Production experiment executors and process/container supervisor are not wired to these limits."
+  ]
+}

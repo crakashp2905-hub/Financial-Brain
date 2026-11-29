@@ -14822,7 +14822,7 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "docs/edge-program/SL-03-04-agent-write-boundaries-acceptance-2026-11-29.json (SHA-256 195411a14e9fe74e695e66821a191dc98b98e8743656fbad7b0ef2357d92fd81)"
+        "docs/edge-program/SL-03-04-agent-write-boundaries-acceptance-2026-11-29.json (SHA-256 7a2c371d1b121fab3916a17bacccf7933282609cacd97dea6f80f1f486b1b1d2)"
       ],
       "blocker": "Paper cash/fill/inventory adapters do not enforce the guard; in-process research agents are not isolated from direct database/file access.",
       "last_audited_at_utc": "2026-11-29T16:37:22Z",
@@ -14830,7 +14830,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-04-agent-write-boundaries-acceptance-2026-11-29.json",
-          "sha256": "195411a14e9fe74e695e66821a191dc98b98e8743656fbad7b0ef2357d92fd81"
+          "sha256": "7a2c371d1b121fab3916a17bacccf7933282609cacd97dea6f80f1f486b1b1d2"
         }
       ],
       "test_evidence": [
@@ -14868,7 +14868,7 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json (SHA-256 38c6de1a298e67876bcba0bf3a94a3e773319991f99f6bbd5b9ebe850b322e63)"
+        "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json (SHA-256 6b527267b8faf5c054dfce4044e12f3d3ad12e1fea764fb02e610b6469e16937)"
       ],
       "blocker": "Shared gate is not yet wired into strategy validators, campaign runner, or policy evaluator.",
       "last_audited_at_utc": "2026-11-29T16:46:29Z",
@@ -14876,7 +14876,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json",
-          "sha256": "38c6de1a298e67876bcba0bf3a94a3e773319991f99f6bbd5b9ebe850b322e63"
+          "sha256": "6b527267b8faf5c054dfce4044e12f3d3ad12e1fea764fb02e610b6469e16937"
         }
       ],
       "test_evidence": [
@@ -14891,7 +14891,7 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "docs/edge-program/SL-03-07-policy-decision-acceptance-2026-11-29.json (SHA-256 7159a26cd17b29a60ff155249364ce2d8365f50a9b144a2aa0deac19754b231d)"
+        "docs/edge-program/SL-03-07-policy-decision-acceptance-2026-11-29.json (SHA-256 ad1f61eea0ac6f62da00cac937ff16ee93ca82721a208e5a36b46e3fcc7e6da5)"
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-29T16:49:40Z",
@@ -14899,7 +14899,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-07-policy-decision-acceptance-2026-11-29.json",
-          "sha256": "7159a26cd17b29a60ff155249364ce2d8365f50a9b144a2aa0deac19754b231d"
+          "sha256": "ad1f61eea0ac6f62da00cac937ff16ee93ca82721a208e5a36b46e3fcc7e6da5"
         }
       ],
       "test_evidence": [
@@ -14934,12 +14934,25 @@
     {
       "id": "SL-03-09",
       "text": "Declare learning budgets: CPU/GPU/time/disk/trial counts; budget exhaustion must stop research automatically.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-03-09-runtime-budget-acceptance-2026-11-29.json (SHA-256 81c1e5b2bf7b1d38c4426c4a9de04a2bde6cf7bfd8b48e0ef141e6fc108b16c3)"
+      ],
+      "blocker": "The full experiment executor and process supervisor are not wired; GPU resource usage is worker-reported and tasks are stopped only at cooperative boundaries.",
+      "last_audited_at_utc": "2026-11-29T16:58:46Z",
+      "commit": null,
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-03-09-runtime-budget-acceptance-2026-11-29.json",
+          "sha256": "81c1e5b2bf7b1d38c4426c4a9de04a2bde6cf7bfd8b48e0ef141e6fc108b16c3"
+        }
+      ],
+      "test_evidence": [
+        "python -m pytest -q tests/test_agent_runtime_budget.py tests/test_research_campaign.py: 16 passed",
+        "Ruff passed",
+        "mypy passed"
+      ]
     },
     {
       "id": "SL-03-10",
@@ -24189,6 +24202,7 @@
       "SL-03-06",
       "SL-03-07",
       "SL-03-08",
+      "SL-03-09",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24576,13 +24590,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1152,
+    "audited_count": 1153,
     "status_counts": {
       "COMPLETE": 124,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 1017,
-      "UNASSESSED": 226
+      "PARTIAL": 1018,
+      "UNASSESSED": 225
     },
     "verified_complete_count": 124,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -24745,7 +24759,7 @@
     "COMPLETE": 124,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 1017,
-    "UNASSESSED": 226
+    "PARTIAL": 1018,
+    "UNASSESSED": 225
   }
 }

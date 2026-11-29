@@ -32,6 +32,7 @@ from .rejections import (
     ResearchGateResult,
     evaluate_research_gate,
 )
+from .runtime_budget import ResearchRuntimeBudget, ResearchRuntimeLimits, RuntimeBudgetError
 
 __all__ = [
     "AgentContractError", "AgentReport", "AuditRequest", "Auditor", "EvaluationResult",
@@ -43,5 +44,6 @@ __all__ = [
     "AgentPermissionError", "WriteDomain", "authorize_write", "capabilities_for",
     "RejectionCode", "ResearchGateError", "ResearchGateInputs", "ResearchGateResult",
     "evaluate_research_gate",
+    "ResearchRuntimeBudget", "ResearchRuntimeLimits", "RuntimeBudgetError",
     "RiskVerdict",
 ]

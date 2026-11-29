@@ -22,6 +22,7 @@ from .independent_reproduction import (
     verify_independent_baseline,
 )
 from ..forward_edge.approvals import Approval, ApprovalError, validate_approval
+from .runtime_budget import ResearchRuntimeBudget, RuntimeBudgetError
 
 
 ALLOWED_ACTIONS = frozenset({"PROPOSE_DSL", "WRITE_SCRATCH_CODE", "RUN_FIXTURE_BACKTEST", "REQUEST_HUMAN_REVIEW"})
@@ -90,6 +91,7 @@ def critique(candidate: Candidate) -> list[dict[str, str]]:
 class Campaign:
     """In-memory append-only trace for deterministic, fixture-only campaign rehearsal."""
     allowed_context: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    runtime_budget: ResearchRuntimeBudget | None = None
     events: list[dict[str, Any]] = field(default_factory=list)
     _last_hash: str = "0" * 64
 
@@ -111,6 +113,15 @@ class Campaign:
         return result
 
     def authorize(self, action: str) -> bool:
+        if self.runtime_budget is not None:
+            try:
+                if action == "RUN_FIXTURE_BACKTEST":
+                    self.runtime_budget.start_trial()
+                else:
+                    self.runtime_budget.check()
+            except RuntimeBudgetError as exc:
+                self._record("BUDGET_EXHAUSTED", {"action": action, "reason_code": str(exc)})
+                return False
         if action in DENIED_ACTIONS or action not in ALLOWED_ACTIONS:
             self._record("ACTION_DENIED", {"action": action})
             return False

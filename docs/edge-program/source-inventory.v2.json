@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 858,
+  "source_count": 859,
   "sources": [
     {
       "capability_ids": [],
@@ -20,13 +20,14 @@
       "imports": [
         "contracts",
         "permissions",
-        "rejections"
+        "rejections",
+        "runtime_budget"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/__init__.py",
-      "source_sha256": "349b416c447322d70310e57337bf9af100b26b1492e56f4363d5e2f1c302433d",
+      "source_sha256": "7481c3af3c672e4cb41c5eb454e1986b8e50ac11c179a757c3675bfe31db14c1",
       "test_paths": []
     },
     {
@@ -177,13 +178,14 @@
         "hashlib",
         "independent_reproduction",
         "json",
+        "runtime_budget",
         "typing"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_campaign.py",
-      "source_sha256": "f43e756e22766443b758241c93ce1f5e96295a8a754764c8f4294aa61613cab2",
+      "source_sha256": "1f2331fbe7e7dd1fc49d3daba8b90ec84ccd6aac20647bd23183086dda1b72d4",
       "test_paths": []
     },
     {
@@ -229,6 +231,23 @@
       "test_paths": [
         "tests/test_research_strategy_dsl.py"
       ]
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "math",
+        "pathlib",
+        "time"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/runtime_budget.py",
+      "source_sha256": "76bb71849621fe62ea0282534efa516336dda90a31fea9db45a52ec6ce5f18dd",
+      "test_paths": []
     },
     {
       "capability_ids": [],
@@ -15690,6 +15709,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 823,
+  "unassessed_count": 824,
   "unassigned_role_count": 491
 }

@@ -4,7 +4,7 @@
   "title": "Separate learning-state writes from portfolio-state writes; research agents must not change cash, fills, ledger balances or release policy",
   "status": "PARTIAL",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-29T16:49:40Z",
+  "verified_at_utc": "2026-11-29T16:58:46Z",
   "acceptance": [
     "Define a fail-closed actor-to-write-domain capability matrix.",
     "Enforce learning-state authorization in lifecycle create and transition writes.",
@@ -14,7 +14,7 @@
   ],
   "source_sha256": {
     "src/financial_brain/agents/permissions.py": "eb3ca73b1be5f292f56c2991eff82211c8e557b1b9683d2911b7ef81bb6a8f02",
-    "src/financial_brain/agents/__init__.py": "4a0b69abaa1ce46a3ca9ea05d32d2c33482b4616406613a44193a128637594aa",
+    "src/financial_brain/agents/__init__.py": "5121de8a4e425a20a3632cf9347438022af458c1ed3680e8b03e64ddb9f5cb60",
     "src/financial_brain/learning/lifecycle.py": "4408a1e501b4f883fc2162c807e5bd16156388df41217c8c2d9c058198fc91ea",
     "src/financial_brain/learning/policy_registry.py": "31bf0dd9fc3a91c48fe350bc32d262fa40c70c60ece1912b6ae626855d61553c",
     "tests/test_agent_permissions.py": "70732c5e7ec440f27e86810fdfbef6b27dfb123161392bac4ed9400b255f5762",

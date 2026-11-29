@@ -4,7 +4,7 @@
   "title": "Expose PolicyDecision with probabilities, expected net excess, uncertainty, capacity, risk budget, provenance and available-at clock",
   "status": "COMPLETE",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-29T16:49:40Z",
+  "verified_at_utc": "2026-11-29T16:58:46Z",
   "acceptance": [
     "Frozen PolicyDecision includes every required field and a controlled recommendation.",
     "Action probabilities are finite, bounded, immutable, and sum to one.",
@@ -14,7 +14,7 @@
   ],
   "source_sha256": {
     "src/financial_brain/agents/contracts.py": "7873c89836b3f0c9dbfac069f7bb1af5c4b62c9a2b26795e8e990a403099a81d",
-    "src/financial_brain/agents/__init__.py": "4a0b69abaa1ce46a3ca9ea05d32d2c33482b4616406613a44193a128637594aa",
+    "src/financial_brain/agents/__init__.py": "5121de8a4e425a20a3632cf9347438022af458c1ed3680e8b03e64ddb9f5cb60",
     "tests/test_agent_contracts.py": "0b6060d17c89594bb79ada3bf502484551f0fbc360be892991cafe2ff006b217",
     "docs/research/policy-decision-contract-v1.md": "614e346c2c3f0fd4ab6a6700b40b01f4b1afde77e9d21a1e9fc10dd80cce98eb"
   },
