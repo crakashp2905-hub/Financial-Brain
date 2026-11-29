@@ -1,0 +1,50 @@
+{
+  "entry": {
+    "kind": "logical",
+    "op": "and",
+    "values": [
+      {
+        "kind": "compare",
+        "left": {
+          "kind": "feature",
+          "name": "return_1d"
+        },
+        "op": "gt",
+        "right": {
+          "kind": "literal",
+          "value": 0.01
+        }
+      },
+      {
+        "kind": "compare",
+        "left": {
+          "kind": "feature",
+          "name": "volume"
+        },
+        "op": "gt",
+        "right": {
+          "kind": "literal",
+          "value": 100000
+        }
+      }
+    ]
+  },
+  "evaluation_contract_sha256": "2450a08093ea3d247b984dd46f5e0beda1a30ebb34a0236ae43078980de438a5",
+  "exit": {
+    "kind": "compare",
+    "left": {
+      "kind": "feature",
+      "name": "close"
+    },
+    "op": "lt",
+    "right": {
+      "kind": "feature",
+      "name": "vwap"
+    }
+  },
+  "language_version": "1.0",
+  "program_sha256": "5ef18441b1c598c6cf419015b676b5b7565134a089f37b84c1c495e457e6eaf8",
+  "registry_sha256": "eefa72dbca3e7a2e0c4886e58850a9d787b85cdab26998003b9b36aa2e3255f7",
+  "schema": "fb.research-strategy-dsl.v1",
+  "strategy_id": "demo-breakout-v1"
+}
