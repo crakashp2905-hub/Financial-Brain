@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-06-15",
+  "assessment": "PARTIAL",
+  "feature_commit": "972ce85caa37555cdbb9d2868f47d95e52a8fd23",
+  "delivered": [
+    "Joins per-contract positive net-alpha contribution with scheduled-session quote/depth coverage and depth/trade observation counts.",
+    "Flags contracts whose positive alpha contribution exceeds the configured concentration threshold while depth evidence is missing, unverified or sample-limited.",
+    "Missing mappings are classified UNKNOWN instead of dropped or imputed, and fixture/simulated evidence is never upgraded to observed coverage.",
+    "Report is deterministic, source-hashed, descriptive and explicitly disallows promotion inference."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_forward_edge_alpha_liquidity.py -q",
+    "result": "10 passed",
+    "ruff": "python -m ruff check src/financial_brain/forward_edge/alpha_liquidity.py tests/test_forward_edge_alpha_liquidity.py: passed",
+    "mypy": "python -m mypy src/financial_brain/forward_edge/alpha_liquidity.py: passed",
+    "diff_check": "git diff --check: passed before feature commit"
+  },
+  "file_sha256": {
+    "src/financial_brain/forward_edge/alpha_liquidity.py": "4cff7028156a6ecfe4a0680983131822646f65d850b33186e1fcdc4ec6bb275e",
+    "tests/test_forward_edge_alpha_liquidity.py": "2781c7c380aa0d834fb07aa05b05c7c56dfb67a94217021679024063d47f233b"
+  },
+  "remaining": [
+    "Wire the report to canonical strategy trade attribution and quote_archive coverage from actual forward paper sessions.",
+    "The source hashes and evidence classes are caller-supplied and still require independently attested data lineage.",
+    "Current contribution shares are descriptive P&L attribution, not causal alpha estimates."
+  ]
+}

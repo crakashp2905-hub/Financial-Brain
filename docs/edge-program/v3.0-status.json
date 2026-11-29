@@ -16454,13 +16454,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Capacity reports require observed trade counts and quote coverage and fail closed without sufficient support; strategy alpha reports do not universally mark unknown-depth concentration."
+        "Added source-hashed per-contract alpha/liquidity coverage analysis that flags positive P&L concentration where depth is unknown, source-unverified or sample-limited. Missing mappings remain UNKNOWN. See docs/edge-program/SL-06-15-alpha-liquidity-concentration-acceptance-2026-11-30.json.",
+        "Focused validation: 10 tests pass; Ruff and mypy pass. Integration with canonical strategy attribution and observed quote_archive sessions remains outstanding."
       ],
-      "blocker": "Coverage-aware linkage between alpha attribution and capacity is incomplete.",
-      "last_audited_at_utc": "2026-11-24T21:10:00Z",
-      "commit": "4bd28f7e",
+      "blocker": "The report is not yet wired to canonical strategy trade attribution and quote_archive evidence; current coverage and source lineage are caller-supplied.",
+      "last_audited_at_utc": "2026-11-29T22:51:13Z",
+      "commit": "972ce85caa37555cdbb9d2868f47d95e52a8fd23",
       "test_evidence": [
-        "Source audit of effective cost schedules, execution feasibility/scenarios, cost sensitivity, capacity, execution receipts, cost models, capital scaling and portfolio accounting; no new SL-06 implementation claimed."
+        "python -m pytest tests/test_forward_edge_alpha_liquidity.py -q: 10 passed",
+        "python -m ruff check src/financial_brain/forward_edge/alpha_liquidity.py tests/test_forward_edge_alpha_liquidity.py: passed",
+        "python -m mypy src/financial_brain/forward_edge/alpha_liquidity.py: passed"
+      ],
+      "test_result": "Alpha concentration and unknown/sample-limited liquidity reporting validated; data integration pending.",
+      "artifact_hash": "53b927ce8bac8b23d959fc9158127618eb8aac0b1ab6f350ef5714821311d993",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-06-15-alpha-liquidity-concentration-acceptance-2026-11-30.json",
+          "sha256": "53b927ce8bac8b23d959fc9158127618eb8aac0b1ab6f350ef5714821311d993"
+        }
       ]
     },
     {
