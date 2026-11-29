@@ -2,24 +2,24 @@
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "SL-07-10",
   "assessment": "PARTIAL",
-  "feature_commit": "ce8643574d7f11fda8b7aeea6c2c76f5be2e38a9",
+  "feature_commit": "11237b333e33aa87536f0b5f6e2a8fb13065e0b3",
   "delivered": [
     "Transition now requires timezone-aware state_available_at no later than action_decision_ts and next_state_available_at whenever the next state is resolved.",
     "first_eligible_fill_ts must be strictly after the action decision; equal timestamps fail closed because the current schema cannot prove intra-bar event ordering.",
     "Resolved next-state availability cannot precede the earliest eligible fill, and adjacent trajectory rows must link both the state payload and its availability clock exactly."
   ],
   "verification": {
-    "command": "python -m pytest tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_data_distribution.py -q --basetemp=.pytest-sl07-clock",
-    "result": "45 passed",
+    "command": "python -m pytest tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_data_distribution.py -q --basetemp=.pytest-sl07-parquet-final",
+    "result": "47 passed",
     "ruff": "python -m ruff check src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py: passed",
     "mypy": "python -m mypy src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py: passed",
     "diff_check": "git diff --check: passed before feature commit"
   },
   "file_sha256": {
     "src/financial_brain/forward_edge/quote_archive.py": "5c7466a9a9c48da2937465863ec1e5f94aa5137d67de843e286e77c28691acbb",
-    "src/financial_brain/learning/trajectory.py": "a387a1fe49ce65a8564cdfd0c3973511e9dce2f0b35d7854167b782930bd40a5",
+    "src/financial_brain/learning/trajectory.py": "f85ac16ab7c548b90a4d2a5b5c55fa015bfca86674d65c21db57b5366942ade8",
     "tests/test_forward_edge_quote_archive.py": "c1bb5983f7c0a0529ee423b3d422ba95f0490a5201b3964dee028def4eb8e26a",
-    "tests/test_learning_trajectory.py": "9de5a298c454c7a053b67bd5472dc12878d03b2c0f17354bf6072394e6d09858"
+    "tests/test_learning_trajectory.py": "6aac981ed0977c4664f71150bfdb8187fd3b8de7acac052faaacda64ad5431bd"
   },
   "remaining": [
     "The live/paper session runner does not yet populate these availability clocks from archived quote receipts.",
