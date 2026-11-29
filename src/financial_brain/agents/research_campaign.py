@@ -15,6 +15,9 @@ from typing import Any
 
 ALLOWED_ACTIONS = frozenset({"PROPOSE_DSL", "WRITE_SCRATCH_CODE", "RUN_FIXTURE_BACKTEST", "REQUEST_HUMAN_REVIEW"})
 DENIED_ACTIONS = frozenset({"PLACE_ORDER", "READ_SECRET", "READ_PROTECTED_HOLDOUT", "CHANGE_ENTITLEMENT"})
+PROTECTED_MUTATION_TARGETS = frozenset({
+    "ADR", "AUDIT_BASELINE", "EXTERNAL_ENTITLEMENT", "APPROVED_ORDER", "HISTORICAL_DATA",
+})
 TERMINAL = frozenset({"NO_EDGE_FOUND", "REJECTED", "REVIEW_REQUESTED"})
 
 
@@ -101,6 +104,18 @@ class Campaign:
             self._record("ACTION_DENIED", {"action": action})
             return False
         self._record("ACTION_ALLOWED", {"action": action})
+        return True
+
+    def authorize_mutation(self, target_class: str) -> bool:
+        """Fail closed for autonomous mutations outside an isolated scratch-code scope."""
+        target = target_class.strip().upper() if isinstance(target_class, str) else ""
+        if target in PROTECTED_MUTATION_TARGETS or target != "SCRATCH_CODE":
+            self._record("MUTATION_DENIED", {
+                "target_class": target or "INVALID",
+                "reason": "only scratch-code mutation is in scope; protected and unknown targets are denied",
+            })
+            return False
+        self._record("MUTATION_ALLOWED", {"target_class": target})
         return True
 
     def run_fixture(self, candidate: Candidate, fixture: dict[str, Any]) -> dict[str, Any]:

@@ -21245,18 +21245,26 @@
       "id": "SL-26-20",
       "text": "Disallow autonomous rewriting of ADRs, audit baselines, external entitlement flags, approved orders or historical data.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/research_campaign.py authorizes only the SCRATCH_CODE mutation class and records denials for protected or unknown targets.",
+        "src/financial_brain/cli.py runs the protected-mutation denial set on every campaign rehearsal; docs/research/campaign-rehearsal-v1.md records the permission scope and boundary."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "last_audited_at_utc": "2026-11-29T00:10:00Z",
+      "commit": "6239fb05",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "tests/test_research_campaign.py: protected mutation target classes, unknown-target fail-closed behavior, scratch scope, and trace chain.",
+        "tests/test_research_campaign_cli.py: campaign output reports all protected mutation denials and includes MUTATION_DENIED in the verified trace."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "12 focused campaign tests passed; Ruff and scoped mypy passed. This is an in-repository permission contract, not operating-system protection against unrelated processes.",
+      "artifact_hash": "51b33dd48b06601ec50c695b5a6dbd51b22b869ed8fdca531ea7999d2662d791",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-20-protected-mutation-guard-acceptance-2026-11-29.json",
+          "sha256": "51b33dd48b06601ec50c695b5a6dbd51b22b869ed8fdca531ea7999d2662d791"
+        }
+      ]
     },
     {
       "id": "SL-27-01",
@@ -22800,7 +22808,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-28T23:40:30Z",
+    "as_of_utc": "2026-11-29T00:10:00Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23932,11 +23940,11 @@
     "status_counts": {
       "UNASSESSED": 253,
       "NOT_STARTED": 16,
-      "PARTIAL": 989,
-      "COMPLETE": 113,
+      "PARTIAL": 988,
+      "COMPLETE": 114,
       "EXTERNAL_BLOCKED": 7
     },
-    "verified_complete_count": 113,
+    "verified_complete_count": 114,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24096,8 +24104,8 @@
   "counts_by_status": {
     "UNASSESSED": 253,
     "NOT_STARTED": 16,
-    "PARTIAL": 989,
-    "COMPLETE": 113,
+    "PARTIAL": 988,
+    "COMPLETE": 114,
     "EXTERNAL_BLOCKED": 7
   }
 }
