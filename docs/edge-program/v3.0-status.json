@@ -15540,14 +15540,25 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Execution scenario code supports quote/depth outcomes and explicit misses, but no stochastic execution scenario distribution or common evidence label in a learner environment."
+          "src/financial_brain/forward_edge/execution_distribution.py implements finite probability-weighted no-fill/partial/full outcomes and expected fill, cost and notional summaries.",
+          "Provenance distinguishes synthetic stress, observed market inputs and calibrated paper history; every output marks brokerage_execution_observed=false.",
+          "tests/test_execution_distribution.py: 5 passed; Ruff and mypy passed.",
+          "Acceptance evidence: docs/edge-program/SL-04-17-stochastic-execution-distribution-2026-11-30.json."
       ],
-      "blocker": "Execution uncertainty distribution remains unimplemented/calibrated.",
-      "last_audited_at_utc": "2026-11-24T18:10:00Z",
-      "commit": "2b34a2f8",
+        "blocker": "Probabilities are caller-supplied and not empirically calibrated; ForwardSessionRunner and learner transitions do not yet consume the distribution, and no broker-fill reconciliation is wired.",
+        "last_audited_at_utc": "2026-11-30T00:30:00Z",
+        "commit": null,
       "test_evidence": [
-        "Source audit of market event, forward runner, durable journal, execution scenario, exit replay, portfolio ledger and trade-admissibility modules; no new implementation claimed."
-      ]
+          "python -m pytest -q tests/test_execution_distribution.py: 5 passed.",
+          "python -m ruff check src/financial_brain/forward_edge/execution_distribution.py tests/test_execution_distribution.py: passed.",
+          "python -m mypy src/financial_brain/forward_edge/execution_distribution.py: passed."
+        ],
+        "acceptance_artifacts": [
+          {
+            "path": "docs/edge-program/SL-04-17-stochastic-execution-distribution-2026-11-30.json",
+            "sha256": "f1f603a6c237e86e7b15215188ce4beb58cb12532b3d6a5e509fe8b6ea68db9d"
+          }
+        ]
     },
     {
       "id": "SL-04-18",
