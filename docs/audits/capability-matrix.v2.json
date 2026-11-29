@@ -81,6 +81,17 @@
       "blockers": ["No integrated prospective forward-session operation"]
     },
     {
+      "id": "prospective-research-budget-allocation",
+      "owner_role": "Research",
+      "maturity": "local_tested",
+      "execution_mode": "RESEARCH_REPLAY",
+      "fidelity": "Deterministic planning over synthetic proposals and a local immutable allocator journal; it does not execute candidates or measure resource consumption.",
+      "evidence": ["tests/test_research_budget.py"],
+      "source": ["src/financial_brain/agents/research_budget.py", "src/financial_brain/cli.py"],
+      "tests": ["tests/test_research_budget.py"],
+      "blockers": ["Prior-evidence and information-gain scores are researcher-declared and require review", "Historical search totals remain incomplete and are not imported into the prospective ledger", "Allocated abstract units are not measured CPU, GPU, human-hours, or cloud spend"]
+    },
+    {
       "id": "shadow-mode-policy",
       "owner_role": "Execution",
       "maturity": "partial",

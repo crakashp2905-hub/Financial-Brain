@@ -21202,15 +21202,27 @@
       "id": "SL-26-17",
       "text": "Implement resource allocation to promising but under-tested hypotheses, not endless variants of successful in-sample patterns.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "COMPLETE",
       "evidence": [
-        "Source audit found no implementation of the required operating-system isolation/pinned code sandbox or the specified control; current fixture rehearsal does not satisfy this checklist item."
+        "src/financial_brain/agents/research_budget.py implements deterministic prospective allocation ranked by preregistered evidence strength, expected information gain, and decreasing priority for families already funded by this allocator.",
+        "The control enforces period-wide abstract-unit budgets, a hard family share cap, first-pass family coverage, whole-experiment allocation, one submission per hypothesis ID, and one funding per family/mechanism pair. In-sample metrics are absent from the strict proposal schema.",
+        "The append-only SQLite plan ledger verifies hash-chain integrity and replays selection semantics; CLI output is explicitly planning-only. docs/research/budget-allocation-v1.md documents policy, use and limits; the prospective ledger does not repair or claim complete historical search counts."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
-      "test_evidence": [],
-      "test_result": null
+      "last_audited_at_utc": "2026-11-29T02:36:16Z",
+      "commit": "a9348faf",
+      "test_evidence": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_research_budget.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_capability_ownership.py tests/test_capability_matrix.py tests/test_source_inventory.py -q --tb=short: 43 passed in 80.19 seconds.",
+        "Ruff passed on the touched Python modules; mypy passed for src/financial_brain/agents/research_budget.py.",
+        "Capability matrix validation, capability ownership freshness (26 contracts/583 modules), source inventory freshness (827 Python files), forward-engine graph freshness, and git diff --check all passed."
+      ],
+      "test_result": "All 43 focused research-budget, campaign, archive, capability ownership, capability matrix, and source inventory tests passed in 80.19 seconds. The allocator rejects in-sample score fields, enforces period and family caps, prioritizes under-funded families, persists idempotent plans, and detects a semantically altered allocation after its local hash chain is recomputed. It produces no executed trades or profitability evidence.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-26-17-research-budget-allocation-acceptance-2026-11-29.json",
+          "sha256": "9ba844d0d02e4522fa17c6e8eb682844c970be8e0e7910e1c15459562aca93c7"
+        }
+      ]
     },
     {
       "id": "SL-26-18",
@@ -22829,7 +22841,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T00:10:00Z",
+    "as_of_utc": "2026-11-29T02:36:16Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -23959,13 +23971,13 @@
     ],
     "audited_count": 1125,
     "status_counts": {
-      "COMPLETE": 116,
-      "EXTERNAL_BLOCKED": 7,
-      "NOT_STARTED": 15,
+      "COMPLETE": 117,
       "PARTIAL": 987,
+      "NOT_STARTED": 14,
+      "EXTERNAL_BLOCKED": 7,
       "UNASSESSED": 253
     },
-    "verified_complete_count": 116,
+    "verified_complete_count": 117,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24123,10 +24135,10 @@
     "evidence_update": "PA-04-12, PA-17-01 through PA-17-13, PA-17-17, PA-17-18, PA-18-06, FB-0009, and SL-00-12 have item-specific acceptance records; PA-17-14 and remaining requirements retain evidence-derived statuses. PA-04-01 now has a hashed ownership-contract acceptance record."
   },
   "counts_by_status": {
-    "COMPLETE": 116,
-    "EXTERNAL_BLOCKED": 7,
-    "NOT_STARTED": 15,
+    "COMPLETE": 117,
     "PARTIAL": 987,
+    "NOT_STARTED": 14,
+    "EXTERNAL_BLOCKED": 7,
     "UNASSESSED": 253
   }
 }

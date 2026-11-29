@@ -14,7 +14,7 @@ from pathlib import Path
 
 
 ROLE_BY_PACKAGE = {
-    "evaluation": "Research", "research": "Research", "features": "Research",
+    "evaluation": "Research", "research": "Research", "agents": "Research", "features": "Research",
     "forecasting": "Research", "evidence": "Evidence", "pit": "Evidence",
     "paper": "Paper", "execution": "Execution", "risk": "Execution",
     "providers": "Integration", "ingest": "Integration", "interfaces": "UI",

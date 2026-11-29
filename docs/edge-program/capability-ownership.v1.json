@@ -4,6 +4,18 @@
   "generated_by": "scripts/capability_ownership.py",
   "capabilities": [
     {
+      "id": "prospective_research_budget_allocation",
+      "category": "research",
+      "owner": "src/financial_brain/agents/research_budget.py",
+      "owner_symbol": "ResearchBudgetLedger",
+      "implementations": [
+        "src/financial_brain/agents/research_campaign.py",
+        "src/financial_brain/agents/research_outcome_archive.py",
+        "src/financial_brain/cli.py"
+      ],
+      "boundary": "Plans abstract prospective effort units from sealed evidence, information gain and allocator history under period/family caps. It does not execute candidates, meter host resources, authenticate cited evidence or reconstruct incomplete historical search totals."
+    },
+    {
       "id": "strategy_identity_lifecycle",
       "category": "strategy",
       "owner": "src/financial_brain/forward_edge/registry.py",
@@ -537,6 +549,12 @@
   ],
   "strategy_catalogue_sha256": "92764e72bad129a784a6b7d761b971c2b0e1e69e98d4c6d8a4c3369ab713beb6",
   "module_inventory": [
+    {
+      "capability_id": "module:src/financial_brain/agents/research_budget.py",
+      "path": "src/financial_brain/agents/research_budget.py",
+      "module_role": "canonical_contract_or_signal_output",
+      "module_owner": "src/financial_brain/agents/research_budget.py"
+    },
     {
       "capability_id": "module:src/financial_brain/api/app.py",
       "path": "src/financial_brain/api/app.py",
