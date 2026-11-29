@@ -11,7 +11,9 @@ from financial_brain.learning.pomdp import (
     POMDPError,
     RealizedTransition,
     TradingObservation,
+    project_policy_action,
 )
+from financial_brain.kernel.trade_admissibility import DecisionReason, DecisionState, TradeDecision
 
 
 NOW = datetime(2026, 11, 29, 10, tzinfo=timezone.utc)
@@ -95,3 +97,43 @@ def test_abstention_has_no_realized_trade_reward_and_no_future_state_leak():
     with pytest.raises(POMDPError, match="must follow the policy decision"):
         RealizedTransition(state, choice, observation("obs-same"), NOW,
                            Decimal("0"), Decimal("0"), ref("no-trade", NOW))
+
+
+def test_risk_governor_scales_entry_to_feasible_whole_lots():
+    state = observation("obs-1")
+    choice = PolicyChoice(PolicyAction.ENTER_LONG,
+                          (PolicyAction.ABSTAIN, PolicyAction.ENTER_LONG), "TARGET_EXPOSURE",
+                          "NSE:INFY", Decimal(5))
+    risk = TradeDecision(DecisionState.TRADE, (), "b" * 64, Decimal("250"),
+                         Decimal("20"), "c" * 64)
+    projected = project_policy_action(
+        choice, state, risk_decision=risk, instrument_eligible=True,
+        reference_price_inr=Decimal("100"), max_feasible_quantity=Decimal("3.5"),
+        lot_size=Decimal("1"), gate_evidence=ref("risk-verdict"),
+    )
+    assert projected.action is PolicyAction.ENTER_LONG
+    assert projected.quantity == Decimal("3")
+    assert projected.requested_quantity == Decimal("5")
+    assert projected.reason_codes == ("SIZE_PROJECTED_BY_RISK_GOVERNOR",)
+    assert projected.physical_execution_authorized is False
+
+
+@pytest.mark.parametrize("state, capacity, expected_reason", [
+    (DecisionState.REJECT, Decimal("5"), "NO_EDGE"),
+    (DecisionState.TRADE, Decimal("0.5"), "NO_FEASIBLE_WHOLE_LOT"),
+])
+def test_risk_governor_denies_or_abstains_when_action_is_not_feasible(state, capacity, expected_reason):
+    observation_state = observation("obs-1")
+    choice = PolicyChoice(PolicyAction.ENTER_LONG,
+                          (PolicyAction.ABSTAIN, PolicyAction.ENTER_LONG), "TARGET_EXPOSURE",
+                          "NSE:INFY", Decimal(2))
+    reasons = (DecisionReason.NO_EDGE,) if state is DecisionState.REJECT else ()
+    risk = TradeDecision(state, reasons, "b" * 64, Decimal("-1"), Decimal("20"), "c" * 64)
+    projected = project_policy_action(
+        choice, observation_state, risk_decision=risk, instrument_eligible=True,
+        reference_price_inr=Decimal("100"), max_feasible_quantity=capacity,
+        lot_size=Decimal("1"), gate_evidence=ref("risk-verdict"),
+    )
+    assert projected.action is PolicyAction.ABSTAIN
+    assert projected.quantity is None
+    assert expected_reason in projected.reason_codes

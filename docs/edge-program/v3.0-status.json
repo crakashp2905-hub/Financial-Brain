@@ -15200,13 +15200,19 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Trade admissibility and portfolio risk gates can reject or admit paper candidates, but no abstract desired-position action schema is projected by a shared RL risk governor."
+        "src/financial_brain/learning/pomdp.py adds project_policy_action(), which requires the canonical TradeDecision, point-in-time observation, eligibility flag, risk evidence, and explicit lot/capacity inputs.",
+        "Entry requests are rejected to ABSTAIN unless the trade gate says TRADE, data health is healthy, the instrument is eligible, and at least one feasible whole lot remains; oversized requests are reduced to feasible quantity.",
+        "Close actions are bounded by observed holdings; ABSTAIN/HOLD remain valid, and projected actions explicitly carry no physical execution authority.",
+        "tests/test_learning_pomdp.py: 9 passed, including risk denial, capacity scaling and no-feasible-lot abstention; Ruff and mypy passed.",
+        "docs/edge-program/SL-04-03-risk-governed-action-projection-acceptance-2026-11-29.json records scope and hashes."
       ],
-      "blocker": "No action projection adapter links a policy intent to the existing paper risk gates.",
-      "last_audited_at_utc": "2026-11-24T18:10:00Z",
-      "commit": "2b34a2f8",
+      "blocker": "The policy projection contract is not wired into a training/paper runner; max-feasible quantity and the combined cash, margin, exchange, option contract and settlement constraints remain caller-provided rather than computed by a single production risk governor.",
+      "last_audited_at_utc": "2026-11-29T20:35:00Z",
+      "commit": null,
       "test_evidence": [
-        "Source audit of market event, forward runner, durable journal, execution scenario, exit replay, portfolio ledger and trade-admissibility modules; no new implementation claimed."
+        "python -m pytest -q tests/test_learning_pomdp.py: 9 passed.",
+        "python -m ruff check src/financial_brain/learning/pomdp.py tests/test_learning_pomdp.py: passed.",
+        "python -m mypy src/financial_brain/learning/pomdp.py --follow-imports=skip: passed."
       ]
     },
     {
@@ -23553,7 +23559,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T19:05:00Z",
+    "as_of_utc": "2026-11-29T20:35:00Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -24723,8 +24729,8 @@
       "COMPLETE": 126,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-        "PARTIAL": 1025,
-        "UNASSESSED": 216
+      "PARTIAL": 1025,
+      "UNASSESSED": 216
     },
     "verified_complete_count": 126,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",

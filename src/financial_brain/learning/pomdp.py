@@ -10,12 +10,13 @@ import json
 import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_FLOOR
 from types import MappingProxyType
 from enum import StrEnum
 from typing import Any, Mapping
 
 from financial_brain.agents.contracts import EvidenceRef
+from financial_brain.kernel.trade_admissibility import DecisionState, TradeDecision
 
 
 class POMDPError(ValueError):
@@ -205,6 +206,92 @@ class PolicyChoice:
 
 
 @dataclass(frozen=True, slots=True)
+class ProjectedPolicyAction:
+    """The risk governor's feasible paper action; never a broker instruction."""
+
+    action: PolicyAction
+    instrument_id: str | None
+    quantity: Decimal | None
+    requested_quantity: Decimal | None
+    reason_codes: tuple[str, ...]
+    risk_decision_sha256: str
+    evidence_sha256: str
+    paper_intent_only: bool = True
+    physical_execution_authorized: bool = False
+
+
+def project_policy_action(choice: PolicyChoice, observation: TradingObservation, *,
+                          risk_decision: TradeDecision, instrument_eligible: bool,
+                          reference_price_inr: Decimal | str | int | float,
+                          max_feasible_quantity: Decimal | str | int | float,
+                          lot_size: Decimal | str | int | float,
+                          gate_evidence: EvidenceRef) -> ProjectedPolicyAction:
+    """Project a policy request through existing admissibility and sizing facts.
+
+    ``max_feasible_quantity`` must already account for cash/margin, venue limits,
+    contract eligibility, and the account's frozen risk budget. All source evidence
+    must be known at the policy observation time.
+    """
+    choice.validate_for(observation)
+    if not isinstance(risk_decision, TradeDecision):
+        raise POMDPError("action projection requires the canonical trade-admissibility verdict")
+    if type(instrument_eligible) is not bool:
+        raise POMDPError("instrument_eligible must be an explicit boolean")
+    if not isinstance(gate_evidence, EvidenceRef) or gate_evidence.available_at_utc > observation.observed_at_utc:
+        raise POMDPError("risk projection evidence must be available by the decision observation")
+    risk_payload = {
+        "state": risk_decision.state.value,
+        "reasons": [reason.value for reason in risk_decision.reasons],
+        "cohort_sha256": risk_decision.cohort_sha256,
+        "expected_net_pnl_inr": (str(risk_decision.expected_net_pnl_inr)
+                                  if risk_decision.expected_net_pnl_inr is not None else None),
+        "economic_receipt_sha256": risk_decision.economic_receipt_sha256,
+        "is_broker_authorization": risk_decision.is_broker_authorization,
+    }
+    risk_hash = _digest(risk_payload)
+    if choice.action in {PolicyAction.HOLD, PolicyAction.ABSTAIN}:
+        return ProjectedPolicyAction(choice.action, None, None, None, (choice.reason_code,), **{
+            "risk_decision_sha256": risk_hash, "evidence_sha256": gate_evidence.sha256})
+
+    assert choice.instrument_id is not None and choice.quantity is not None
+    requested = _decimal(choice.quantity, "requested action quantity")
+    if observation.data_health is not DataHealth.HEALTHY:
+        return ProjectedPolicyAction(PolicyAction.ABSTAIN, None, None, requested,
+                                     ("MARKET_DATA_NOT_HEALTHY",), risk_hash, gate_evidence.sha256)
+    if not instrument_eligible:
+        return ProjectedPolicyAction(PolicyAction.ABSTAIN, None, None, requested,
+                                     ("INSTRUMENT_NOT_ELIGIBLE",), risk_hash, gate_evidence.sha256)
+
+    if choice.action is PolicyAction.CLOSE_POSITION:
+        held = abs(_decimal(observation.holdings.get(choice.instrument_id, Decimal(0)), "observed holding"))
+        quantity = min(requested, held)
+        if quantity <= 0:
+            return ProjectedPolicyAction(PolicyAction.ABSTAIN, None, None, requested,
+                                         ("NO_OPEN_POSITION",), risk_hash, gate_evidence.sha256)
+        return ProjectedPolicyAction(PolicyAction.CLOSE_POSITION, choice.instrument_id, quantity,
+                                     requested, (choice.reason_code,), risk_hash, gate_evidence.sha256)
+
+    if risk_decision.state is not DecisionState.TRADE:
+        reasons = tuple(reason.value for reason in risk_decision.reasons) or ("RISK_GOVERNOR_DENIED",)
+        return ProjectedPolicyAction(PolicyAction.ABSTAIN, None, None, requested, reasons,
+                                     risk_hash, gate_evidence.sha256)
+    price = _decimal(reference_price_inr, "reference_price_inr")
+    capacity = _decimal(max_feasible_quantity, "max_feasible_quantity")
+    lot = _decimal(lot_size, "lot_size")
+    if price <= 0 or capacity < 0 or lot <= 0:
+        raise POMDPError("reference price and lot size must be positive; capacity cannot be negative")
+    requested_lots = (requested / lot).to_integral_value(rounding=ROUND_FLOOR)
+    feasible_lots = (capacity / lot).to_integral_value(rounding=ROUND_FLOOR)
+    quantity = min(requested_lots, feasible_lots) * lot
+    if quantity <= 0:
+        return ProjectedPolicyAction(PolicyAction.ABSTAIN, None, None, requested,
+                                     ("NO_FEASIBLE_WHOLE_LOT",), risk_hash, gate_evidence.sha256)
+    reasons = (("SIZE_PROJECTED_BY_RISK_GOVERNOR",) if quantity < requested else (choice.reason_code,))
+    return ProjectedPolicyAction(choice.action, choice.instrument_id, quantity, requested,
+                                 reasons, risk_hash, gate_evidence.sha256)
+
+
+@dataclass(frozen=True, slots=True)
 class RealizedTransition:
     """A later observed state and net reward; future data is absent until resolved."""
 
@@ -265,5 +352,5 @@ class RealizedTransition:
         return body
 
 
-__all__ = ["DataHealth", "PolicyAction", "PolicyChoice", "POMDPError", "RealizedTransition",
-           "TradingObservation"]
+__all__ = ["DataHealth", "PolicyAction", "PolicyChoice", "POMDPError", "ProjectedPolicyAction",
+           "RealizedTransition", "TradingObservation", "project_policy_action"]
