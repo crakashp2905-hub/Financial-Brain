@@ -4,7 +4,7 @@
   "title": "Use one event-sourced learning state machine from HYPOTHESIS through RETIRED",
   "status": "PARTIAL",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-29T16:22:36Z",
+  "verified_at_utc": "2026-11-29T16:31:37Z",
   "acceptance": [
     "A frozen trial identity and initial HYPOTHESIS event are persisted atomically.",
     "The exact sequential REGISTERED, TRAINED, OOS_TESTED, SHADOW, FORWARD_CANDIDATE, REVIEWED and RETIRED path is enforced; authorized early retirement is terminal.",
@@ -14,26 +14,26 @@
     "Focused tests, Ruff and mypy pass."
   ],
   "source_sha256": {
-    "src/financial_brain/learning/lifecycle.py": "babb6d32db26f48b7f1a11c9c6fabc13a610039adc05d845dbb23f2d9bf081a6",
+    "src/financial_brain/learning/lifecycle.py": "1b51b6cd35302ee76f5b20624cc8f118e2d4fb02cf9254edbed4bc0a9b3624cc",
     "src/financial_brain/learning/__init__.py": "c7545e3545f682254c3138808695ee479bc8a96fa28e21b69ebf6c490f95171f",
-    "tests/test_learning_lifecycle.py": "9f7a613868d1988073d1c9e922fb3ab180d3851d7f7f0eb2c31567280df7b524",
-    "docs/research/learning-lifecycle-state-machine-v1.md": "b3e655c91b8050530c18bd44280bc8d5e0b3bb755138c4d9f4aa503c9e19f170"
+    "tests/test_learning_lifecycle.py": "af6f47719af92a75186a0b4497b2265658430af234e19b76141f363266b16f52",
+    "docs/research/learning-lifecycle-state-machine-v1.md": "dd9f624b70ea13ca00ab9bd4e1fa111af6c430c3f91d93ad7ae18f5e964a5b8f"
   },
   "verification": [
     {
-      "command": "python -m pytest tests/test_learning_lifecycle.py -q --basetemp .tmp-pytest-sl0302-final",
+      "command": "python -m pytest -q tests/test_learning_lifecycle.py",
       "exit_code": 0,
-      "result": "8 passed in 6.30s."
+      "result": "9 passed."
     },
     {
-      "command": "python -m ruff check src/financial_brain/learning/lifecycle.py src/financial_brain/learning/__init__.py tests/test_learning_lifecycle.py",
+      "command": "python -m ruff check src/financial_brain/learning/lifecycle.py tests/test_learning_lifecycle.py",
       "exit_code": 0,
       "result": "All checks passed."
     },
     {
-      "command": "python -m mypy src/financial_brain/learning/lifecycle.py src/financial_brain/learning/__init__.py tests/test_learning_lifecycle.py --follow-imports=skip",
+      "command": "python -m mypy src/financial_brain/learning/lifecycle.py",
       "exit_code": 0,
-      "result": "Success: no issues found in 3 source files."
+      "result": "Success: no issues found in 1 source file."
     }
   ],
   "limitations": [

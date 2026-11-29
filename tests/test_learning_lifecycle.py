@@ -20,7 +20,9 @@ def identity(trial_id="trial-1"):
         family="opening_range_breakout",
         universe=("NSE:INFY", "NSE:RELIANCE"),
         horizon="intraday_15m",
+        dataset_version="kite-nse-minute-bars-2026-11-27-v1",
         dataset_sha256="b" * 64,
+        feature_set=("atr_14", "returns_1m", "volume_zscore"),
         feature_schema_sha256="c" * 64,
         action_space=("BUY", "NO_TRADE"),
         reward_definition_sha256="d" * 64,
@@ -107,7 +109,21 @@ def test_trial_identity_is_immutable_and_hypothesis_create_is_idempotent(tmp_pat
     with pytest.raises(LearningLifecycleError, match="identity is immutable"):
         ledger.create_trial(identity().__class__(**{**identity().body(), "horizon": "swing_5d"}),
                             event_id="trial-1:hypothesis-v2", **{k:v for k,v in args.items() if k!="event_id"})
+    with pytest.raises(LearningLifecycleError, match="identity is immutable"):
+        ledger.create_trial(identity().__class__(**{**identity().body(), "feature_set": ("new_feature",)}),
+                            event_id="trial-1:hypothesis-v3", **{k:v for k,v in args.items() if k!="event_id"})
     ledger.close()
+
+
+def test_trial_identity_freezes_explicit_dataset_version_and_feature_set(tmp_path):
+    frozen = identity()
+    assert frozen.dataset_version == "kite-nse-minute-bars-2026-11-27-v1"
+    assert frozen.feature_set == ("atr_14", "returns_1m", "volume_zscore")
+    assert frozen.feature_set == tuple(sorted(frozen.feature_set))
+    with pytest.raises(LearningLifecycleError, match="feature_set must be a nonempty unique tuple"):
+        identity().__class__(**{**frozen.body(), "feature_set": ()})
+    with pytest.raises(LearningLifecycleError, match="dataset_version is required"):
+        identity().__class__(**{**frozen.body(), "dataset_version": " "})
 
 
 def test_event_idempotency_rejects_conflicting_replay_and_retirement_is_terminal(tmp_path):

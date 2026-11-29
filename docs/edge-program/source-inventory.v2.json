@@ -10345,7 +10345,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/learning/lifecycle.py",
-      "source_sha256": "f2d15129bd6d0daec25c727e9a63af32204cc3fda4c31ce16fff21943c7f2b3c",
+      "source_sha256": "4882c136a0bb94a31ec0a0b1e8d37683cfe709c6641b87dabcfb1e86d569a430",
       "test_paths": []
     },
     {

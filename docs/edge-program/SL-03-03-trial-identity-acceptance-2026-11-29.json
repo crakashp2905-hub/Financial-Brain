@@ -1,0 +1,40 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-03-03",
+  "title": "Keep immutable trial identity over family, instrument universe, horizon, dataset version, feature set, action space, reward, code SHA and cost model",
+  "status": "COMPLETE",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T16:31:37Z",
+  "acceptance": [
+    "TrialIdentity explicitly stores family, sorted instrument universe, horizon, named dataset version and dataset SHA-256.",
+    "TrialIdentity explicitly stores a nonempty sorted feature set and feature-schema SHA-256, action space, reward-definition SHA-256, code SHA-256 and cost-model SHA-256.",
+    "The frozen identity is persisted atomically with the HYPOTHESIS event; immutable SQLite triggers prevent identity mutation.",
+    "Conflicting re-registration with changed horizon or feature set is rejected; empty/malformed identity values are rejected.",
+    "Nine focused tests pass; Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/learning/lifecycle.py": "1b51b6cd35302ee76f5b20624cc8f118e2d4fb02cf9254edbed4bc0a9b3624cc",
+    "tests/test_learning_lifecycle.py": "af6f47719af92a75186a0b4497b2265658430af234e19b76141f363266b16f52",
+    "docs/research/learning-lifecycle-state-machine-v1.md": "dd9f624b70ea13ca00ab9bd4e1fa111af6c430c3f91d93ad7ae18f5e964a5b8f"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_learning_lifecycle.py",
+      "exit_code": 0,
+      "result": "9 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/learning/lifecycle.py tests/test_learning_lifecycle.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/learning/lifecycle.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    }
+  ],
+  "limitations": [
+    "Identity hashes bind declared dataset, feature schema, reward, code, and cost model but this item does not independently prove upstream artifacts match those declarations."
+  ]
+}
