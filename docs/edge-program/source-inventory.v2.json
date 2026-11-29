@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 831,
+  "source_count": 833,
   "sources": [
     {
       "capability_ids": [],
@@ -334,6 +334,7 @@
     },
     {
       "capability_ids": [
+        "bounded-oci-research-worker",
         "mf-action-decision-journal",
         "prospective-research-budget-allocation",
         "research-clean-room-worktrees",
@@ -411,6 +412,7 @@
         "research.clean_room",
         "research.history_audit",
         "research.inverse_strategy",
+        "research.oci_sandbox",
         "research.workstation",
         "risk",
         "securities",
@@ -427,9 +429,11 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "99e754c9441036f404c8c1dac38fe20e5b9cf343a79c414081bcf0a20e4db87d",
+      "source_sha256": "f1e727aeadf99727d0263cc2b61e59d2ae3528d4df9c52cc944950a6f41483a2",
       "test_paths": [
         "tests/test_mf_decisions.py",
+        "tests/test_oci_sandbox.py",
+        "tests/test_oci_sandbox_integration.py",
         "tests/test_research_budget.py",
         "tests/test_research_clean_room.py",
         "tests/test_research_strategy_dsl.py"
@@ -13823,6 +13827,33 @@
       "test_paths": []
     },
     {
+      "capability_ids": [
+        "bounded-oci-research-worker"
+      ],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "json",
+        "pathlib",
+        "re",
+        "shutil",
+        "subprocess",
+        "threading",
+        "typing",
+        "uuid"
+      ],
+      "maturity": "locally_mapped",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/research/oci_sandbox.py",
+      "source_sha256": "8fa91e712516d4175020638fe22c06b48d09d004082445fbb5dd4e84c9173df0",
+      "test_paths": [
+        "tests/test_oci_sandbox.py",
+        "tests/test_oci_sandbox_integration.py"
+      ]
+    },
+    {
       "capability_ids": [],
       "human_owner": null,
       "imports": [
@@ -13926,6 +13957,31 @@
       "source": "src/financial_brain/research/retrieval.py",
       "source_sha256": "b88dd7cc0807cfaa4814e0e6aa3658cc02e6dbd9ed0ce692601d0f9cd1919f5e",
       "test_paths": []
+    },
+    {
+      "capability_ids": [
+        "bounded-oci-research-worker"
+      ],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "argparse",
+        "builtins",
+        "importlib",
+        "json",
+        "pathlib",
+        "sys",
+        "typing"
+      ],
+      "maturity": "locally_mapped",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/research/sandbox_worker.py",
+      "source_sha256": "5a6a65fe2a3a37debad065a59e6db4f8f35fd2c69bccb8a86a1c7b2681414f60",
+      "test_paths": [
+        "tests/test_oci_sandbox.py",
+        "tests/test_oci_sandbox_integration.py"
+      ]
     },
     {
       "capability_ids": [],
