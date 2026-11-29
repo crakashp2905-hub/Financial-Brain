@@ -23,6 +23,13 @@ and writes cited record IDs, categories, content hashes, and the catalog digest 
 campaign trace before fixture metrics are read. A caller-supplied record is traceable
 evidence, not independent proof that its interpretation or economic claim is correct.
 
+Each candidate also supplies a structured self-critique for lookahead, costs, multiple
+testing, survivorship, capacity, and novelty, with record IDs for every assessment.
+The rehearsal validates each reference against the allowlisted catalog and records the
+source categories and hashes. Every dimension remains `REVIEW_REQUIRED` and no dimension
+is cleared by the candidate's own statement; this is not the independent evaluator in
+SL-26-07 and does not establish that the named controls are sufficient.
+
 The campaign permission boundary denies autonomous mutation requests for ADRs, audit
 baselines, external entitlements, approved orders, and historical data. Unknown mutation
 target classes fail closed. Scratch-code mutation is the only classified write scope;

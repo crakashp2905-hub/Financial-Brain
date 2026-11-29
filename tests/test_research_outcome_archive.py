@@ -6,7 +6,7 @@ import sqlite3
 import pytest
 
 from financial_brain.agents.research_campaign import (
-    Campaign, Candidate, CandidateCitation, seal_contract,
+    Campaign, Candidate, CandidateCitation, SelfCritiqueClaim, seal_contract,
 )
 from financial_brain.agents.research_context import ResearchContextCatalog, ResearchContextRecord
 from financial_brain.agents.research_outcome_archive import ArchiveConflict, ResearchOutcomeArchive
@@ -18,6 +18,8 @@ def result(outcome: str = "NO_EDGE_FOUND") -> dict:
                        "2026-11-01T00:00:00Z"),
         "mechanism-v1": ("ECONOMIC_RESEARCH", "Mechanism", "Gradual information diffusion.", None),
         "failed-v1": ("FAILED_TRIAL", "Failed prior", "Prior baseline omitted liquidity filtering.", None),
+        "cost-v1": ("RESEARCH_NOTE", "Costs", "Fixed fees exclude impact tails.", None),
+        "search-v1": ("RESEARCH_NOTE", "Search", "Full family trial counts are not provided.", None),
     }
     catalog = ResearchContextCatalog(tuple(
         ResearchContextRecord(
@@ -38,6 +40,14 @@ def result(outcome: str = "NO_EDGE_FOUND") -> dict:
             CandidateCitation("DATA_AVAILABILITY", "fixture-v1"),
             CandidateCitation("ECONOMIC_MECHANISM", "mechanism-v1"),
             CandidateCitation("FAILED_VERSION_DIFFERENCE", "failed-v1", "Adds liquidity filtering."),
+        ),
+        self_critique=(
+            SelfCritiqueClaim("LOOKAHEAD", "Availability is point-in-time; universe history remains unverified.", ("fixture-v1",)),
+            SelfCritiqueClaim("COSTS", "Fixed costs omit market-impact tails.", ("cost-v1",)),
+            SelfCritiqueClaim("MULTIPLE_TESTING", "Full family search counts are missing.", ("search-v1",)),
+            SelfCritiqueClaim("SURVIVORSHIP", "Delisted universe completeness remains unverified.", ("fixture-v1",)),
+            SelfCritiqueClaim("CAPACITY", "Fixture depth does not establish capacity.", ("cost-v1",)),
+            SelfCritiqueClaim("NOVELTY", "The cited failed version omitted liquidity filtering.", ("failed-v1",)),
         ),
     )
     campaign = Campaign(
