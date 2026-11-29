@@ -16868,15 +16868,24 @@
       "id": "SL-07-18",
       "text": "Document precisely which behavioral datasets are adequate for bandits, supervised predictors, offline RL or none.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Existing data permissions and trial labels classify sources, but no behavioral-data adequacy rubric for bandits, supervised learning, offline RL or none was found."
+        "Added docs/edge-program/learning-behavior-dataset-adequacy-v1.md with a source-linked matrix covering supervised predictors, contextual bandits, offline RL/sequential OPE, replay, fixtures, paper events and governance logs.",
+        "The document distinguishes tested in-memory bandit contracts from a durable behavioral cohort and records that no populated end-to-end offline-RL dataset is evidenced in the repository snapshot."
       ],
-      "blocker": "Dataset suitability decision framework absent.",
-      "last_audited_at_utc": "2026-11-24T19:02:00Z",
-      "commit": "f86c6beb",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-29T23:46:41Z",
+      "commit": "84a8f8e709f99ca3886238f6e6aa091ca15716df",
       "test_evidence": [
-        "Source audit of decision journals, session runner, outcome/abstention, execution timing, IPS helper, data permissions and trial-split utilities; no unified RL trajectory pipeline found."
+        "python -m pytest tests/test_learning_trajectory.py tests/test_options_bandit.py tests/test_execution_bandit.py tests/test_learning_off_policy.py tests/test_sequential_ope.py tests/test_phase5_dataset.py tests/test_phase5_forecasting.py tests/test_learning_dataset_adequacy_doc.py -q --basetemp=.pytest-sl07-18-final: 92 passed across the documented dataset, bandit, OPE, trajectory and adequacy-doc suites."
+      ],
+      "test_result": "Dataset suitability classifications and source boundaries verified against code contracts and focused test suites.",
+      "artifact_hash": "e7ba6cadd13a4ae86351026db5067c46c0376e8f5beb7d50e78995aafc626135",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-07-18-learning-dataset-adequacy-acceptance-2026-11-30.json",
+          "sha256": "e7ba6cadd13a4ae86351026db5067c46c0376e8f5beb7d50e78995aafc626135"
+        }
       ]
     },
     {
@@ -24148,7 +24157,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T23:41:51Z",
+    "as_of_utc": "2026-11-29T23:46:41Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25315,13 +25324,13 @@
     ],
     "audited_count": 1162,
     "status_counts": {
-      "COMPLETE": 129,
+      "COMPLETE": 130,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 1022,
+      "PARTIAL": 1021,
       "UNASSESSED": 216
     },
-    "verified_complete_count": 129,
+    "verified_complete_count": 130,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -25476,13 +25485,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-07-17 marked COMPLETE with eligible-only Parquet export, schema/audit manifest, hash verification and local offline read. SL-07-08/10/15 evidence refreshed to the same implementation commit; SL-07-16 corruption evidence expanded."
+    "evidence_update": "SL-07-18 marked COMPLETE: repository learning datasets are classified by suitability for supervised prediction, one-step bandits, offline RL/sequential OPE, or software-only use. No populated end-to-end offline-RL cohort is currently evidenced."
   },
   "counts_by_status": {
-    "COMPLETE": 129,
+    "COMPLETE": 130,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 1022,
+    "PARTIAL": 1021,
     "UNASSESSED": 216
   }
 }

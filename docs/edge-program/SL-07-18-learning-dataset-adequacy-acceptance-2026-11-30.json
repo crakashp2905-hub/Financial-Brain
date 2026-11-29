@@ -1,0 +1,38 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-07-18",
+  "assessment": "COMPLETE",
+  "feature_commit": "84a8f8e709f99ca3886238f6e6aa091ca15716df",
+  "delivered": [
+    "Documented per-dataset suitability for supervised forecasting, contextual bandits, sequential OPE/offline RL and software fixtures, separating capability contracts from actually populated behavioral data.",
+    "Classified the committed replay trace and trial lifecycle ledger as unsuitable for market-policy learning; identified the point-in-time bar pipeline as forecast-supervised only.",
+    "Recorded that option/execution contextual bandit prototypes can support prospective one-step research under their contracts but are in-memory and not paper-runner integrated; no populated end-to-end offline-RL cohort is evidenced.",
+    "Specified minimum evidence for each task and fail-closed downgrades for unknown propensity, unsupported actions, replay-only outcomes, missing rights, incomplete fills and future-available state."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_learning_trajectory.py tests/test_options_bandit.py tests/test_execution_bandit.py tests/test_learning_off_policy.py tests/test_sequential_ope.py tests/test_phase5_dataset.py tests/test_phase5_forecasting.py tests/test_learning_dataset_adequacy_doc.py -q --basetemp=.pytest-sl07-18-final",
+    "result": "92 passed",
+    "covers": [
+      "tests/test_learning_dataset_adequacy_doc.py",
+      "tests/test_learning_trajectory.py",
+      "tests/test_options_bandit.py",
+      "tests/test_execution_bandit.py",
+      "tests/test_learning_off_policy.py",
+      "tests/test_sequential_ope.py",
+      "tests/test_phase5_dataset.py",
+      "tests/test_phase5_forecasting.py"
+    ],
+    "diff_check": "git diff --check: passed before evidence commit"
+  },
+  "file_sha256": {
+    "docs/edge-program/learning-behavior-dataset-adequacy-v1.md": "25ed78ccce236e3d9b6b47086b2b67156cf9d6acb40e2fd54b313301d2033975",
+    "tests/test_learning_dataset_adequacy_doc.py": "f8ba63092cc77cd7efc834c9917dc8598d29ccc31b766790d37f2a3c573b6a9f",
+    "src/financial_brain/forecasting/dataset.py": "575362ed2fbd6022e0087a01773b1bb5979c6d65ce61b8a720361a044073c44a",
+    "src/financial_brain/learning/trajectory.py": "f85ac16ab7c548b90a4d2a5b5c55fa015bfca86674d65c21db57b5366942ade8",
+    "src/financial_brain/learning/off_policy.py": "e09fd6ff755b89c97f908fdeb106fd0e172d96f0971ececcfdf4f921d4052e09",
+    "src/financial_brain/learning/sequential_ope.py": "46a4cd369f3539cb291f3b3e92f77aa6a7526fce9a716fd0210cdbdbabaf26dc",
+    "docs/research/options-contextual-bandit-v1.md": "79e4880b57c71b916906ffa184351ea5dad044b8d4411fbf87487ad417623f9d",
+    "docs/research/contextual-execution-bandit-v1.md": "b13f3432e4293d8387eca98b9ff96eebfb25f25eb7556578f9fdf510e637c031"
+  },
+  "remaining": []
+}
