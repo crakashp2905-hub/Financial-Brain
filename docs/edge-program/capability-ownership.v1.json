@@ -2310,6 +2310,12 @@
       "module_owner": "src/financial_brain/forward_edge/signal_trace.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/source_enrollment.py",
+      "path": "src/financial_brain/forward_edge/source_enrollment.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/source_enrollment.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/strategy_adapter.py",
       "path": "src/financial_brain/forward_edge/strategy_adapter.py",
       "module_role": "canonical_contract_or_signal_output",
