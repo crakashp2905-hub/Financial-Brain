@@ -689,6 +689,13 @@ def write_trajectory_parquet_snapshot(snapshot: TrajectorySnapshot,
     schema_bytes = json.dumps(schema_rows, sort_keys=True, separators=(",", ":"),
                               ensure_ascii=True).encode("utf-8")
     schema_hash = hashlib.sha256(schema_bytes).hexdigest()
+    training_decision_ids = {row["decision_id"] for row in records}
+    eligibility_by_decision = {
+        row["decision_id"]: row for row in document["reward_eligibility"]
+        if row["decision_id"] in training_decision_ids
+    }
+    if set(eligibility_by_decision) != training_decision_ids:
+        raise TrajectoryError("training partition lacks complete reward-eligibility evidence")
     manifest_body = {
         "schema": "fb.learning.trajectory_parquet_manifest.v1",
         "parquet_file": destination.name,
@@ -698,6 +705,8 @@ def write_trajectory_parquet_snapshot(snapshot: TrajectorySnapshot,
         "columns": schema_rows,
         "row_count": len(records),
         "excluded_episode_count": snapshot.excluded_episode_count,
+        "reward_eligibility": [eligibility_by_decision[key]
+                                for key in sorted(eligibility_by_decision)],
         "network_independent": True,
     }
     manifest_hash = hashlib.sha256(json.dumps(
@@ -751,12 +760,49 @@ def verify_trajectory_parquet_snapshot(parquet_path: str | Path,
         raise TrajectoryError("Parquet schema does not match the manifest")
     if table.num_rows != manifest.get("row_count") or manifest.get("network_independent") is not True:
         raise TrajectoryError("Parquet row count or offline replay contract is invalid")
+    eligibility_rows = manifest.get("reward_eligibility")
+    table_rows = {row["decision_id"]: row["row_sha256"]
+                  for row in table.select(["decision_id", "row_sha256"]).to_pylist()}
+    if not isinstance(eligibility_rows, list) or len(eligibility_rows) != len(table_rows):
+        raise TrajectoryError("Parquet manifest is missing per-transition eligibility evidence")
+    for evidence in eligibility_rows:
+        if not isinstance(evidence, dict):
+            raise TrajectoryError("Parquet manifest eligibility evidence is malformed")
+        report = evidence.get("report")
+        if not isinstance(report, dict):
+            raise TrajectoryError("Parquet manifest eligibility report is missing")
+        report_hash = hashlib.sha256(json.dumps(
+            report, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+        ).encode("utf-8")).hexdigest()
+        decision_id = evidence.get("decision_id")
+        transition_hash = evidence.get("transition_sha256")
+        if (decision_id not in table_rows or table_rows[decision_id] != transition_hash
+                or evidence.get("eligible") is not True
+                or report_hash != evidence.get("report_sha256")
+                or report.get("decision_id") != decision_id
+                or report.get("transition_sha256") != transition_hash
+                or report.get("eligible") is not True):
+            raise TrajectoryError("Parquet eligibility evidence does not match training rows")
     return ParquetTrajectorySnapshot(str(parquet), str(manifest_file), table.num_rows,
                                      parquet_hash, manifest_hash, schema_hash)
+
+
+def read_trajectory_parquet_snapshot(parquet_path: str | Path,
+                                     manifest_path: str | Path | None = None
+                                     ) -> tuple[dict[str, Any], ...]:
+    """Load verified recorded training rows locally, without network or broker access."""
+    verify_trajectory_parquet_snapshot(parquet_path, manifest_path)
+    try:
+        import pyarrow.parquet as pq
+        rows = pq.read_table(parquet_path).to_pylist()
+    except (ImportError, OSError) as exc:
+        raise TrajectoryError("verified Parquet rows cannot be read") from exc
+    return tuple(rows)
 
 
 __all__ = ["EpisodeKey", "PropensityStatus", "TrajectoryError", "TransitionRewardEligibility",
            "ParquetTrajectorySnapshot", "TrajectorySnapshot", "Transition", "TransitionEvidence",
            "build_trajectory_snapshot", "evaluate_transition_reward_eligibility",
-           "verify_trajectory_parquet_snapshot", "write_trajectory_parquet_snapshot",
+           "read_trajectory_parquet_snapshot", "verify_trajectory_parquet_snapshot",
+           "write_trajectory_parquet_snapshot",
            "write_trajectory_snapshot"]

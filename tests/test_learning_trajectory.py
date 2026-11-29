@@ -15,6 +15,7 @@ from financial_brain.learning.trajectory import (
     TransitionEvidence,
     build_trajectory_snapshot,
     evaluate_transition_reward_eligibility,
+    read_trajectory_parquet_snapshot,
     verify_trajectory_parquet_snapshot,
     write_trajectory_parquet_snapshot,
     write_trajectory_snapshot,
@@ -241,8 +242,13 @@ def test_parquet_snapshot_is_schema_manifest_bound_and_offline_verifiable(tmp_pa
     assert written.parquet_sha256 == copied.parquet_sha256
     assert written.schema_sha256 == verified.schema_sha256
     assert verified.manifest_sha256 == written.manifest_sha256
-    assert json.loads((tmp_path / "training.parquet.manifest.json").read_text())[
-        "network_independent"] is True
+    manifest = json.loads((tmp_path / "training.parquet.manifest.json").read_text())
+    assert manifest["network_independent"] is True
+    assert len(manifest["reward_eligibility"]) == 2
+    assert manifest["reward_eligibility"][0]["report"]["permissions"]
+    local_rows = read_trajectory_parquet_snapshot(written.parquet_path)
+    assert len(local_rows) == 2
+    assert local_rows[0]["decision_id"] == "decision-1"
 
     with open(written.parquet_path, "ab") as handle:
         handle.write(b"tampered")
