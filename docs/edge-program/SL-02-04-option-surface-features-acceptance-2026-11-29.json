@@ -1,0 +1,43 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-04",
+  "title": "Observed-quote options IV, skew, term structure, Greeks and OI diagnostics",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T13:23:47Z",
+  "acceptance": [
+    "Each clean call and put contract is exposed as a side-specific point with implied volatility, finite Greeks, quote identity, source hash, observation/availability timestamps and spread.",
+    "Per-expiry ATM IV and adjacent-expiry ATM IV changes are derived only from clean quotes; calendar-arbitrage status remains explicitly NOT_TESTED.",
+    "25-delta call/put IV risk reversal is emitted only when each side has a model delta within 0.10 of 0.25; unsupported coverage is explicit.",
+    "OI totals and put/call ratio are emitted only for complete, non-negative, fresh, point-in-time OI coverage across every eligible side; absent or partial values remain null.",
+    "Quote and OI timestamps after as_of, stale observations, malformed OI, and missing OI provenance are rejected."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/option_surface.py": "4a1524158d94ab864db5f2a8038ebbd59feb9971518dcb8acb8816232a9e448c",
+    "tests/test_option_surface.py": "aa7f5f9f78986e00880fb7b34d312bd135b724a4ee9620d759a0a53247980e43",
+    "docs/research/option-surface-features-v2.md": "974abe6427957b4dd586dc1a7404d640a2027ef8e9e3e1e7781314c53c6fba14"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_option_surface.py tests/test_options_quotes.py tests/test_kernel_options.py tests/test_kernel_options_extra.py tests/test_forward_edge_options_risk.py tests/test_forward_edge_options_spread.py -q",
+      "exit_code": 0,
+      "result": "59 passed in 14.87s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/forward_edge/option_surface.py tests/test_option_surface.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/forward_edge/option_surface.py tests/test_option_surface.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "limitations": [
+    "This pure snapshot builder is not wired to a production Kite options-chain acquisition and reconciliation path; historical coverage and actual availability timestamps remain to be established.",
+    "Calendar-spread arbitrage, forward variance, quote-size weighting, smoothed surfaces, nonlinear portfolio Greeks/margin integration and prospective predictive validation remain open.",
+    "Greeks and delta buckets rely on the repository BSM implementation and its European/continuous-dividend assumptions; outputs are diagnostics, not trade recommendations."
+  ],
+  "research_note": "docs/research/option-surface-features-v2.md"
+}
