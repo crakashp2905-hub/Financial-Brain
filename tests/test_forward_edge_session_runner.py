@@ -13,6 +13,7 @@ import sys
 import duckdb
 import pytest
 
+from financial_brain.evidence.decision_manifest import feature_schema_digest
 from financial_brain.forward_edge.market_data import KiteQuoteNormalizationError, normalize_kite_quote
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 from financial_brain.forward_edge.durable import DurableJournalError
@@ -1275,9 +1276,13 @@ def trade_setup(tmp_path, *, risk_allowed=True, include_manifest=True, quote=Non
     signal_event = normalize_kite_quote("NSE:INFY", quote, received_at=NOW)
     runner.ingest("s", config, [signal_event])
     decided = NOW + timedelta(milliseconds=decision_offset_ms)
+    manifest = record_manifest(runner, session_id="s", decision_id="trade-1", event=signal_event,
+                               decided_at=decided, quantity=11, persist=False)
     decision_payload = None
     if config.mode == "LIVE_PAPER":
-        decision_payload = {"expected_value_forecast": {
+        decision_payload = {"feature_ids": manifest["feature_ids"],
+                            "feature_schema_sha256": manifest["feature_schema_sha256"],
+                            "expected_value_forecast": {
             "candidate_id": "trade-1", "version": 1, "forecasted_at_utc": decided.isoformat(),
             "predicted_return_fraction": "0.01", "predicted_cost_fraction": "0.001",
             "expected_net_fraction": "0.009",
@@ -1289,8 +1294,7 @@ def trade_setup(tmp_path, *, risk_allowed=True, include_manifest=True, quote=Non
     runner.decide(session_id="s", strategy_id="momentum", decision_id="trade-1", outcome="TRADE",
                   decided_at=decided, input_event_ids=(signal_event.event_id,), payload=decision_payload)
     if include_manifest:
-        record_manifest(runner, session_id="s", decision_id="trade-1", event=signal_event,
-                        decided_at=decided, quantity=11)
+        runner.record_decision_manifest(session_id="s", decision_id="trade-1", manifest=manifest)
     runner.record_risk_verdict(session_id="s", decision_id="trade-1", verdict_id="risk-trade-1",
                                allowed=risk_allowed, policy_id="test-risk-v1", policy_sha256="a" * 64,
                                reason_codes=() if risk_allowed else ("DAILY_LOSS_LIMIT",),
@@ -1307,8 +1311,18 @@ def record_manifest(runner, *, session_id, decision_id, event, decided_at, quant
     event_sha = runner._con.execute("SELECT event_sha256 FROM runner_events "
                                     "WHERE session_id=? AND event_id=?",
                                     [session_id, event.event_id]).fetchone()[0]
+    feature_evidence = [{
+        "feature_id": "test.signal_strength", "feature_version": "test-v1",
+        "definition_sha256": "8" * 64, "status": "AVAILABLE",
+        "evaluated_at_utc": decided_at.isoformat(),
+        "observed_at_utc": event.event_time.isoformat(),
+        "available_at_utc": event.available_at.isoformat(),
+        "value_sha256": "9" * 64,
+        "source_hashes": [{"source_id": event.event_id, "sha256": event_sha}],
+        "missing_reason": None,
+    }]
     manifest = {
-        "schema": "fb.decision.v1", "day": day, "decision_id": decision_id,
+        "schema": "fb.decision.v2", "day": day, "decision_id": decision_id,
         "author": "test-runner", "strategy_sha256": "1" * 64, "model_sha256": "2" * 64,
         "data_sha256": event_sha, "universe_sha256": "3" * 64, "picks_sha256": "4" * 64,
         "calendar_sha256": "5" * 64, "cost_model_sha256": cost_model_sha256,
@@ -1328,6 +1342,9 @@ def record_manifest(runner, *, session_id, decision_id, event, decided_at, quant
                                          "published_at_utc": event.event_time.isoformat(),
                                          "received_at_utc": event.received_at.isoformat(),
                                          "available_at_utc": event.available_at.isoformat()}],
+        "feature_ids": ["test.signal_strength"],
+        "feature_schema_sha256": feature_schema_digest(feature_evidence),
+        "feature_evidence": feature_evidence,
         "no_trade_reasons": [],
     }
     session_config = runner.state_store.config(session_id)
@@ -1385,6 +1402,10 @@ def test_versioned_candidate_runs_through_durable_runner_to_accounting(tmp_path)
         runner, session_id="s", decision_id="candidate-1", event=signal_event,
         decided_at=decided_at, quantity=2, persist=False,
     )
+    signal = replace(signal, signal_payload={
+        "setup": "opening-range", "feature_ids": manifest["feature_ids"],
+        "feature_schema_sha256": manifest["feature_schema_sha256"],
+    })
     result = execute_candidate(
         runner,
         session_id="s",
@@ -2258,6 +2279,35 @@ def test_live_paper_manifest_binds_frozen_strategy_benchmark_capital_universe_co
         runner2.record_decision_manifest(session_id="s", decision_id="trade-1", manifest=manifest2)
     runner.close()
     runner2.close()
+
+
+def test_live_paper_manifest_rejects_missing_policy_feature_contract(tmp_path):
+    runner, _fill_event, decided = trade_setup(
+        tmp_path, config=make_live_paper_config(include_prospective_rights=True), include_manifest=False)
+    record = json.loads(runner._con.execute(
+        "SELECT record_json FROM runner_decisions WHERE session_id='s' AND decision_id='trade-1'").fetchone()[0])
+    record["payload"].pop("feature_ids")
+    runner._con.execute("UPDATE runner_decisions SET record_json=? WHERE session_id=? AND decision_id=?",
+                        [json.dumps(record, sort_keys=True, separators=(",", ":")), "s", "trade-1"])
+    event, _source_digest = runner.source_event("s", record["input_event_ids"][0])
+    manifest = record_manifest(runner, session_id="s", decision_id="trade-1", event=event,
+                               decided_at=decided, quantity=11, persist=False)
+    with pytest.raises(ForwardSessionRunnerError, match="feature contract differs"):
+        runner.record_decision_manifest(session_id="s", decision_id="trade-1", manifest=manifest)
+
+
+def test_new_session_capture_rejects_historical_v1_manifest(tmp_path):
+    runner, _fill_event, decided = trade_setup(
+        tmp_path, config=make_live_paper_config(include_prospective_rights=True), include_manifest=False)
+    record = runner.records("s")["decisions"][0]
+    event, _event_hash = runner.source_event("s", record["input_event_ids"][0])
+    manifest = record_manifest(runner, session_id="s", decision_id="trade-1", event=event,
+                               decided_at=decided, quantity=11, persist=False)
+    manifest["schema"] = "fb.decision.v1"
+    for field in ("feature_ids", "feature_schema_sha256", "feature_evidence"):
+        manifest.pop(field)
+    with pytest.raises(ForwardSessionRunnerError, match="require feature-complete manifest schema v2"):
+        runner.record_decision_manifest(session_id="s", decision_id="trade-1", manifest=manifest)
 
 
 def test_live_paper_candidate_requires_predecision_expected_value_forecast(tmp_path):

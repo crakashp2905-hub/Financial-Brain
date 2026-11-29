@@ -5,12 +5,24 @@ from typing import Any
 
 import pytest
 
+from financial_brain.evidence.decision_manifest import feature_schema_digest
 from financial_brain.forward_edge.strategy_adapter import CandidateSignal
 from financial_brain.forward_edge.strategy_pipeline import (
     StrategyPipelineError,
     execute_candidate,
 )
 from financial_brain.kernel.registry import StrategyEligibility, StrategySpec
+
+
+_FEATURE_EVIDENCE = [{
+    "feature_id": "orb.range_position", "feature_version": "v1",
+    "definition_sha256": "d" * 64, "status": "AVAILABLE",
+    "evaluated_at_utc": "2026-11-15T04:00:00Z",
+    "observed_at_utc": "2026-11-15T03:59:00Z", "available_at_utc": "2026-11-15T03:59:01Z",
+    "value_sha256": "e" * 64, "source_hashes": [{"source_id": "quote-1", "sha256": "f" * 64}],
+    "missing_reason": None,
+}]
+_FEATURE_SCHEMA_SHA256 = feature_schema_digest(_FEATURE_EVIDENCE)
 
 
 def _spec() -> StrategySpec:
@@ -25,7 +37,9 @@ def _spec() -> StrategySpec:
 def _candidate() -> CandidateSignal:
     return CandidateSignal(
         "orb", "v1", "INFY", "BUY", 10, "decision-1",
-        "2026-11-15T04:00:00Z", Decimal("1500"), {"strength": 0.8},
+        "2026-11-15T04:00:00Z", Decimal("1500"),
+        {"strength": 0.8, "feature_ids": ["orb.range_position"],
+         "feature_schema_sha256": _FEATURE_SCHEMA_SHA256},
     )
 
 
@@ -86,6 +100,8 @@ def _kwargs(*, allowed: bool = True) -> dict[str, Any]:
         "manifest": {
             "decision_id": "decision-1",
             "selections": [{"symbol": "INFY", "quantity": 10}],
+            "feature_ids": ["orb.range_position"],
+            "feature_schema_sha256": _FEATURE_SCHEMA_SHA256,
         },
         "risk": {
             "allowed": allowed,
@@ -153,5 +169,18 @@ def test_candidate_limit_cannot_be_replaced_after_signal_freeze() -> None:
     kwargs = _kwargs()
     kwargs["execution"]["limit_price"] = Decimal("1501")
     with pytest.raises(StrategyPipelineError, match="frozen reference price"):
+        execute_candidate(runner, **kwargs)  # type: ignore[arg-type]
+    assert runner.calls == []
+
+
+def test_candidate_rejects_policy_feature_contract_mismatch() -> None:
+    runner = _Runner()
+    kwargs = _kwargs()
+    kwargs["signal"] = CandidateSignal(
+        "orb", "v1", "INFY", "BUY", 10, "decision-1", "2026-11-15T04:00:00Z",
+        Decimal("1500"), {"feature_ids": ["orb.other"],
+                          "feature_schema_sha256": _FEATURE_SCHEMA_SHA256},
+    )
+    with pytest.raises(StrategyPipelineError, match="feature IDs and schema hash"):
         execute_candidate(runner, **kwargs)  # type: ignore[arg-type]
     assert runner.calls == []

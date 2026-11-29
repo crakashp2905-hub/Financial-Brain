@@ -2716,7 +2716,7 @@
       "owner_role_hint": "Evidence",
       "parse_status": "ok",
       "source": "src/financial_brain/evidence/decision_manifest.py",
-      "source_sha256": "b3576d3b4f24ea9a9ea976b4fca80cf1b29034bfbea03b797ae9816e5a1c99c2",
+      "source_sha256": "0fe356773c9a64d554f2353a8e2b3ac70cdc1ba847ed574db3cdd88315ce527a",
       "test_paths": [
         "tests/test_decision_manifest.py",
         "tests/test_prospective_champion.py"
@@ -5336,6 +5336,7 @@
         "datetime",
         "decimal",
         "financial_brain.costs.india",
+        "financial_brain.evidence.decision_manifest",
         "financial_brain.forward_edge.cost_schedule",
         "financial_brain.forward_edge.instrument_rules",
         "financial_brain.forward_edge.market_events",
@@ -5354,7 +5355,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/fixture_adapter.py",
-      "source_sha256": "8000424c882087dd76f15d3c00f3570f05676614ee81649274471890651b4360",
+      "source_sha256": "b25efc96680180cc72899326369d9b3bbf67252b6b97f1ff3ed40dfe7abecf57",
       "test_paths": []
     },
     {
@@ -6112,7 +6113,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/paper_book_adapter.py",
-      "source_sha256": "9b0a5cf5c61828eb9c6404350b1ae376ff0f7711dfcec05a9171df6b430a00d0",
+      "source_sha256": "c3e6af53ce1976a02a581214c15c45152f50d1b16cfdd26c9f991bbceb4e6cf5",
       "test_paths": []
     },
     {
@@ -6700,7 +6701,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/session_runner.py",
-      "source_sha256": "c29e8eb42a22da7222af6f05fdfcb9df2940ef6447a01745d9c0c4e493c99d76",
+      "source_sha256": "7265c298f4f76c018bacb43f2483b316f7ac8d6fce949f00ba19179990ff3d42",
       "test_paths": [
         "tests/test_forward_edge_f00.py",
         "tests/test_forward_edge_session_runner.py"
@@ -6900,7 +6901,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/strategy_pipeline.py",
-      "source_sha256": "9bb8a5dd38149a9569ec6c01942ccfffb2558fa02089cc80f5eb4b261fc6d7af",
+      "source_sha256": "eb4b6bfdb085739f2d52c1e6facc7004a4c0a9e324361f5b9a463db3a95794a0",
       "test_paths": []
     },
     {

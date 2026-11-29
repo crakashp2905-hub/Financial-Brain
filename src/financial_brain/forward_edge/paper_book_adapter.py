@@ -211,6 +211,8 @@ def record_signal_decision(*, runner: ForwardSessionRunner, session_id: str,
                 or selection[0]["symbol"] != signal.instrument_id
                 or selection[0]["quantity"] != signal.shares):
             raise PaperBookAdapterError("manifest selection or horizon differs from the paper-book signal")
+        payload["feature_ids"] = manifest["feature_ids"]
+        payload["feature_schema_sha256"] = manifest["feature_schema_sha256"]
         if config.mode == "LIVE_PAPER":
             payload["expected_value_forecast"] = _expected_value_forecast(
                 manifest, candidate_id=decision_id, version=1)
@@ -461,6 +463,8 @@ def record_exit_decision(*, runner: ForwardSessionRunner, session_id: str, exit_
     payload = signal.payload() | {"side": "SELL", "exit_reason": exit_signal.reason,
                                   "completed_sessions_held": exit_signal.completed_sessions_held,
                                   "exit_bid_price": exit_signal.bid_price}
+    payload["feature_ids"] = manifest["feature_ids"]
+    payload["feature_schema_sha256"] = manifest["feature_schema_sha256"]
     if config.mode == "LIVE_PAPER":
         payload["expected_value_forecast"] = _expected_value_forecast(
             manifest, candidate_id=decision_id, version=1)

@@ -100,6 +100,16 @@ def execute_candidate(
         raise StrategyPipelineError("candidate must match a funded manifest selection")
     if manifest.get("decision_id") != signal.decision_id:
         raise StrategyPipelineError("manifest decision identity differs from the candidate")
+    policy_feature_ids = signal.signal_payload.get("feature_ids")
+    policy_feature_schema = signal.signal_payload.get("feature_schema_sha256")
+    if (not isinstance(policy_feature_ids, list) or not policy_feature_ids
+            or any(not isinstance(value, str) for value in policy_feature_ids)
+            or len(set(policy_feature_ids)) != len(policy_feature_ids)
+            or sorted(policy_feature_ids) != manifest.get("feature_ids")
+            or policy_feature_schema != manifest.get("feature_schema_sha256")):
+        raise StrategyPipelineError(
+            "candidate policy feature IDs and schema hash must match its decision manifest"
+        )
     allowed = risk.get("allowed")
     if type(allowed) is not bool:
         raise StrategyPipelineError("risk verdict must contain an explicit boolean")
@@ -121,6 +131,8 @@ def execute_candidate(
 
     decision_payload = {
         "candidate_intent": intent.as_dict(),
+        "feature_ids": sorted(policy_feature_ids),
+        "feature_schema_sha256": policy_feature_schema,
         "eligibility": {
             "status": eligibility.status,
             "source_ref": eligibility.source_ref,

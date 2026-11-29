@@ -14712,12 +14712,30 @@
     {
       "id": "SL-02-18",
       "text": "Force each learned policy to emit all feature IDs and their availability proof in its decision manifest.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/evidence/decision_manifest.py implements strict fb.decision.v2 feature IDs/schema hash and per-feature source-linked point-in-time availability or explicit missing evidence; historical v1 remains readable.",
+        "src/financial_brain/forward_edge/session_runner.py rejects new v1 session manifests and binds LIVE_PAPER decision payload feature IDs/schema hash to manifest evidence.",
+        "src/financial_brain/forward_edge/strategy_pipeline.py requires the candidate policy feature contract to match the manifest before journaling; paper-book and fixture adapters emit v2 evidence.",
+        "docs/research/decision-feature-availability-contract-v2.md records implemented controls and residual gaps."
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-29T15:55:58Z",
+      "commit": null,
+      "test_evidence": [
+        "Affected regression: tests/test_decision_manifest.py, tests/test_prospective_champion.py, tests/test_forward_edge_strategy_pipeline.py, tests/test_forward_edge_session_runner.py, tests/test_forward_edge_pipeline_compat.py: 185 passed in 447.97s.",
+        "New session v1 rejection and LIVE_PAPER missing-contract cases: 2 passed.",
+        "Ruff passed for all 9 changed code/test files; mypy passed for all 5 changed runtime modules."
+      ],
+      "test_result": "Feature-complete manifests and the principal candidate-to-paper decision path now fail closed on omitted or mismatched feature IDs and point-in-time evidence. The full model registry binding, independent proof of missingness, retained feature-value replay, and complete learned-policy inventory remain unimplemented; status therefore remains PARTIAL.",
+      "artifact_hash": "481b75f37fc3d36bb733988e3b74474fef405213cde5f04b37f1ce4ca1963e2d",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-02-18-feature-availability-acceptance-2026-11-29.json",
+          "sha256": "481b75f37fc3d36bb733988e3b74474fef405213cde5f04b37f1ce4ca1963e2d"
+        }
+      ]
     },
     {
       "id": "SL-03-01",
@@ -23289,7 +23307,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T15:14:25Z",
+    "as_of_utc": "2026-11-29T15:55:58Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -24048,6 +24066,7 @@
       "SL-02-15",
       "SL-02-16",
       "SL-02-17",
+      "SL-02-18",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24435,13 +24454,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1143,
+    "audited_count": 1144,
     "status_counts": {
       "COMPLETE": 120,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 1012,
-      "UNASSESSED": 235
+      "PARTIAL": 1013,
+      "UNASSESSED": 234
     },
     "verified_complete_count": 120,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -24598,13 +24617,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-02-17 benchmark completed as a synthetic streaming OHLCV microbenchmark; 5 focused tests pass, Ruff and mypy pass. It benchmarks only StreamingOHLCVAggregator, so broader feature-family, observed-market and production capacity/SLO claims remain unverified."
+    "evidence_update": "SL-02-18 advanced to PARTIAL: decision manifest v2 now requires complete feature ID/schema/availability evidence; LIVE_PAPER runner and candidate strategy pipeline bind the contract. 185 affected regression tests pass plus 2 new fail-closed cases, Ruff and mypy pass. Model registry binding, provider-side missingness proof, feature-value replay storage, and complete policy inventory remain open."
   },
   "counts_by_status": {
     "COMPLETE": 120,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 1012,
-    "UNASSESSED": 235
+    "PARTIAL": 1013,
+    "UNASSESSED": 234
   }
 }

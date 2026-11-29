@@ -4,6 +4,7 @@ import duckdb
 import pytest
 
 from financial_brain.evaluation import champion, prospective
+from financial_brain.evidence.decision_manifest import feature_schema_digest
 
 
 TODAY = date(2026, 10, 29)
@@ -27,7 +28,14 @@ def _fake_record(_research_con, ledger, day):
 def _manifest(ledger, day=TODAY):
     digest = prospective._pick_digest(ledger, day.isoformat())
     h = "a" * 64
-    return {"schema": "fb.decision.v1", "day": day.isoformat(), "decision_id": "test-decision",
+    features = [{"feature_id": "champion.momentum_20d", "feature_version": "v1",
+                 "definition_sha256": h, "status": "AVAILABLE",
+                 "evaluated_at_utc": "2026-10-29T11:59:02Z",
+                 "observed_at_utc": "2026-10-29T11:59:00Z",
+                 "available_at_utc": "2026-10-29T11:59:01Z", "value_sha256": "b" * 64,
+                 "source_hashes": [{"source_id": "test-source", "sha256": h}],
+                 "missing_reason": None}]
+    return {"schema": "fb.decision.v2", "day": day.isoformat(), "decision_id": "test-decision",
             "author": "paper-test", "strategy_sha256": h, "model_sha256": h,
             "data_sha256": h, "universe_sha256": h, "picks_sha256": digest,
             "calendar_sha256": h, "cost_model_sha256": h, "risk_limits_sha256": h,
@@ -46,7 +54,9 @@ def _manifest(ledger, day=TODAY):
             "exclusions": [], "sources": [{"source_id": "test-source", "sha256": h,
                                       "published_at_utc": "2026-10-29T11:59:00Z",
                                       "received_at_utc": "2026-10-29T11:59:01Z",
-                                      "available_at_utc": "2026-10-29T11:59:01Z"}]}
+                                      "available_at_utc": "2026-10-29T11:59:01Z"}],
+            "feature_ids": ["champion.momentum_20d"],
+            "feature_schema_sha256": feature_schema_digest(features), "feature_evidence": features}
 
 
 def test_forward_record_attests_write_time(monkeypatch):

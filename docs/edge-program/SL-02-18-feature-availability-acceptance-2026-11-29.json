@@ -1,0 +1,57 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-18",
+  "title": "Force each learned policy to emit all feature IDs and their availability proof in its decision manifest",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T15:55:58Z",
+  "acceptance": [
+    "New fb.decision.v2 manifests require a sorted policy feature ID list, feature schema hash, and exactly one evidence record for every ID.",
+    "Available feature evidence carries definition/value/source hashes and observed, available, and evaluation clocks; missing features carry an explicit reason and evaluation time.",
+    "Evidence IDs must exactly match the declared feature IDs; source hashes must match manifest sources; point-in-time clocks must not exceed the decision.",
+    "New session capture rejects historical v1 manifests; historical v1 records remain readable for audit.",
+    "LIVE_PAPER runner binds decision payload feature IDs/schema hash to the manifest; candidate strategy adapter compares the signal policy contract to the manifest.",
+    "Focused regression, Ruff, and mypy checks pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/evidence/decision_manifest.py": "0fe356773c9a64d554f2353a8e2b3ac70cdc1ba847ed574db3cdd88315ce527a",
+    "src/financial_brain/forward_edge/session_runner.py": "7265c298f4f76c018bacb43f2483b316f7ac8d6fce949f00ba19179990ff3d42",
+    "src/financial_brain/forward_edge/strategy_pipeline.py": "eb4b6bfdb085739f2d52c1e6facc7004a4c0a9e324361f5b9a463db3a95794a0",
+    "src/financial_brain/forward_edge/paper_book_adapter.py": "c3e6af53ce1976a02a581214c15c45152f50d1b16cfdd26c9f991bbceb4e6cf5",
+    "src/financial_brain/forward_edge/fixture_adapter.py": "b25efc96680180cc72899326369d9b3bbf67252b6b97f1ff3ed40dfe7abecf57",
+    "tests/test_decision_manifest.py": "00517b8739d6bc10164116e6a09009a9fabf477f25a6de9688135e59cbb4dca3",
+    "tests/test_forward_edge_session_runner.py": "ecbe96191c4d27e4ad07088911b3b1b5dad50315066613a938ab91c2b2d2c9df",
+    "tests/test_forward_edge_strategy_pipeline.py": "e9eea11bd29ba5bfc61526aae50604fb4d5e67f8b9441fb6e217c13d893c910a",
+    "tests/test_prospective_champion.py": "7c06b881453f23425cf8e99319a943bab66cabb1363e77e8d21600670fec9897",
+    "docs/research/decision-feature-availability-contract-v2.md": "c49fc3c5893b327178ca258e35507d6a29b65d8e71404e6fc070bd0981faa6a5"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_decision_manifest.py tests/test_prospective_champion.py tests/test_forward_edge_strategy_pipeline.py tests/test_forward_edge_session_runner.py tests/test_forward_edge_pipeline_compat.py -q --basetemp .tmp-pytest-sl0218-final",
+      "exit_code": 0,
+      "result": "185 passed in 447.97s."
+    },
+    {
+      "command": "python -m pytest tests/test_forward_edge_session_runner.py::test_new_session_capture_rejects_historical_v1_manifest tests/test_forward_edge_session_runner.py::test_live_paper_manifest_rejects_missing_policy_feature_contract -q --basetemp .tmp-pytest-v2-contract-gates",
+      "exit_code": 0,
+      "result": "2 passed in 9.61s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/evidence/decision_manifest.py src/financial_brain/forward_edge/session_runner.py src/financial_brain/forward_edge/strategy_pipeline.py src/financial_brain/forward_edge/paper_book_adapter.py src/financial_brain/forward_edge/fixture_adapter.py tests/test_decision_manifest.py tests/test_forward_edge_session_runner.py tests/test_forward_edge_strategy_pipeline.py tests/test_prospective_champion.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/evidence/decision_manifest.py src/financial_brain/forward_edge/session_runner.py src/financial_brain/forward_edge/strategy_pipeline.py src/financial_brain/forward_edge/paper_book_adapter.py src/financial_brain/forward_edge/fixture_adapter.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 5 source files."
+    }
+  ],
+  "limitations": [
+    "The model feature schema is not yet authenticated against model binaries or a trusted model registry. The paper-book adapter currently copies its declared feature contract from the manifest.",
+    "A MISSING status records caller-provided reason/time but cannot independently prove provider-side absence.",
+    "Feature values are represented by hashes; full replay requires separately retained, access-controlled feature snapshots.",
+    "All learned training and inference algorithms have not yet been inventoried/migrated; historical v1 is readable but lacks feature evidence."
+  ],
+  "research_note": "docs/research/decision-feature-availability-contract-v2.md"
+}

@@ -1578,6 +1578,8 @@ class ForwardSessionRunner:
         """Bind a strict canonical decision manifest to its journaled source events."""
         if self.state_store.state(session_id) is not SessionState.OPEN:
             raise ForwardSessionRunnerError("decision manifests are accepted only in an OPEN session")
+        if not isinstance(manifest, dict) or manifest.get("schema") != "fb.decision.v2":
+            raise ForwardSessionRunnerError("new session decisions require feature-complete manifest schema v2")
         try:
             canonical = canonical_bytes(manifest)
         except ManifestError as exc:
@@ -1595,6 +1597,13 @@ class ForwardSessionRunner:
         if manifest["decision_id"] != decision_id or manifest["day"] != config.exchange_date.isoformat():
             raise ForwardSessionRunnerError("decision manifest identity or exchange date mismatches session")
         if config.mode == "LIVE_PAPER":
+            decision_payload = decision.get("payload", {})
+            if (not isinstance(decision_payload, dict)
+                    or decision_payload.get("feature_ids") != manifest["feature_ids"]
+                    or decision_payload.get("feature_schema_sha256") != manifest["feature_schema_sha256"]):
+                raise ForwardSessionRunnerError(
+                    "LIVE_PAPER decision feature contract differs from its availability evidence"
+                )
             expected_universe_sha = _canonical_sha256(sorted(config.instrument_universe))
             expected_risk_sha = _canonical_sha256(config.constraints["risk_limits"])
             expected_cost_sha = self._resolved_cost_schedule(session_id).digest()
@@ -1610,7 +1619,6 @@ class ForwardSessionRunner:
                 raise ForwardSessionRunnerError("decision risk hash differs from frozen session risk limits")
             if manifest["cost_model_sha256"] != expected_cost_sha:
                 raise ForwardSessionRunnerError("decision cost hash differs from the frozen session cost schedule")
-            decision_payload = decision.get("payload", {})
             forecast = decision_payload.get("expected_value_forecast") if isinstance(decision_payload, dict) else None
             if decision["outcome"] == "TRADE" or isinstance(decision_payload.get("candidate_intent"), dict):
                 if not isinstance(forecast, dict):
