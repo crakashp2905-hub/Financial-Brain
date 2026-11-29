@@ -7256,11 +7256,12 @@
       "evidence": [
         "scripts/research/four_node_grid.py now truncates pre-test discovery/validation input before 2024, applies Holm correction across all 128 discovery variants, and evaluates TEST only for one candidate with positive discovery and validation net returns and Holm-adjusted discovery p <= 0.05.",
         "The TEST pass evaluates only that selected variant and its frozen exit configuration; no qualifying candidate means TEST is not evaluated. tests/test_four_node_grid.py and tests/test_four_node_backtest.py cover period isolation, single-variant selection, and restricted exit outcomes.",
-        "docs/strategies/four_node/results/README.md and docs/strategies/four_node/README.md preserve the historical contamination warning and distinguish the new process control from clean empirical evidence."
+        "docs/strategies/four_node/results/README.md and docs/strategies/four_node/README.md preserve the historical contamination warning and distinguish the new process control from clean empirical evidence.",
+        "The simulator now returns the exit bar for every requested outcome configuration. The per-symbol/session runner suppresses re-entry until the previous selected trade exits; the 15 focused grid/backtest tests cover this behavior."
       ],
       "blocker": "The committed historical 2024+ results remain contaminated for all 128 variants. No clean authorized cohort is available to rerun, and the full required walk-forward purge/embargo and independent trading-day evidence report are still absent.",
-      "last_audited_at_utc": "2026-11-29T09:53:58Z",
-      "commit": "1d33c623",
+      "last_audited_at_utc": "2026-11-29T10:02:00Z",
+      "commit": "d9b1ba3b",
       "test_evidence": [
         "scripts/research/four_node_grid.py defines discovery (2016-2021), validation (2022-2023) and test (2024 onward) periods.",
         "docs/strategies/four_node/results/README.md documents that TEST results for all 128 variants are exposed and contaminated. The Four-Node runner does not establish purge/embargo of overlapping targets or trading-day grouped independent counts, so the acceptance is not met."
@@ -22918,7 +22919,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T09:53:58Z",
+    "as_of_utc": "2026-11-29T10:02:00Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",

@@ -14743,7 +14743,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/strategies/four_node/backtest.py",
-      "source_sha256": "4cba262a448df1428e09c100b401c006fcf5f57b1ae4c7495c8ebd15130f90a2",
+      "source_sha256": "cbcf2051e80ef122aa59714d6cb10f301988c520e7a269dc8bde0607f72a1949",
       "test_paths": []
     },
     {
