@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 827,
+  "source_count": 828,
   "sources": [
     {
       "capability_ids": [],
@@ -19,7 +19,7 @@
       "human_owner": null,
       "imports": [],
       "maturity": "unassessed",
-      "owner_role_hint": "Unassigned",
+      "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/__init__.py",
       "source_sha256": "7b7c4709800344ea24b6e740929c68fc48e6673c0e1e9cfbdf3340217217454b",
@@ -39,7 +39,7 @@
         "risk"
       ],
       "maturity": "unassessed",
-      "owner_role_hint": "Unassigned",
+      "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/brain.py",
       "source_sha256": "1fc67b90d9b5b349f03b571d49a8692816689163b0aa3e832bf836995f84e091",
@@ -56,7 +56,7 @@
         "time"
       ],
       "maturity": "unassessed",
-      "owner_role_hint": "Unassigned",
+      "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/evaluate.py",
       "source_sha256": "b2049f3c1b8d1bcfe1edc8b526a5122466643e2322b6c6ab81f689788d95a6d0",
@@ -78,11 +78,38 @@
         "typing"
       ],
       "maturity": "unassessed",
-      "owner_role_hint": "Unassigned",
+      "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/independent_reproduction.py",
       "source_sha256": "3fc932335a0e55ea2b96f404489fe72f96c945c82baf3df570c323519752d68b",
       "test_paths": []
+    },
+    {
+      "capability_ids": [
+        "prospective-research-budget-allocation"
+      ],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "decimal",
+        "hashlib",
+        "json",
+        "math",
+        "pathlib",
+        "re",
+        "sqlite3",
+        "typing"
+      ],
+      "maturity": "locally_mapped",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/research_budget.py",
+      "source_sha256": "0ede6ad846bf4f52b8921824bce58970f560127aaa6cfde9343213bcd02ef0ae",
+      "test_paths": [
+        "tests/test_research_budget.py"
+      ]
     },
     {
       "capability_ids": [],
@@ -98,7 +125,7 @@
         "typing"
       ],
       "maturity": "unassessed",
-      "owner_role_hint": "Unassigned",
+      "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_campaign.py",
       "source_sha256": "f43e756e22766443b758241c93ce1f5e96295a8a754764c8f4294aa61613cab2",
@@ -118,7 +145,7 @@
         "typing"
       ],
       "maturity": "unassessed",
-      "owner_role_hint": "Unassigned",
+      "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_outcome_archive.py",
       "source_sha256": "7605fbcaad7af4c990d8744130ee92f32818fa7934acd7a23ec6616f840bef11",
@@ -261,7 +288,8 @@
     },
     {
       "capability_ids": [
-        "mf-action-decision-journal"
+        "mf-action-decision-journal",
+        "prospective-research-budget-allocation"
       ],
       "human_owner": null,
       "imports": [
@@ -269,6 +297,7 @@
         "agents",
         "agents.evaluate",
         "agents.independent_reproduction",
+        "agents.research_budget",
         "agents.research_campaign",
         "agents.research_outcome_archive",
         "argparse",
@@ -335,6 +364,7 @@
         "research.workstation",
         "risk",
         "securities",
+        "sqlite3",
         "storage.db",
         "sys",
         "tomllib",
@@ -347,9 +377,10 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "d3cdc18849b95b8b5e38e5d84105fae4bf5a5650b3f781da5d95cb8d5bfa0925",
+      "source_sha256": "f94d65b3e29c381e53fed8ab3cc1156c96085faa4cc446eea500cbd90880954e",
       "test_paths": [
-        "tests/test_mf_decisions.py"
+        "tests/test_mf_decisions.py",
+        "tests/test_research_budget.py"
       ]
     },
     {
@@ -15012,5 +15043,5 @@
     }
   ],
   "unassessed_count": 797,
-  "unassigned_role_count": 487
+  "unassigned_role_count": 481
 }
