@@ -19,7 +19,7 @@ def _request(handler: str, payload: dict, *, input_files=(), limits=None) -> San
         handler=handler,
         payload=payload,
         input_files=tuple(input_files),
-        import_allowlist=("sandbox_probe", "pathlib", "time"),
+        import_allowlist=("sandbox_probe", "pathlib", "time", "io", "_io"),
         limits=limits or SandboxLimits(),
     )
 
