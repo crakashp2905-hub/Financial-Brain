@@ -1,0 +1,26 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-04",
+  "title": "Configurable episode boundaries and restart isolation",
+  "status": "PARTIAL",
+  "implemented": [
+    "EpisodeBoundaryPolicy configures instrument, session, calendar-month and option-expiry boundaries.",
+    "Instrument and ACCOUNT_RESTART boundaries are mandatory; account ID and process/account epoch are always included in deterministic episode identity.",
+    "Boundary comparisons return typed reason codes and stable episode identities."
+  ],
+  "remaining_scope": [
+    "Episode policy is not yet integrated with trajectory persistence, portfolio carry/reset rules, or forward-run account lifecycle."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_episodes.py",
+    "result": "5 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "episodes.py": "e9fe2885bbbb3fda81326f6545d0a81c6e8cc4c1fdce1488bf35700b92ec104c",
+    "test_learning_episodes.py": "6a1756c28073db3edb2a00f1b3b684bb79b6c825cf05d4657977d054928bcd5e"
+  }
+}
