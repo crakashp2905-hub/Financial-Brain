@@ -290,6 +290,27 @@ def cmd_research_dsl_evaluate(args: argparse.Namespace) -> int:
         return 2
 
 
+def cmd_research_clean_room_prepare(args: argparse.Namespace) -> int:
+    """Create an exact-commit scratch worktree and a holdout-deny access manifest."""
+    from .research.clean_room import CleanRoomError, prepare_clean_room
+
+    try:
+        report = prepare_clean_room(
+            repo_path=args.repo,
+            scratch_root=args.scratch_root,
+            protected_holdout_root=args.protected_holdout_root,
+            commit=args.commit,
+            run_id=args.run_id,
+            agent_id=args.agent_id,
+            manifest_path=args.output,
+        )
+        print(json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False))
+        return 0
+    except (OSError, CleanRoomError, TypeError, ValueError) as exc:
+        print(f"research clean-room preparation failed: {exc}", file=sys.stderr)
+        return 2
+
+
 def cmd_research_campaign_novelty(args: argparse.Namespace) -> int:
     """Require an externally signed baseline reproduction before novelty review."""
     from pathlib import Path
@@ -3174,6 +3195,19 @@ def main(argv: list[str] | None = None) -> int:
     dsl_evaluate.add_argument("--data", required=True, help="fb.research-dsl-data.v1 numeric snapshot JSON")
     dsl_evaluate.add_argument("--output", help="write counts and hashes, without P&L, to this path")
     dsl_evaluate.set_defaults(fn=cmd_research_dsl_evaluate)
+
+    g = sub.add_parser("research-clean-room", help="prepare isolated scratch worktrees and holdout-deny policy")
+    clean_room_sub = g.add_subparsers(dest="research_clean_room_action", required=True)
+    prepare = clean_room_sub.add_parser("prepare", help="create a detached exact-commit research worktree")
+    prepare.add_argument("--repo", required=True, help="clean source Git worktree root")
+    prepare.add_argument("--scratch-root", required=True, help="existing directory outside source and holdout roots")
+    prepare.add_argument("--protected-holdout-root", required=True,
+                         help="existing protected data directory, never exposed in the manifest")
+    prepare.add_argument("--commit", required=True, help="full lowercase Git commit object ID")
+    prepare.add_argument("--run-id", required=True, help="unique run identifier")
+    prepare.add_argument("--agent-id", required=True, help="registered agent identifier")
+    prepare.add_argument("--output", help="manifest path outside both worktree and protected data")
+    prepare.set_defaults(fn=cmd_research_clean_room_prepare)
 
     g = sub.add_parser("inverse", help="read-only inverse-policy research")
     g.add_argument("--synthetic")
