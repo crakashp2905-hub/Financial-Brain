@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "item": "SL-26-11",
+  "title": "Durable signed human approval receipt store",
+  "audited_at_utc": "2026-11-29T09:05:08Z",
+  "implementation": [
+    "ApprovalReceiptStore persists Ed25519-signed receipts in a SQLite WAL with FULL synchronous mode, immutable-row triggers and a hash-linked sequence.",
+    "Receipts are verified against actor public keys supplied by trusted deployment configuration. The journal does not treat actor_id as proof of identity.",
+    "Lookup checks the complete journal chain, exact kind/subject/scope, expiry and the trusted actor signature; absent or invalid receipts fail closed."
+  ],
+  "test_evidence": [
+    "python -m pytest tests/test_forward_edge_human_review.py -q: 7 passed.",
+    "ruff check src/financial_brain/forward_edge/approvals.py tests/test_forward_edge_human_review.py: passed.",
+    "mypy src/financial_brain/forward_edge/approvals.py --follow-imports=silent: no issues found.",
+    "python -m compileall -q src/financial_brain/forward_edge/approvals.py: passed."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/approvals.py": "1157defac5e3ed5f0de3bd15186491ebc202cbcdd6fd1e6ee458dd07ef1e5b4f",
+    "tests/test_forward_edge_human_review.py": "394b673ef8141d679b9609fc549432346d1d055f4f475ef0d9fa3cbb62e3334d"
+  },
+  "limitations": [
+    "No production actor key registry, authentication provider, key rotation/revocation workflow, external chain anchor, backup/restore exercise, or provider-wide source enrollment enforcement is configured.",
+    "Human-review checks remain unintegrated across every derivatives strategy and paper-book path; source enrollment authorization is not yet enforced across every ingestion path."
+  ],
+  "status": "PARTIAL"
+}
