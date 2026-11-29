@@ -112,7 +112,7 @@ def test_the_depository_fee_is_on_a_delivery_sell_only_and_regressive():
 def test_charges_are_exact_and_the_range_orders_low_before_high():
     q = CC.quote(order_inr=100_000, adv_inr=3e9, vol_annual=0.2)
     assert q["legs"]["stt"] == (100.0, 100.0) and q["legs"]["stamp"][0] == pytest.approx(15.0)
-    assert q["fees"] == pytest.approx(222.25 + 15.34, abs=0.05)
+    assert q["fees"] == pytest.approx(237.8212, abs=0.05)
     assert q["total_low"] <= q["total_high"] and q["bp_low"] < q["bp_high"]
 
 

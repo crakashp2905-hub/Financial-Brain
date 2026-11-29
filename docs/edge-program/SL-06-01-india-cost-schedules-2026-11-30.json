@@ -1,0 +1,40 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-06-01",
+  "title": "Source-pinned effective-dated Indian retail cost schedules",
+  "status": "PARTIAL",
+  "implemented": [
+    "Current CostModel defaults now match verified Zerodha/NSE retail equity delivery, intraday, futures and options rates as observed 2026-11-30, including updated derivative STT, exchange charges, futures/options stamp rates and flat options brokerage.",
+    "Added a source-pinned CostScheduleBook factory covering NSE retail segment schedules from 2023-03-24, with explicit exchange-fee version boundary 2026-03-01 and derivatives STT boundary 2026-04-01.",
+    "Effective-date tests cover each supported segment and both sides of the 2026 boundaries; unresolved dates fail closed.",
+    "Curated external source snapshot records official NSE tax/exchange rates and Zerodha-specific brokerage/DP assumptions, with its content hash bound into schedules."
+  ],
+  "remaining_scope": [
+    "Pre-2023 exchange cost history is not sourced or modeled; the broker tariff page is dynamic and does not provide dated historical brokerage rates.",
+    "BSE instrument-group schedules, exercised-option intrinsic STT, physical settlement/assignment charges, and contract-note reconciliation are not modeled by the generic schedule factory.",
+    "Legacy cost-consuming modules still call CostModel defaults instead of resolving a schedule from each trade date; broad point-in-time historical backtests must be migrated before this is complete.",
+    "Impact remains an execution estimate rather than a statutory or broker charge."
+  ],
+  "sources": [
+    "https://www.nseindia.com/static/invest/first-time-investor-sebi-turnover-fees-stt-other-levies",
+    "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
+    "https://zerodha.com/charges/",
+    "docs/edge-program/sources/india-cost-schedule-sources-2026-11-30.md"
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_india_cost_schedules.py tests/test_forward_edge_cost_schedule.py tests/test_forward_edge_instrument_cost_rules.py tests/test_phase5_tax_calculator.py -q",
+    "result": "35 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/costs/india.py": "04023abe9004b62694ddf103775800c52b6aec42caebf9605f223852bb34eb02",
+    "src/financial_brain/forward_edge/india_cost_schedules.py": "3af8de660fdebc6c54333e0274ea8f682699816fd628a82b67cd06ef72336ddd",
+    "tests/test_india_cost_schedules.py": "a73fcbfc90e059c6d8bee03e05ade5de937ee0bbc45d3a8fcb3c27e53819c6aa",
+    "tests/test_phase5_tax_calculator.py": "7b1acc779f5d980043de2c0c36b679ab3c10b70af8f153f68e290a8b65177fbc",
+    "docs/edge-program/sources/india-cost-schedule-sources-2026-11-30.md": "31b54cd00053eb264e5305ef0c734c462ca62c106212911d7bf7edfaf9766b4e"
+  }
+}

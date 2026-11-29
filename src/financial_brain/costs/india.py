@@ -50,18 +50,20 @@ class CostModel:
     # Securities Transaction Tax
     stt_delivery: float = 0.001       # both legs
     stt_intraday_sell: float = 0.00025
-    stt_futures_sell: float = 0.0002
-    stt_options_sell: float = 0.001   # on premium
+    stt_futures_sell: float = 0.0005
+    stt_options_sell: float = 0.0015   # on premium; current from 2026-04-01
 
     # Exchange transaction charges
-    exch_txn_equity: float = 0.0000297
-    exch_txn_futures: float = 0.0000173
-    exch_txn_options: float = 0.0003503   # on premium
+    exch_txn_equity: float = 0.0000307
+    exch_txn_futures: float = 0.0000183
+    exch_txn_options: float = 0.0003553   # on premium
 
     # Statutory
     sebi_turnover: float = 0.000001
     stamp_buy_delivery: float = 0.00015      # 0.015% of a delivery buy (Indian Stamp Act, uniform since July 2020)
     stamp_buy_intraday: float = 0.00003      # 0.003% of an intraday buy
+    stamp_buy_futures: float = 0.00002       # 0.002% of a futures buy
+    stamp_buy_options: float = 0.00003       # 0.003% of an options buy
     gst_rate: float = 0.18                # on brokerage + exchange + SEBI charges
 
     # Depository charge: a flat fee per stock per day on the SELL of a delivery position (CDSL fee + the
@@ -73,6 +75,7 @@ class CostModel:
     brokerage_rate: float = 0.0003        # discount brokers: 0 on delivery, 0.03% intraday
     brokerage_cap_flat: float = 20.0
     brokerage_delivery_flat: float = 0.0
+    brokerage_options_flat: float = 20.0
 
     impact: dict = field(default_factory=lambda: dict(DEFAULT_IMPACT))
 
@@ -80,14 +83,16 @@ class CostModel:
         rate_fields = (
             "stt_delivery", "stt_intraday_sell", "stt_futures_sell", "stt_options_sell",
             "exch_txn_equity", "exch_txn_futures", "exch_txn_options", "sebi_turnover",
-            "stamp_buy_delivery", "stamp_buy_intraday", "gst_rate", "brokerage_rate",
+            "stamp_buy_delivery", "stamp_buy_intraday", "stamp_buy_futures", "stamp_buy_options",
+            "gst_rate", "brokerage_rate",
         )
         for name in rate_fields:
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, (int, float)) \
                     or not isfinite(value) or not 0 <= value <= 1:
                 raise ValueError(f"{name} must be a finite rate between zero and one")
-        for name in ("dp_charge_flat", "brokerage_cap_flat", "brokerage_delivery_flat"):
+        for name in ("dp_charge_flat", "brokerage_cap_flat", "brokerage_delivery_flat",
+                     "brokerage_options_flat"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, (int, float)) \
                     or not isfinite(value) or value < 0:
@@ -141,12 +146,18 @@ class CostModel:
             stamp = 0.0
         elif segment == Segment.DELIVERY:
             stamp = turnover * self.stamp_buy_delivery
-        else:
+        elif segment == Segment.INTRADAY:
             stamp = turnover * self.stamp_buy_intraday
+        elif segment == Segment.FUT:
+            stamp = turnover * self.stamp_buy_futures
+        else:
+            stamp = turnover * self.stamp_buy_options
 
         # Brokerage
         if segment == Segment.DELIVERY:
             brokerage = self.brokerage_delivery_flat
+        elif segment == Segment.OPT:
+            brokerage = self.brokerage_options_flat
         else:
             brokerage = min(turnover * self.brokerage_rate, self.brokerage_cap_flat)
 
