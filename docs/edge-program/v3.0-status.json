@@ -16073,13 +16073,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Evaluation charter and parameter freeze hash bind strategy/data/cost identities; reward and risk coefficients are not a versioned required field in the protected experiment charter."
+        "Immutable TrialIdentity requires reward_definition_sha256 and now risk_coefficients_sha256; both participate in the canonical trial identity digest.",
+        "Tuning the risk digest changes identity SHA and conflicting registration under the same trial ID is rejected.",
+        "Acceptance artifact: docs/edge-program/SL-05-18-trial-risk-coefficient-freeze-2026-11-30.json."
       ],
-      "blocker": "Reward design is not frozen as a mandatory trial identity.",
-      "last_audited_at_utc": "2026-11-24T20:42:00Z",
-      "commit": "caf6490e",
+      "blocker": "The experiment executor does not yet derive and verify the digest against the concrete FrozenRiskPenaltyPolicy, or automate new trial creation for tuning.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "6dbfaf17",
       "test_evidence": [
-        "Source audit of portfolio alpha, paper accounting, strategy attribution, canonical ledger, options/MF/futures accounting and trade-admissibility modules; no RL reward pipeline found."
+        "python -m pytest tests/test_learning_lifecycle.py tests/test_agent_experiment_contracts.py tests/test_learning_policy_registry.py tests/test_policy_freeze.py -q: 33 passed.",
+        "ruff check src/financial_brain/learning/lifecycle.py tests/test_learning_lifecycle.py tests/test_agent_experiment_contracts.py: passed.",
+        "mypy src/financial_brain/learning/lifecycle.py tests/test_learning_lifecycle.py tests/test_agent_experiment_contracts.py: passed."
+      ],
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-05-18-trial-risk-coefficient-freeze-2026-11-30.json",
+          "sha256": "a1748d7b823fdb58af7a08de697313a3e753de94d55ef83b81353d0f7884eb80"
+        }
       ]
     },
     {
