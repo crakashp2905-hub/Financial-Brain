@@ -900,6 +900,7 @@ def test_paper_session_integrated_shock_drill_preserves_exposure_and_order_truth
     rules = fixture_rule_book("NSE:INFY", quantity_unit="OPTION_CONTRACTS",
                               expiry=config.exchange_date)
     config = replace(config, constraints={**config.constraints, "instrument_rules": rules,
+                                          "expiry_day_order_policy": "ALLOW",
                                           "carry_authorized_instruments": ["NSE:INFY"],
                                           "position_accounting": {"NSE:INFY": {
                                               "asset_class": "OPTION", "currency": "INR",
@@ -1764,6 +1765,10 @@ def test_sourced_instrument_halt_blocks_fills_until_a_later_resumption(tmp_path)
     with pytest.raises(ForwardSessionRunnerError, match="instrument is halted"):
         execute(runner, quote, decided)
     assert runner.records("s")["execution_receipts"] == []
+    halt_rejections = [row for row in runner.records("s")["data_rejections"]
+                       if row.get("context", {}).get("constraint") == "MARKET_HALT"]
+    assert len(halt_rejections) == 1
+    assert halt_rejections[0]["context"]["attempt_status"] == "REJECTED"
 
     resumed_at = decided + timedelta(milliseconds=125)
     resumed = MarketEvent(
@@ -1792,6 +1797,61 @@ def test_execution_receipt_records_price_band_rejection_and_late_quote(tmp_path)
     runner, event, decided = trade_setup(tmp_path / "band")
     rejected = execute(runner, event, decided, order_id="band-reject", price_band=(Decimal("90"), Decimal("100")))
     assert rejected["status"] == "REJECTED" and rejected["reject_reason"] == "PRICE_BAND"
+    runner.close()
+
+
+def test_locked_upper_circuit_is_a_durable_rejected_order_attempt(tmp_path):
+    runner, signal_event, decided = trade_setup(tmp_path)
+    available = decided + timedelta(milliseconds=100)
+    circuit_quote = MarketEvent(
+        "upper-circuit-quote", EventKind.QUOTE, "NSE", signal_event.instrument_id,
+        available, available, available,
+        {**signal_event.payload, "lower_circuit_limit": 80.0, "upper_circuit_limit": 100.05},
+        "KITE_CONNECT_READ_ONLY", evidence_id="c" * 64)
+    runner.ingest("s", make_config(), [circuit_quote], ingest_metadata={
+        circuit_quote.event_id: (available + timedelta(milliseconds=1), "CIRCUIT_FIXTURE_CLOCK")})
+    with pytest.raises(ForwardSessionRunnerError, match="BUY_LOCKED_AT_UPPER_CIRCUIT"):
+        execute(runner, circuit_quote, decided, order_id="upper-circuit-order", limit="100.05")
+    rejection, = [row for row in runner.records("s")["data_rejections"]
+                  if row.get("context", {}).get("order_id") == "upper-circuit-order"]
+    assert rejection["context"] == {"order_id": "upper-circuit-order",
+                                    "attempt_status": "REJECTED", "constraint": "CIRCUIT_LIMIT"}
+    assert rejection["reason"] == "BUY_LOCKED_AT_UPPER_CIRCUIT"
+    assert runner.records("s")["intents"] == []
+    runner.rebuild_materialized_views("s")
+    replayed, = [row for row in runner.records("s")["data_rejections"]
+                 if row.get("context", {}).get("order_id") == "upper-circuit-order"]
+    assert replayed["context"] == rejection["context"]
+    runner.close()
+
+
+@pytest.mark.parametrize(("policy", "status"), [
+    (None, "UNRESOLVED"), ("UNRESOLVED", "UNRESOLVED"), ("REJECT", "REJECTED"),
+])
+def test_derivative_expiry_day_attempt_requires_and_records_explicit_policy(tmp_path, policy, status):
+    from dataclasses import replace
+
+    base = make_config()
+    constraints = {**base.constraints,
+                   "instrument_rules": fixture_rule_book(
+                       "NSE:INFY", quantity_unit="OPTION_CONTRACTS", expiry=base.exchange_date)}
+    if policy is not None:
+        constraints["expiry_day_order_policy"] = policy
+    config = replace(base, constraints=constraints)
+    runner, event, decided = trade_setup(tmp_path, config=config)
+    with pytest.raises(ForwardSessionRunnerError, match="expiry-day derivative order"):
+        runner.execute_paper_intent(
+            session_id="s", order_id="expiry-day-order", decision_id="trade-1",
+            event_id=event.event_id, side="BUY", quantity=2,
+            quantity_unit="OPTION_CONTRACTS", limit_price=Decimal("100.30"),
+            tick_size=Decimal("0.05"), freeze_limit=10, slice_size=10,
+            adverse_slippage_bps=Decimal("10"), latency_ms=100,
+            simulated_at=decided + timedelta(milliseconds=100))
+    rejection, = [row for row in runner.records("s")["data_rejections"]
+                  if row.get("context", {}).get("order_id") == "expiry-day-order"]
+    assert rejection["context"]["attempt_status"] == status
+    assert rejection["context"]["constraint"] == "EXPIRY_DAY_POLICY"
+    assert runner.records("s")["intents"] == []
     runner.close()
 
     runner, signal_event, decided = trade_setup(tmp_path / "late")
@@ -2722,6 +2782,7 @@ def test_expiring_option_position_is_reported_separately_and_blocks_complete_clo
     rules = fixture_rule_book("NSE:INFY", quantity_unit="OPTION_CONTRACTS",
                               expiry=config.exchange_date)
     config = replace(config, constraints={**config.constraints, "instrument_rules": rules,
+                                          "expiry_day_order_policy": "ALLOW",
                                           "carry_authorized_instruments": ["NSE:INFY"],
                                           "position_accounting": {"NSE:INFY": {
                                               "asset_class": "OPTION", "currency": "INR",

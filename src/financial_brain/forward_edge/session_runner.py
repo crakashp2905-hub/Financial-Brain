@@ -2510,6 +2510,10 @@ class ForwardSessionRunner:
         if candidate_intent is not None and candidate_intent.get("symbol") != event.instrument_id:
             raise ForwardSessionRunnerError("paper quote instrument differs from the canonical candidate intent")
         if self._instrument_halted(session_id, event.instrument_id, simulated_at):
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", "MARKET_INSTRUMENT_HALTED", [event],
+                context={"order_id": order_id, "attempt_status": "REJECTED",
+                         "constraint": "MARKET_HALT"})
             raise ForwardSessionRunnerError("market instrument is halted at simulated execution time")
         if event_id in decision["input_event_ids"]:
             signal_event = event
@@ -2553,12 +2557,84 @@ class ForwardSessionRunner:
                 instrument=event.instrument_id, day=config.exchange_date, session_phase=phase,
                 quantity=quantity, limit_price=limit, tick_size=tick, quantity_unit=quantity_unit)
         except InstrumentRuleError as exc:
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", str(exc), [event],
+                context={"order_id": order_id, "attempt_status": "REJECTED",
+                         "constraint": "INSTRUMENT_RULE"})
             raise ForwardSessionRunnerError(str(exc)) from exc
         if freeze_limit > rule.freeze_quantity:
             raise ForwardSessionRunnerError("requested freeze limit exceeds the effective instrument rule")
+        if (rule.quantity_unit in {"OPTION_CONTRACTS", "FUTURES_CONTRACTS"}
+                and rule.expiry == config.exchange_date):
+            expiry_policy = config.constraints.get("expiry_day_order_policy")
+            if (not isinstance(expiry_policy, str)
+                    or expiry_policy not in {"ALLOW", "REJECT", "UNRESOLVED"}):
+                self._record_data_rejection(
+                    session_id, "paper_execution_preflight", "EXPIRY_DAY_POLICY_MISSING", [event],
+                    context={"order_id": order_id, "attempt_status": "UNRESOLVED",
+                             "constraint": "EXPIRY_DAY_POLICY"})
+                raise ForwardSessionRunnerError("expiry-day derivative order requires an explicit frozen policy")
+            if expiry_policy in {"REJECT", "UNRESOLVED"}:
+                attempt_status = "REJECTED" if expiry_policy == "REJECT" else "UNRESOLVED"
+                self._record_data_rejection(
+                    session_id, "paper_execution_preflight", f"EXPIRY_DAY_POLICY_{expiry_policy}", [event],
+                    context={"order_id": order_id, "attempt_status": attempt_status,
+                             "constraint": "EXPIRY_DAY_POLICY"})
+                raise ForwardSessionRunnerError(f"expiry-day derivative order policy is {expiry_policy}")
         quantity_unit = rule.quantity_unit
+        quote_payload = event.payload
+        exchange_status = str(quote_payload.get("exchange_status", "")).strip().upper()
+        if exchange_status in {"HALTED", "SUSPENDED", "CLOSED", "AUCTION_ONLY"}:
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", f"EXCHANGE_STATUS_{exchange_status}", [event],
+                context={"order_id": order_id, "attempt_status": "REJECTED",
+                         "constraint": "EXCHANGE_STATUS"})
+            raise ForwardSessionRunnerError(f"exchange status {exchange_status} blocks paper execution")
+        try:
+            lower_circuit = (Decimal(str(quote_payload["lower_circuit_limit"]))
+                             if quote_payload.get("lower_circuit_limit") is not None else None)
+            upper_circuit = (Decimal(str(quote_payload["upper_circuit_limit"]))
+                             if quote_payload.get("upper_circuit_limit") is not None else None)
+            quoted_bid = Decimal(str(quote_payload["bid"])) if quote_payload.get("bid") is not None else None
+            quoted_ask = Decimal(str(quote_payload["ask"])) if quote_payload.get("ask") is not None else None
+        except (InvalidOperation, TypeError, ValueError) as exc:
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", "CIRCUIT_QUOTE_MALFORMED", [event],
+                context={"order_id": order_id, "attempt_status": "UNRESOLVED",
+                         "constraint": "CIRCUIT_LIMIT"})
+            raise ForwardSessionRunnerError("circuit limits or quote prices are malformed") from exc
+        if ((lower_circuit is not None and (not lower_circuit.is_finite() or lower_circuit <= 0))
+                or (upper_circuit is not None and (not upper_circuit.is_finite() or upper_circuit <= 0))
+                or (lower_circuit is not None and upper_circuit is not None
+                    and lower_circuit >= upper_circuit)):
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", "CIRCUIT_LIMITS_INVALID", [event],
+                context={"order_id": order_id, "attempt_status": "UNRESOLVED",
+                         "constraint": "CIRCUIT_LIMIT"})
+            raise ForwardSessionRunnerError("exchange circuit limits are invalid")
+        circuit_reason = None
+        if lower_circuit is not None and limit < lower_circuit:
+            circuit_reason = "LIMIT_BELOW_LOWER_CIRCUIT"
+        elif upper_circuit is not None and limit > upper_circuit:
+            circuit_reason = "LIMIT_ABOVE_UPPER_CIRCUIT"
+        elif (side == "BUY" and upper_circuit is not None and quoted_ask is not None
+              and quoted_ask >= upper_circuit):
+            circuit_reason = "BUY_LOCKED_AT_UPPER_CIRCUIT"
+        elif (side == "SELL" and lower_circuit is not None and quoted_bid is not None
+              and quoted_bid <= lower_circuit):
+            circuit_reason = "SELL_LOCKED_AT_LOWER_CIRCUIT"
+        if circuit_reason:
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", circuit_reason, [event],
+                context={"order_id": order_id, "attempt_status": "REJECTED",
+                         "constraint": "CIRCUIT_LIMIT"})
+            raise ForwardSessionRunnerError(f"paper order rejected by circuit limit: {circuit_reason}")
         quote = executable_quote(event)
         if quote is None:
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", "TWO_SIDED_EXECUTABLE_QUOTE_UNAVAILABLE", [event],
+                context={"order_id": order_id, "attempt_status": "UNRESOLVED",
+                         "constraint": "MARKET_DATA"})
             raise ForwardSessionRunnerError("paper fill requires a two-sided quote with positive visible depth")
         if not event.evidence_id or re.fullmatch(r"[0-9a-f]{64}", event.evidence_id) is None:
             raise ForwardSessionRunnerError("paper fill requires an immutable SHA-256 source-payload evidence ID")
@@ -3577,14 +3653,16 @@ class ForwardSessionRunner:
             raise ForwardSessionRunnerError(str(exc)) from exc
 
     def _record_data_rejection(self, session_id: str, operation: str, reason: str,
-                               events: list[MarketEvent]) -> None:
+                               events: list[MarketEvent], *,
+                               context: dict[str, Any] | None = None) -> None:
         rejected_at = capture_local_time(self.clock, label="data rejection timestamp").astimezone(timezone.utc)
         source_ids = sorted(event.event_id for event in events)
         seed = json.dumps({"operation": operation, "reason": reason, "event_ids": source_ids},
                           sort_keys=True, separators=(",", ":"))
         rejection_id = hashlib.sha256(f"{seed}:{uuid.uuid4()}".encode("utf-8")).hexdigest()
         record = {"session_id": session_id, "rejection_id": rejection_id, "operation": operation,
-                  "reason": reason, "source_event_ids": source_ids, "rejected_at": rejected_at.isoformat()}
+                  "reason": reason, "source_event_ids": source_ids, "rejected_at": rejected_at.isoformat(),
+                  "context": context or {}}
         canonical = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
         digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         previous = self._con.execute("SELECT record_sha256 FROM runner_data_rejections "
