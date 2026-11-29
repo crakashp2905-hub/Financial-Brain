@@ -5843,7 +5843,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/market_data.py",
-      "source_sha256": "e30dc85880ee31ec9123c451a8c0d64f348dbc0015364d610fb6a57a521403f5",
+      "source_sha256": "d128353f1a6f7f9ce5c331bdb30242a984e2c8a2131d529b279528b5afaed4a4",
       "test_paths": [
         "tests/test_forward_edge_kite_market_data.py",
         "tests/test_forward_edge_session_runner.py"
@@ -5859,13 +5859,14 @@
         "enum",
         "hashlib",
         "json",
+        "types",
         "typing"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/market_events.py",
-      "source_sha256": "0be8f943a4e9c9ee2fff3be8b890d1dd6c445ace8c7b049c28280094c63e5ce3",
+      "source_sha256": "24f83e3399b7c11bc5e70b88ebf3f99e8febd3f236e15a561bbc69f38fa7cb7d",
       "test_paths": []
     },
     {
@@ -6569,7 +6570,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/quote_archive.py",
-      "source_sha256": "db79a91ae8c369b7b148c9bf45e76616d210ea8c50df847c4e5e85f5972e6063",
+      "source_sha256": "7695ff801b7ded3f7fbe5330d0782c58e2c3bc6e61f94f4143d1aff7de9f22e8",
       "test_paths": [
         "tests/test_forward_edge_kite_market_data.py",
         "tests/test_forward_edge_session_runner.py"

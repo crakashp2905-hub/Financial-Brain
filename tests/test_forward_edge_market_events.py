@@ -38,6 +38,17 @@ def test_all_market_event_kinds_roundtrip_with_clocks(kind: EventKind, payload: 
     assert event.event_time.tzinfo == timezone.utc
 
 
+def test_nested_payload_is_deep_immutable_and_source_mutation_cannot_change_hash() -> None:
+    original = {"bids": [[100, 2], [99, 3]], "asks": [[101, 2], [102, 4]]}
+    event = _event(EventKind.BOOK_DEPTH, original)
+    digest = event.sha256()
+    original["bids"][0][0] = 1
+    assert event.payload["bids"][0][0] == 100
+    assert event.sha256() == digest
+    with pytest.raises(TypeError):
+        event.payload["bids"][0][0] = 1
+
+
 def test_naive_clock_or_event_not_available_at_decision_is_rejected() -> None:
     with pytest.raises(MarketEventError, match="timezone aware"):
         _event(EventKind.TICK, {"price": 10}, received_at=datetime(2026, 11, 15))

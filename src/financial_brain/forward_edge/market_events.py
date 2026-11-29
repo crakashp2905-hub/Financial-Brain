@@ -10,7 +10,8 @@ import json
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from enum import StrEnum
-from typing import Any
+from types import MappingProxyType
+from typing import Any, Mapping
 
 
 class MarketEventError(ValueError):
@@ -44,6 +45,31 @@ def _finite_number(value: Any, field: str, *, allow_zero: bool = True) -> float:
     return number
 
 
+def _freeze_payload(value: Any) -> Any:
+    """Deep-freeze canonical JSON values so a source event cannot change after hashing."""
+    if isinstance(value, Mapping):
+        if any(not isinstance(key, str) for key in value):
+            raise MarketEventError("payload object keys must be strings")
+        return MappingProxyType({key: _freeze_payload(item) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_payload(item) for item in value)
+    if value is None or isinstance(value, (str, int, bool)):
+        return value
+    if isinstance(value, float):
+        if value != value or value in (float("inf"), float("-inf")):
+            raise MarketEventError("payload numbers must be finite")
+        return value
+    raise MarketEventError(f"unsupported payload value type: {type(value).__name__}")
+
+
+def _thaw_payload(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {key: _thaw_payload(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [_thaw_payload(item) for item in value]
+    return value
+
+
 @dataclass(frozen=True)
 class MarketEvent:
     event_id: str
@@ -53,7 +79,7 @@ class MarketEvent:
     event_time: datetime
     received_at: datetime
     available_at: datetime
-    payload: dict[str, Any]
+    payload: Mapping[str, Any]
     source: str
     sequence: int | None = None
     decision_time: datetime | None = None
@@ -84,8 +110,11 @@ class MarketEvent:
             raise MarketEventError("computed event cannot precede its available inputs")
         if self.sequence is not None and (type(self.sequence) is not int or self.sequence < 0):
             raise MarketEventError("sequence must be a non-negative integer")
-        if not isinstance(self.payload, dict):
+        if not isinstance(self.payload, Mapping):
             raise MarketEventError("payload must be an object")
+        # Snapshot before field-level validation; later mutations of caller-owned nested
+        # objects cannot change the accepted event or its content hash.
+        object.__setattr__(self, "payload", _freeze_payload(dict(self.payload)))
         self._validate_payload()
         if self.decision_time is not None and max(
                 self.available_at, self.computed_at or self.available_at) > self.decision_time:
@@ -108,7 +137,7 @@ class MarketEvent:
         elif self.kind == EventKind.BOOK_DEPTH:
             for side in ("bids", "asks"):
                 levels = p.get(side)
-                if not isinstance(levels, list):
+                if not isinstance(levels, (list, tuple)):
                     raise MarketEventError(f"{side} must be a list of price/quantity levels")
                 prior = None
                 for level in levels:
@@ -150,7 +179,7 @@ class MarketEvent:
                 "received_at": self.received_at.isoformat(), "available_at": self.available_at.isoformat(),
                 "decision_time": self.decision_time.isoformat() if self.decision_time else None,
                 "sequence": self.sequence, "source": self.source, "evidence_id": self.evidence_id,
-                "payload": self.payload}
+                "payload": _thaw_payload(self.payload)}
         # Preserve legacy event hashes unless a source explicitly supplies these separate clocks.
         for name in ("source_at", "exchange_at", "published_at", "computed_at"):
             value = getattr(self, name)

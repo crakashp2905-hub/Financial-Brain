@@ -83,7 +83,8 @@ class QuoteArchive:
     @staticmethod
     def _event_identity(event: MarketEvent) -> tuple[str, str, str]:
         """Return semantic key, payload hash and exact-observation fingerprint."""
-        payload_raw = json.dumps(event.payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        payload_raw = json.dumps(event.as_dict()["payload"], sort_keys=True, separators=(",", ":"),
+                                 allow_nan=False)
         payload_hash = hashlib.sha256(payload_raw.encode("utf-8")).hexdigest()
         source_clock = event.exchange_at or event.source_at or event.event_time
         semantic = {"venue": event.venue, "instrument_id": event.instrument_id,
