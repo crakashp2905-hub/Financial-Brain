@@ -14822,7 +14822,7 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "docs/edge-program/SL-03-04-agent-write-boundaries-acceptance-2026-11-29.json (SHA-256 2513b2cab2108ae47b1de531d6838c48952fbe67633e9b7c6b8603451d8af587)"
+        "docs/edge-program/SL-03-04-agent-write-boundaries-acceptance-2026-11-29.json (SHA-256 195411a14e9fe74e695e66821a191dc98b98e8743656fbad7b0ef2357d92fd81)"
       ],
       "blocker": "Paper cash/fill/inventory adapters do not enforce the guard; in-process research agents are not isolated from direct database/file access.",
       "last_audited_at_utc": "2026-11-29T16:37:22Z",
@@ -14830,7 +14830,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-04-agent-write-boundaries-acceptance-2026-11-29.json",
-          "sha256": "2513b2cab2108ae47b1de531d6838c48952fbe67633e9b7c6b8603451d8af587"
+          "sha256": "195411a14e9fe74e695e66821a191dc98b98e8743656fbad7b0ef2357d92fd81"
         }
       ],
       "test_evidence": [
@@ -14845,7 +14845,7 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "docs/edge-program/SL-03-05-paper-recommendation-acceptance-2026-11-29.json (SHA-256 f71c7000fd212092d8dadc05f53ffc7fbdfd68809ada706bf005669f5ae55dc1)"
+        "docs/edge-program/SL-03-05-paper-recommendation-acceptance-2026-11-29.json (SHA-256 feca88a07e4ad2b26ce2b1ed80aeff0c435af5530ae2651e261d3e76173e0afc)"
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-29T16:42:49Z",
@@ -14853,7 +14853,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-05-paper-recommendation-acceptance-2026-11-29.json",
-          "sha256": "f71c7000fd212092d8dadc05f53ffc7fbdfd68809ada706bf005669f5ae55dc1"
+          "sha256": "feca88a07e4ad2b26ce2b1ed80aeff0c435af5530ae2651e261d3e76173e0afc"
         }
       ],
       "test_evidence": [
@@ -14868,7 +14868,7 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json (SHA-256 ee1e88d974d2509f04fae8589222ffd74e644526e9cc7db00a00a15c5d4c1f6e)"
+        "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json (SHA-256 38c6de1a298e67876bcba0bf3a94a3e773319991f99f6bbd5b9ebe850b322e63)"
       ],
       "blocker": "Shared gate is not yet wired into strategy validators, campaign runner, or policy evaluator.",
       "last_audited_at_utc": "2026-11-29T16:46:29Z",
@@ -14876,7 +14876,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json",
-          "sha256": "ee1e88d974d2509f04fae8589222ffd74e644526e9cc7db00a00a15c5d4c1f6e"
+          "sha256": "38c6de1a298e67876bcba0bf3a94a3e773319991f99f6bbd5b9ebe850b322e63"
         }
       ],
       "test_evidence": [
@@ -14888,12 +14888,25 @@
     {
       "id": "SL-03-07",
       "text": "Expose `PolicyDecision` with probabilities, expected net excess, uncertainty, capacity, risk budget, provenance and available-at clock.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "docs/edge-program/SL-03-07-policy-decision-acceptance-2026-11-29.json (SHA-256 7159a26cd17b29a60ff155249364ce2d8365f50a9b144a2aa0deac19754b231d)"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-29T16:49:40Z",
+      "commit": null,
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-03-07-policy-decision-acceptance-2026-11-29.json",
+          "sha256": "7159a26cd17b29a60ff155249364ce2d8365f50a9b144a2aa0deac19754b231d"
+        }
+      ],
+      "test_evidence": [
+        "python -m pytest -q tests/test_agent_contracts.py: 21 passed",
+        "Ruff passed",
+        "mypy passed"
+      ]
     },
     {
       "id": "SL-03-08",
@@ -24161,6 +24174,7 @@
       "SL-03-04",
       "SL-03-05",
       "SL-03-06",
+      "SL-03-07",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24548,15 +24562,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1150,
+    "audited_count": 1151,
     "status_counts": {
-      "COMPLETE": 123,
+      "COMPLETE": 124,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 1016,
-      "UNASSESSED": 228
+      "UNASSESSED": 227
     },
-    "verified_complete_count": 123,
+    "verified_complete_count": 124,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -24714,10 +24728,10 @@
     "evidence_update": "SL-03-02 advanced to PARTIAL: an append-only event-sourced lifecycle now enforces the requested trial states, human review receipt, immutability, retry safety, time ordering, and replay verification. Integration with the existing policy registry, research campaign, experiment executor/evaluator and paper operations remains open."
   },
   "counts_by_status": {
-    "COMPLETE": 123,
+    "COMPLETE": 124,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 1016,
-    "UNASSESSED": 228
+    "UNASSESSED": 227
   }
 }

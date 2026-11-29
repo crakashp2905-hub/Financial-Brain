@@ -26,7 +26,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/__init__.py",
-      "source_sha256": "3198d6d327184cb8347818f62b464eb639de790dd3a2f35028fb7b2baa9a832a",
+      "source_sha256": "349b416c447322d70310e57337bf9af100b26b1492e56f4363d5e2f1c302433d",
       "test_paths": []
     },
     {
@@ -57,14 +57,16 @@
         "dataclasses",
         "datetime",
         "learning.policy_registry",
+        "math",
         "re",
+        "types",
         "typing"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/contracts.py",
-      "source_sha256": "73ce41972dfd023241d41c0c1f2e8fb4e8b62776b852a8da1072a7483e33f5ed",
+      "source_sha256": "f97aa4c3d2e5fcae879cb667e4bb5c0bca541feb19f6f857d09d46935888af3c",
       "test_paths": []
     },
     {

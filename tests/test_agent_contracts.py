@@ -18,6 +18,7 @@ from financial_brain.agents.contracts import (
     OwnershipGate,
     PaperOperation,
     PaperOperator,
+    PolicyDecision,
     PolicyRegistry,
     ResearchAgent,
     ResearchRequest,
@@ -143,3 +144,44 @@ def test_paper_operation_requires_a_reasoned_ownership_decision():
         OwnershipGate("paper-book-owner", False, H, ())
     with pytest.raises(AgentContractError, match="typed ownership gate"):
         PaperOperation("decision-1", "PROPOSE", H, NOW, None)  # type: ignore[arg-type]
+
+
+def _policy_decision(**overrides):
+    values = {
+        "policy_id": "policy-1",
+        "instrument_id": "NSE:INFY",
+        "recommendation": "PROPOSE",
+        "action_probabilities": {"NO_TRADE": 0.2, "PROPOSE": 0.8},
+        "expected_net_excess_bps": 12.5,
+        "uncertainty_bps": 4.0,
+        "capacity_notional_inr": 250_000,
+        "risk_budget_inr": 5_000,
+        "provenance": (EvidenceRef("eval-1", H, NOW, "research-store"),),
+        "available_at_utc": NOW,
+    }
+    values.update(overrides)
+    return PolicyDecision(**values)
+
+
+def test_policy_decision_validates_and_freezes_probabilities_and_point_in_time_evidence():
+    decision = _policy_decision()
+    assert decision.action_probabilities == {"NO_TRADE": 0.2, "PROPOSE": 0.8}
+    with pytest.raises(TypeError):
+        decision.action_probabilities["PROPOSE"] = 0.1
+    with pytest.raises(AgentContractError, match="predates its evidence"):
+        _policy_decision(available_at_utc=NOW - timedelta(seconds=1))
+
+
+@pytest.mark.parametrize("probabilities", [
+    {}, {"PROPOSE": 0.8}, {"PROPOSE": -0.1, "NO_TRADE": 1.1},
+    {"PROPOSE": float("nan"), "NO_TRADE": 0.0},
+])
+def test_policy_decision_rejects_invalid_probability_distributions(probabilities):
+    with pytest.raises(AgentContractError):
+        _policy_decision(action_probabilities=probabilities)
+
+
+@pytest.mark.parametrize("field", ["uncertainty_bps", "capacity_notional_inr", "risk_budget_inr"])
+def test_policy_decision_rejects_negative_uncertainty_capacity_or_risk(field):
+    with pytest.raises(AgentContractError, match="cannot be negative"):
+        _policy_decision(**{field: -1})

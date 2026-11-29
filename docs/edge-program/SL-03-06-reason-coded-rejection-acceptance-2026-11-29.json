@@ -4,7 +4,7 @@
   "title": "Create reason-coded rejection paths for insufficient sample, leakage, stale data, missing rights, excessive cost and unsafe action",
   "status": "PARTIAL",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-29T16:46:29Z",
+  "verified_at_utc": "2026-11-29T16:49:40Z",
   "acceptance": [
     "A typed shared research gate emits stable codes for all six rejection classes.",
     "All simultaneous failures are returned deterministically and bind to an evidence SHA-256.",
@@ -13,7 +13,7 @@
   ],
   "source_sha256": {
     "src/financial_brain/agents/rejections.py": "3b2c4748c35247269a67931524f7350cd9d4cf33226748a075d78a0096928f76",
-    "src/financial_brain/agents/__init__.py": "fd776b340ad23de0b244f1c71f1df98a2c93f68c951b24f48844d3a1da87f9c3",
+    "src/financial_brain/agents/__init__.py": "4a0b69abaa1ce46a3ca9ea05d32d2c33482b4616406613a44193a128637594aa",
     "tests/test_agent_rejections.py": "de99a38c8bd462d6574b612ea3fe05838c90b7df67cc52098fa8a906132c9813",
     "docs/research/agent-rejection-gates-v1.md": "85119977106b5d4c4112966c6f869d9b78d24c985081bbfb3c7c80833f18d41e"
   },

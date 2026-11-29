@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Literal, Protocol, runtime_checkable
+from types import MappingProxyType
+from typing import Literal, Mapping, Protocol, runtime_checkable
 
 from ..learning.policy_registry import PolicyArtifact
 
@@ -247,6 +249,50 @@ class PaperOperation:
     def eligible_for_paper_intent(self) -> bool:
         """Only an ownership-approved PROPOSE or EXIT_PROPOSAL is actionable."""
         return self.ownership_gate.eligible and self.recommendation in {"PROPOSE", "EXIT_PROPOSAL"}
+
+
+@dataclass(frozen=True, slots=True)
+class PolicyDecision:
+    policy_id: str
+    instrument_id: str
+    recommendation: Recommendation
+    action_probabilities: Mapping[str, float]
+    expected_net_excess_bps: float
+    uncertainty_bps: float
+    capacity_notional_inr: float
+    risk_budget_inr: float
+    provenance: tuple[EvidenceRef, ...]
+    available_at_utc: datetime
+
+    def __post_init__(self) -> None:
+        _identity(self.policy_id, "policy_id")
+        _identity(self.instrument_id, "instrument_id")
+        if self.recommendation not in {"PROPOSE", "WATCH", "NO_TRADE", "EXIT_PROPOSAL"}:
+            raise AgentContractError("unsupported policy recommendation")
+        metrics = (self.expected_net_excess_bps, self.uncertainty_bps,
+                   self.capacity_notional_inr, self.risk_budget_inr)
+        if any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in metrics):
+            raise AgentContractError("policy decision metrics must be finite numbers")
+        if self.uncertainty_bps < 0 or self.capacity_notional_inr < 0 or self.risk_budget_inr < 0:
+            raise AgentContractError("uncertainty, capacity, and risk budget cannot be negative")
+        if not isinstance(self.action_probabilities, Mapping) or not self.action_probabilities:
+            raise AgentContractError("action probabilities are required")
+        probabilities = dict(self.action_probabilities)
+        if any(not isinstance(action, str) or not action.strip() for action in probabilities):
+            raise AgentContractError("probability action names must be nonempty strings")
+        if any(not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0 or value > 1
+               for value in probabilities.values()):
+            raise AgentContractError("action probabilities must be finite values in [0, 1]")
+        if not math.isclose(sum(probabilities.values()), 1.0, rel_tol=0.0, abs_tol=1e-9):
+            raise AgentContractError("action probabilities must sum to one")
+        object.__setattr__(self, "action_probabilities", MappingProxyType(dict(sorted(probabilities.items()))))
+        if (not isinstance(self.provenance, tuple) or not self.provenance
+                or any(not isinstance(item, EvidenceRef) for item in self.provenance)):
+            raise AgentContractError("policy decision requires typed provenance")
+        available = _aware(self.available_at_utc, "available_at_utc")
+        if any(item.available_at_utc > available for item in self.provenance):
+            raise AgentContractError("policy decision predates its evidence availability")
+        object.__setattr__(self, "available_at_utc", available)
 
 
 @dataclass(frozen=True, slots=True)

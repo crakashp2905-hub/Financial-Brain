@@ -4,7 +4,7 @@
   "title": "Model strategy recommendations as PROPOSE, WATCH, NO_TRADE, EXIT_PROPOSAL; ownership gates decide eligibility",
   "status": "COMPLETE",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-29T16:46:29Z",
+  "verified_at_utc": "2026-11-29T16:49:40Z",
   "acceptance": [
     "Paper recommendation vocabulary is restricted to the four requested values; live order labels are rejected.",
     "Every PaperOperation requires an evidence-hashed OwnershipGate with an account owner identifier.",
@@ -14,9 +14,9 @@
     "30 agent contract/permission tests pass; Ruff and mypy pass."
   ],
   "source_sha256": {
-    "src/financial_brain/agents/contracts.py": "3c0d609b0743d457b32e841b41be47a167216522166e6b572d4a2b9d86487828",
-    "src/financial_brain/agents/__init__.py": "fd776b340ad23de0b244f1c71f1df98a2c93f68c951b24f48844d3a1da87f9c3",
-    "tests/test_agent_contracts.py": "a63f8a9bc3830c17ab1276e3ffdb5057bb461e41c77307c40f57dd373e753fcb",
+    "src/financial_brain/agents/contracts.py": "7873c89836b3f0c9dbfac069f7bb1af5c4b62c9a2b26795e8e990a403099a81d",
+    "src/financial_brain/agents/__init__.py": "4a0b69abaa1ce46a3ca9ea05d32d2c33482b4616406613a44193a128637594aa",
+    "tests/test_agent_contracts.py": "0b6060d17c89594bb79ada3bf502484551f0fbc360be892991cafe2ff006b217",
     "docs/research/agent-paper-recommendations-v1.md": "85b91879563f1ebfff383d2108cf0944500289b2e55eeda9e82270cde7ca48ae"
   },
   "verification": [
