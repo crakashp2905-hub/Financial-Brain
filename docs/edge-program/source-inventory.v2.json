@@ -4066,17 +4066,23 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "base64",
+        "cryptography.exceptions",
+        "cryptography.hazmat.primitives.asymmetric.ed25519",
         "dataclasses",
         "datetime",
         "hashlib",
         "json",
-        "re"
+        "pathlib",
+        "re",
+        "sqlite3",
+        "typing"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/approvals.py",
-      "source_sha256": "5442c4e271d9819384e489eceec7bc9043dafec4c48ff1ea582cca29d8fe1283",
+      "source_sha256": "953e54d2e9ee010896f661e77da876174f954497f161ebd0f709f7c8660928dd",
       "test_paths": []
     },
     {
