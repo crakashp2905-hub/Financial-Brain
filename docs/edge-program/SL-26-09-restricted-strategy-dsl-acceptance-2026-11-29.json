@@ -2,29 +2,35 @@
   "schema": "fb.acceptance.checklist_item.v1",
   "requirement_id": "SL-26-09",
   "title": "Generate a restricted first-party strategy DSL under pinned static imports",
-  "verified_at_utc": "2026-11-29T03:28:35Z",
-  "verification_commit": "0302d856",
+  "verified_at_utc": "2026-11-29T03:49:22Z",
+  "verification_commit": "80791b1a",
   "source_sha256": {
-    "src/financial_brain/agents/research_strategy_dsl.py": "a59cee332d7a19bf996a4b903d95e4ea8d0263b49065176fee0057b51ee8e7d0",
-    "src/financial_brain/cli.py": "1bad9e7fe96bce52b66bbc818a9501195de2a7d617fb4d610f55230828ebf53c",
-    "tests/test_research_strategy_dsl.py": "d8f8ea71929a31735639d9806f40bf1e14e71aa7ff29d6529091ef9fb6a2b873",
-    "docs/research/strategy-dsl-v1.md": "ce09b2e3fb445bca2798509a076258c008c509e370883c853f6c96b8ea37e1ec",
-    "docs/research/examples/strategy-dsl-breakout.v1.json": "c06891378790586107ecf194418e272ff424da844e36baf72b6279e9193b17e1",
+    "src/financial_brain/agents/research_strategy_dsl.py": "290e8c5c4f598e91a9ef51e6e2d136fd605d8cec08de75a9e96203030a23c25d",
+    "src/financial_brain/cli.py": "fc6d166d8d121698301fd4513ad417a812326e19a5e27014204fcc227ad44803",
+    "tests/test_research_strategy_dsl.py": "7cf92956e2ae56a6769f9e2ff62d476ed12fc429218154b989e97615be55ddba",
+    "docs/research/strategy-dsl-v1.md": "13ecba8b3e3ff39fd384c3c9e0497feee10c80f2cd2e379a1eb58620a663aec2",
+    "docs/research/examples/strategy-dsl-breakout.v1.json": "c323a9a39fb95aefe33b21c0509fd360005aee13c5100912db4a81addbd7b371",
     "docs/research/examples/strategy-dsl-data.v1.json": "b047909c6d6d36c9c5cb3985320b032b0eb7554c9feb8ca0ff6bf4b11377dd27",
     "docs/audits/capability-matrix.v2.json": "8b7f984b41531e453f6593a79f5af5564951dd1464b7b8d1559609e66140dddc",
     "scripts/capability_ownership.py": "318c0bca225f6a2a84ee8e0954c3cbf324f2b09274cc226196d832a26c91641e",
+    "scripts/source_inventory.py": "e90bc58463849f4378055f3b3478f06cd3e1d20094f0bd394bfa20bb823e4a7e",
     "docs/edge-program/capability-ownership.v1.json": "28adbdff72dfc1947a57b6e53813c03dd563d1da3998181f282264de017398ca",
-    "docs/edge-program/source-inventory.v2.json": "35ca5e8e7a53ffef227f444db0f7882d2adbf5fd4f0fd9e781380e2e8cd020d7",
-    "docs/edge-program/forward-engine-dependency-graph.v1.json": "456f2008179f3b393969e5e5dc64ab83bc7de4b04d7953f638477c0d20017313"
+    "docs/edge-program/source-inventory.v2.json": "4913ee05409109e2e4195ca09391908503da518c069372d3e0ed70583c965fde",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "c5c8c3ccaea95d545fc4846477a67ba6f14d51ce12cf675b1f54f53a6174f49f"
   },
   "verification": [
     {
       "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_research_strategy_dsl.py tests/test_research_budget.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_capability_ownership.py tests/test_capability_matrix.py tests/test_source_inventory.py -q --tb=short",
       "exit_code": 0,
-      "result": "70 passed in 86.51 seconds. DSL coverage includes allowed feature and AST operations; invalid calls, imports, attributes, subscripts, comprehensions, lambdas, assignment, unknown features, non-finite literals, excessive depth/size, tampered contract/program hashes, malformed input columns, non-finite data, and invalid math."
+      "result": "70 passed in 65.51 seconds after replacing runtime-version-dependent NumPy primitives with deterministic standard-library operator functions."
     },
     {
-      "command": "python -m ruff check src/financial_brain/agents/research_strategy_dsl.py src/financial_brain/cli.py scripts/capability_ownership.py tests/test_research_strategy_dsl.py",
+      "command": "python -m pytest tests/test_research_strategy_dsl.py -q --tb=short",
+      "exit_code": 0,
+      "result": "27 passed in 4.71 seconds, including checked-in synthetic program/data execution and rejection of untrusted syntax, bad snapshots, invalid arithmetic, and tampering."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/research_strategy_dsl.py src/financial_brain/cli.py scripts/capability_ownership.py scripts/source_inventory.py tests/test_research_strategy_dsl.py",
       "exit_code": 0,
       "result": "All checks passed."
     },
@@ -41,12 +47,12 @@
     {
       "command": "python scripts/capability_ownership.py --check",
       "exit_code": 0,
-      "result": "Capability ownership inventory verified; see generated snapshot for exact contract and module counts."
+      "result": "Capability ownership inventory verified (27 contracts, 584 modules)."
     },
     {
       "command": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check",
       "exit_code": 0,
-      "result": "Source inventory freshness check passed; see generated inventory for exact file count and role summary."
+      "result": "828 Python files; 796 unassessed; 481 role-unassigned; inventory hash 0a0c08f4a03550c7ef87d76e7464c244dc33e3e7e06141d1906f4c96f4dc9738."
     },
     {
       "command": "python scripts/forward_engine_graph.py --check",
@@ -61,9 +67,9 @@
   ],
   "acceptance": [
     "The restricted DSL compiler parses only a documented expression grammar and serializes an explicit JSON AST; it does not evaluate Python source with eval/exec or generate Python code.",
-    "The feature registry pins the exact NumPy version and standard-library operator dependency; the registry hash is bound into each compiled program together with the evaluation-contract hash and program content hash.",
+    "The program binds to a content-hashed registry with a fixed allowlist containing only Python standard-library operator operations, registered features, syntax limits, and the evaluation contract. The registry and synthetic example hashes are independent of installed third-party package versions.",
     "Signals can reference only allowlisted numeric market features and arithmetic/comparison/logical operations. Evaluation consumes caller-supplied numeric columns and returns entry/exit masks; the CLI emits counts and provenance hashes, not orders or P&L.",
-    "The compiler and evaluator contain no market/network/broker access and accept no credentials. Unsupported syntax, tampering, unknown columns and invalid numeric inputs fail closed."
+    "The compiler and evaluator contain no market/network/broker access, dynamic imports, third-party runtime imports, or credential interface. Unsupported syntax, tampering, unknown columns and invalid numeric inputs fail closed."
   ],
   "scope_limits": [
     "This completes only the restricted strategy DSL generation requirement. SL-26-10 OS-level child-process isolation and resource/file/import limits remain separate and unimplemented.",

@@ -21037,25 +21037,25 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/agents/research_strategy_dsl.py and docs/research/strategy-dsl-v1.md: bounded expression DSL with a hashed, exact-version static import registry; JSON AST representation; caller-supplied numeric snapshot evaluation; no Python eval/exec, generated Python, network, broker, or credential interface.",
+        "src/financial_brain/agents/research_strategy_dsl.py and docs/research/strategy-dsl-v1.md: bounded expression DSL with a content-hashed standard-library-only primitive allowlist; JSON AST representation; caller-supplied numeric snapshot evaluation; no Python eval/exec, generated Python, network, broker, or credential interface.",
         "src/financial_brain/cli.py: research-dsl compile/evaluate commands emit versioned program and mask-count/provenance outputs; no orders or P&L.",
-        "docs/edge-program/SL-26-09-restricted-strategy-dsl-acceptance-2026-11-29.json (source hashes, tests, validators, scope limits; SHA-256 4bead2b53535a5585fefefb9fb94ab29530df0c827b5b0ddb310d93ae3ab03b2)",
-        "tests/test_research_strategy_dsl.py: focused safety and contract regression coverage."
+        "docs/edge-program/SL-26-09-restricted-strategy-dsl-acceptance-2026-11-29.json (source hashes, tests, validators, scope limits; SHA-256 b8216917d8fca38e2a0d994efdf977885c25a083a7ad5585ba743c51997ae488)",
+        "tests/test_research_strategy_dsl.py: safety, portability, contract, snapshot and CLI regression coverage."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-29T03:28:35Z",
-      "commit": "0302d856",
+      "last_audited_at_utc": "2026-11-29T03:49:22Z",
+      "commit": "80791b1a",
       "test_evidence": [
-        "70 focused tests passed across DSL, campaign, budget allocation, archive, capability ownership/matrix and source inventory in 86.51 seconds.",
+        "70 focused tests passed across DSL, campaign, budget allocation, archive, capability ownership/matrix and source inventory in 65.51 seconds.",
         "Ruff, scoped mypy, capability matrix, capability ownership, source inventory, forward-engine graph, and git diff checks passed.",
-        "tests/test_research_strategy_dsl.py plus tests/test_research_budget.py, tests/test_research_campaign.py, tests/test_research_campaign_cli.py, tests/test_research_outcome_archive.py, tests/test_capability_ownership.py, tests/test_capability_matrix.py, and tests/test_source_inventory.py: 70 passed."
+        "tests/test_research_strategy_dsl.py: 27 DSL tests passed, including execution of the checked-in example program independent of installed NumPy versions."
       ],
-      "test_result": "The restricted compiler emits a content-hashed JSON AST for a pinned feature/import registry and evaluation contract. The evaluator accepts only validated caller-provided numeric feature columns and emits entry/exit masks. Invalid syntax, features, data, tampering and numeric errors are rejected. No code execution, market access, credentials, P&L or orders are exposed.",
-      "artifact_hash": "4bead2b53535a5585fefefb9fb94ab29530df0c827b5b0ddb310d93ae3ab03b2",
+      "test_result": "The restricted compiler emits a content-hashed JSON AST for a standard-library-only primitive/feature registry and evaluation contract. The evaluator accepts only validated caller-provided numeric feature columns and emits entry/exit masks. Invalid syntax, features, data, tampering and numeric errors are rejected. No code execution, market access, credentials, P&L or orders are exposed.",
+      "artifact_hash": "7426f4f4f4563fe9adb94614f663b88833d3f88b41e5ef05dc458b4a903b061b",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-26-09-restricted-strategy-dsl-acceptance-2026-11-29.json",
-          "sha256": "4bead2b53535a5585fefefb9fb94ab29530df0c827b5b0ddb310d93ae3ab03b2"
+          "sha256": "7426f4f4f4563fe9adb94614f663b88833d3f88b41e5ef05dc458b4a903b061b"
         }
       ]
     },
@@ -22855,7 +22855,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T03:28:35Z",
+    "as_of_utc": "2026-11-29T03:49:22Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
