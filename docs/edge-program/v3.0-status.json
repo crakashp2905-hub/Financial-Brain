@@ -14529,12 +14529,27 @@
     {
       "id": "SL-02-11",
       "text": "Create streaming/offline parity fixtures: same market event prefix must produce same feature values in replay and forward processing.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "tests/test_forecasting_index_15m.py::test_offline_replay_matches_forward_event_prefix_for_every_completed_decision compares production index bar/feature functions at four event-prefix cutoffs.",
+        "docs/research/feature-stream-replay-parity-v1.md records the fixture scope, tolerance and limits."
+      ],
+      "blocker": "Parity has not been integrated across every feature family or production streaming/replay runner; correction events and authorized captured-market goldens remain untested.",
+      "last_audited_at_utc": "2026-11-29T00:00:00Z",
+      "commit": null,
+      "test_evidence": [
+        "python -m pytest tests/test_forecasting_index_15m.py -q: 14 passed.",
+        "python -m ruff check tests/test_forecasting_index_15m.py: passed."
+      ],
+      "test_result": "Full-history index replay and forward event prefixes match across 30, 45, 60 and 75 minute cutoffs within absolute tolerance 1e-12.",
+      "artifact_hash": "aa6ca1f6c471d76fa2bba5ef92536bee7645348da7ca72c1b97e3aca6b17fd0a",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-02-11-feature-parity-acceptance-2026-11-29.json",
+          "sha256": "aa6ca1f6c471d76fa2bba5ef92536bee7645348da7ca72c1b97e3aca6b17fd0a"
+        }
+      ]
     },
     {
       "id": "SL-02-12",
@@ -23928,6 +23943,7 @@
       "SL-02-08",
       "SL-02-09",
       "SL-02-10",
+      "SL-02-11",
       "SL-04-01",
       "SL-04-02",
       "SL-04-03",
@@ -24315,13 +24331,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1136,
+    "audited_count": 1137,
     "status_counts": {
       "COMPLETE": 120,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 1005,
-      "UNASSESSED": 242
+      "PARTIAL": 1006,
+      "UNASSESSED": 241
     },
     "verified_complete_count": 120,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -24484,7 +24500,7 @@
     "COMPLETE": 120,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 1005,
-    "UNASSESSED": 242
+    "PARTIAL": 1006,
+    "UNASSESSED": 241
   }
 }

@@ -53,6 +53,28 @@ def test_features_reuse_original_contract_on_availability_aware_bars():
     assert forward_return(bars, 0, horizon_bars=1) > 0
 
 
+def test_offline_replay_matches_forward_event_prefix_for_every_completed_decision():
+    """Full-history replay and a forward prefix agree at the same feature cutoff."""
+    all_minutes = []
+    for index in range(75):
+        ts = OPEN + timedelta(minutes=index)
+        price = 100.0 + index * 0.01
+        all_minutes.append(IndexMinute(
+            ts, ts + timedelta(seconds=2), price, price + 0.02,
+            price - 0.02, price + 0.01,
+        ))
+
+    replay_bars = build_15m_bars(
+        all_minutes, as_of=OPEN + timedelta(minutes=75, seconds=5))
+    for prefix_size in (30, 45, 60, 75):
+        decision = OPEN + timedelta(minutes=prefix_size, seconds=5)
+        forward_bars = build_15m_bars(all_minutes[:prefix_size], as_of=decision)
+        forward_values = features_at(forward_bars, decision, OPEN)
+        replay_values = features_at(replay_bars, decision, OPEN)
+        assert tuple(forward_values) == tuple(replay_values)
+        assert forward_values == pytest.approx(replay_values, rel=0, abs=1e-12)
+
+
 def test_feature_contract_refuses_unavailable_and_noncontiguous_bars():
     bars = market_bars(skip={20})
     with pytest.raises(SeriesError, match="contiguous"):

@@ -1,0 +1,35 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-11",
+  "title": "Create streaming/offline feature parity fixtures",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T00:00:00Z",
+  "acceptance": [
+    "A deterministic 15-minute index fixture compares forward event prefixes with full-history replay at the same decision cutoffs.",
+    "Every emitted feature matches within the explicit 1e-12 absolute tolerance across four completed prefixes.",
+    "The fixture uses production bar-building and feature functions and passes the focused test suite."
+  ],
+  "source_sha256": {
+    "tests/test_forecasting_index_15m.py": "5e03eeeb0eb5ecfd99338b017d8fbd48c5d2186cdd3c73b3a1a3b908da402f35",
+    "docs/research/feature-stream-replay-parity-v1.md": "d76dd3270ba6ec9bfe34a4bea4f9261c2c59e9cc4cc92a9b9c889e229562003f"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_forecasting_index_15m.py -q",
+      "exit_code": 0,
+      "result": "14 passed in 3.33s."
+    },
+    {
+      "command": "python -m ruff check tests/test_forecasting_index_15m.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    }
+  ],
+  "limitations": [
+    "Parity is verified only for the index 15-minute feature path, not every strategy or feature family.",
+    "Production streaming/replay wiring, correction events, authorized captured-market golden fixtures and end-to-end runner parity remain incomplete.",
+    "Parity is not evidence of predictive edge or profitability."
+  ],
+  "research_note": "docs/research/feature-stream-replay-parity-v1.md"
+}
