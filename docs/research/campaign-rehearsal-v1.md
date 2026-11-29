@@ -15,6 +15,14 @@ its hash-chained trace. It never executes candidate code or contacts a market, b
 or external data service. The bundled candidate ends in `NO_EDGE_FOUND`; its synthetic
 metrics are demonstration values, not performance evidence.
 
+Candidate proposals must include typed citations for point-in-time dataset availability,
+an economic mechanism, and at least one failed prior version plus the claimed difference.
+The rehearsal resolves each citation to the frozen context catalog, checks the dataset
+against the sealed evaluation contract, checks source categories and availability time,
+and writes cited record IDs, categories, content hashes, and the catalog digest to the
+campaign trace before fixture metrics are read. A caller-supplied record is traceable
+evidence, not independent proof that its interpretation or economic claim is correct.
+
 The campaign permission boundary denies autonomous mutation requests for ADRs, audit
 baselines, external entitlements, approved orders, and historical data. Unknown mutation
 target classes fail closed. Scratch-code mutation is the only classified write scope;

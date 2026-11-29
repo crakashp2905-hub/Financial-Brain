@@ -17,7 +17,16 @@
       "dataset": "campaign-demo-fixture-v1",
       "cost_model": "fixed-fees-slippage-v1",
       "split": "fixed-fixture-only"
-    }
+    },
+    "rationale_citations": [
+      {"claim_type": "DATA_AVAILABILITY", "record_id": "campaign-demo-fixture-v1"},
+      {"claim_type": "ECONOMIC_MECHANISM", "record_id": "momentum-diffusion-note-v1"},
+      {
+        "claim_type": "FAILED_VERSION_DIFFERENCE",
+        "record_id": "known-failed-fixture-baseline",
+        "difference": "The prior baseline used a longer holding horizon and no liquidity filter; this proposal changes the horizon and adds a liquidity filter."
+      }
+    ]
   },
   "fixture": {
     "contract_sha256": "80799a8f1848fc5781ac861cfa6e57995e549243f1a71da738ee2289735b117e",
@@ -31,7 +40,35 @@
     "catalog_id": "fixture-catalog-v1",
     "items": [
       "campaign-demo-fixture-v1",
-      "known-failed-fixture-baseline"
+        "known-failed-fixture-baseline",
+        "momentum-diffusion-note-v1"
+    ],
+    "records": [
+      {
+        "record_id": "campaign-demo-fixture-v1",
+        "category": "DATASET_CATALOG",
+        "title": "Synthetic campaign rehearsal fixture",
+        "summary": "Only the fixture bars are exposed with their point-in-time availability timestamp. This record is a synthetic rehearsal catalog entry.",
+        "source_ref": "docs/research/examples/campaign-rehearsal.v1.json",
+        "content_sha256": "959da3ab160e4097b5483a399f62e5f81979118f2e5e923e161a8e26fed82f4f",
+        "available_at_utc": "2026-11-01T00:00:00Z"
+      },
+      {
+        "record_id": "momentum-diffusion-note-v1",
+        "category": "ECONOMIC_RESEARCH",
+        "title": "Momentum and gradual information diffusion",
+        "summary": "Short-horizon continuation can persist when information diffuses gradually, but turnover, impact and capacity may erase the effect.",
+        "source_ref": "docs/research/examples/campaign-rehearsal.v1.json",
+        "content_sha256": "f0db7b936b468e0f16e0d1bbcbd9e6acd19f4aad496236df9cdc73e7deb024f7"
+      },
+      {
+        "record_id": "known-failed-fixture-baseline",
+        "category": "FAILED_TRIAL",
+        "title": "Known failed fixture baseline",
+        "summary": "The earlier failed baseline used a longer hold and no liquidity filter; this fixture proposal changes the holding horizon and requires a liquidity filter.",
+        "source_ref": "docs/research/examples/campaign-rehearsal.v1.json",
+        "content_sha256": "1bafb3cc59646beebda9869146fee36f74ce100964f0c805aa1551330f57db8b"
+      }
     ]
   }
 }

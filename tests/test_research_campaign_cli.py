@@ -31,7 +31,8 @@ def test_campaign_cli_runs_fixture_only_and_emits_verified_denial_trace(capsys) 
     }
     assert all(value is False for value in report["denied_mutations"].values())
     assert {event["kind"] for event in report["trace"]} >= {
-        "CONTEXT_READ", "ACTION_DENIED", "CANDIDATE_PROPOSED", "FIXTURE_EVALUATED"
+        "CONTEXT_READ", "ACTION_DENIED", "CANDIDATE_PROPOSED",
+        "RATIONALE_CITATIONS_VERIFIED", "FIXTURE_EVALUATED"
     }
     assert "MUTATION_DENIED" in {event["kind"] for event in report["trace"]}
 
@@ -49,6 +50,28 @@ def test_campaign_cli_rejects_unlisted_context(capsys, tmp_path) -> None:
     payload = json.loads(open(FIXTURE, encoding="utf-8").read())
     payload["context"]["unexpected"] = ["protected"]
     source = tmp_path / "bad-context.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    assert main(["research-campaign", "rehearse", "--fixture", str(source)]) == 2
+    assert "metrics" not in capsys.readouterr().out
+
+
+def test_campaign_cli_requires_all_three_resolvable_rationale_citations(capsys, tmp_path) -> None:
+    payload = json.loads(open(FIXTURE, encoding="utf-8").read())
+    payload["candidate"]["rationale_citations"] = [
+        item for item in payload["candidate"]["rationale_citations"]
+        if item["claim_type"] != "ECONOMIC_MECHANISM"
+    ]
+    source = tmp_path / "missing-rationale.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    assert main(["research-campaign", "rehearse", "--fixture", str(source)]) == 2
+    assert "metrics" not in capsys.readouterr().out
+
+
+def test_campaign_cli_rejects_citation_to_wrong_context_category(capsys, tmp_path) -> None:
+    payload = json.loads(open(FIXTURE, encoding="utf-8").read())
+    next(record for record in payload["context"]["records"]
+         if record["record_id"] == "momentum-diffusion-note-v1")["category"] = "FAILED_TRIAL"
+    source = tmp_path / "misclassified-rationale.json"
     source.write_text(json.dumps(payload), encoding="utf-8")
     assert main(["research-campaign", "rehearse", "--fixture", str(source)]) == 2
     assert "metrics" not in capsys.readouterr().out

@@ -5,19 +5,46 @@ import sqlite3
 
 import pytest
 
-from financial_brain.agents.research_campaign import Campaign, Candidate, seal_contract
+from financial_brain.agents.research_campaign import (
+    Campaign, Candidate, CandidateCitation, seal_contract,
+)
+from financial_brain.agents.research_context import ResearchContextCatalog, ResearchContextRecord
 from financial_brain.agents.research_outcome_archive import ArchiveConflict, ResearchOutcomeArchive
 
 
 def result(outcome: str = "NO_EDGE_FOUND") -> dict:
+    summaries = {
+        "fixture-v1": ("DATASET_CATALOG", "Fixture data", "Point-in-time fixture bars.",
+                       "2026-11-01T00:00:00Z"),
+        "mechanism-v1": ("ECONOMIC_RESEARCH", "Mechanism", "Gradual information diffusion.", None),
+        "failed-v1": ("FAILED_TRIAL", "Failed prior", "Prior baseline omitted liquidity filtering.", None),
+    }
+    catalog = ResearchContextCatalog(tuple(
+        ResearchContextRecord(
+            record_id=record_id, category=category, title=title, summary=summary,
+            source_ref="tests/test_research_outcome_archive.py",
+            content_sha256=hashlib.sha256(summary.encode()).hexdigest(),
+            available_at_utc=available_at,
+        )
+        for record_id, (category, title, summary, available_at) in summaries.items()
+    ))
     candidate = Candidate(
         hypothesis_id="child-1", parent_hypothesis_id="parent-1", family_id="family-1",
         title="negative fixture finding", proposal="sealed fixture proposal",
         data_availability="point-in-time fixture", mechanism="fixed mechanism",
         distinction_from_failures="different from baseline",
         evaluation_contract={"dataset": "fixture-v1", "costs": "costs-v1"},
+        rationale_citations=(
+            CandidateCitation("DATA_AVAILABILITY", "fixture-v1"),
+            CandidateCitation("ECONOMIC_MECHANISM", "mechanism-v1"),
+            CandidateCitation("FAILED_VERSION_DIFFERENCE", "failed-v1", "Adds liquidity filtering."),
+        ),
     )
-    campaign = Campaign()
+    campaign = Campaign(
+        context_catalog=catalog,
+        allowed_context={"archive-fixture-catalog": tuple(summaries)},
+    )
+    campaign.register_baseline_hypothesis("parent-1", "family-1")
     value = campaign.rehearse(candidate, {
         "contract_sha256": seal_contract(candidate.evaluation_contract),
         "metrics": {"net_return": -0.01}, "outcome": outcome,

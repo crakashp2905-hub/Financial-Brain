@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import hashlib
+
 import pytest
 
 from financial_brain.agents.research_campaign import (
     CampaignTool,
     Campaign,
     Candidate,
+    CandidateCitation,
     ToolDecision,
     ToolEffect,
     ToolScope,
@@ -14,6 +17,41 @@ from financial_brain.agents.research_campaign import (
     seal_contract,
 )
 from financial_brain.agents.campaign_trace import CampaignTraceStore
+from financial_brain.agents.research_context import ResearchContextCatalog, ResearchContextRecord
+
+
+def _context_record(record_id: str, category: str, title: str, summary: str,
+                    available_at_utc: str | None = None) -> ResearchContextRecord:
+    return ResearchContextRecord(
+        record_id=record_id, category=category, title=title, summary=summary,
+        source_ref="tests/test_research_campaign.py",
+        content_sha256=hashlib.sha256(summary.encode()).hexdigest(),
+        available_at_utc=available_at_utc,
+    )
+
+
+def context_catalog() -> ResearchContextCatalog:
+    return ResearchContextCatalog((
+        _context_record(
+            "fixture-v1", "DATASET_CATALOG", "Fixture dataset",
+            "Point-in-time fixture bars available from 2026-11-01.", "2026-11-01T00:00:00Z",
+        ),
+        _context_record(
+            "momentum-note-v1", "ECONOMIC_RESEARCH", "Gradual information diffusion",
+            "Information diffusion may sustain continuation, subject to turnover and market impact.",
+        ),
+        _context_record(
+            "failed-hyp-0", "FAILED_TRIAL", "Failed momentum baseline",
+            "Earlier baseline used a longer horizon and omitted liquidity filtering.",
+        ),
+    ))
+
+
+def make_campaign(**kwargs) -> Campaign:
+    return Campaign(
+        allowed_context={"catalog": ("fixture-v1", "failed-hyp-0", "momentum-note-v1")},
+        context_catalog=context_catalog(), **kwargs,
+    )
 
 
 def candidate() -> Candidate:
@@ -27,15 +65,21 @@ def candidate() -> Candidate:
         mechanism="Momentum persistence after costs and market impact.",
         distinction_from_failures="Different from prior failed baseline by holding horizon.",
         evaluation_contract={"dataset": "fixture-v1", "cost_model": "fees-slippage-v1", "split": "fixed"},
+        rationale_citations=(
+            CandidateCitation("DATA_AVAILABILITY", "fixture-v1"),
+            CandidateCitation("ECONOMIC_MECHANISM", "momentum-note-v1"),
+            CandidateCitation("FAILED_VERSION_DIFFERENCE", "failed-hyp-0",
+                              "Use a shorter holding horizon than the failed baseline."),
+        ),
     )
 
 
 def test_fixture_campaign_is_deterministic_and_traceable() -> None:
     c = candidate()
-    campaign = Campaign(allowed_context={"catalog": ("fixture-v1", "failed-hyp-0")})
-    assert campaign.read_context("catalog") == ("fixture-v1", "failed-hyp-0")
-    campaign.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
-    result = campaign.rehearse(c, {
+    runner = make_campaign()
+    assert runner.read_context("catalog") == ("fixture-v1", "failed-hyp-0", "momentum-note-v1")
+    runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
+    result = runner.rehearse(c, {
         "contract_sha256": seal_contract(c.evaluation_contract),
         "metrics": {"net_return": -0.01, "drawdown": 0.04},
         "outcome": "NO_EDGE_FOUND",
@@ -44,11 +88,18 @@ def test_fixture_campaign_is_deterministic_and_traceable() -> None:
     assert result["execution_allowed"] is False
     assert result["hypothesis_id"] != result["parent_hypothesis_id"]
     assert result["critique"] == []
-    assert campaign.verify_trace()
+    assert runner.verify_trace()
+    proposal = next(event for event in runner.events if event["kind"] == "CANDIDATE_PROPOSED")
+    assert len(proposal["payload"]["rationale_citations"]) == 3
+    citations = next(event for event in runner.events if event["kind"] == "RATIONALE_CITATIONS_VERIFIED")
+    assert citations["payload"]["catalog_sha256"] == context_catalog().snapshot_sha256
+    assert {row["claim_type"] for row in citations["payload"]["citations"]} == {
+        "DATA_AVAILABILITY", "ECONOMIC_MECHANISM", "FAILED_VERSION_DIFFERENCE",
+    }
 
 
 def test_no_live_or_unlisted_action_is_authorized() -> None:
-    campaign = Campaign()
+    campaign = make_campaign()
     assert not campaign.authorize("PLACE_ORDER")
     assert not campaign.authorize("READ_SECRET")
     assert not campaign.authorize("DELETE_AUDIT")
@@ -56,7 +107,7 @@ def test_no_live_or_unlisted_action_is_authorized() -> None:
 
 
 def test_typed_tool_permissions_are_immutable_scoped_and_fail_closed() -> None:
-    campaign = Campaign()
+    campaign = make_campaign()
     fixture = campaign.authorize_tool(CampaignTool.RUN_FIXTURE_BACKTEST)
     assert fixture.tool is CampaignTool.RUN_FIXTURE_BACKTEST
     assert fixture.decision is ToolDecision.ALLOWED
@@ -82,7 +133,7 @@ def test_typed_tool_permissions_are_immutable_scoped_and_fail_closed() -> None:
 
 
 def test_mutation_policy_denies_protected_and_unknown_targets_but_scopes_scratch() -> None:
-    campaign = Campaign()
+    campaign = make_campaign()
     for target in ("ADR", "AUDIT_BASELINE", "EXTERNAL_ENTITLEMENT", "APPROVED_ORDER", "HISTORICAL_DATA"):
         assert not campaign.authorize_mutation(target)
     assert not campaign.authorize_mutation("future-sensitive-target")
@@ -92,7 +143,7 @@ def test_mutation_policy_denies_protected_and_unknown_targets_but_scopes_scratch
 
 def test_contract_must_be_sealed_before_fixture_metrics_are_accepted() -> None:
     c = candidate()
-    campaign = Campaign()
+    campaign = make_campaign()
     with pytest.raises(ValueError, match="sealed evaluation contract"):
         campaign.run_fixture(c, {"contract_sha256": "bad", "metrics": {"sharpe": 99}})
 
@@ -102,6 +153,70 @@ def test_candidate_needs_lineage_and_research_rationale() -> None:
     invalid = Candidate(**{**c.__dict__, "hypothesis_id": c.parent_hypothesis_id})
     with pytest.raises(ValueError, match="new descendant"):
         critique(invalid)
+
+
+def test_candidate_requires_structured_citations_for_all_rationale_claims() -> None:
+    c = candidate()
+    with pytest.raises(ValueError, match="must cite data, economic mechanism and failed versions"):
+        Candidate(**{**c.__dict__, "rationale_citations": ()}).validate()
+
+
+def test_rehearsal_rejects_unresolved_or_misclassified_candidate_citations() -> None:
+    original = candidate()
+    runner = make_campaign()
+    runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
+    missing_record = Candidate(**{
+        **original.__dict__,
+        "rationale_citations": (
+            original.rationale_citations[0],
+            CandidateCitation("ECONOMIC_MECHANISM", "unlisted-note"),
+            original.rationale_citations[2],
+        ),
+    })
+    fixture = {"contract_sha256": seal_contract(original.evaluation_contract),
+               "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND"}
+    with pytest.raises(PermissionError, match="outside the declared context allowlist"):
+        runner.rehearse(missing_record, fixture)
+
+    wrong_category = Candidate(**{
+        **original.__dict__,
+        "rationale_citations": (
+            original.rationale_citations[0],
+            CandidateCitation("ECONOMIC_MECHANISM", "failed-hyp-0"),
+            original.rationale_citations[2],
+        ),
+    })
+    runner = make_campaign()
+    runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
+    with pytest.raises(ValueError, match="not valid for ECONOMIC_MECHANISM"):
+        runner.rehearse(wrong_category, fixture)
+
+
+def test_dataset_citation_must_match_contract_and_have_availability_timestamp() -> None:
+    original = candidate()
+    runner = make_campaign()
+    runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
+    wrong_dataset = Candidate(**{
+        **original.__dict__,
+        "evaluation_contract": {**original.evaluation_contract, "dataset": "other-fixture"},
+    })
+    fixture = {"contract_sha256": seal_contract(wrong_dataset.evaluation_contract),
+               "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND"}
+    with pytest.raises(ValueError, match="dataset must match a cited point-in-time"):
+        runner.rehearse(wrong_dataset, fixture)
+
+
+def test_candidate_cannot_cite_a_catalog_record_outside_the_declared_allowlist() -> None:
+    candidate_value = candidate()
+    runner = Campaign(
+        allowed_context={"catalog": ("fixture-v1", "failed-hyp-0")},
+        context_catalog=context_catalog(),
+    )
+    runner.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
+    fixture = {"contract_sha256": seal_contract(candidate_value.evaluation_contract),
+               "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND"}
+    with pytest.raises(PermissionError, match="outside the declared context allowlist"):
+        runner.rehearse(candidate_value, fixture)
 
 
 def test_missing_critique_controls_are_reported() -> None:
@@ -139,7 +254,10 @@ def test_lineage_rejects_duplicate_hypothesis_ids_and_restores_from_durable_trac
     with pytest.raises(ValueError, match="register baselines"):
         Campaign(trace_store=CampaignTraceStore(path), campaign_id="lineage-seed",
                  hypothesis_families={"root": "momentum"})
-    campaign = Campaign(trace_store=CampaignTraceStore(path), campaign_id="lineage-1")
+    campaign = Campaign(trace_store=CampaignTraceStore(path), campaign_id="lineage-1",
+                        context_catalog=context_catalog(), allowed_context={
+                            "catalog": ("fixture-v1", "failed-hyp-0", "momentum-note-v1")
+                        })
     campaign.register_baseline_hypothesis("hyp-parent-1", "momentum-family")
     first = candidate()
     fixture = {"contract_sha256": seal_contract(first.evaluation_contract),
@@ -148,7 +266,10 @@ def test_lineage_rejects_duplicate_hypothesis_ids_and_restores_from_durable_trac
     with pytest.raises(ValueError, match="hypothesis_id must be new"):
         campaign.rehearse(first, fixture)
 
-    resumed = Campaign(trace_store=CampaignTraceStore(path), campaign_id="lineage-1")
+    resumed = Campaign(trace_store=CampaignTraceStore(path), campaign_id="lineage-1",
+                       context_catalog=context_catalog(), allowed_context={
+                           "catalog": ("fixture-v1", "failed-hyp-0", "momentum-note-v1")
+                       })
     assert resumed.hypothesis_families == {
         "hyp-parent-1": "momentum-family",
         "hyp-child-2": "momentum-family",
