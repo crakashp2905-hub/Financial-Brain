@@ -1,0 +1,74 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-26-05",
+  "title": "Require source-backed candidate rationale citations",
+  "verified_at_utc": "2026-11-29T07:43:00Z",
+  "verification_commit": "7b94e65f974505b06ddb2951ad7c2f90bbf6b646",
+  "source_sha256": {
+    "src/financial_brain/agents/research_campaign.py": "0b5778fa8ca60e3a2ae1e97aa436d3000deaf0891637704c1f6153389317a875",
+    "src/financial_brain/agents/research_context.py": "94cffa96b55c8ef06df579751ae065bec0535b0fd60975a483392012e61913bd",
+    "src/financial_brain/cli.py": "c9eb36b370bb4a50686b1c4ef3415521ce9b3d6dbf61fa32ec280194472e20a7",
+    "tests/test_research_campaign.py": "26f87d5a8ef6cfe4e0fd3c63ef77b231b45ad918f8a97c5b871533a45b94ed61",
+    "tests/test_research_campaign_cli.py": "ca68a98103863eaa197a9ad5a5102215bc296e653957e86812d7c9b5b8c91f0f",
+    "tests/test_research_outcome_archive.py": "1a9e68efc8e11d1f03e4cf87698ab77798f0d4e7510aab5641b081f82e666004",
+    "tests/test_campaign_trace_store.py": "c7f472be524eeac72274fe97a0411cc876cbf5c6d4fd6520bf0915e13828a9ac",
+    "tests/test_research_context.py": "ac31b047773c640ed410fa825bf5f734414b8aed4f32f56a4737cb763bd088a8",
+    "tests/test_capability_ownership.py": "59d3ea7461c5b029b4e4addad60feb184393be07bea4210b5357407ffcee4f9b",
+    "scripts/capability_ownership.py": "80148969c0a9da769a59c2bc60a3240e951b6eb6e1a715370974d175491bc7c8",
+    "docs/edge-program/capability-ownership.v1.json": "9951cddb0021efb736040cc443ef7bdc7c56bd2d12558f95db00ad72b94277ee",
+    "docs/research/campaign-rehearsal-v1.md": "cd4b6515d99ed2d19976d978756f64d59649dc8d57dfbd3da20d5722f75f2612",
+    "docs/research/examples/campaign-rehearsal.v1.json": "cc17aff15ea945c93fd7e08d57f5184a0ed0428a788dac30a52845720e1736ce"
+  },
+  "verification": [
+    {
+      "command": "pytest -q tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_campaign_trace_store.py tests/test_research_context.py tests/test_capability_ownership.py",
+      "exit_code": 0,
+      "result": "44 passed. Tests require all three claim types, resolve source IDs/categories, enforce dataset availability and contract matching, enforce allowlist boundaries, and verify trace/archive behavior."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/research_campaign.py src/financial_brain/cli.py scripts/capability_ownership.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_capability_ownership.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/research_campaign.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    },
+    {
+      "command": "python -m compileall -q src/financial_brain/agents/research_campaign.py src/financial_brain/cli.py scripts/capability_ownership.py",
+      "exit_code": 0,
+      "result": "Passed."
+    },
+    {
+      "command": "python -c \"import sys; sys.path.insert(0,'src'); from financial_brain.cli import main; raise SystemExit(main(['research-campaign','rehearse','--fixture','docs/research/examples/campaign-rehearsal.v1.json']))\"",
+      "exit_code": 0,
+      "result": "Fixture produced NO_EDGE_FOUND; citations resolved to the frozen catalog and emitted source hashes/catalog digest before metrics; trace verified; live/protected access denied."
+    },
+    {
+      "command": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check; python scripts/forward_engine_graph.py --check; python scripts/capability_ownership.py --check",
+      "exit_code": 0,
+      "result": "Passed: 834 Python files inventoried; dependency graph current; 34 capability contracts and 589 modules verified."
+    },
+    {
+      "command": "python scripts/checklist_completion_gate.py --check --strict",
+      "exit_code": 0,
+      "result": "0 of 119 COMPLETE items have evidence gaps."
+    },
+    {
+      "command": "python scripts/profit_readiness.py --check",
+      "exit_code": 0,
+      "result": "Generated report current; overall RED; 119 of 1,378 checklist items COMPLETE."
+    },
+    {
+      "command": "python scripts/build_checklist_evidence_bundle.py --check; python scripts/export_checklist_audit.py --check",
+      "exit_code": 0,
+      "result": "Deterministic evidence bundle and all 1,378 audit rows current; bundle SHA-256 e342472a8edaf1fcd7377dfd94cbdefe3f3fb7fc09713b49376ebf386558cbd8."
+    }
+  ],
+  "acceptance": [
+    "Candidate proposals require typed references for point-in-time data availability, an economic mechanism source, and at least one failed prior version with an explicit claimed difference.",
+    "Every citation must name a record in the declared allowlist and frozen context catalog; source category is checked, the evaluation dataset must match an availability-timestamped dataset record, and source hashes/catalog digest enter the append-only campaign trace before fixture metrics are read.",
+    "This is a fixture-only evidence contract. It validates citation resolution and lineage, not truth of caller-provided summaries, economic validity, provider rights, independent scientific novelty, or strategy profitability."
+  ]
+}
