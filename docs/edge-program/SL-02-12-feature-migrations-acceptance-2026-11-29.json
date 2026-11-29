@@ -1,0 +1,44 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-12",
+  "title": "Apply checksummed feature-schema migrations and invalidate affected lineage on source correction",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T00:00:00Z",
+  "acceptance": [
+    "Feature schema migrations are declarative, ordered, one version at a time, and cryptographically bound to their exact transformation payload.",
+    "Migration receipts include input/output content hashes and the ordered migration hashes.",
+    "Source corrections identify old/new raw content hashes and invalidate precisely matching snapshot dependencies.",
+    "Snapshot identities remain immutable, invalidation is idempotent, and conflicting correction ID reuse fails closed.",
+    "Focused tests, Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/features/schema_lineage.py": "f39b08459c377ebc43f13f7ab183240260dfc1581a230b088c3a261f9ad4603e",
+    "src/financial_brain/features/__init__.py": "26f353ce1e31a4433f5a70438cf365c6db1742bb5982dc24e5421276512d1cbe",
+    "tests/test_feature_schema_lineage.py": "a88b042fcdae49006a46747c5a934d2847eef4ef138ec39e483578fd61bd4932",
+    "docs/research/feature-schema-migrations-and-lineage-v1.md": "817febeb6a99e90dd00179cb681de2627c2baa32af217bb03578c272827902ea"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_feature_schema_lineage.py -q",
+      "exit_code": 0,
+      "result": "8 passed in 4.61s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/features/schema_lineage.py src/financial_brain/features/__init__.py tests/test_feature_schema_lineage.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/features/schema_lineage.py src/financial_brain/features/__init__.py tests/test_feature_schema_lineage.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files."
+    }
+  ],
+  "limitations": [
+    "No durable migration registry, snapshot index or correction receipt storage.",
+    "Not wired to DuckDB migrations, raw-data correction ingestion, feature materializers or replay rebuild orchestration.",
+    "Repository-wide automatic invalidation and crash/restart recovery remain unverified."
+  ],
+  "research_note": "docs/research/feature-schema-migrations-and-lineage-v1.md"
+}
