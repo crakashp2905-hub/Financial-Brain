@@ -6246,7 +6246,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/paper_book_adapter.py",
-      "source_sha256": "c3e6af53ce1976a02a581214c15c45152f50d1b16cfdd26c9f991bbceb4e6cf5",
+      "source_sha256": "9d56475ba1a6f7993ee25ea6ea4c491ccb753a840e526351e2efb7aced67bb3c",
       "test_paths": []
     },
     {
@@ -6834,7 +6834,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/session_runner.py",
-      "source_sha256": "7265c298f4f76c018bacb43f2483b316f7ac8d6fce949f00ba19179990ff3d42",
+      "source_sha256": "8697d2fdd82dc865a0c65efec6c13c8b1968ab3956ddd85190247e22883e4dbf",
       "test_paths": [
         "tests/test_forward_edge_f00.py",
         "tests/test_forward_edge_session_runner.py"

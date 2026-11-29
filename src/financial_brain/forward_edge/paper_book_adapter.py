@@ -469,8 +469,9 @@ def record_exit_decision(*, runner: ForwardSessionRunner, session_id: str, exit_
         payload["expected_value_forecast"] = _expected_value_forecast(
             manifest, candidate_id=decision_id, version=1)
     runner.decide(session_id=session_id, strategy_id=signal.version, decision_id=decision_id,
-                  outcome="TRADE", input_event_ids=(exit_signal.quote_event_id,),
-                  decided_at=decided_at, payload=payload)
+                  outcome="CLOSE_POSITION", input_event_ids=(exit_signal.quote_event_id,),
+                  decided_at=decided_at, reason_codes=(f"POSITION_EXIT_{exit_signal.reason}",),
+                  payload=payload)
     runner.record_decision_manifest(session_id=session_id, decision_id=decision_id, manifest=manifest)
     return decision_id
 

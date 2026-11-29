@@ -1,0 +1,28 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-03-16",
+  "title": "Explicit paper position-close decision and abstention gate",
+  "status": "PARTIAL",
+  "integrated_path": [
+    "The forward runner accepts CLOSE_POSITION only with a paper-book signal identity, instrument, whole-unit quantity, SELL side, STOP/TIME exit reason, deterministic decision ID, and matching reason code.",
+    "The paper-book stop/horizon exit adapter records CLOSE_POSITION rather than an ambiguous new TRADE.",
+    "Paper execution verifies the frozen close quantity and instrument, persists an explicit allow verdict, and remains available when the new-entry kill switch or strategy-entry gate is active.",
+    "Ordinary TRADE actions continue to require the enabled strategy and inactive new-entry kill switch. Non-trade outcomes continue to require explicit reason codes."
+  ],
+  "remaining_scope": [
+    "The same close/abstention action contract is not yet unified across every kernel, forecasting, options, legacy-paper, and agent decision API."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_forward_edge_session_runner.py -k paper_book_stop_exit_uses_runner_quote_and_reconciles_sell",
+    "result": "6 passed, 128 deselected"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "session_runner.py": "d44714596b4db23d6ba6bb7d5f5353b9c299c5a0483b4f4d3ae6377b7e14d13f",
+    "paper_book_adapter.py": "3f201693e9d3131837bd352d83cfd92f4ee9671b58d8d0fc1d19d15eb0cc8fdf",
+    "test_forward_edge_session_runner.py": "2f22f529daf7824aefff92b16e0a42ad20cfb046f7227c21051225af40b93c60"
+  }
+}

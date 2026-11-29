@@ -66,6 +66,7 @@ from financial_brain.forward_edge.venue_calendar import VenueCalendar
 
 IST = ZoneInfo("Asia/Kolkata")
 DEFAULT_MAX_QUOTE_AGE_MS = 5_000
+EXECUTABLE_DECISION_OUTCOMES = frozenset({"TRADE", "CLOSE_POSITION"})
 log = logging.getLogger("forward_session_runner")
 
 
@@ -144,19 +145,20 @@ def _timing_telemetry(records: dict[str, Any]) -> dict[str, Any]:
             missing.append("FEATURE_COMPUTATION_START_TIMESTAMP")
         if not decision.get("model_inference_started_at") or not decision.get("model_inference_completed_at"):
             missing.append("MODEL_INFERENCE_TIMESTAMPS")
-        if decision["outcome"] == "TRADE" and not risk_record:
+        executable_decision = decision["outcome"] in EXECUTABLE_DECISION_OUTCOMES
+        if executable_decision and not risk_record:
             missing.append("OMS_RISK_ASSESSMENT_TIMESTAMP")
-        if decision["outcome"] == "TRADE" and not order_timing:
+        if executable_decision and not order_timing:
             missing.append("SIMULATED_ORDER_OR_FILL")
-        if decision["outcome"] == "TRADE" and not any(row["fills"] for row in order_timing):
+        if executable_decision and not any(row["fills"] for row in order_timing):
             missing.append("SIMULATED_FILL_TIMESTAMP")
-        if decision["outcome"] == "TRADE" and not any(row["simulated_arrival_submitted_at"] for row in order_timing):
+        if executable_decision and not any(row["simulated_arrival_submitted_at"] for row in order_timing):
             missing.append("SIMULATED_ORDER_ARRIVAL_TIMESTAMP")
-        if decision["outcome"] == "TRADE" and not any(row["execution_ledger_recorded_at"] for row in order_timing):
+        if executable_decision and not any(row["execution_ledger_recorded_at"] for row in order_timing):
             missing.append("EXECUTION_LEDGER_RECORD_TIMESTAMP")
         if decision["outcome"] == "TRADE":
             missing.append("RISK_STOP_TRIGGER_TIMESTAMP")
-        if decision["outcome"] == "TRADE":
+        if executable_decision:
             missing.append("EXIT_ROLE_OR_EXECUTION_TIMESTAMP")
         signals.append({
             "decision_id": decision_id, "strategy_id": decision["strategy_id"],
@@ -1337,7 +1339,7 @@ class ForwardSessionRunner:
             raise ForwardSessionRunnerError("decisions are accepted only in an OPEN session")
         if not all(value.strip() for value in (strategy_id, decision_id)):
             raise ForwardSessionRunnerError("strategy and decision IDs are required")
-        if outcome not in {"TRADE", "NO_TRADE", "WITHHELD", "NO_SIGNAL", "DATA_UNUSABLE"}:
+        if outcome not in {"TRADE", "CLOSE_POSITION", "NO_TRADE", "WITHHELD", "NO_SIGNAL", "DATA_UNUSABLE"}:
             raise ForwardSessionRunnerError("unsupported forward decision outcome")
         decided_at = decided_at or capture_local_time(self.clock, label="decision timestamp")
         if decided_at.tzinfo is None or decided_at.utcoffset() is None:
@@ -1348,6 +1350,19 @@ class ForwardSessionRunner:
         decision_payload = payload or {}
         if not isinstance(decision_payload, dict):
             raise ForwardSessionRunnerError("decision payload must be an object")
+        if outcome == "CLOSE_POSITION":
+            required_close_fields = ("signal_id", "instrument_id", "shares", "exit_reason")
+            if (decision_payload.get("adapter") != "paper-book-horizon-v1"
+                    or decision_payload.get("side") != "SELL"
+                    or any(decision_payload.get(key) in (None, "") for key in required_close_fields)
+                    or type(decision_payload.get("shares")) is not int
+                    or decision_payload.get("shares", 0) < 1
+                    or decision_payload.get("exit_reason") not in {"STOP", "TIME"}
+                    or decision_id != f"paper-book-exit:{decision_payload.get('signal_id')}:{session_id}"
+                    or tuple(sorted(set(reason_codes))) != (f"POSITION_EXIT_{decision_payload.get('exit_reason')}",)):
+                raise ForwardSessionRunnerError(
+                    "CLOSE_POSITION requires a paper-book position identity, SELL side, quantity and exit reason"
+                )
         raw_forecast = decision_payload.get("expected_value_forecast")
         is_candidate = outcome == "TRADE" or isinstance(decision_payload.get("candidate_intent"), dict)
         forecast = None
@@ -1514,8 +1529,8 @@ class ForwardSessionRunner:
         decision = self._con.execute(
             "SELECT outcome, decided_at FROM runner_decisions WHERE session_id=? AND decision_id=?",
             [session_id, decision_id]).fetchone()
-        if decision is None or decision[0] != "TRADE":
-            raise ForwardSessionRunnerError("risk verdict requires a journaled TRADE decision")
+        if decision is None or decision[0] not in EXECUTABLE_DECISION_OUTCOMES:
+            raise ForwardSessionRunnerError("risk verdict requires a journaled executable decision")
         assessed_at = assessed_at or capture_local_time(self.clock, label="risk assessment timestamp")
         if assessed_at.tzinfo is None or assessed_at.utcoffset() is None:
             raise ForwardSessionRunnerError("risk assessment time must be timezone aware")
@@ -1620,7 +1635,8 @@ class ForwardSessionRunner:
             if manifest["cost_model_sha256"] != expected_cost_sha:
                 raise ForwardSessionRunnerError("decision cost hash differs from the frozen session cost schedule")
             forecast = decision_payload.get("expected_value_forecast") if isinstance(decision_payload, dict) else None
-            if decision["outcome"] == "TRADE" or isinstance(decision_payload.get("candidate_intent"), dict):
+            if (decision["outcome"] == "TRADE"
+                    or isinstance(decision_payload.get("candidate_intent"), dict)):
                 if not isinstance(forecast, dict):
                     raise ForwardSessionRunnerError("LIVE_PAPER decision manifest lacks its pre-entry forecast")
                 earliest_entry = datetime.fromisoformat(manifest["entry_earliest_at_utc"].replace("Z", "+00:00"))
@@ -2404,16 +2420,25 @@ class ForwardSessionRunner:
         decision_row = self._con.execute("SELECT outcome, record_json FROM runner_decisions "
                                          "WHERE session_id=? AND decision_id=?",
                                          [session_id, decision_id]).fetchone()
-        if decision_row is None or decision_row[0] != "TRADE":
-            raise ForwardSessionRunnerError("paper intent requires a journaled TRADE decision")
+        if decision_row is None or decision_row[0] not in EXECUTABLE_DECISION_OUTCOMES:
+            raise ForwardSessionRunnerError("paper intent requires a journaled executable decision")
         decision = json.loads(decision_row[1])
         decision_payload = decision.get("payload", {})
+        is_position_close = decision_row[0] == "CLOSE_POSITION"
+        if is_position_close:
+            if (not isinstance(decision_payload, dict)
+                    or side != "SELL" or quantity != decision_payload.get("shares")
+                    or decision_payload.get("side") != "SELL"):
+                raise ForwardSessionRunnerError(
+                    "position-close execution must sell exactly the frozen open-position quantity"
+                )
         candidate_intent = decision_payload.get("candidate_intent") if isinstance(decision_payload, dict) else None
         config = self.state_store.config(session_id)
-        try:
-            self.incident_lifecycle.require_strategy_enabled(config.strategy_sha256)
-        except IncidentLifecycleError as exc:
-            raise ForwardSessionRunnerError(f"paper strategy blocked by incident policy: {exc}") from exc
+        if not is_position_close:
+            try:
+                self.incident_lifecycle.require_strategy_enabled(config.strategy_sha256)
+            except IncidentLifecycleError as exc:
+                raise ForwardSessionRunnerError(f"paper strategy blocked by incident policy: {exc}") from exc
         configured_max_wait_ms = config.constraints.get("max_order_wait_ms")
         if configured_max_wait_ms is not None and (
                 type(configured_max_wait_ms) is not int or configured_max_wait_ms < 0):
@@ -2426,7 +2451,7 @@ class ForwardSessionRunner:
         elif configured_max_wait_ms is not None and max_wait_ms > configured_max_wait_ms:
             raise ForwardSessionRunnerError("paper order max_wait_ms exceeds the frozen order-wait limit")
         forecast = decision_payload.get("expected_value_forecast") if isinstance(decision_payload, dict) else None
-        if config.mode == "LIVE_PAPER":
+        if config.mode == "LIVE_PAPER" and not is_position_close:
             if not isinstance(forecast, dict):
                 raise ForwardSessionRunnerError("LIVE_PAPER paper intent requires its frozen expected-value forecast")
             forecasted_at = datetime.fromisoformat(forecast["forecasted_at_utc"])
@@ -2450,7 +2475,8 @@ class ForwardSessionRunner:
                                   "WHERE session_id=? AND decision_id=?", [session_id, decision_id]).fetchone()
         if risk is None or risk[0] != 1:
             raise ForwardSessionRunnerError("paper intent requires an explicit persisted allow risk verdict")
-        self._require_paper_entries_enabled()
+        if not is_position_close:
+            self._require_paper_entries_enabled()
         risk_record = json.loads(risk[1])
         if simulated_at.astimezone(timezone.utc) < datetime.fromisoformat(risk_record["assessed_at"]):
             raise ForwardSessionRunnerError("simulated fill cannot precede the persisted risk assessment")
@@ -2473,6 +2499,8 @@ class ForwardSessionRunner:
         if event_row is None:
             raise ForwardSessionRunnerError("paper quote is absent from the session event journal")
         event = MarketEvent.from_dict(json.loads(event_row[0]))
+        if is_position_close and event.instrument_id != decision_payload.get("instrument_id"):
+            raise ForwardSessionRunnerError("position-close quote differs from the frozen open position instrument")
         try:
             profiles = profiles_from_constraints(config.constraints, config.instrument_universe)
             if profiles is not None:

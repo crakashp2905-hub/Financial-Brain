@@ -2993,9 +2993,14 @@ def test_paper_book_stop_exit_uses_runner_quote_and_reconciles_sell(
                                     selection_lineage=signal.lineage, persist=False)
     record_exit_decision(runner=runner, session_id="s2", exit_signal=exits[0],
                          decided_at=exit_decision_at, manifest=exit_manifest)
+    assert next(row for row in runner.records("s2")["decisions"]
+                if row["decision_id"] == exit_decision_id)["outcome"] == "CLOSE_POSITION"
     runner.record_risk_verdict(session_id="s2", decision_id=exit_decision_id, verdict_id="exit-risk",
                                allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
                                assessed_at=exit_decision_at)
+    runner.paper_kill_switch.trip(
+        event_id="exit-test-entry-stop", reason="DAILY_LOSS", occurred_at=exit_decision_at,
+        evidence_hash="e" * 64, actor_id="risk-engine", actor_type="system")
     exit_fill_at = exit_decision_at + timedelta(milliseconds=100)
     exit_quote = normalize_kite_quote("NSE:INFY", {
         "timestamp": "2026-11-16 10:15:01", "last_price": 94.0, "volume": 1000,
