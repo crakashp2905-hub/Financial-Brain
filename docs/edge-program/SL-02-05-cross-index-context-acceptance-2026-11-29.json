@@ -1,0 +1,46 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-02-05",
+  "title": "Point-in-time cross-index breadth, concentration and relative strength",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T13:38:36Z",
+  "acceptance": [
+    "Nifty and Bank Nifty bar inputs are joined only on identical 15-minute end timestamps, with the latest known timestamps required to match and no forward-fill.",
+    "Rolling Nifty/Bank Nifty co-movement uses only consecutive, same-session aligned 15-minute returns; unavailable or constant series produce null correlation.",
+    "Sector relative return is measured at the target bar clock; missing same-clock sector bars remain null.",
+    "Constituent breadth requires point-in-time membership and observed/available timestamps and reports no metric below the requested coverage threshold.",
+    "Weighted breadth, HHI and top-five weight require all expected members, valid source-hashed weight timestamps and weights normalized within the stated tolerance; unsupported weights are not inferred.",
+    "The latest common Nifty/Bank Nifty bar must be no older than the configured maximum age at decision time."
+  ],
+  "source_sha256": {
+    "src/financial_brain/features/index_context.py": "1d104c66dae56fda28831154043f5d2f80d931a474649df3159756c5e1658a66",
+    "src/financial_brain/features/__init__.py": "f62c2e0edf2780db53b409d5f7def709b71d70fe618355b85c16f06541fd0f0a",
+    "tests/test_index_context.py": "a63c3032f6bc596acfdb8f27df65517576303d6d281ed218b0459b50d914ded0",
+    "tests/test_forecasting_index_features.py": "f62be4c30d02a359f527a8df20dc7d5c81fc808d8b8cecf03593af849e5ab5e5",
+    "docs/research/point-in-time-cross-index-context-v1.md": "4b3f70fd5f54b25deb630eb318ac1052a14fdb3a6ae4c6cf5323eaba23e68dca"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_index_context.py tests/test_forecasting_index_features.py tests/test_phase1_regime.py tests/test_phase5_trader_layers.py -q",
+      "exit_code": 0,
+      "result": "51 passed in 31.33s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/features/index_context.py src/financial_brain/features/__init__.py tests/test_index_context.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/features/index_context.py src/financial_brain/features/__init__.py tests/test_index_context.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files."
+    }
+  ],
+  "limitations": [
+    "The function is not wired to the forward session runner or production feature snapshots.",
+    "The archived NSE constituent CSVs provide membership but not historical constituent weights; complete historical point-in-time membership and aligned intraday returns are unavailable, so live breadth/concentration coverage has not been established.",
+    "No historical predictive validation or strategy-level alpha evidence is provided by these descriptive features."
+  ],
+  "research_note": "docs/research/point-in-time-cross-index-context-v1.md"
+}
