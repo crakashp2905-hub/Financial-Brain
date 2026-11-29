@@ -1,0 +1,30 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-09",
+  "title": "Episode-end liquidation with feasible quote-side values and explicit unresolved positions",
+  "status": "PARTIAL",
+  "implemented": [
+    "Long positions use bid and shorts use ask from a same-instrument quote available by episode close and within an explicit freshness limit.",
+    "Displayed executable-side quantity caps the quoted exit amount; residual quantity remains unresolved and blocks reward eligibility.",
+    "Missing, mismatched, future, stale or insufficient quotes produce explicit unknown/unresolved close rows rather than fabricated marks.",
+    "Unresolved settlement/assignment state blocks reward eligibility even when a quote exists.",
+    "Report labels values as simulated quote-based liquidation and always broker_fill_observed=false."
+  ],
+  "remaining_scope": [
+    "No OMS close-order execution/fill lifecycle is invoked by this valuation function; displayed quote size is not a guaranteed fill.",
+    "Options exercise/assignment and futures variation margin require asset-specific settlement/expiry logic beyond the generic unresolved gate.",
+    "ForwardSessionRunner does not yet invoke this resolver at every episode close or atomically post the resulting cash/ledger entries."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_episode_liquidation.py",
+    "result": "6 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/episode_liquidation.py": "82998afef8071751dd5fa6508c92ddfe074d4d5fe5e603a2061d60ae8b06fdc7",
+    "tests/test_learning_episode_liquidation.py": "5fcc320931be927e9c3d26a10bca721f6fbc9e99505e6b4e0818dba650c179a2"
+  }
+}
