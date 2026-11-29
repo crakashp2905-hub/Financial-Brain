@@ -3,14 +3,14 @@
   "requirement_id": "SL-26-10",
   "status": "PARTIAL",
   "title": "Execute research workers in an isolated child process with resource, file, and import allowlists",
-  "verified_at_utc": "2026-11-29T05:24:39Z",
-  "verification_commit": "81e41726",
+  "verified_at_utc": "2026-11-29T05:30:00Z",
+  "verification_commit": "0bf9c4eb",
   "source_sha256": {
     ".github/workflows/ci.yml": "75060675d01aeabdc000d5582826a97cc63a00081293e3b0bfd773fc1d00a473",
-    "src/financial_brain/research/oci_sandbox.py": "f14af2153bb3d72d031bf712b2f148f5bfb5d35f041115563a7bcc83bd56cc82",
+    "src/financial_brain/research/oci_sandbox.py": "8fa91e712516d4175020638fe22c06b48d09d004082445fbb5dd4e84c9173df0",
     "src/financial_brain/research/sandbox_worker.py": "5a6a65fe2a3a37debad065a59e6db4f8f35fd2c69bccb8a86a1c7b2681414f60",
     "src/financial_brain/cli.py": "bd845a343b3c5a4cda072fffe9a7ad8e73e8a283fd99c8b88814faadc3ba533a",
-    "tests/test_oci_sandbox.py": "e763b97703ee13dfc7f3a46c465321ce89c3719966a64d2d909f16861fdb37c2",
+    "tests/test_oci_sandbox.py": "e0cedad3e44f66e3c5ca8e5e4038acac829eb834897860af6bf91f13aed547c2",
     "tests/test_oci_sandbox_integration.py": "00e655722974e6590715c665a93cbb6edd2ea918e8418cf7bcd637ff15602d65",
     "tests/oci_sandbox/Dockerfile": "77d17720259be1f0db6c9c94e54648f058d044a128b7b4215b1907aeb52b5700",
     "tests/oci_sandbox/sandbox_probe.py": "1cce749c1c8e93b3b77327d9938017f5c9c4a2cceeadabb17d6956f8b6a53336",
@@ -18,8 +18,8 @@
     "docs/audits/capability-matrix.v2.json": "6ceaac7749a41c7007e6ecee6555e4628a9b8f86b467cb9a310b0ea67b0cbaf2",
     "scripts/capability_ownership.py": "22a86df85c4557727c2838d7f96177d9fae1d048131478a98691e30196c0005e",
     "docs/edge-program/capability-ownership.v1.json": "f597d0a113768e4fd7316dcb7fcb44b5d1104ae6352bf7979793bd82d6f9dbeb",
-    "docs/edge-program/source-inventory.v2.json": "cafbd6a0e441c8cc61d22bce1b244740cd1d9d45599ad155fe3cc24aa3091511",
-    "docs/edge-program/forward-engine-dependency-graph.v1.json": "a1ebf396d9ac72a9782a8fed536e9ff7c43283d5516800493de795128dd17b35"
+    "docs/edge-program/source-inventory.v2.json": "81befe38b73606e94933e9e39178fb886deeb57007512142b6ed19aa6ad66a83",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "b7f7be18826049fd8676fe7ed616fae1d21aa30d3018e4768f2795f57728de80"
   },
   "verification": [
     {
@@ -95,6 +95,10 @@
     {
       "run_id": 46228635000,
       "result": "failed before test completion: Docker stdin was not attached to the container; --interactive was added so the worker receives the JSON payload."
+    },
+    {
+      "run_id": 46229104704,
+      "result": "failed before test completion: Docker tmpfs default permissions prevented the non-root worker writing scratch; bounded tmpfs mounts now explicitly use mode=1777."
     }
   ]
 }

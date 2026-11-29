@@ -21083,19 +21083,19 @@
         "docs/edge-program/SL-26-10-oci-sandbox-evidence-2026-11-29.json records hashes, tests, host runtime availability, and unmet deployment verification."
       ],
       "blocker": "No OCI runtime or approved digest-pinned image is provisioned locally. Linux and Windows adversarial integration, direct filesystem denial, runtime resource-limit verification, and protected-store OS ACL checks remain outstanding; the Python import guard is not itself a security boundary.",
-      "last_audited_at_utc": "2026-11-29T05:24:39Z",
-      "commit": "81e41726",
+      "last_audited_at_utc": "2026-11-29T05:30:00Z",
+      "commit": "0bf9c4eb",
       "test_evidence": [
         "tests/test_oci_sandbox.py: 13 passed, 1 skipped; command construction, missing-runtime fail-closed behavior, mocked runner, payload/output caps, and import allowlist.",
         "tests/test_oci_sandbox.py tests/test_oci_sandbox_integration.py tests/test_research_clean_room.py tests/test_sealed_holdout_consumers.py tests/test_research_campaign.py: 34 passed, 4 skipped with explicit short basetemp; OCI runtime integration tests skip locally because no runtime/image is provisioned.",
         "Ruff, scoped mypy, capability matrix, ownership inventory, source inventory, and forward-engine dependency graph passed."
       ],
-      "test_result": "Policy-level and mocked-runner tests pass. Two real-container CI attempts found and corrected missing import and stdin wiring; the corrected commit is awaiting real OCI integration rerun. Windows host integration and protected-storage ACL evidence remain unavailable; status stays PARTIAL.",
-      "artifact_hash": "902bf39396cf06c7046434c6e2ded4a5d20a473cf5cca4a5217a9d74c0d6d595",
+      "test_result": "Policy-level tests pass. Real-container CI found and corrected missing import declaration, stdin forwarding, and non-root scratch permissions; the latest commit awaits OCI integration rerun. Windows host integration and protected-storage ACL evidence remain outstanding; status is PARTIAL.",
+      "artifact_hash": "93057279a1248bb62ffb4f228beac6f91821fe0b4079a50167fd0dbfa85fce1a",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-26-10-oci-sandbox-evidence-2026-11-29.json",
-          "sha256": "902bf39396cf06c7046434c6e2ded4a5d20a473cf5cca4a5217a9d74c0d6d595"
+          "sha256": "93057279a1248bb62ffb4f228beac6f91821fe0b4079a50167fd0dbfa85fce1a"
         }
       ]
     },
