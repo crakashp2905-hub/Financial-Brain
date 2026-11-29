@@ -105,6 +105,19 @@
       "boundary": "Deterministic report contract groups observed-paper returns by exact period and basis, excludes hypothetical/unverified records, and deduplicates stable capital/position IDs. Inputs are caller supplied; no complete book reconciliation, source authentication or account statement claim is provided."
     },
     {
+      "id": "sequential_importance_sampling_ope",
+      "category": "learning",
+      "owner": "src/financial_brain/learning/sequential_ope.py",
+      "owner_symbol": "evaluate_sequential_policy",
+      "implementations": [
+        "src/financial_brain/learning/trajectory.py",
+        "src/financial_brain/learning/off_policy.py",
+        "tests/test_sequential_ope.py",
+        "docs/research/sequential-off-policy-evaluation-v1.md"
+      ],
+      "boundary": "Research-only TIS/PDIS/SNIS evaluator requires full per-step action distributions and complete episodes, reports ESS and an episode-level empirical-Bernstein PDIS interval, and abstains on support/weight/uncertainty failures. It assumes independent episodes and is not wired to prospective RL promotion."
+    },
+    {
       "id": "strategy_identity_lifecycle",
       "category": "strategy",
       "owner": "src/financial_brain/forward_edge/registry.py",
@@ -2881,6 +2894,12 @@
       "path": "src/financial_brain/learning/risk_distribution.py",
       "module_role": "offline_learning_or_bandit",
       "module_owner": "src/financial_brain/learning/risk_distribution.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/sequential_ope.py",
+      "path": "src/financial_brain/learning/sequential_ope.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/sequential_ope.py"
     },
     {
       "capability_id": "module:src/financial_brain/learning/trajectory.py",

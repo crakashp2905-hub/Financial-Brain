@@ -20370,17 +20370,29 @@
       "id": "SL-24-06",
       "text": "For sequential RL implement appropriate trajectory or per-decision importance weights with variance bounds; abstain when variance explodes.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "Trajectory records represent sequential transitions, but no per-decision/trajectory importance estimator, variance bound or sequential-OPE abstention gate was found."
+        "Added src/financial_brain/learning/sequential_ope.py: complete-episode trajectory IS, per-decision IS and per-decision SNIS from full step-level target/behavior distributions; reports per-depth ESS and a bounded episode-level empirical-Bernstein PDIS interval.",
+        "Unsupported actions, cumulative weight explosions, inadequate ESS, wide confidence radius, malformed episode ordering, invalid propensity, causal timestamp and reward-bound violations fail closed or abstain with NO_VALID_OPE. Replay labels remain explicit and results cannot promote policies.",
+        "Documentation: docs/research/sequential-off-policy-evaluation-v1.md.",
+        "Acceptance record docs/edge-program/SL-24-06-sequential-ope-acceptance-2026-11-29.json; SHA-256 fa6acc5552686fd4371ce0fafd333eaf6ca3eb2a8116e2736c11fde3e558ac0e."
       ],
-      "blocker": "Sequential RL off-policy estimator and variance controls are absent.",
-      "last_audited_at_utc": "2026-11-24T19:04:33Z",
-      "commit": "16899e7f",
+      "blocker": "Episode-independence assumption is not suitable for unclustered market sequences without higher-level session/instrument dependence controls. Input propensities, support, evidence labels and source hashes are caller-supplied and unauthenticated; no conservative RL/paper-runner promotion path consumes the report, and no prospective cohort is evaluated.",
+      "last_audited_at_utc": "2026-11-29T11:03:00Z",
+      "commit": null,
       "test_evidence": [
-        "OPE/learning verification: 24 passed across tests/test_learning_off_policy.py, test_learning_trajectory.py, test_family_validation.py, test_forward_edge_champion_challenger.py and test_phase2_replay.py; Ruff and mypy passed for learning/off_policy.py."
+        "python -m pytest tests/test_sequential_ope.py -q: 6 passed.",
+        "ruff check src/financial_brain/learning/sequential_ope.py tests/test_sequential_ope.py: passed.",
+        "mypy src/financial_brain/learning/sequential_ope.py: passed."
       ],
-      "test_result": "OPE and existing evaluation controls: 24 tests passed; Ruff and targeted mypy passed for the OPE module."
+      "test_result": "Sequential estimators, support checks, ESS/uncertainty abstention and trajectory invariants pass focused tests; no policy advantage, clustered confidence or prospective RL evidence is claimed.",
+      "artifact_hash": "fa6acc5552686fd4371ce0fafd333eaf6ca3eb2a8116e2736c11fde3e558ac0e",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-24-06-sequential-ope-acceptance-2026-11-29.json",
+          "sha256": "fa6acc5552686fd4371ce0fafd333eaf6ca3eb2a8116e2736c11fde3e558ac0e"
+        }
+      ]
     },
     {
       "id": "SL-24-07",
@@ -22947,7 +22959,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T10:56:54Z",
+    "as_of_utc": "2026-11-29T11:03:00Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -24078,8 +24090,8 @@
     "audited_count": 1125,
     "status_counts": {
       "COMPLETE": 118,
-      "PARTIAL": 993,
-      "NOT_STARTED": 7,
+      "PARTIAL": 994,
+      "NOT_STARTED": 6,
       "EXTERNAL_BLOCKED": 7,
       "UNASSESSED": 253
     },
@@ -24242,8 +24254,8 @@
   },
   "counts_by_status": {
     "COMPLETE": 118,
-    "PARTIAL": 993,
-    "NOT_STARTED": 7,
+    "PARTIAL": 994,
+    "NOT_STARTED": 6,
     "EXTERNAL_BLOCKED": 7,
     "UNASSESSED": 253
   }
