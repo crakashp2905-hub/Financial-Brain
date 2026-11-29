@@ -190,4 +190,4 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except FingerprintError as exc:
         print(f"runtime fingerprint failed: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from exc
