@@ -16506,13 +16506,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Execution feasibility and option/ETF quote-quality tests reject missing/stale/wide/zero-depth evidence in multiple suites; exhaustive combined illiquid ETF and missing quote matrix is not complete."
+        "Added cross-asset adversarial tests for missing bid/ask, zero depth, stale ETF quote, wide spread and illiquid ETF depth; marketable-limit fills now fail closed on incomplete two-sided books. See docs/edge-program/SL-06-17-adversarial-market-liquidity-matrix-acceptance-2026-11-30.json.",
+        "Targeted cross-suite regression: 61 tests pass; Ruff and mypy pass. Full adapter/property matrix and production Kite replay remain outstanding."
       ],
-      "blocker": "Cross-asset adversarial test matrix remains incomplete.",
-      "last_audited_at_utc": "2026-11-24T21:10:00Z",
-      "commit": "4bd28f7e",
+      "blocker": "Full combinations across timing, feed-state and every desk adapter remain untested; there is no production Kite capture replay for this matrix.",
+      "last_audited_at_utc": "2026-11-29T23:00:39Z",
+      "commit": "6603edb1360a82ec3fabd371369f4362da3fcbec",
       "test_evidence": [
-        "Source audit of effective cost schedules, execution feasibility/scenarios, cost sensitivity, capacity, execution receipts, cost models, capital scaling and portfolio accounting; no new SL-06 implementation claimed."
+        "python -m pytest tests/test_forward_edge_adversarial_market_matrix.py tests/test_forward_edge_f05.py tests/test_forward_edge_marketable_limit.py tests/test_forward_edge_options_spread.py tests/test_etf_pricing.py tests/test_etf_intraday_screen.py -q: 61 passed",
+        "python -m ruff check src/financial_brain/forward_edge/execution.py tests/test_forward_edge_adversarial_market_matrix.py tests/test_forward_edge_f05.py: passed",
+        "python -m mypy src/financial_brain/forward_edge/execution.py: passed"
+      ],
+      "test_result": "Core cross-asset liquidity failure cases covered; exhaustive full-system stress matrix pending.",
+      "artifact_hash": "f3d50b211ae17d7d19d7bec12eeecb2781a3549527a0d409af2365641b689311",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-06-17-adversarial-market-liquidity-matrix-acceptance-2026-11-30.json",
+          "sha256": "f3d50b211ae17d7d19d7bec12eeecb2781a3549527a0d409af2365641b689311"
+        }
       ]
     },
     {

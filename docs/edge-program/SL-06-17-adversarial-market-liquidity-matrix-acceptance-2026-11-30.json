@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-06-17",
+  "assessment": "PARTIAL",
+  "feature_commit": "6603edb1360a82ec3fabd371369f4362da3fcbec",
+  "delivered": [
+    "Marketable-limit paper fills now fail closed when either side is missing, the book is locked/crossed, or either side has zero visible depth.",
+    "Cross-asset matrix covers equity/option missing sides and zero depth, multi-leg option leg liquidity, stale ETF quotes, ETF spread expansion and thin ETF top depth.",
+    "ETF cases remain unpriced/rejected and cannot authorize orders; existing stale-quote and quote-depth quality suites are included in regression."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_forward_edge_adversarial_market_matrix.py tests/test_forward_edge_f05.py tests/test_forward_edge_marketable_limit.py tests/test_forward_edge_options_spread.py tests/test_etf_pricing.py tests/test_etf_intraday_screen.py -q",
+    "result": "61 passed",
+    "ruff": "python -m ruff check src/financial_brain/forward_edge/execution.py tests/test_forward_edge_adversarial_market_matrix.py tests/test_forward_edge_f05.py: passed",
+    "mypy": "python -m mypy src/financial_brain/forward_edge/execution.py: passed",
+    "diff_check": "git diff --check: passed before feature commit"
+  },
+  "file_sha256": {
+    "src/financial_brain/forward_edge/execution.py": "9e9a6fc0e6395ba4c26e98530d429d44bfcbfbcf045351ae37ac4755c6aca1e7",
+    "tests/test_forward_edge_f05.py": "c9309eb3a3ab156787532f2a6ffc85a9178997a86d60fb86f61a4c534fd2118e",
+    "tests/test_forward_edge_adversarial_market_matrix.py": "8c8f55b633c57d8c4e59abd8ff1e4fa1a5af61ba1d11b3b31f8b19a3abdad78b"
+  },
+  "remaining": [
+    "The five specified failure classes are covered, but every combinations of latency, partial depth, stale source clocks, venue/session status and each product's OMS adapter is not exhaustively crossed.",
+    "No full-system property/fuzz matrix or production Kite capture replay was run for this item."
+  ]
+}
