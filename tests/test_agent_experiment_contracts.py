@@ -77,6 +77,7 @@ def test_contract_bundle_is_content_addressed_and_can_be_pinned_to_trial_identit
         feature_set=("atr_14", "returns_1m", "volume_zscore"),
         feature_schema_sha256="b" * 64, contract_bundle_sha256=bundle.sha256,
         action_space=("BUY", "NO_TRADE"), reward_definition_sha256="c" * 64,
+        risk_coefficients_sha256="9" * 64,
         code_sha256="d" * 64, cost_model_sha256="e" * 64,
     )
     assert identity.body()["contract_bundle_sha256"] == bundle.sha256

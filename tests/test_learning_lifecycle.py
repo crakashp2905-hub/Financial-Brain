@@ -27,6 +27,7 @@ def identity(trial_id="trial-1"):
         contract_bundle_sha256="1" * 64,
         action_space=("BUY", "NO_TRADE"),
         reward_definition_sha256="d" * 64,
+        risk_coefficients_sha256="9" * 64,
         code_sha256="e" * 64,
         cost_model_sha256="f" * 64,
     )
@@ -125,6 +126,10 @@ def test_trial_identity_freezes_explicit_dataset_version_and_feature_set(tmp_pat
         identity().__class__(**{**frozen.body(), "feature_set": ()})
     with pytest.raises(LearningLifecycleError, match="dataset_version is required"):
         identity().__class__(**{**frozen.body(), "dataset_version": " "})
+    changed_risk = identity().__class__(**{**frozen.body(), "risk_coefficients_sha256": "8" * 64})
+    assert changed_risk.sha256 != frozen.sha256
+    with pytest.raises(LearningLifecycleError, match="risk_coefficients_sha256"):
+        identity().__class__(**{**frozen.body(), "risk_coefficients_sha256": "bad"})
 
 
 def test_event_idempotency_rejects_conflicting_replay_and_retirement_is_terminal(tmp_path):
