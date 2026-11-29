@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 837,
+  "source_count": 838,
   "sources": [
     {
       "capability_ids": [],
@@ -10112,6 +10112,27 @@
       "imports": [
         "__future__",
         "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "math",
+        "pathlib",
+        "sqlite3",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/learning/retraining_decisions.py",
+      "source_sha256": "e507762548a012e3554b4f4ee9f93065f0677b5d8528a95093dedaa370bb3d83",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
         "math",
         "random",
         "typing"
@@ -15267,6 +15288,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 802,
-  "unassigned_role_count": 486
+  "unassessed_count": 803,
+  "unassigned_role_count": 487
 }

@@ -20838,17 +20838,29 @@
       "id": "SL-25-12",
       "text": "Separate scheduled retraining from performance-triggered retraining and count each as a new selection decision.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "No scheduled-versus-performance-triggered retraining policy with separate selection-decision accounting was found."
+        "Added src/financial_brain/learning/retraining_decisions.py: append-only FULL-synchronous SQLite WAL separates SCHEDULED and PERFORMANCE_TRIGGERED events, requires schedule or alert reference, eligible-data cutoff and dataset/protocol/evidence hashes, validates the named threshold breach, rejects duplicate trigger reuse and counts each accepted retrain as one policy-family selection.",
+        "Exact retries are idempotent; conflicting decision IDs fail. Global chain verification detects tampering and state survives restart. Documentation: docs/research/retraining-selection-decision-ledger-v1.md.",
+        "Acceptance record docs/edge-program/SL-25-12-retraining-selection-ledger-acceptance-2026-11-29.json; SHA-256 8d19ac58ae0d2e839ae338eae51f40199ae608f5103510a2c52211c6c0bd38a4."
       ],
-      "blocker": "Retraining triggers/cadence and multiplicity records are absent.",
-      "last_audited_at_utc": "2026-11-24T19:15:26Z",
-      "commit": "5e649584",
+      "blocker": "Scheduled cadence generation, live performance monitoring and trainer invocation are not wired to this ledger; global selection-family multiplicity and external retrainer run reconciliation remain outstanding. Evidence hashes/trigger sources are caller supplied and unauthenticated.",
+      "last_audited_at_utc": "2026-11-29T11:13:11Z",
+      "commit": null,
       "test_evidence": [
-        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry."
+        "python -m pytest tests/test_retraining_decisions.py -q: 9 passed.",
+        "python -m pytest tests/test_retraining_decisions.py tests/test_learning_policy_registry.py tests/test_sequential_ope.py -q: 19 passed.",
+        "ruff check src/financial_brain/learning/retraining_decisions.py tests/test_retraining_decisions.py scripts/capability_ownership.py: passed.",
+        "mypy src/financial_brain/learning/retraining_decisions.py: passed."
       ],
-      "test_result": "Policy registry/champion governance: 35 tests passed; Ruff and targeted mypy passed for the registry."
+      "test_result": "Scheduled/performance trigger distinction, selection counts, threshold/cutoff gates, idempotency, duplicate prevention, restart, hash-chain integrity and append-only guarantees pass focused tests. Trainer integration and complete multiplicity accounting remain unverified.",
+      "artifact_hash": "8d19ac58ae0d2e839ae338eae51f40199ae608f5103510a2c52211c6c0bd38a4",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-25-12-retraining-selection-ledger-acceptance-2026-11-29.json",
+          "sha256": "8d19ac58ae0d2e839ae338eae51f40199ae608f5103510a2c52211c6c0bd38a4"
+        }
+      ]
     },
     {
       "id": "SL-25-13",
@@ -22959,7 +22971,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T11:03:00Z",
+    "as_of_utc": "2026-11-29T11:13:11Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -24090,8 +24102,8 @@
     "audited_count": 1125,
     "status_counts": {
       "COMPLETE": 118,
-      "PARTIAL": 994,
-      "NOT_STARTED": 6,
+      "PARTIAL": 995,
+      "NOT_STARTED": 5,
       "EXTERNAL_BLOCKED": 7,
       "UNASSESSED": 253
     },
@@ -24254,8 +24266,8 @@
   },
   "counts_by_status": {
     "COMPLETE": 118,
-    "PARTIAL": 994,
-    "NOT_STARTED": 6,
+    "PARTIAL": 995,
+    "NOT_STARTED": 5,
     "EXTERNAL_BLOCKED": 7,
     "UNASSESSED": 253
   }

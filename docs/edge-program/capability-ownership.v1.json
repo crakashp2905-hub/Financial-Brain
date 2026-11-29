@@ -118,6 +118,18 @@
       "boundary": "Research-only TIS/PDIS/SNIS evaluator requires full per-step action distributions and complete episodes, reports ESS and an episode-level empirical-Bernstein PDIS interval, and abstains on support/weight/uncertainty failures. It assumes independent episodes and is not wired to prospective RL promotion."
     },
     {
+      "id": "retraining_selection_decision_ledger",
+      "category": "learning",
+      "owner": "src/financial_brain/learning/retraining_decisions.py",
+      "owner_symbol": "RetrainingDecisionLedger",
+      "implementations": [
+        "src/financial_brain/learning/policy_registry.py",
+        "tests/test_retraining_decisions.py",
+        "docs/research/retraining-selection-decision-ledger-v1.md"
+      ],
+      "boundary": "Durable append-only ledger distinguishes scheduled and performance-triggered retrain selections, verifies metric threshold breach, prevents trigger reuse, and counts every accepted request. It does not schedule, invoke training or reconcile against external retrainer runs."
+    },
+    {
       "id": "strategy_identity_lifecycle",
       "category": "strategy",
       "owner": "src/financial_brain/forward_edge/registry.py",
@@ -2888,6 +2900,12 @@
       "path": "src/financial_brain/learning/prequential.py",
       "module_role": "offline_learning_or_bandit",
       "module_owner": "src/financial_brain/learning/prequential.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/retraining_decisions.py",
+      "path": "src/financial_brain/learning/retraining_decisions.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/retraining_decisions.py"
     },
     {
       "capability_id": "module:src/financial_brain/learning/risk_distribution.py",
