@@ -2895,6 +2895,12 @@
       "module_owner": "src/financial_brain/learning/hierarchy.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/lifecycle.py",
+      "path": "src/financial_brain/learning/lifecycle.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/lifecycle.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/off_policy.py",
       "path": "src/financial_brain/learning/off_policy.py",
       "module_role": "offline_learning_or_bandit",

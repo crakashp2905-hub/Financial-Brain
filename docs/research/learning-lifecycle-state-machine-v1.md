@@ -1,0 +1,13 @@
+# Event-sourced learning lifecycle v1
+
+`learning.lifecycle.LearningLifecycle` persists one globally ordered, append-only SQLite event stream for a frozen research trial. Its intended path is exactly `HYPOTHESIS → REGISTERED → TRAINED → OOS_TESTED → SHADOW → FORWARD_CANDIDATE → REVIEWED → RETIRED`; a trial may also be retired early by an authorized reviewer, evaluator, or system-safety actor. Skips, backdated events, conflicting retries, mutation, and revival after retirement fail closed. `REVIEWED` requires a human reviewer and an approval receipt.
+
+Each trial freezes hypothesis, family, universe, horizon, dataset, feature schema, action space, reward definition, code, and cost-model hashes. The database uses WAL with FULL synchronous commits, immutable trial/event triggers, idempotent event IDs, and a global SHA-256 previous-event chain. `verify()` replays the stream, checks every event/identity digest and validates lifecycle transitions.
+
+## Verification
+
+Eight tests cover the full progression, restart and verification, ordered multi-trial chaining, transition/actor rejection, human approval, idempotency, immutable identities, timestamp ordering, and append-only storage. Ruff and mypy pass.
+
+## Remaining integration gap
+
+The existing `learning.policy_registry.PolicyRegistry` still maintains its own downstream promotion evidence statuses. This lifecycle is not yet the single source of truth integrated with that registry, experiment executor, research campaign, and paper books. The checklist item remains PARTIAL until those systems consume this event stream without duplicated lifecycle state. The ledger itself does not train, promote, or place trades.

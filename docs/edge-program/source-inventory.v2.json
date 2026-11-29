@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 854,
+  "source_count": 855,
   "sources": [
     {
       "capability_ids": [],
@@ -10241,12 +10241,14 @@
     {
       "capability_ids": [],
       "human_owner": null,
-      "imports": [],
+      "imports": [
+        "lifecycle"
+      ],
       "maturity": "unassessed",
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/learning/__init__.py",
-      "source_sha256": "52e7cef7762013dec75ec352bdb05de0bc6bf0db21853b26f6552c044204d7b3",
+      "source_sha256": "8c9c95805fc5808e56c8796fd0e2a9ce409b87678b48c7f1c18bb0e840ffb95c",
       "test_paths": []
     },
     {
@@ -10323,6 +10325,27 @@
       "parse_status": "ok",
       "source": "src/financial_brain/learning/hierarchy.py",
       "source_sha256": "7e58ecf8a43f3e5d27d1274eb6d1100bc9ab6859f6648c495dc6485caa19cd82",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "pathlib",
+        "re",
+        "sqlite3",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/learning/lifecycle.py",
+      "source_sha256": "f2d15129bd6d0daec25c727e9a63af32204cc3fda4c31ce16fff21943c7f2b3c",
       "test_paths": []
     },
     {
@@ -15609,6 +15632,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 819,
-  "unassigned_role_count": 489
+  "unassessed_count": 820,
+  "unassigned_role_count": 490
 }
