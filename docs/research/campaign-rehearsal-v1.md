@@ -15,6 +15,11 @@ fixture metrics, and verifies its hash-chained trace. It never executes candidat
 or contacts a market, broker, or external data service. The bundled candidate ends in
 `NO_EDGE_FOUND`; its synthetic metrics are demonstration values, not performance evidence.
 
+The campaign permission boundary denies autonomous mutation requests for ADRs, audit
+baselines, external entitlements, approved orders, and historical data. Unknown mutation
+target classes fail closed. Scratch-code mutation is the only classified write scope;
+this command does not implement a scratch writer or execute generated code.
+
 This is an in-process contract rehearsal. It is not an operating-system sandbox, does
 not prove isolation against hostile Python or process code, and does not replace
 independent evaluation. Arbitrary candidate execution and protected data access remain

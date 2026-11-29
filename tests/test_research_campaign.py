@@ -48,6 +48,15 @@ def test_no_live_or_unlisted_action_is_authorized() -> None:
     assert campaign.verify_trace()
 
 
+def test_mutation_policy_denies_protected_and_unknown_targets_but_scopes_scratch() -> None:
+    campaign = Campaign()
+    for target in ("ADR", "AUDIT_BASELINE", "EXTERNAL_ENTITLEMENT", "APPROVED_ORDER", "HISTORICAL_DATA"):
+        assert not campaign.authorize_mutation(target)
+    assert not campaign.authorize_mutation("future-sensitive-target")
+    assert campaign.authorize_mutation("SCRATCH_CODE")
+    assert campaign.verify_trace()
+
+
 def test_contract_must_be_sealed_before_fixture_metrics_are_accepted() -> None:
     c = candidate()
     campaign = Campaign()
