@@ -16671,13 +16671,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Paper accounting and session reports can label unresolved orders and missing cost evidence; no RL dataset eligibility filter combines unresolved fills, quote coverage and retention rights."
+        "QuoteArchive.quote_history_coverage measures valid two-sided quote history for a specific venue, instrument, interval and availability cutoff; event membership, sources and report contents are SHA-256 bound.",
+        "evaluate_transition_reward_eligibility blocks unresolved rewards/fills, insufficient coverage and missing effective RESEARCH/RETENTION permissions. Snapshot construction excludes invalid episodes from training while retaining audit rows. See docs/edge-program/SL-07-08-reward-eligibility-acceptance-2026-11-30.json."
       ],
-      "blocker": "No complete transition-validity eligibility gate.",
-      "last_audited_at_utc": "2026-11-24T19:02:00Z",
-      "commit": "f86c6beb",
+      "blocker": "Paper-session ingestion is not wired to the eligibility gate; unresolved-fill reconciliation and quote-coverage thresholds are still caller supplied.",
+      "last_audited_at_utc": "2026-11-29T23:30:18Z",
+      "commit": "b5a78b732bd34cb446212061f2ba5ac963f59f96",
       "test_evidence": [
-        "Source audit of decision journals, session runner, outcome/abstention, execution timing, IPS helper, data permissions and trial-split utilities; no unified RL trajectory pipeline found."
+        "python -m pytest tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_data_distribution.py -q --basetemp=.pytest-sl07-rewardgate-check: 45 passed.",
+        "python -m ruff check src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py: passed.",
+        "python -m mypy src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py: passed."
+      ],
+      "test_result": "Focused eligibility and quote-archive integration regression passed; full paper-session data ingestion and canonical order/fill reconciliation remain outstanding.",
+      "artifact_hash": "828f16b887df7a08e55d1793070c03796c4fdc425568d6fd8a7a8b70132cf326",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-07-08-reward-eligibility-acceptance-2026-11-30.json",
+          "sha256": "828f16b887df7a08e55d1793070c03796c4fdc425568d6fd8a7a8b70132cf326"
+        }
       ]
     },
     {
@@ -16777,23 +16788,23 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Added build_trajectory_snapshot and write_trajectory_snapshot in src/financial_brain/learning/trajectory.py. The builder canonicalizes episode/decision ordering, enforces unique decision IDs, strictly increasing decision clocks, linked next_state/state, no rows after terminal, and hashes persisted bytes.",
-        "Pending rewards remain auditable but produce explicit blockers and training_ready=false. Acceptance artifact: docs/edge-program/SL-07-15-deterministic-trajectory-snapshot-acceptance-2026-11-30.json."
+        "build_trajectory_snapshot sorts immutable transitions deterministically, validates unique decision clocks and contiguous state links, and separates a complete audit partition from training episodes.",
+        "Episodes with unresolved reward, fills, insufficient point-in-time quote history or missing rights stay in the audit record and are excluded from training. Atomic persistence verifies the output hash. See docs/edge-program/SL-07-15-deterministic-trajectory-snapshot-acceptance-2026-11-30.json."
       ],
-      "blocker": "Cross-platform and cross-architecture hash-for-hash verification and Parquet export are not complete; collection/OPE integration and full corruption coverage remain open.",
-      "last_audited_at_utc": "2026-11-29T23:16:26Z",
-      "commit": "e8c1091d6448f8b74d1e57dca5d141912c7fafd6",
+      "blocker": "Cross-platform/CPU hash-for-hash verification and Parquet export remain open; automated paper-session collection, fold assignment and OPE integration are not wired.",
+      "last_audited_at_utc": "2026-11-29T23:30:18Z",
+      "commit": "b5a78b732bd34cb446212061f2ba5ac963f59f96",
       "test_evidence": [
-        "python -m pytest tests/test_learning_trajectory.py -q --basetemp=.pytest-sl07-snapshot-retry: 11 passed.",
-        "python -m ruff check src/financial_brain/learning/trajectory.py tests/test_learning_trajectory.py: passed.",
-        "python -m mypy src/financial_brain/learning/trajectory.py: passed."
+        "python -m pytest tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_data_distribution.py -q --basetemp=.pytest-sl07-rewardgate-check: 45 passed.",
+        "python -m ruff check src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py: passed.",
+        "python -m mypy src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py: passed."
       ],
-      "test_result": "Deterministic local snapshot construction, state continuity, terminal ordering, pending-row exclusion and atomic persistence pass focused tests; cross-platform/CPU and Parquet acceptance remain outstanding.",
-      "artifact_hash": "b251142a81656d20009cdf3307edfbe05d01d2b40cd4ab38be6ec55ccbd3cf8a",
+      "test_result": "Deterministic locally persisted snapshot and eligibility-filtered training partition verified on this Windows environment; cross-platform/CPU evidence remains outstanding.",
+      "artifact_hash": "ff4658dff8fcef5eaab95f6b38c40eb6138b86a43fcbc9fb9ec67aee29b042fc",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-07-15-deterministic-trajectory-snapshot-acceptance-2026-11-30.json",
-          "sha256": "b251142a81656d20009cdf3307edfbe05d01d2b40cd4ab38be6ec55ccbd3cf8a"
+          "sha256": "ff4658dff8fcef5eaab95f6b38c40eb6138b86a43fcbc9fb9ec67aee29b042fc"
         }
       ]
     },
@@ -24112,7 +24123,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T23:16:26Z",
+    "as_of_utc": "2026-11-29T23:30:18Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25440,7 +25451,7 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-07-15 advanced to PARTIAL: deterministic immutable trajectory snapshot builder, chronology/continuity validation, pending-reward blockers and atomic hash-verified persistence implemented. Cross-platform/CPU evidence and Parquet export remain open."
+    "evidence_update": "SL-07-08 advanced to PARTIAL with hash-bound interval quote evidence and effective research/retention checks. SL-07-15 training partition now excludes invalid episodes while retaining audit records; automated paper ingestion and cross-platform/Parquet evidence remain open."
   },
   "counts_by_status": {
     "COMPLETE": 128,

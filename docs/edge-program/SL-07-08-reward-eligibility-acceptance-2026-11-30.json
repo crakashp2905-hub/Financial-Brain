@@ -1,0 +1,29 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-07-08",
+  "assessment": "PARTIAL",
+  "feature_commit": "b5a78b732bd34cb446212061f2ba5ac963f59f96",
+  "delivered": [
+    "Added per-instrument quote_history_coverage in QuoteArchive. It filters by explicit venue/instrument/time interval and availability cutoff, counts valid two-sided quotes against an explicit expected denominator, and hashes event identity, source, interval and report contents.",
+    "Added evaluate_transition_reward_eligibility, requiring a resolved reward and execution outcome, zero unresolved fills, minimum archived quote coverage, and effective source-specific RESEARCH and RETENTION permissions.",
+    "Trajectory snapshots retain audit rows and exclude any episode with an invalid or unverified transition from the training partition, preserving contiguous valid episodes and listing excluded episodes with blocker codes."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_data_distribution.py -q --basetemp=.pytest-sl07-rewardgate-check",
+    "result": "45 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py tests/test_learning_trajectory.py tests/test_forward_edge_quote_archive.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/trajectory.py src/financial_brain/forward_edge/quote_archive.py: passed",
+    "diff_check": "git diff --check: passed before feature commit"
+  },
+  "file_sha256": {
+    "src/financial_brain/forward_edge/quote_archive.py": "5c7466a9a9c48da2937465863ec1e5f94aa5137d67de843e286e77c28691acbb",
+    "src/financial_brain/learning/trajectory.py": "c20dc0220890839875dcb20fb96a4fb4164ad227870891ccd720094a02cc7296",
+    "tests/test_forward_edge_quote_archive.py": "c1bb5983f7c0a0529ee423b3d422ba95f0490a5201b3964dee028def4eb8e26a",
+    "tests/test_learning_trajectory.py": "931fe192202d259ded072069490c9bf9963ba2b4bc7c32ff8e0445417990b9e4"
+  },
+  "remaining": [
+    "The paper-session ingestion path does not yet produce these transition and permission inputs automatically; caller integration remains required.",
+    "Unresolved fill count and the minimum quote-coverage threshold still come from the caller; cross-checking against canonical OMS and a policy-owned threshold registry remains open.",
+    "This is an eligibility gate, not evidence that the underlying reward definition is economically valid or that a policy is profitable."
+  ]
+}
