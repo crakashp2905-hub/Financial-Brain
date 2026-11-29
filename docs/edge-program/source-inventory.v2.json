@@ -139,18 +139,20 @@
         "campaign_trace",
         "dataclasses",
         "datetime",
+        "enum",
         "forward_edge.approvals",
         "hashlib",
         "independent_reproduction",
         "json",
         "research_context",
+        "types",
         "typing"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_campaign.py",
-      "source_sha256": "b1b0f0ae489cc82a9f5c014143de9f0f9365f53b51140341bb37122402c503a0",
+      "source_sha256": "e76f9f84f55b5a1b3b366bc43d537d6230210fa2d2f455fa19d080557cb20c90",
       "test_paths": []
     },
     {

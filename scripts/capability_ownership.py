@@ -11,6 +11,10 @@ OUTPUT = ROOT / "docs/edge-program/capability-ownership.v1.json"
 sys.path.insert(0, str(ROOT / "src"))
 
 CAPABILITIES = [
+    {"id": "typed_campaign_tool_permissions", "category": "research",
+     "owner": "src/financial_brain/agents/research_campaign.py", "owner_symbol": "TOOL_PERMISSION_REGISTRY",
+     "implementations": ["tests/test_research_campaign.py", "docs/research/campaign-tool-permissions-v1.md"],
+     "boundary": "Uses an immutable typed registry to allow scoped research proposal, scratch, fixture and review requests while denying broker, secret, protected-holdout, entitlement and unknown actions. Campaign records every decision. This does not enforce operating-system isolation or implement/bind the tools."},
     {"id": "readonly_research_context_catalog", "category": "research",
      "owner": "src/financial_brain/agents/research_context.py", "owner_symbol": "ResearchContextCatalog",
      "implementations": ["src/financial_brain/agents/research_campaign.py", "tests/test_research_context.py", "docs/research/research-context-catalog-v1.md"],

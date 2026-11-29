@@ -20943,16 +20943,20 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Source audit: existing repository provides partial adjacent capabilities only; see SL-26 package assessment in docs/edge-program/V3.0_PROGRESS.md.",
-        "src/financial_brain/agents/research_campaign.py: deterministic fixture-only candidate workflow, lineage, critique, sealed contract, denied actions and hash-chained trace."
+        "src/financial_brain/agents/research_campaign.py defines typed CampaignTool, ToolDecision, ToolEffect, ToolScope and immutable ToolPermission records in a read-only registry.",
+        "The registry allows only research DSL proposals, scratch-scope writes, sealed fixture evaluation and human-review requests; it denies broker orders, secrets, protected holdouts, entitlement changes and unknown actions.",
+        "Campaign.authorize_tool returns the typed policy, traces decision/effect/scope/reason, and retains the existing ACTION_ALLOWED/ACTION_DENIED event kinds for downstream CLI compatibility. Existing authorize() delegates to this policy.",
+        "docs/research/campaign-tool-permissions-v1.md records the policy boundary. Actual tool binding, operating-system isolation and production tool execution remain outstanding; item remains PARTIAL."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "last_audited_at_utc": "2026-11-29T07:10:13Z",
+      "commit": "16fcc190",
       "test_evidence": [
-        "tests/test_research_campaign.py: 6 tests cover fixture rehearsal, lineage, contract seal, denied privileged actions, critique gaps and trace tampering."
+        "tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_campaign_trace_store.py tests/test_research_context.py: 25 focused tests passed, including legacy CLI trace compatibility, typed allow/deny scopes, unknown-action denial, immutable policy and durable audit events.",
+        "tests/test_capability_ownership.py: 3 passed; inventory verifies 32 capability contracts and 589 assigned modules, including typed_campaign_tool_permissions.",
+        "Ruff and mypy passed for changed code; source inventory, capability ownership, dependency graph, checklist audit and readiness checks passed; the evidence bundle is rebuilt for the current source snapshot."
       ],
-      "test_result": "Fixture-only research campaign suite: 12 tests passed including 6 new campaign tests; Ruff and targeted mypy passed."
+      "test_result": "Twenty-eight focused campaign, CLI, context, durable-trace and ownership tests pass; Ruff and mypy pass. Runtime tool binding and operating-system isolation remain incomplete; SL-26-03 is PARTIAL."
     },
     {
       "id": "SL-26-04",
