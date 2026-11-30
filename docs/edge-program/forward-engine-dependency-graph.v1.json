@@ -1,6 +1,9 @@
 {
   "closures": {
     "forward_session_runner": [
+      "financial_brain.agents.contracts",
+      "financial_brain.agents.outcomes",
+      "financial_brain.agents.permissions",
       "financial_brain.costs.india",
       "financial_brain.evidence.decision_manifest",
       "financial_brain.execution.oms.oco",
@@ -39,6 +42,8 @@
       "financial_brain.kernel.ledger",
       "financial_brain.kernel.oms",
       "financial_brain.kernel.units",
+      "financial_brain.learning.lifecycle",
+      "financial_brain.learning.policy_registry",
       "financial_brain.learning.risk_model_guard",
       "financial_brain.portfolio.canonical_ledger",
       "financial_brain.portfolio.durable_reservations",
@@ -53,7 +58,9 @@
       "financial_brain.decisions.net_alpha",
       "financial_brain.decisions.plan",
       "financial_brain.forward_edge.approvals",
+      "financial_brain.forward_edge.champion_governance",
       "financial_brain.forward_edge.clock",
+      "financial_brain.forward_edge.custody",
       "financial_brain.forward_edge.data_distribution",
       "financial_brain.forward_edge.data_permissions",
       "financial_brain.forward_edge.feed_health",
@@ -85,6 +92,14 @@
   },
   "edges": [
     {
+      "source": "financial_brain.agents.contracts",
+      "target": "financial_brain.learning.policy_registry"
+    },
+    {
+      "source": "financial_brain.agents.outcomes",
+      "target": "financial_brain.agents.contracts"
+    },
+    {
       "source": "financial_brain.costs.calculator",
       "target": "financial_brain.costs.india"
     },
@@ -103,6 +118,14 @@
     {
       "source": "financial_brain.execution.oms.oco",
       "target": "financial_brain.forward_edge.order_journal"
+    },
+    {
+      "source": "financial_brain.forward_edge.champion_governance",
+      "target": "financial_brain.forward_edge.approvals"
+    },
+    {
+      "source": "financial_brain.forward_edge.champion_governance",
+      "target": "financial_brain.forward_edge.custody"
     },
     {
       "source": "financial_brain.forward_edge.cost_schedule",
@@ -314,6 +337,10 @@
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.learning.lifecycle"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.learning.risk_model_guard"
     },
     {
@@ -343,6 +370,18 @@
     {
       "source": "financial_brain.kernel.ledger",
       "target": "financial_brain.kernel.units"
+    },
+    {
+      "source": "financial_brain.learning.lifecycle",
+      "target": "financial_brain.agents.outcomes"
+    },
+    {
+      "source": "financial_brain.learning.lifecycle",
+      "target": "financial_brain.agents.permissions"
+    },
+    {
+      "source": "financial_brain.learning.policy_registry",
+      "target": "financial_brain.agents.permissions"
     },
     {
       "source": "financial_brain.opportunity.engine",
@@ -411,6 +450,10 @@
     {
       "source": "financial_brain.paper.intraday_runner",
       "target": "financial_brain.forward_edge.approvals"
+    },
+    {
+      "source": "financial_brain.paper.intraday_runner",
+      "target": "financial_brain.forward_edge.champion_governance"
     },
     {
       "source": "financial_brain.paper.intraday_runner",
@@ -524,6 +567,6 @@
     "financial_brain.forward_edge.quote_archive",
     "financial_brain.kernel.units"
   ],
-  "source_count": 994,
-  "source_tree_sha256": "0954964a4aed0ffa6d4fc6ae81f93e45b5126ec60707da931ff9d7d14dde392a"
+  "source_count": 1000,
+  "source_tree_sha256": "5b0f962a1cdfb0b948251d0fab6dfc084370c1b09a0929de61a6e2b6e3fc2aee"
 }
