@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-14-04",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added constrained-MDP Lagrangian research objective with explicit risk cost, limit and nonnegative multiplier.",
+    "Added projected dual-ascent update with hard bounds on the multiplier.",
+    "Hard governor reasons independently determine permission and cannot be overridden by a positive Lagrangian objective.",
+    "Tests verify objective arithmetic, dual projection, hard-block precedence, and invalid-input rejection."
+  ],
+  "remaining": [
+    "No learner or OMS integration exists; the existing OMS risk gate remains a separate production component.",
+    "Risk constraints and dual schedule have no empirical calibration or paper-trading evaluation."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_constrained_mdp.py -q --basetemp .pytest-sl14-04: 6 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/constrained_mdp.py tests/test_constrained_mdp.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/constrained_mdp.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/constrained_mdp.py": "feba2f6c91f62a66e4bc654ea41bdd551382dbf5fcd20d3f43ca8bd7a5221aa9",
+    "tests/test_constrained_mdp.py": "dc5dbdb99ede96ab95d1beee34d2674778a73fd6f4c5d68b6b50b83adbafe292",
+    "docs/research/constrained-mdp-lagrangian-v1.md": "c9aa64b844c44934f06ba52c46108e9bdaa6696ca94d112cf4758128c77bdf9b",
+    "src/financial_brain/execution/oms/risk_gate.py": "744e7be8d27a9a9c5e931dd9e4b239416222a37929ee6007a2abcdfb1b791fdc"
+  },
+  "acceptance": "Research objective and independent hard-block precedence are implemented and tested; production integration and calibration remain open."
+}
