@@ -24,6 +24,16 @@ from financial_brain.research.strategy_hypothesis_audit import (
     TestabilityStatus as AuditStatus,
     audit_hypothesis_testability,
 )
+from financial_brain.research.strategy_idea_proposal import (
+    AvailabilityClock,
+    AvailabilityStatus,
+    CapacityEstimate,
+    FeatureAvailability,
+    FalsificationComparison,
+    FalsificationPlan,
+    IdeaProposal,
+    ResearchDesk,
+)
 from test_strategy_grammar import _grammar
 
 
@@ -65,6 +75,19 @@ def _manifest_kwargs(grammar=None, **overrides):
         candidate, testability_spec, dataset_manifest_sha256="a" * 64,
         data_assets=(data_asset,),
     )
+    primary = next(row for row in candidate.economic_hypotheses
+                   if row.hypothesis_id == candidate.candidate_hypothesis_id)
+    idea_proposal = IdeaProposal(
+        "proposal-fixture", primary.hypothesis_id, primary.mechanism_statement, primary.category,
+        (FeatureAvailability("close", "cash-equity-eod", "1d", AvailabilityStatus.AVAILABLE,
+                             AvailabilityClock.BAR_END_TIME, 90.0, 120.0, "c" * 64),),
+        CapacityEstimate(500_000.0, 0.01, candidate.forecast_horizon_bars,
+                         "explicit test fixture estimate", "e" * 64),
+        ResearchDesk.SWING,
+        FalsificationPlan(primary.falsifying_test, "net_return_after_costs",
+                          FalsificationComparison.LTE, 0.0, 20, True, "f" * 64),
+        start,
+    )
     values = {
         "raw_researcher_prompt": "Study a point-in-time five-session momentum hypothesis.",
         "parent_ids": ("parent-trial-1", "parent-trial-2"),
@@ -83,6 +106,7 @@ def _manifest_kwargs(grammar=None, **overrides):
             20261130, ("net_return", "max_drawdown", "turnover"),
         ),
         "hypothesis_testability": testability,
+        "idea_proposal": idea_proposal,
     }
     values.update(overrides)
     return values
@@ -130,6 +154,7 @@ def test_append_only_ledger_requires_registration_before_authorized_result(tmp_p
         assert manifest["cost_estimate"]["cost_schedule_bundle_sha256"] == "d" * 64
         assert manifest["redundancy_report"]["effective_idea_count"] == 1
         assert manifest["hypothesis_testability_report"]["status"] == "TESTABLE"
+        assert manifest["idea_proposal"]["hypothesis_id"] == _grammar().candidate_hypothesis_id
         ledger.authorize_protected_backtest(suite.semantic_trial_sha256)
         permit = ledger.authorize_outcome_access(suite.semantic_trial_sha256)
         result_event = ledger.record_outcome_result(permit, result_sha256="d" * 64)

@@ -28,6 +28,7 @@ from financial_brain.research.strategy_hypothesis_audit import (
     HypothesisTestabilityReport,
     TestabilityStatus,
 )
+from financial_brain.research.strategy_idea_proposal import IdeaProposal, validate_idea_proposal
 
 GENESIS = "0" * 64
 MAX_RESEARCH_PROMPT_BYTES = 32_768
@@ -291,6 +292,7 @@ class BaselineTrialLedger:
         redundancy_report: StrategyRedundancyReport,
         backtest_spec: ProtectedBacktestSpec,
         hypothesis_testability: HypothesisTestabilityReport,
+        idea_proposal: IdeaProposal,
     ) -> tuple[BaselineSuite, str]:
         """Persist the complete baseline suite before returning a registration receipt."""
         _sha(candidate_code_sha256, "candidate code hash")
@@ -325,6 +327,10 @@ class BaselineTrialLedger:
                 or hypothesis_testability.dataset_manifest_sha256 != backtest_spec.dataset_manifest_sha256
                 or hypothesis_testability.specification.hypothesis_id != grammar.candidate_hypothesis_id):
             raise BaselineRegistrationError("candidate requires a hash-bound testability audit for its primary hypothesis")
+        try:
+            validate_idea_proposal(idea_proposal, grammar)
+        except ValueError as exc:
+            raise BaselineRegistrationError(f"candidate idea proposal is invalid: {exc}") from exc
         suite = build_baseline_suite(
             grammar, cost_schedule_bundle_sha256=cost_schedule_bundle_sha256,
             search_limits=search_limits, generation_size=generation_size,
@@ -347,6 +353,8 @@ class BaselineTrialLedger:
             report_cutoff = _utc(redundancy_report.decision_at, "redundancy report decision time")
             if report_cutoff >= registered_at:
                 raise BaselineRegistrationError("redundancy feature evidence must be available before candidate registration")
+            if _utc(idea_proposal.created_at, "idea proposal creation time") >= registered_at:
+                raise BaselineRegistrationError("idea proposal must predate candidate registration")
             payload: dict[str, object] = {
                 "registered_at": registered_at.isoformat(),
                 "candidate_code_sha256": candidate_code_sha256,
@@ -365,6 +373,8 @@ class BaselineTrialLedger:
                     "protected_backtest_spec_sha256": backtest_spec.sha256(),
                     "hypothesis_testability_report": hypothesis_testability.body(),
                     "hypothesis_testability_sha256": hypothesis_testability.report_sha256,
+                    "idea_proposal": idea_proposal.body(),
+                    "idea_proposal_sha256": idea_proposal.sha256(),
                 },
                 "baseline_suite_sha256": suite.sha256(),
                 "baseline_suite": suite.body(),
@@ -425,6 +435,14 @@ class BaselineTrialLedger:
         ).encode("utf-8")).hexdigest()
         if testability_digest != manifest.get("hypothesis_testability_sha256"):
             raise BaselineRegistrationError("hypothesis testability report hash does not match")
+        idea_proposal = manifest.get("idea_proposal")
+        if not isinstance(idea_proposal, dict):
+            raise BaselineRegistrationError("candidate idea proposal is missing")
+        idea_digest = hashlib.sha256(json.dumps(
+            idea_proposal, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")).hexdigest()
+        if idea_digest != manifest.get("idea_proposal_sha256"):
+            raise BaselineRegistrationError("candidate idea proposal hash does not match")
         return manifest
 
     def authorize_protected_backtest(self, semantic_trial_sha256: str) -> ProtectedBacktestPermit:
