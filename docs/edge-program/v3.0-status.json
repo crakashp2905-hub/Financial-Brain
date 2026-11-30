@@ -13587,12 +13587,29 @@
     {
       "id": "PA-19-03",
       "text": "Define a minimum number of independent *sessions or rebalance periods*, not just an inflated count of overlapping 15-minute bars or highly correlated trades.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/forward_edge/precision_gate.py enforces preregistered unique chronological session dates and a minimum 60 eligible-session floor; reaching the floor only opens review.",
+        "src/financial_brain/forward_edge/evidence_stats.py has a separate independent-session count gate and date-clustered uncertainty tests showing same-day trades are not independent samples.",
+        "Acceptance artifact: docs/edge-program/PA-19-03-independent-sessions-acceptance-2026-11-30.json (SHA-256 266b0f58a1bcb4bab39a0bda9b2ffa85eb0092ab60f3eddfa5350cbc67865984)."
+      ],
+      "blocker": "Partial: the session count is caller supplied and not derived from authenticated exchange-calendar/paper-ledger events; the provisional 60-session floor is not powered per strategy/horizon and no prospective cohort is yet complete.",
+      "last_audited_at_utc": "2026-11-30T23:40:25Z",
+      "commit": "57fbd063",
+      "test_evidence": [
+        "python -m pytest tests/test_forward_edge_f08.py tests/test_forward_edge_precision_gate.py -q --basetemp .pytest-pa1901-final: 47 passed, including clustered-session dependence and precision floor cases.",
+        "Ruff on inference/precision modules and tests: passed.",
+        "Mypy on inference/precision modules: passed."
+      ],
+      "test_result": "47 targeted independent-session inference and preregistered precision tests passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-19-03-independent-sessions-acceptance-2026-11-30.json",
+          "sha256": "266b0f58a1bcb4bab39a0bda9b2ffa85eb0092ab60f3eddfa5350cbc67865984"
+        }
+      ],
+      "artifact_hash": "266b0f58a1bcb4bab39a0bda9b2ffa85eb0092ab60f3eddfa5350cbc67865984"
     },
     {
       "id": "PA-19-04",
@@ -26350,7 +26367,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T23:37:08Z",
+    "as_of_utc": "2026-11-30T23:40:25Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27065,6 +27082,7 @@
       "PA-18-16",
       "PA-19-01",
       "PA-19-02",
+      "PA-19-03",
       "PA-19-13",
       "PA-19-14",
       "SL-00-01",
@@ -27563,13 +27581,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1210,
+    "audited_count": 1211,
     "status_counts": {
       "COMPLETE": 205,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 994,
-      "UNASSESSED": 168
+      "PARTIAL": 995,
+      "UNASSESSED": 167
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27820,14 +27838,14 @@
       "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json",
       "docs/edge-program/SL-25-08-risk-monotonicity-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1210 of 1378 assessed; 205 COMPLETE, 994 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 168 UNASSESSED."
+    "evidence_update": "Current snapshot: 1211 of 1378 assessed; 205 COMPLETE, 995 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 167 UNASSESSED."
   },
   "counts_by_status": {
     "COMPLETE": 205,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 994,
-    "UNASSESSED": 168
+    "PARTIAL": 995,
+    "UNASSESSED": 167
   },
-  "evidence_update": "Current snapshot: 1210 of 1378 assessed; 205 COMPLETE, 994 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 168 UNASSESSED."
+  "evidence_update": "Current snapshot: 1211 of 1378 assessed; 205 COMPLETE, 995 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 167 UNASSESSED."
 }
