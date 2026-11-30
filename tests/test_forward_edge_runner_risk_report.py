@@ -26,6 +26,10 @@ from financial_brain.learning.temporal_risk_state import (
 from financial_brain.learning.episode_terminal import (
     TerminalReason, resolve_episode_boundary_from_runner_report, terminal_episode_return_target,
 )
+from financial_brain.learning.stress_scenarios import (
+    StressScenarioError, build_stress_scenario_family,
+    historical_stress_blocks_from_risk_report,
+)
 
 
 class _FakeStore:
@@ -218,6 +222,21 @@ def test_real_forward_runner_cash_sessions_flow_into_auditable_long_horizon_repo
     policy_state = temporal_risk_policy_state_before(
         "market-regime-1", temporal_state, decision_date=expected[-1] + timedelta(days=1),
     )
+    margin_evidence = {
+        session.isoformat(): {
+            "fraction": 0.0, "source_id": f"margin-snapshot-{index}",
+            "source_sha256": f"{index + 501:064x}",
+            "available_at_utc": (
+                datetime.combine(session, datetime.min.time(), timezone.utc)
+                + timedelta(hours=15, minutes=59)
+            ).isoformat(),
+        }
+        for index, session in enumerate(expected)
+    }
+    historical_blocks = historical_stress_blocks_from_risk_report(
+        report, margin_evidence=margin_evidence, block_length=10,
+    )
+    stress_family = build_stress_scenario_family(blocks=historical_blocks, version="runner-history-v1")
     targets = build_distributional_path_targets(
         episodes, horizons_sessions=(1, 2), minimum_paths=2,
     )
@@ -238,6 +257,17 @@ def test_real_forward_runner_cash_sessions_flow_into_auditable_long_horizon_repo
     assert temporal_state.observations[-1].session_date == expected[-1]
     assert '"observation_date":"2026-02-08"' in policy_state
     assert '"remaining_risk_budget_amount"' in policy_state
+    assert len(historical_blocks) == 26
+    assert len(stress_family.scenarios) == 130
+    late_margin = dict(margin_evidence)
+    late_margin[expected[-1].isoformat()] = {
+        **late_margin[expected[-1].isoformat()],
+        "available_at_utc": datetime(2026, 2, 8, 17, tzinfo=timezone.utc).isoformat(),
+    }
+    with pytest.raises(StressScenarioError, match="unavailable at session close"):
+        historical_stress_blocks_from_risk_report(
+            report, margin_evidence=late_margin, block_length=10,
+        )
     assert critic.research_only and critic.promotion_authorized is False
     assert validation["training_rows"] == 2
     assert validation["validation_rows"] == len(training_rows) - 2

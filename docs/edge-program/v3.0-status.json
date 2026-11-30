@@ -20166,26 +20166,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/learning/stress_scenarios.py builds versioned historical, crash, reversal, volatility-expansion, and margin-spike paths with source/block/scenario hashes and explicit perturbation manifests.",
-        "tests/test_stress_scenarios.py: 4 passed, verifying deterministic transformations, complete scenario kinds, provenance fields and invalid input rejection.",
-        "docs/research/historical-block-stress-scenarios-v1.md documents perturbation semantics and market-data limits.",
-        "docs/edge-program/SL-14-10-historical-block-stress-acceptance-2026-11-30.json records partial acceptance."
+        "src/financial_brain/learning/stress_scenarios.py::historical_stress_blocks_from_risk_report consumes digest-verified reconciled runner portfolio returns and exact-date margin evidence with source IDs, SHA-256, and availability no later than session close.",
+        "The importer creates every chronological window of the configured length, hashes all return/report/margin evidence, then feeds historical, crash, reversal, volatility expansion, and margin spike scenarios.",
+        "tests/test_forward_edge_runner_risk_report.py drives 35 SQLite-backed closed paper sessions into 26 ten-session blocks and a 130-scenario family, and verifies future margin evidence rejection.",
+        "tests/test_stress_scenarios.py covers scenario transformations and deterministic integrity; docs/research/historical-block-stress-scenarios-v1.md and docs/edge-program/SL-14-10-historical-block-stress-acceptance-2026-11-30.json record remaining data and calibration gaps."
       ],
-      "blocker": "No historical market-block importer/authenticator or cross-asset portfolio path is integrated; stress magnitudes remain caller supplied and uncalibrated.",
-      "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "0665c6b9e524a9d2f119e7dc23121b7d7d831ef7",
+      "blocker": "The importer uses source-hashed runner portfolio returns but external margin provider authenticity, cross-asset paths, and calibrated/prospective stress parameters remain absent.",
+      "last_audited_at_utc": "2026-11-30T13:38:23Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "python -m pytest tests/test_stress_scenarios.py -q --basetemp .pytest-sl14-10: 4 passed.",
-        "python -m ruff check src/financial_brain/learning/stress_scenarios.py tests/test_stress_scenarios.py: passed.",
+        "python -m pytest tests/test_forward_edge_runner_risk_report.py tests/test_stress_scenarios.py -q: 8 passed.",
+        "python -m ruff check src/financial_brain/learning/stress_scenarios.py tests/test_forward_edge_runner_risk_report.py tests/test_stress_scenarios.py: passed.",
         "python -m mypy src/financial_brain/learning/stress_scenarios.py: passed.",
         "git diff --check: passed."
       ],
-      "test_result": "Source audit: existing stress primitives do not form the required crash/reversal/volatility/margin-spike scenario set from historical blocks plus transparent perturbations.",
-      "artifact_hash": "273d03bcaf92493e33790b577d55281b61d2ea8f7e5ccdae71aa33fdc4aebf31",
+      "test_result": "Historical stress blocks are now linked to reconciled runner return episodes and point-in-time source-hashed margin inputs. External provider authenticity, multi-asset correlation, calibrated shocks, and prospective strategy responses are not demonstrated.",
+      "artifact_hash": "46810b9531dc8e3ea9e230bac6d15d53c1f606177ef6ee63c6d39cf4b41d15b6",
       "acceptance_artifacts": [
         {
-          "sha256": "273d03bcaf92493e33790b577d55281b61d2ea8f7e5ccdae71aa33fdc4aebf31",
-          "path": "docs/edge-program/SL-14-10-historical-block-stress-acceptance-2026-11-30.json"
+          "path": "docs/edge-program/SL-14-10-historical-block-stress-acceptance-2026-11-30.json",
+          "sha256": "46810b9531dc8e3ea9e230bac6d15d53c1f606177ef6ee63c6d39cf4b41d15b6"
         }
       ]
     },
@@ -25957,7 +25957,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T13:34:11Z",
+    "as_of_utc": "2026-11-30T13:38:23Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",

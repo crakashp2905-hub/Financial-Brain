@@ -6,7 +6,10 @@ import json
 import math
 import re
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Mapping
+
+from .risk_distribution import portfolio_episodes_from_risk_report
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 SCENARIO_KINDS = ("HISTORICAL", "CRASH", "REVERSAL", "VOLATILITY_EXPANSION", "MARGIN_SPIKE")
@@ -122,10 +125,89 @@ def build_stress_scenario_family(*, blocks: tuple[HistoricalStressBlock, ...],
     return StressScenarioFamily(version, tuple(scenarios), _digest(body))
 
 
+def historical_stress_blocks_from_risk_report(
+    report: dict[str, object], *,
+    margin_evidence: Mapping[str, Mapping[str, object]],
+    block_length: int,
+) -> tuple[HistoricalStressBlock, ...]:
+    """Build contiguous portfolio stress blocks from verified runner returns and margin evidence.
+
+    Runner reports provide reconciled after-cost portfolio returns. Margin usage is a
+    separate source-bound input because stop-risk is not interchangeable with exchange
+    margin. Every margin observation must have been available no later than that session's
+    close; windows remain chronological and each block hash binds all contributing sources.
+    """
+    try:
+        episodes = portfolio_episodes_from_risk_report(report)
+    except ValueError as exc:
+        raise StressScenarioError(f"verified canonical runner risk report is required: {exc}") from exc
+    if type(block_length) is not int or block_length < 2 or block_length > len(episodes):
+        raise StressScenarioError("block length must be an integer within available report history")
+    if not isinstance(margin_evidence, Mapping):
+        raise StressScenarioError("source-bound per-session margin evidence is required")
+    evidence_rows = report.get("input_evidence")
+    assert isinstance(evidence_rows, list)
+    date_keys = tuple(episode.session_date.isoformat() for episode in episodes)
+    if set(margin_evidence) != set(date_keys):
+        raise StressScenarioError("margin evidence must cover exactly each runner report session")
+    margins: list[float] = []
+    margin_hashes: list[str] = []
+    for session_key, evidence in zip(date_keys, evidence_rows, strict=True):
+        if not isinstance(evidence, dict):
+            raise StressScenarioError("runner report evidence row is malformed")
+        margin = margin_evidence[session_key]
+        if not isinstance(margin, Mapping) or set(margin) != {
+            "fraction", "source_id", "source_sha256", "available_at_utc"
+        }:
+            raise StressScenarioError("margin observation fields are incomplete")
+        fraction = margin["fraction"]
+        source_id, source_hash, available = (
+            margin["source_id"], margin["source_sha256"], margin["available_at_utc"]
+        )
+        clocks = evidence.get("source_available_at_utc")
+        if not isinstance(clocks, dict) or not isinstance(clocks.get("paper_session_report"), str):
+            raise StressScenarioError("runner report close-availability clock is missing")
+        try:
+            available_at = datetime.fromisoformat(str(available).replace("Z", "+00:00"))
+            session_close = datetime.fromisoformat(clocks["paper_session_report"].replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise StressScenarioError("margin or runner close timestamp is malformed") from exc
+        if (isinstance(fraction, bool) or not isinstance(fraction, (int, float))
+                or not math.isfinite(fraction) or fraction < 0
+                or not isinstance(source_id, str) or not source_id.strip()
+                or not isinstance(source_hash, str) or _SHA256.fullmatch(source_hash) is None
+                or available_at.tzinfo is None or available_at.utcoffset() is None
+                or session_close.tzinfo is None or session_close.utcoffset() is None
+                or available_at > session_close):
+            raise StressScenarioError("margin evidence is invalid or unavailable at session close")
+        margins.append(float(fraction))
+        margin_hashes.append(source_hash)
+
+    blocks: list[HistoricalStressBlock] = []
+    for start in range(len(episodes) - block_length + 1):
+        end = start + block_length
+        window = episodes[start:end]
+        source_evidence = {
+            "sessions": [row.session_date.isoformat() for row in window],
+            "runner_report_sha256": [row.source_sha256 for row in window],
+            "margin_source_sha256": margin_hashes[start:end],
+            "returns": [row.net_return for row in window],
+            "margin_fractions": margins[start:end],
+        }
+        source_hash = _digest(source_evidence)
+        block_id = f"{window[0].session_date.isoformat()}:{window[-1].session_date.isoformat()}"
+        blocks.append(HistoricalStressBlock(
+            block_id, source_hash, tuple(row.net_return for row in window),
+            tuple(margins[start:end]), block_length // 2,
+        ))
+    return tuple(blocks)
+
+
 def _digest(value: object) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
                                      allow_nan=False).encode()).hexdigest()
 
 
 __all__ = ["HistoricalStressBlock", "SCENARIO_KINDS", "StressScenario",
-           "StressScenarioError", "StressScenarioFamily", "build_stress_scenario_family"]
+           "StressScenarioError", "StressScenarioFamily", "build_stress_scenario_family",
+           "historical_stress_blocks_from_risk_report"]

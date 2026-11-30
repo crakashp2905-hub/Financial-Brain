@@ -5,22 +5,26 @@
   "delivered": [
     "Added a versioned family that includes original hash-identified historical blocks and crash, reversal, volatility-expansion, and margin-spike transformations.",
     "Each scenario stores source hash, canonical block-content hash, exact perturbation parameters, transformed paths, and scenario hash.",
-    "Tests verify deterministic output, all required scenario kinds, exact transformations, provenance identity, and invalid-input rejection."
+    "Tests verify deterministic output, all required scenario kinds, exact transformations, provenance identity, and invalid-input rejection.",
+    "Added a historical-block importer from the digest-verified ForwardSessionRunner risk report; each contiguous block binds reconciled after-cost portfolio returns and paper-report hashes.",
+    "Margin is separately source-hashed and must cover every exact report date with an availability timestamp no later than the session close; stop-risk is not substituted for exchange margin.",
+    "End-to-end runner integration builds 26 historical ten-session blocks and a 130-scenario family, and rejects late margin evidence."
   ],
   "remaining": [
-    "No historical Kite/market block importer or authenticity/point-in-time validation is wired to the family.",
-    "Scenario magnitudes require market calibration and cross-asset correlation/portfolio path construction is not included."
+    "The runner integration is portfolio-return based; it does not authenticate the external margin-data provider or provide cross-asset attribution/correlation paths.",
+    "Perturbation magnitudes still need market calibration and prospective stress evaluation."
   ],
   "verification": {
-    "pytest": "python -m pytest tests/test_stress_scenarios.py -q --basetemp .pytest-sl14-10: 4 passed",
-    "ruff": "python -m ruff check src/financial_brain/learning/stress_scenarios.py tests/test_stress_scenarios.py: passed",
+    "pytest": "python -m pytest tests/test_forward_edge_runner_risk_report.py tests/test_stress_scenarios.py -q: 8 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/stress_scenarios.py tests/test_forward_edge_runner_risk_report.py tests/test_stress_scenarios.py: passed",
     "mypy": "python -m mypy src/financial_brain/learning/stress_scenarios.py: passed",
     "diff_check": "git diff --check: passed"
   },
   "files_sha256": {
-    "src/financial_brain/learning/stress_scenarios.py": "0bc7f528a3f0df39ca578dcb715c6f18cf8eb1572b3a082231bc7bc626be2d36",
+    "src/financial_brain/learning/stress_scenarios.py": "29034645953436b1ec8e87eec7cdc44100d2f3cd8794bf65dddd61407101abcc",
     "tests/test_stress_scenarios.py": "59084894cfb510cc2e10315f6134187648017fb48d0b9ec68c3f96b3092f1f00",
-    "docs/research/historical-block-stress-scenarios-v1.md": "bb4c849f3eab1a75a8b3beec187c77342ac84269a8e2443aca46d48a51c2baf8"
+    "tests/test_forward_edge_runner_risk_report.py": "a1c1d9ce4d5fcf0e48558c129b5eb0beca21700cd4b45027f5f5c221611d8c1a",
+    "docs/research/historical-block-stress-scenarios-v1.md": "4c8f4898f06f9e75160c56382d07bbe8bb5f9847fd3e4a84331edf0d21c6784d"
   },
-  "acceptance": "Transparent historical-block transformations are implemented and tested; historical data lineage, calibration, and portfolio integration remain open."
+  "acceptance": "Runner-sourced historical portfolio-return blocks now feed the transparent stress family with source-hashed, point-in-time margin inputs. Provider authenticity, cross-asset attribution, perturbation calibration and prospective evaluation remain open."
 }
