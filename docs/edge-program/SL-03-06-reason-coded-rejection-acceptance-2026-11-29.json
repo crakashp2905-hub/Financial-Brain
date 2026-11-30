@@ -4,7 +4,7 @@
   "title": "Create reason-coded rejection paths for insufficient sample, leakage, stale data, missing rights, excessive cost and unsafe action",
   "status": "PARTIAL",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-30T18:34:00Z",
+  "verified_at_utc": "2026-11-30T18:32:32Z",
   "acceptance": [
     "A typed shared research gate emits stable codes for all six rejection classes.",
     "All simultaneous failures are returned deterministically and bind to an evidence SHA-256.",
@@ -12,22 +12,23 @@
     "14 focused gate tests pass; Ruff and mypy pass.",
     "GatedEvaluator implements the Evaluator protocol and converts all shared gate failures into a BLOCKED EvaluationResult with deterministic reason codes; non-completed runs are INCONCLUSIVE and skip gate evaluation.",
     "Fixture-only Campaign requires typed shared-gate inputs; any rejection becomes REJECTED with stable reason codes, and REJECTED cannot count as an evaluated NO_EDGE_FOUND result.",
-    "Research outcome archive v2 retains gate eligibility, all rejection codes and the gate evidence digest while verifying legacy v1 records."
+    "Research outcome archive v2 retains gate eligibility, all rejection codes and the gate evidence digest while verifying legacy v1 records.",
+    "Fixture Campaign outcomes now include canonical, evidence-bound ResearchOutcome records; the durable archive v3 stores them and verifies legacy archive v1/v2 rows."
   ],
   "source_sha256": {
     "src/financial_brain/agents/rejections.py": "3a596cdc86467fe1f47b134b3439006e4a71c3bd463cb0d65bbfd36955a41204",
     "src/financial_brain/agents/gated_evaluator.py": "a793c586eee8cfc8b32a1708347d1165a175b10a64abd2e1273c8f8cf9f6b163",
-    "src/financial_brain/agents/research_campaign.py": "96d822b56140f85670bfeb287fd8f773ae1679fb5d09e564a906fd00db9d3e1a",
-    "src/financial_brain/agents/research_outcome_archive.py": "ceff083674bd2fb6d4ea67f44c7db7331baba59f4f4c49feefc12e87e3b044eb",
-    "src/financial_brain/agents/__init__.py": "cb4a5859866024de0ca0f797f15153ad0fd5da3d82a8e05ef9500558c8142db1",
+    "src/financial_brain/agents/research_campaign.py": "07ab0b10427b8786eab4f41b44bc175ca744954c0584e616a72492937b9e1e5e",
+    "src/financial_brain/agents/research_outcome_archive.py": "c899b6a980e0636d90ac1a18102f270da783f4be62a121b0e5e7fb3a147dbf64",
+    "src/financial_brain/agents/outcomes.py": "ada02f2806ecdeac0a234b9869697bf6d4cb1c719e9e707c699430c61665cb0d",
     "tests/test_agent_rejections.py": "2e862108fe9edbd55b721afeb13567d6538856591fae02a73ea216358e851bab",
     "tests/test_agent_gated_evaluator.py": "0ae38b52e6b1535b2ea085852553920b71e535fe41028963370eed4971dd3b80",
-    "tests/test_research_campaign.py": "2d47a4c6ff64e2b3e6a50fbe16cac6a92a073ec2fb7cc5a7156a0a3fe1e36980",
-    "tests/test_research_campaign_cli.py": "198cd621988b110cabb15505aa1d0e6e2dccf2c5f7f07f59fe9fb36f09ef6a41",
-    "tests/test_research_outcome_archive.py": "4721edb04052e756d99fa06bfaffc83ccff6bf43fd5726e3a2252252d90032d0",
+    "tests/test_research_campaign.py": "d5c39f08293f58ec43ed5183a48367ee441248e34f4144961d67702602c83126",
+    "tests/test_research_campaign_cli.py": "85f002d406bfea637f8e436cefee1774653e348a1b0b19b89a3a3e0311cd4807",
+    "tests/test_research_outcome_archive.py": "34728cfe6af814dbd79bdaae86468efaa0395a453806cd22a97da95e3c0b2a2c",
     "docs/research/agent-rejection-gates-v1.md": "85119977106b5d4c4112966c6f869d9b78d24c985081bbfb3c7c80833f18d41e",
-    "docs/research/agent-gated-evaluator-v1.md": "06e25947a33f94590bd13054493a7c25382b856aff41113b945810ca20557046",
-    "docs/research/examples/campaign-rehearsal.v1.json": "b0538c1409e252559cf84aad0ea956ca14053792c783100198ba62c3da1191e8"
+    "docs/research/agent-gated-evaluator-v1.md": "f6df228684841816e48f6c9dfa4a9a62798a6600d666514b22d11ce8f3418b47",
+    "docs/research/examples/campaign-rehearsal.v1.json": "bbf87deeaf500c9c5aee17808745bc3aad9ef68e2741157c7b853bf0ad043991"
   },
   "verification": [
     {
@@ -74,6 +75,11 @@
       "command": "python -m mypy src/financial_brain/agents/rejections.py src/financial_brain/agents/research_campaign.py src/financial_brain/agents/research_outcome_archive.py --follow-imports=skip",
       "exit_code": 0,
       "result": "Success, no issues found in 3 source files."
+    },
+    {
+      "command": "python -m pytest -q tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_research_outcomes.py tests/test_agent_gated_evaluator.py",
+      "exit_code": 0,
+      "result": "43 passed; typed outcome and archive integration verified."
     }
   ],
   "limitations": [

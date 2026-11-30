@@ -14999,24 +14999,25 @@
         "Fixture Campaign requires research_gate inputs, converts any gate failure to REJECTED and emits deterministic reason codes. Rejected candidates do not count as evaluated failures in search finalization.",
         "Research outcome archive v2 persists gate status/codes/evidence and has a regression proving old v1 rows remain verifiable.",
         "docs/research/agent-gated-evaluator-v1.md documents the boundary: live strategy validators and prospective campaign still require trusted providers.",
-        "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json (SHA-256 46f12c91478b65e3d20284889673a5844033acb2db7885e05f8dea8c7608a19a)"
+        "Fixture campaigns emit canonical ResearchOutcome records and archive v3 persists them with shared-gate evidence; archive v1/v2 verification remains covered.",
+        "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json (SHA-256 ac0f4da2785e16db58d148569001a2072ed7275fd56898653dcdeaab1c3088ff)"
       ],
       "blocker": "Production strategy validators and prospective campaign execution still need trusted, point-in-time evidence providers wired to the shared gate.",
-      "last_audited_at_utc": "2026-11-30T18:34:00Z",
-      "commit": "c4e006e6db6ec53c4ac91abd54f5e11d9a42292c",
+      "last_audited_at_utc": "2026-11-30T18:32:32Z",
+      "commit": null,
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json",
-          "sha256": "46f12c91478b65e3d20284889673a5844033acb2db7885e05f8dea8c7608a19a"
+          "sha256": "ac0f4da2785e16db58d148569001a2072ed7275fd56898653dcdeaab1c3088ff"
         }
       ],
       "test_evidence": [
-        "python -m pytest -q tests/test_agent_rejections.py tests/test_agent_gated_evaluator.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py: 49 passed.",
-        "Ruff passed on changed gate, campaign, archive and test modules.",
-        "mypy passed on changed gate, campaign and archive modules."
+        "python -m pytest -q tests/test_agent_rejections.py tests/test_agent_gated_evaluator.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_research_outcomes.py: 43 passed.",
+        "Ruff passed on changed shared gate, campaign, archive and focused tests.",
+        "mypy passed on campaign, archive and typed-outcome modules."
       ],
-      "test_result": "Shared gate decisions now flow through Evaluator, fixture campaign, search finalization, and durable archive. The remaining prospective and strategy-validator integrations are outside the fixture-only path, so SL-03-06 remains PARTIAL.",
-      "artifact_hash": "46f12c91478b65e3d20284889673a5844033acb2db7885e05f8dea8c7608a19a"
+      "test_result": "Shared gate reasons flow through Evaluator and fixture campaign; reason codes and canonical fixture-tier outcome records are preserved in the archive. Production validators and prospective providers remain outstanding, so the requirement remains PARTIAL.",
+      "artifact_hash": "ac0f4da2785e16db58d148569001a2072ed7275fd56898653dcdeaab1c3088ff"
     },
     {
       "id": "SL-03-07",
@@ -15278,17 +15279,27 @@
         "INSUFFICIENT_EVIDENCE requires explicit missing-evidence codes; evidence-backed statuses require refs; fixture evidence cannot establish CANDIDATE; PAPER_CONFIRMED requires LOCAL_PAPER or ATTESTED_FORWARD evidence.",
         "Every machine record is content-addressed and explicitly carries promotion_authority=false.",
         "tests/test_research_outcomes.py: 8 passed, including lookahead, empty-reason, missing-evidence, fixture promotion and paper confirmation rejection cases; Ruff and mypy passed.",
-        "docs/edge-program/SL-03-18-evidence-bound-outcome-status-acceptance-2026-11-29.json records scope and hashes."
+        "docs/edge-program/SL-03-18-evidence-bound-outcome-status-acceptance-2026-11-29.json records scope and hashes.",
+        "agents.research_campaign emits canonical research_outcome machine records for terminal negative fixture results with explicit evidence availability/evaluation times and FIXTURE tier; the record never grants promotion authority.",
+        "ResearchOutcomeArchive v3 persists and verifies that typed record with the gate evidence digest; regression tests preserve v1 and v2 archive readability.",
+        "docs/edge-program/SL-03-18-evidence-bound-outcome-status-acceptance-2026-11-29.json (SHA-256 d332552b05ae6f613f7bdf3a7144ca06ba94da5c8370f14664f135f53e1549df)"
       ],
-      "blocker": "Research campaign, experiment evaluator, policy registry, and durable outcome archive still use separate status models and do not yet consume this canonical type; evidence-tier attestations must be verified against trusted runtime custody before operational conclusions.",
-      "last_audited_at_utc": "2026-11-29T19:05:00Z",
+      "blocker": "The experiment evaluator and policy registry still use separate result/status models; trusted runtime-custody verification is not integrated.",
+      "last_audited_at_utc": "2026-11-30T18:32:32Z",
       "commit": null,
       "test_evidence": [
-        "python -m pytest -q tests/test_research_outcomes.py: 8 passed.",
-        "python -m ruff check src/financial_brain/agents/outcomes.py tests/test_research_outcomes.py: passed.",
-        "python -m mypy src/financial_brain/agents/outcomes.py --follow-imports=skip: passed."
+        "python -m pytest -q tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_research_outcomes.py tests/test_agent_gated_evaluator.py: 43 passed.",
+        "Ruff passed on changed campaign/archive/evidence tests.",
+        "mypy passed on campaign/archive/outcome modules."
       ],
-      "test_result": "The required status vocabulary and evidence constraints are typed and tested, but subsystem integration and trusted evidence-tier verification remain outstanding."
+      "test_result": "Fixture research campaigns and durable outcomes now consume and preserve canonical ResearchOutcome with explicit evidence tier and digest. Experiment-evaluator and policy-registry integration and trusted runtime-custody validation remain outstanding.",
+      "artifact_hash": "d332552b05ae6f613f7bdf3a7144ca06ba94da5c8370f14664f135f53e1549df",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-03-18-evidence-bound-outcome-status-acceptance-2026-11-29.json",
+          "sha256": "d332552b05ae6f613f7bdf3a7144ca06ba94da5c8370f14664f135f53e1549df"
+        }
+      ]
     },
     {
       "id": "SL-04-01",

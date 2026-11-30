@@ -14,6 +14,12 @@ GATE = {
     "data_fresh": True, "rights_allowed": True, "expected_gross_edge_bps": 20,
     "expected_cost_bps": 5, "action_safe": True, "evidence_sha256": "a" * 64,
 }
+OUTCOME_EVIDENCE = {
+    "evidence_id": "archive-fixture-evidence",
+    "sha256": "a" * 64,
+    "available_at_utc": "2026-11-30T09:00:00Z",
+    "source_id": "fixture-catalog-v1",
+}
 
 
 def result(outcome: str = "NO_EDGE_FOUND", gate: dict | None = None) -> dict:
@@ -29,6 +35,8 @@ def result(outcome: str = "NO_EDGE_FOUND", gate: dict | None = None) -> dict:
         "contract_sha256": seal_contract(candidate.evaluation_contract),
         "metrics": {"net_return": -0.01}, "outcome": outcome,
         "research_gate": gate or GATE,
+        "outcome_evidence": OUTCOME_EVIDENCE,
+        "evaluated_at_utc": "2026-11-30T10:00:00Z",
     })
     value["trace_sha256"] = campaign.events[-1]["sha256"]
     return value
@@ -49,6 +57,9 @@ def test_negative_outcome_archive_is_durable_idempotent_and_hash_chained(tmp_pat
     assert reopened.records()[0]["outcome"] == "NO_EDGE_FOUND"
     assert reopened.records()[0]["research_gate_eligible"] is True
     assert reopened.records()[0]["rejection_codes"] == []
+    assert reopened.records()[0]["research_outcome"]["status"] == "NO_EDGE"
+    assert reopened.records()[0]["research_outcome"]["evidence_tier"] == "FIXTURE"
+    assert reopened.records()[0]["research_outcome"]["promotion_authority"] is False
 
 
 def test_rejected_outcome_is_archived_but_review_request_is_not(tmp_path) -> None:
@@ -116,20 +127,26 @@ def test_archive_verifier_detects_record_tampering(tmp_path) -> None:
     assert not archive.verify()
 
 
-def test_archive_verifier_keeps_legacy_v1_records_readable(tmp_path) -> None:
-    path = tmp_path / "legacy-archive.sqlite"
+@pytest.mark.parametrize("legacy_version", ["v1", "v2"])
+def test_archive_verifier_keeps_legacy_records_readable(tmp_path, legacy_version: str) -> None:
+    path = tmp_path / f"legacy-{legacy_version}-archive.sqlite"
     archive = ResearchOutcomeArchive(path)
     created = archive.archive(result(), hashlib.sha256(b"fixture").hexdigest())
     con = sqlite3.connect(path)
     con.execute("DROP TRIGGER research_outcome_archive_no_update")
     row = con.execute("SELECT content_sha256, record_sha256, record_json FROM research_outcome_archive").fetchone()
     record = json.loads(row[2])
-    record["schema"] = "fb.research-outcome-archive.v1"
-    record.pop("research_gate_eligible")
-    record.pop("rejection_codes")
-    record.pop("gate_evidence_sha256")
+    record["schema"] = f"fb.research-outcome-archive.{legacy_version}"
+    record.pop("research_outcome")
+    if legacy_version == "v1":
+        record.pop("research_gate_eligible")
+        record.pop("rejection_codes")
+        record.pop("gate_evidence_sha256")
     legacy_fields = ("schema", "hypothesis_id", "parent_hypothesis_id", "family_id", "outcome",
                      "contract_sha256", "fixture_sha256", "metrics", "critique", "trace_sha256")
+    if legacy_version == "v2":
+        legacy_fields = legacy_fields[:8] + (
+            "research_gate_eligible", "rejection_codes", "gate_evidence_sha256") + legacy_fields[8:]
     content = {key: record[key] for key in legacy_fields}
     content_json = json.dumps(content, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
                               allow_nan=False)
@@ -142,7 +159,7 @@ def test_archive_verifier_keeps_legacy_v1_records_readable(tmp_path) -> None:
     con.commit()
     con.close()
 
-    assert created["schema"] == "fb.research-outcome-archive.v2"
+    assert created["schema"] == "fb.research-outcome-archive.v3"
     assert archive.verify()
 
 

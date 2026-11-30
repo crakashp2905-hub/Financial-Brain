@@ -24,6 +24,8 @@ from .independent_reproduction import (
 from ..forward_edge.approvals import Approval, ApprovalError, validate_approval
 from .runtime_budget import ResearchRuntimeBudget, RuntimeBudgetError
 from .rejections import ResearchGateError, ResearchGateInputs, evaluate_research_gate
+from .contracts import EvidenceRef
+from .outcomes import OutcomeEvidenceTier, ResearchOutcome, ResearchOutcomeStatus
 
 
 ALLOWED_ACTIONS = frozenset({"PROPOSE_DSL", "WRITE_SCRATCH_CODE", "RUN_FIXTURE_BACKTEST", "REQUEST_HUMAN_REVIEW"})
@@ -171,6 +173,52 @@ class Campaign:
         proposed_outcome = outcome
         if not gate.eligible:
             outcome = "REJECTED"
+        evidence_raw = fixture.get("outcome_evidence")
+        evaluated_raw = fixture.get("evaluated_at_utc")
+        if not isinstance(evidence_raw, dict):
+            raise ValueError("fixture outcome_evidence must identify the evidence used for its typed outcome")
+        if not isinstance(evaluated_raw, str):
+            raise ValueError("fixture evaluated_at_utc is required for its typed outcome")
+        try:
+            evidence_body = dict(evidence_raw)
+            available_raw = evidence_body.get("available_at_utc")
+            if not isinstance(available_raw, str):
+                raise ValueError("outcome evidence available_at_utc must be an ISO timestamp")
+            evidence_body["available_at_utc"] = datetime.fromisoformat(
+                available_raw.replace("Z", "+00:00"))
+            evidence = EvidenceRef(**evidence_body)
+            evaluated_at = datetime.fromisoformat(evaluated_raw.replace("Z", "+00:00"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"fixture outcome evidence or timestamp is invalid: {exc}") from exc
+        if evidence.sha256 != gate.evidence_sha256:
+            raise ValueError("typed outcome evidence must bind the shared research-gate evidence digest")
+        outcome_record = None
+        if outcome in {"NO_EDGE_FOUND", "REJECTED"}:
+            missing_map = {
+                "INSUFFICIENT_SAMPLE": "minimum_effective_sample",
+                "STALE_DATA": "fresh_market_data",
+                "MISSING_RIGHTS": "permitted_data_use",
+            }
+            missing = tuple(sorted(missing_map[code.value] for code in gate.rejection_codes
+                                   if code.value in missing_map))
+            if outcome == "NO_EDGE_FOUND":
+                typed_status = ResearchOutcomeStatus.NO_EDGE
+                reason_codes = ("FIXTURE_NO_EDGE_FOUND",)
+            elif missing:
+                typed_status = ResearchOutcomeStatus.INSUFFICIENT_EVIDENCE
+                reason_codes = tuple(code.value for code in gate.rejection_codes)
+            else:
+                typed_status = ResearchOutcomeStatus.FAIL
+                reason_codes = tuple(code.value for code in gate.rejection_codes) or ("CAMPAIGN_REJECTED",)
+            outcome_record = ResearchOutcome(
+                hypothesis_id=candidate.hypothesis_id,
+                status=typed_status,
+                evaluated_at_utc=evaluated_at,
+                evidence_tier=OutcomeEvidenceTier.FIXTURE,
+                evidence_refs=(evidence,),
+                reason_codes=reason_codes,
+                missing_evidence=missing,
+            ).machine_record()
         result = {"hypothesis_id": candidate.hypothesis_id, "family_id": candidate.family_id,
                   "parent_hypothesis_id": candidate.parent_hypothesis_id,
                   "contract_sha256": digest, "metrics": dict(metrics), "outcome": outcome,
@@ -178,6 +226,7 @@ class Campaign:
                   "research_gate_eligible": gate.eligible,
                   "rejection_codes": [code.value for code in gate.rejection_codes],
                   "gate_evidence_sha256": gate.evidence_sha256,
+                  "research_outcome": outcome_record,
                   "execution_allowed": False}
         self._record("FIXTURE_EVALUATED", result)
         return result

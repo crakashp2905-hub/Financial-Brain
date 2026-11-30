@@ -22,6 +22,8 @@ def test_campaign_cli_runs_fixture_only_and_emits_verified_denial_trace(capsys) 
     assert report["outcome"] == "NO_EDGE_FOUND"
     assert report["research_gate_eligible"] is True
     assert report["rejection_codes"] == []
+    assert report["research_outcome"]["status"] == "NO_EDGE"
+    assert report["research_outcome"]["evidence_tier"] == "FIXTURE"
     assert report["fixture_only"] is True
     assert report["live_market_access"] is False
     assert report["protected_data_access"] is False

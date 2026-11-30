@@ -20,6 +20,12 @@ GATE = {
     "action_safe": True,
     "evidence_sha256": "a" * 64,
 }
+OUTCOME_EVIDENCE = {
+    "evidence_id": "campaign-fixture-evidence",
+    "sha256": "a" * 64,
+    "available_at_utc": "2026-11-30T09:00:00Z",
+    "source_id": "fixture-catalog-v1",
+}
 
 
 def candidate() -> Candidate:
@@ -45,6 +51,8 @@ def test_fixture_campaign_is_deterministic_and_traceable() -> None:
         "metrics": {"net_return": -0.01, "drawdown": 0.04},
         "outcome": "NO_EDGE_FOUND",
         "research_gate": GATE,
+        "outcome_evidence": OUTCOME_EVIDENCE,
+        "evaluated_at_utc": "2026-11-30T10:00:00Z",
     })
     assert result["outcome"] == "NO_EDGE_FOUND"
     assert result["execution_allowed"] is False
@@ -93,6 +101,8 @@ def test_shared_research_gate_rejects_candidate_before_it_counts_as_evaluated_fa
             "expected_cost_bps": 5,
             "action_safe": False,
         },
+        "outcome_evidence": OUTCOME_EVIDENCE,
+        "evaluated_at_utc": "2026-11-30T10:00:00Z",
     })
 
     assert result["outcome"] == "REJECTED"
@@ -102,6 +112,9 @@ def test_shared_research_gate_rejects_candidate_before_it_counts_as_evaluated_fa
         "EXCESSIVE_COST", "UNSAFE_ACTION",
     ]
     assert result["research_gate_eligible"] is False
+    assert result["research_outcome"]["status"] == "INSUFFICIENT_EVIDENCE"
+    assert result["research_outcome"]["evidence_tier"] == "FIXTURE"
+    assert result["research_outcome"]["promotion_authority"] is False
     assert campaign.finalize_search([result])["status"] == "SEARCH_INCOMPLETE"
     assert campaign.verify_trace()
 
@@ -113,6 +126,19 @@ def test_campaign_requires_typed_shared_gate_inputs():
             "contract_sha256": seal_contract(c.evaluation_contract),
             "metrics": {"net_return": 0.01},
             "outcome": "NO_EDGE_FOUND",
+        })
+
+
+def test_typed_outcome_must_bind_gate_evidence():
+    c = candidate()
+    with pytest.raises(ValueError, match="bind the shared research-gate evidence digest"):
+        Campaign().run_fixture(c, {
+            "contract_sha256": seal_contract(c.evaluation_contract),
+            "metrics": {"net_return": 0.01},
+            "outcome": "NO_EDGE_FOUND",
+            "research_gate": GATE,
+            "outcome_evidence": OUTCOME_EVIDENCE | {"sha256": "b" * 64},
+            "evaluated_at_utc": "2026-11-30T10:00:00Z",
         })
 
 

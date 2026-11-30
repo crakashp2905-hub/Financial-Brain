@@ -10,8 +10,9 @@ from pathlib import Path
 from typing import Any
 
 ARCHIVABLE = frozenset({"NO_EDGE_FOUND", "REJECTED"})
-SCHEMA = "fb.research-outcome-archive.v2"
-LEGACY_SCHEMA = "fb.research-outcome-archive.v1"
+SCHEMA = "fb.research-outcome-archive.v3"
+LEGACY_V2_SCHEMA = "fb.research-outcome-archive.v2"
+LEGACY_V1_SCHEMA = "fb.research-outcome-archive.v1"
 
 
 class ArchiveConflict(ValueError):
@@ -91,6 +92,27 @@ class ResearchOutcomeArchive:
         if (not isinstance(gate_evidence_sha256, str) or len(gate_evidence_sha256) != 64
                 or any(char not in "0123456789abcdef" for char in gate_evidence_sha256)):
             raise ValueError("campaign result requires gate evidence SHA-256")
+        outcome_record = result.get("research_outcome")
+        if not isinstance(outcome_record, dict):
+            raise ValueError("campaign result requires a typed research_outcome record")
+        record_body = {key: value for key, value in outcome_record.items() if key != "record_sha256"}
+        record_bytes = _canonical(record_body).encode("utf-8")
+        if (outcome_record.get("schema") != "fb.research-outcome.v1"
+                or hashlib.sha256(record_bytes).hexdigest() != outcome_record.get("record_sha256")
+                or outcome_record.get("hypothesis_id") != result["hypothesis_id"]
+                or outcome_record.get("evidence_tier") != "FIXTURE"
+                or outcome_record.get("promotion_authority") is not False):
+            raise ValueError("campaign research_outcome must be valid, fixture-tier and non-promoting")
+        outcome_status = outcome_record.get("status")
+        expected_statuses = {"NO_EDGE_FOUND": {"NO_EDGE"},
+                             "REJECTED": {"FAIL", "INSUFFICIENT_EVIDENCE"}}
+        if outcome_status not in expected_statuses[result["outcome"]]:
+            raise ValueError("campaign outcome and typed research_outcome status disagree")
+        evidence_refs = outcome_record.get("evidence_refs")
+        if (not isinstance(evidence_refs, list)
+                or not any(isinstance(ref, dict) and ref.get("sha256") == gate_evidence_sha256
+                           for ref in evidence_refs)):
+            raise ValueError("typed research_outcome must reference the shared gate evidence digest")
         return {
             "schema": SCHEMA, "hypothesis_id": result["hypothesis_id"],
             "parent_hypothesis_id": result["parent_hypothesis_id"], "family_id": result["family_id"],
@@ -98,6 +120,7 @@ class ResearchOutcomeArchive:
             "fixture_sha256": fixture_sha256, "metrics": metrics,
             "research_gate_eligible": gate_eligible, "rejection_codes": rejection_codes,
             "gate_evidence_sha256": gate_evidence_sha256,
+            "research_outcome": outcome_record,
             "critique": result.get("critique", []), "trace_sha256": result["trace_sha256"],
         }
 
@@ -162,8 +185,11 @@ class ResearchOutcomeArchive:
                     fields: tuple[str, ...]
                     if record.get("schema") == SCHEMA:
                         fields = common[:8] + ("research_gate_eligible", "rejection_codes",
+                                               "gate_evidence_sha256", "research_outcome") + common[8:]
+                    elif record.get("schema") == LEGACY_V2_SCHEMA:
+                        fields = common[:8] + ("research_gate_eligible", "rejection_codes",
                                                "gate_evidence_sha256") + common[8:]
-                    elif record.get("schema") == LEGACY_SCHEMA:
+                    elif record.get("schema") == LEGACY_V1_SCHEMA:
                         fields = common
                     else:
                         return False
