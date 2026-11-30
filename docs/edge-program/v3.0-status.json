@@ -17380,12 +17380,32 @@
     {
       "id": "SL-08-18",
       "text": "Add hypothesis audit that returns `NOT_TESTABLE` when required market data or natural experiment does not exist.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "Primary hypothesis requirements are explicitly enumerated by market/source, field, frequency, period and coverage. Point-in-time availability evidence is checked separately.",
+        "Missing market data, required fields/frequency/window/coverage, verified as-of data, or a required valid natural experiment produces NOT_TESTABLE with reason codes.",
+        "The report binds the hypothesis, semantic candidate and dataset manifest. It is stored in the append-only manifest; NOT_TESTABLE blocks protected-backtest authorization.",
+        "TESTABLE only permits study execution; external source authenticity and causal/trading validity are not asserted.",
+        "Acceptance artifact: docs/edge-program/SL-08-18-hypothesis-testability-acceptance-2026-11-30.json"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T01:47:13Z",
+      "commit": "dc1ea5c03aee6a708ca4ad4cc55c04ae2db186c2",
+      "test_evidence": [
+        "pytest -q tests/test_strategy_hypothesis_audit.py tests/test_strategy_baselines.py tests/test_strategy_preregistration.py tests/test_strategy_redundancy.py tests/test_strategy_budget.py tests/test_strategy_interpreter.py tests/test_strategy_grammar.py tests/test_strategy_identity.py tests/test_strategy_cost_preflight.py tests/test_strategy_authorization.py tests/test_strategy_metamorphic.py: 67 passed.",
+        "python -m ruff check src/financial_brain/research/strategy_hypothesis_audit.py src/financial_brain/research/strategy_baselines.py tests/test_strategy_hypothesis_audit.py tests/test_strategy_baselines.py: passed.",
+        "python -m mypy src/financial_brain/research/strategy_hypothesis_audit.py src/financial_brain/research/strategy_baselines.py tests/test_strategy_hypothesis_audit.py tests/test_strategy_baselines.py: passed.",
+        "git diff --check: passed."
+      ],
+      "test_result": "Tests cover absent market data, incomplete fields/frequency/window/coverage/as-of evidence, absent and weak natural experiments, valid testability, report tampering and blocking a protected candidate when NOT_TESTABLE.",
+      "artifact_hash": "754cf10afc73e737d86666851558f52a6c7eb24514149c123de4c905233ea117",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-08-18-hypothesis-testability-acceptance-2026-11-30.json",
+          "sha256": "754cf10afc73e737d86666851558f52a6c7eb24514149c123de4c905233ea117"
+        }
+      ]
     },
     {
       "id": "SL-09-01",
@@ -24476,7 +24496,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T01:39:03Z",
+    "as_of_utc": "2026-11-30T01:47:13Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25345,6 +25365,7 @@
       "SL-08-15",
       "SL-08-16",
       "SL-08-17",
+      "SL-08-18",
       "SL-10-01",
       "SL-10-02",
       "SL-10-03",
@@ -25658,15 +25679,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1179,
+    "audited_count": 1180,
     "status_counts": {
-      "COMPLETE": 147,
+      "COMPLETE": 148,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 1021,
-      "UNASSESSED": 199
+      "UNASSESSED": 198
     },
-    "verified_complete_count": 147,
+    "verified_complete_count": 148,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -25844,15 +25865,19 @@
       "docs/edge-program/SL-08-17-protected-preregistration-acceptance-2026-11-30.json",
       "docs/research/strategy-preregistration-v1.md",
       "src/financial_brain/research/strategy_preregistration.py",
-      "tests/test_strategy_preregistration.py"
+      "tests/test_strategy_preregistration.py",
+      "docs/edge-program/SL-08-18-hypothesis-testability-acceptance-2026-11-30.json",
+      "docs/research/strategy-hypothesis-testability-v1.md",
+      "src/financial_brain/research/strategy_hypothesis_audit.py",
+      "tests/test_strategy_hypothesis_audit.py"
     ],
-    "evidence_update": "SL-08-17 now requires a hash-bound DSL/data/protocol/cost preregistration and a later one-time ledger permit before protected candidate evaluation or outcome access."
+    "evidence_update": "SL-08-18 now reports machine-readable NOT_TESTABLE reasons for absent required data or natural experiments; NOT_TESTABLE primary hypotheses cannot receive protected-backtest permits."
   },
   "counts_by_status": {
-    "COMPLETE": 147,
+    "COMPLETE": 148,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 1021,
-    "UNASSESSED": 199
+    "UNASSESSED": 198
   }
 }
