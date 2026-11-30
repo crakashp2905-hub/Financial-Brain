@@ -4,26 +4,26 @@
   "title": "Use one event-sourced learning state machine from HYPOTHESIS through RETIRED",
   "status": "PARTIAL",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-29T17:22:19Z",
+  "verified_at_utc": "2026-11-30T18:12:36Z",
   "acceptance": [
     "A frozen trial identity and initial HYPOTHESIS event are persisted atomically.",
     "The exact sequential REGISTERED, TRAINED, OOS_TESTED, SHADOW, FORWARD_CANDIDATE, REVIEWED and RETIRED path is enforced; authorized early retirement is terminal.",
     "Each transition carries actor, reason, evidence digest and aware occurrence time; REVIEWED requires a human approval receipt.",
     "SQLite WAL/FULL sync, immutable-row triggers, idempotent retries and global SHA-256 event chaining are implemented.",
     "Replay verification checks identity/event hashes, ordering, states, transitions and human-review constraints.",
-    "Focused tests, Ruff and mypy pass."
+    "Focused tests, Ruff and mypy pass.",
+    "Concurrent lifecycle advances serialize state validation and append under BEGIN IMMEDIATE; competing advances cannot both commit from one predecessor."
   ],
   "source_sha256": {
-    "src/financial_brain/learning/lifecycle.py": "c5c4d1009a0204d8e9761d458b07f74b76f141ae031a3349cd4aeaed569de9f0",
-    "src/financial_brain/learning/__init__.py": "1bfa5d18731fbb5fd7343d5a247489c6ee5aefd50ca70411479f6ca6c275add0",
-    "tests/test_learning_lifecycle.py": "1dfcb4b3dbe190866fbe6c75acc83a441aeaf2bcee6c6bf8422a8cba549a4429",
-    "docs/research/learning-lifecycle-state-machine-v1.md": "b114fe02adfc50a1ff9222e11b1bc835f42a261b8006233a4b10028a53379339"
+    "src/financial_brain/learning/lifecycle.py": "5608ded1071c081e6d64f0698ca7869cfd5d77dc112f6783c9ea9e04cd16b4f8",
+    "tests/test_learning_lifecycle.py": "d37f52b0eca50c184a796bac3c5359da33672ee4a2a539efc986891356604c98",
+    "docs/research/learning-lifecycle-state-machine-v1.md": "68b8f9a9668003b158e5cce4ce23328119f0ed792eaead2502c3df3e9ac6da32"
   },
   "verification": [
     {
       "command": "python -m pytest -q tests/test_learning_lifecycle.py",
       "exit_code": 0,
-      "result": "9 passed."
+      "result": "10 passed, including concurrent competing advances from independent SQLite connections."
     },
     {
       "command": "python -m ruff check src/financial_brain/learning/lifecycle.py tests/test_learning_lifecycle.py",
@@ -31,9 +31,9 @@
       "result": "All checks passed."
     },
     {
-      "command": "python -m mypy src/financial_brain/learning/lifecycle.py",
+      "command": "python -m mypy src/financial_brain/learning/lifecycle.py tests/test_learning_lifecycle.py --follow-imports=skip",
       "exit_code": 0,
-      "result": "Success: no issues found in 1 source file."
+      "result": "Success: no issues found in 2 source files."
     }
   ],
   "limitations": [

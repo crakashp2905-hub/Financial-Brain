@@ -14895,25 +14895,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/learning/lifecycle.py defines one append-only, hash-chained trial lifecycle with immutable trial identity and the exact requested HYPOTHESIS through RETIRED path.",
-        "The lifecycle enforces role-specific transitions, no skips/backdating/replay conflicts, human receipt on REVIEWED, terminal retirement, and replay verification.",
-        "docs/research/learning-lifecycle-state-machine-v1.md documents the independent evidence from tests and explicitly identifies that existing PolicyRegistry/campaign/executor/paper-book paths are not yet integrated, so the full one-source-of-truth requirement is not complete.",
-        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 86591ae62c1cddda4ed86b9d296abecb34c6e54b14a41fb7f2d12776ab2cb97c)"
+        "src/financial_brain/learning/lifecycle.py defines an append-only, hash-chained trial lifecycle with immutable trial identity and the exact requested HYPOTHESIS through RETIRED path.",
+        "Lifecycle transition validation and append now execute under one SQLite BEGIN IMMEDIATE transaction; a concurrent two-connection regression proves only one competing advance can commit.",
+        "Role-specific transitions, no skips/backdating/replay conflicts, human receipt on REVIEWED, terminal retirement, and full replay verification remain covered by focused tests.",
+        "docs/research/learning-lifecycle-state-machine-v1.md records scope and the remaining PolicyRegistry/campaign/executor/paper-book integration gaps.",
+        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 5bff588304cc61e313608ef9467aa6c8550699287a38d4bf929f733016d0d9ec)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-29T16:20:12Z",
+      "last_audited_at_utc": "2026-11-30T18:12:36Z",
       "commit": null,
       "test_evidence": [
-        "python -m pytest tests/test_learning_lifecycle.py -q --basetemp .tmp-pytest-sl0302-final: 8 passed in 6.30s.",
-        "python -m ruff check src/financial_brain/learning/lifecycle.py src/financial_brain/learning/__init__.py tests/test_learning_lifecycle.py: all checks passed.",
-        "python -m mypy src/financial_brain/learning/lifecycle.py src/financial_brain/learning/__init__.py tests/test_learning_lifecycle.py --follow-imports=skip: success, no issues in 3 source files."
+        "python -m pytest -q tests/test_learning_lifecycle.py: 10 passed, including concurrent competing advances from independent SQLite connections.",
+        "python -m ruff check src/financial_brain/learning/lifecycle.py tests/test_learning_lifecycle.py: all checks passed.",
+        "python -m mypy src/financial_brain/learning/lifecycle.py tests/test_learning_lifecycle.py --follow-imports=skip: success, no issues in 2 source files."
       ],
-      "test_result": "The isolated lifecycle ledger is durable and its transition sequence is verified. It remains PARTIAL because existing policy registry, research campaign, training/evaluation, and paper operations do not yet use this same lifecycle as their source of truth.",
-      "artifact_hash": "bc80a410ee2c63cb51e63e31bcf2370f6f0aa11df9bfd87e31484e11f0fe9aef",
+      "test_result": "Concurrent workers cannot both append a transition from the same predecessor state. SL-03-02 remains PARTIAL because the lifecycle is not yet the sole source of truth integrated with PolicyRegistry, campaigns, execution/evaluation, and paper books.",
+      "artifact_hash": "5bff588304cc61e313608ef9467aa6c8550699287a38d4bf929f733016d0d9ec",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json",
-          "sha256": "86591ae62c1cddda4ed86b9d296abecb34c6e54b14a41fb7f2d12776ab2cb97c"
+          "sha256": "5bff588304cc61e313608ef9467aa6c8550699287a38d4bf929f733016d0d9ec"
         }
       ]
     },

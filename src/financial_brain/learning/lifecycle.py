@@ -183,42 +183,45 @@ class LearningLifecycle:
         self._validate_common(event_id, actor_id, reason, evidence_sha256, occurred_at)
         if approval_sha256 is not None:
             _sha(approval_sha256, "approval_sha256")
-        duplicate = self._con.execute("SELECT event_json FROM learning_events WHERE event_id=?",
-                                      [event_id]).fetchone()
-        if duplicate:
-            if self._body_matches(duplicate[0], trial_id=trial_id, state=state, actor_id=actor_id,
-                    actor_type=actor_type, reason=reason, evidence_sha256=evidence_sha256,
-                    approval_sha256=approval_sha256, occurred_at=occurred_at):
-                return False
-            raise LearningLifecycleError("event ID is immutable and already belongs to another event")
-        identity_row = self._con.execute("SELECT identity_sha256 FROM learning_trials WHERE trial_id=?",
-                                         [trial_id]).fetchone()
-        if identity_row is None:
-            raise LearningLifecycleError("unknown trial")
-        current = self.status(trial_id)
-        if current == "RETIRED":
-            raise LearningLifecycleError("retired trials are terminal")
-        expected = _NEXT.get(current)
-        if state != expected and state != "RETIRED":
-            raise LearningLifecycleError(f"transition {current} -> {state} is not allowed")
-        if state == "RETIRED":
-            if actor_type not in {"HUMAN_REVIEWER", "SYSTEM_SAFETY", "EVALUATOR"}:
-                raise LearningLifecycleError("retirement requires reviewer, evaluator, or system-safety actor")
-        else:
-            if actor_type not in _ACTORS[state]:
-                raise LearningLifecycleError(f"{state} requires an authorized lifecycle actor")
-        if state == "REVIEWED":
-            if approval_sha256 is None:
-                raise LearningLifecycleError("REVIEWED requires a human approval receipt")
-        elif approval_sha256 is not None:
-            raise LearningLifecycleError("approval receipt is only accepted on REVIEWED")
-        last_time = self._con.execute(
-            "SELECT occurred_at FROM learning_events WHERE trial_id=? ORDER BY sequence DESC LIMIT 1",
-            [trial_id]).fetchone()[0]
-        if _utc(occurred_at) < datetime.fromisoformat(last_time.replace("Z", "+00:00")):
-            raise LearningLifecycleError("trial events cannot be backdated")
         self._con.execute("BEGIN IMMEDIATE")
         try:
+            # Serialize validation with append. Otherwise two SQLite connections can
+            # both validate the same predecessor state and append duplicate advances.
+            duplicate = self._con.execute("SELECT event_json FROM learning_events WHERE event_id=?",
+                                          [event_id]).fetchone()
+            if duplicate:
+                if self._body_matches(duplicate[0], trial_id=trial_id, state=state, actor_id=actor_id,
+                        actor_type=actor_type, reason=reason, evidence_sha256=evidence_sha256,
+                        approval_sha256=approval_sha256, occurred_at=occurred_at):
+                    self._con.rollback()
+                    return False
+                raise LearningLifecycleError("event ID is immutable and already belongs to another event")
+            identity_row = self._con.execute(
+                "SELECT identity_sha256 FROM learning_trials WHERE trial_id=?", [trial_id]).fetchone()
+            if identity_row is None:
+                raise LearningLifecycleError("unknown trial")
+            current = self.status(trial_id)
+            if current == "RETIRED":
+                raise LearningLifecycleError("retired trials are terminal")
+            expected = _NEXT.get(current)
+            if state != expected and state != "RETIRED":
+                raise LearningLifecycleError(f"transition {current} -> {state} is not allowed")
+            if state == "RETIRED":
+                if actor_type not in _RETIREMENT_ACTORS:
+                    raise LearningLifecycleError(
+                        "retirement requires reviewer, evaluator, or system-safety actor")
+            elif actor_type not in _ACTORS[state]:
+                raise LearningLifecycleError(f"{state} requires an authorized lifecycle actor")
+            if state == "REVIEWED":
+                if approval_sha256 is None:
+                    raise LearningLifecycleError("REVIEWED requires a human approval receipt")
+            elif approval_sha256 is not None:
+                raise LearningLifecycleError("approval receipt is only accepted on REVIEWED")
+            last_time = self._con.execute(
+                "SELECT occurred_at FROM learning_events WHERE trial_id=? ORDER BY sequence DESC LIMIT 1",
+                [trial_id]).fetchone()[0]
+            if _utc(occurred_at) < datetime.fromisoformat(last_time.replace("Z", "+00:00")):
+                raise LearningLifecycleError("trial events cannot be backdated")
             self._append(trial_id=trial_id, identity_sha256=identity_row[0], state=state,
                          event_id=event_id, actor_id=actor_id, actor_type=actor_type,
                          reason=reason, evidence_sha256=evidence_sha256,

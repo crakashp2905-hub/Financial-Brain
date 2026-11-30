@@ -2,11 +2,11 @@
 
 `learning.lifecycle.LearningLifecycle` persists one globally ordered, append-only SQLite event stream for a frozen research trial. Its intended path is exactly `HYPOTHESIS → REGISTERED → TRAINED → OOS_TESTED → SHADOW → FORWARD_CANDIDATE → REVIEWED → RETIRED`; a trial may also be retired early by an authorized reviewer, evaluator, or system-safety actor. Skips, backdated events, conflicting retries, mutation, and revival after retirement fail closed. `REVIEWED` requires a human reviewer and an approval receipt.
 
-Each trial freezes hypothesis, family, sorted instrument universe, horizon, named dataset version and dataset SHA-256, explicit sorted feature set and feature-schema SHA-256, a content-addressed data/reward/protocol contract bundle, action space, reward definition, code, and cost-model hashes. The database uses WAL with FULL synchronous commits, immutable trial/event triggers, idempotent event IDs, and a global SHA-256 previous-event chain. `verify()` replays the stream, checks every event/identity digest and validates lifecycle transitions.
+Each trial freezes hypothesis, family, sorted instrument universe, horizon, named dataset version and dataset SHA-256, explicit sorted feature set and feature-schema SHA-256, a content-addressed data/reward/protocol contract bundle, action space, reward definition, code, and cost-model hashes. The database uses WAL with FULL synchronous commits, immutable trial/event triggers, idempotent event IDs, and a global SHA-256 previous-event chain. `advance()` takes a SQLite `BEGIN IMMEDIATE` write lock before reading the current state and holds it through validation and append. This prevents two processes from both validating the same predecessor and recording competing next states. `verify()` replays the stream, checks every event/identity digest and validates lifecycle transitions.
 
 ## Verification
 
-Nine tests cover the full progression, restart and verification, ordered multi-trial chaining, transition/actor rejection, human approval, idempotency, immutable identities and explicit feature/dataset identity fields, timestamp ordering, and append-only storage. Ruff and mypy pass.
+Ten tests cover the full progression, restart and verification, ordered multi-trial chaining, concurrent competing advances, transition/actor rejection, human approval, idempotency, immutable identities and explicit feature/dataset identity fields, timestamp ordering, and append-only storage. Ruff and mypy pass.
 
 ## Remaining integration gap
 

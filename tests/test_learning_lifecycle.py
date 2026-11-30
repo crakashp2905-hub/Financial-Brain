@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import sqlite3
+from threading import Barrier, Thread
 
 import pytest
 
@@ -180,5 +181,43 @@ def test_multiple_trials_share_one_global_hash_chain(tmp_path):
     make_trial(ledger, "trial-b")
     advance(ledger, "trial-a", "REGISTERED", 1)
     assert [event["sequence"] for event in ledger.events()] == [1, 2, 3]
+    assert ledger.verify()
+    ledger.close()
+
+
+def test_concurrent_advances_from_same_predecessor_cannot_both_commit(tmp_path):
+    path = tmp_path / "learning.sqlite"
+    setup = LearningLifecycle(path)
+    make_trial(setup)
+    setup.close()
+    barrier = Barrier(2)
+    outcomes = []
+
+    def attempt(event_id):
+        ledger = LearningLifecycle(path)
+        barrier.wait()
+        try:
+            outcomes.append(ledger.advance(
+                "trial-1", state="REGISTERED", event_id=event_id, actor_id="reviewer",
+                actor_type="HUMAN_REVIEWER", reason="reviewed registration",
+                evidence_sha256=H, occurred_at=NOW + timedelta(minutes=1)))
+        except LearningLifecycleError as exc:
+            outcomes.append(str(exc))
+        finally:
+            ledger.close()
+
+    threads = [Thread(target=attempt, args=(f"concurrent-{index}",)) for index in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=10)
+
+    assert all(not thread.is_alive() for thread in threads)
+    assert outcomes.count(True) == 1
+    assert sum(isinstance(value, str) and "transition REGISTERED -> REGISTERED" in value
+               for value in outcomes) == 1
+    ledger = LearningLifecycle(path)
+    assert ledger.status("trial-1") == "REGISTERED"
+    assert [event["state"] for event in ledger.events("trial-1")] == ["HYPOTHESIS", "REGISTERED"]
     assert ledger.verify()
     ledger.close()
