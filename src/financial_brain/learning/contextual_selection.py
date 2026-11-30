@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
@@ -73,10 +74,25 @@ class LinearSelectionConfig:
 class ContextualSelection:
     algorithm: str
     selected_action: str
-    behavior_probabilities: object
-    estimated_mean_bps: object
-    uncertainty_bps: object
-    support_counts: object
+    behavior_probabilities: Mapping[str, float]
+    estimated_mean_bps: Mapping[str, float]
+    uncertainty_bps: Mapping[str, float]
+    support_counts: Mapping[str, int]
+    model_sha256: str
+    decision_sha256: str
+    physical_execution_authorized: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ConfidenceAbstainingSelection:
+    """Selection plus point-in-time intervals and an explicit confidence abstention."""
+
+    algorithm: str
+    selected_action: str
+    behavior_probabilities: Mapping[str, float]
+    action_intervals_bps: Mapping[str, tuple[float, float]]
+    confidence_abstained: bool
+    abstention_reason: str | None
     model_sha256: str
     decision_sha256: str
     physical_execution_authorized: bool = False
@@ -226,7 +242,69 @@ def select_linear_thompson(
                    model_hash=model_hash, config=config)
 
 
+def select_with_confidence_abstention(
+    *, decision_id: str, actions: tuple[ActionFeatures, ...],
+    history: tuple[LoggedReward, ...], config: LinearSelectionConfig,
+    algorithm: str = "LINEAR_UCB",
+) -> ConfidenceAbstainingSelection:
+    """Abstain to CASH when top-arm intervals overlap or do not clear CASH confidence.
+
+    The interval half-width is ``config.confidence_scale * posterior_standard_error``.
+    A statistical tie is treated as unresolved; the method never picks an arbitrary
+    winner from overlapping top-arm intervals. When separated, the underlying frozen
+    UCB or Thompson decision and its logged behavior distribution are retained.
+    """
+    if algorithm == "LINEAR_UCB":
+        base = select_linear_ucb(decision_id=decision_id, actions=actions,
+                                 history=history, config=config)
+    elif algorithm == "LINEAR_THOMPSON":
+        base = select_linear_thompson(decision_id=decision_id, actions=actions,
+                                      history=history, config=config)
+    else:
+        raise ContextualSelectionError("confidence abstention algorithm must be LINEAR_UCB or LINEAR_THOMPSON")
+    means = base.estimated_mean_bps
+    uncertainty = base.uncertainty_bps
+    intervals = {
+        action.action_id: (
+            means[action.action_id] - config.confidence_scale * uncertainty[action.action_id],
+            means[action.action_id] + config.confidence_scale * uncertainty[action.action_id],
+        ) for action in actions
+    }
+    arms = sorted((action.action_id for action in actions if action.action_id != "CASH"),
+                  key=lambda action_id: (-means[action_id], action_id))
+    reason: str | None = None
+    if arms:
+        best = arms[0]
+        best_lower = intervals[best][0]
+        if best_lower <= intervals["CASH"][1]:
+            reason = "TOP_ARM_OVERLAPS_CASH_CONFIDENCE"
+        elif len(arms) > 1 and any(intervals[arm][1] >= best_lower for arm in arms[1:]):
+            reason = "TOP_ARM_CONFIDENCE_INTERVALS_OVERLAP"
+
+    abstained = reason is not None
+    if abstained:
+        selected_action = "CASH"
+        probabilities = {action.action_id: float(action.action_id == "CASH") for action in actions}
+    else:
+        selected_action = base.selected_action
+        probabilities = dict(base.behavior_probabilities)
+    body = {
+        "decision_id": decision_id, "base_decision_sha256": base.decision_sha256,
+        "algorithm": algorithm, "selected_action": selected_action,
+        "behavior_probabilities": probabilities, "action_intervals_bps": intervals,
+        "confidence_abstained": abstained, "abstention_reason": reason,
+    }
+    digest = hashlib.sha256(json.dumps(
+        body, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")).hexdigest()
+    return ConfidenceAbstainingSelection(
+        algorithm, selected_action, MappingProxyType(probabilities),
+        MappingProxyType(intervals), abstained, reason, base.model_sha256, digest,
+    )
+
+
 __all__ = [
-    "ActionFeatures", "ContextualSelection", "ContextualSelectionError",
+    "ActionFeatures", "ConfidenceAbstainingSelection", "ContextualSelection", "ContextualSelectionError",
     "LinearSelectionConfig", "LoggedReward", "select_linear_thompson", "select_linear_ucb",
+    "select_with_confidence_abstention",
 ]

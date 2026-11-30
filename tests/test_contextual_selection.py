@@ -2,7 +2,7 @@ import pytest
 
 from financial_brain.learning.contextual_selection import (
     ActionFeatures, ContextualSelectionError, LinearSelectionConfig, LoggedReward,
-    select_linear_thompson, select_linear_ucb,
+    select_linear_thompson, select_linear_ucb, select_with_confidence_abstention,
 )
 
 
@@ -73,3 +73,46 @@ def test_linear_selector_rejects_missing_cash_unknown_history_and_impossible_cap
                                         ActionFeatures("H003", (0.5,))),
             history=(), config=LinearSelectionConfig(max_action_probability=0.2),
         )
+
+
+def test_overlapping_top_arm_intervals_abstain_to_cash_with_reason():
+    actions = (ActionFeatures("CASH", (1.0,)), ActionFeatures("H005", (1.0,)),
+               ActionFeatures("H003", (1.0,)))
+    history = (LoggedReward("H005", (1.0,), 100.0),
+               LoggedReward("H003", (1.0,), 99.0))
+    result = select_with_confidence_abstention(
+        decision_id="overlap", actions=actions, history=history,
+        config=LinearSelectionConfig(regularization=1, reward_noise_bps=1,
+                                     confidence_scale=1, max_action_probability=0.8),
+    )
+    assert result.confidence_abstained is True
+    assert result.selected_action == "CASH"
+    assert result.abstention_reason == "TOP_ARM_CONFIDENCE_INTERVALS_OVERLAP"
+    assert result.action_intervals_bps["H005"][0] <= result.action_intervals_bps["H003"][1]
+    assert dict(result.behavior_probabilities) == {"CASH": 1.0, "H005": 0.0, "H003": 0.0}
+    assert result.physical_execution_authorized is False
+
+
+def test_separated_positive_interval_keeps_frozen_selector_result():
+    actions = (ActionFeatures("CASH", (1.0,)), ActionFeatures("H005", (1.0,)),
+               ActionFeatures("H003", (1.0,)))
+    history = (LoggedReward("H005", (1.0,), 100.0), LoggedReward("H003", (1.0,), 0.0))
+    result = select_with_confidence_abstention(
+        decision_id="separated", actions=actions, history=history,
+        config=LinearSelectionConfig(regularization=1, reward_noise_bps=1,
+                                     confidence_scale=1, max_action_probability=0.8),
+    )
+    assert result.confidence_abstained is False
+    assert result.abstention_reason is None
+    assert result.action_intervals_bps["H005"][0] > result.action_intervals_bps["H003"][1]
+
+
+def test_wide_uncertainty_overlaps_cash_and_abstains():
+    actions = (ActionFeatures("CASH", (1.0,)), ActionFeatures("H005", (1.0,)))
+    result = select_with_confidence_abstention(
+        decision_id="cold", actions=actions, history=(),
+        config=LinearSelectionConfig(),
+    )
+    assert result.confidence_abstained is True
+    assert result.abstention_reason == "TOP_ARM_OVERLAPS_CASH_CONFIDENCE"
+    assert result.selected_action == "CASH"
