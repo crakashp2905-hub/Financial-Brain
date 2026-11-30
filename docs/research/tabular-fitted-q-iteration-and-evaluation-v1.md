@@ -14,6 +14,10 @@ small tabular FQI and FQE baseline before neural function approximators.
 
 The contract tests include hand-derived two-step and three-step returns,
 terminal-state math, deterministic repeated runs, and unsupported action
-rejection. These are mathematical fixtures. They do not validate market-data
-rights, reward construction, quote execution, causal OPE, or profitability.
-Real logged episode eligibility and policy evaluation remain separate gates.
+rejection. Additional two-step and three-step paths derive after-cost rewards
+from `DiscretePaperEnvironment` using timestamped bid/ask quotes and verify each
+Bellman backup against the generated paper-step reward.
+
+These are deterministic market-shaped fixtures. They do not validate market-data
+rights, real quote execution, causal OPE, or profitability. Real logged episode
+eligibility and policy evaluation remain separate gates.
