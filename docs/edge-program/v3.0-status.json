@@ -18726,13 +18726,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Evidence statistics provide clustered/Newey-West/bootstrap methods, but no predeclared regime-vs-global bandit trial uses these."
+        "src/financial_brain/learning/regime_comparison.py implements paired, after-cost comparison with deterministic circular session-block bootstrap intervals and trial-budget multiplicity adjustment.",
+        "Trial and policy identities must be predeclared/frozen; missing sessions, incomplete pairing, non-forward evidence, and unsupported blocks fail closed.",
+        "Design and limits: docs/research/regime-vs-global-block-bootstrap-v1.md.",
+        "Acceptance artifact: docs/edge-program/SL-11-13-regime-global-block-bootstrap-acceptance-2026-11-30.json."
       ],
-      "blocker": "Bandit trial design and regime comparisons absent.",
-      "last_audited_at_utc": "2026-11-24T21:50:00Z",
-      "commit": "da650a11",
+      "blocker": "Protected preregistration registry verification and production runner evidence/persistence integration are not implemented. No prospective result has been provided.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "4986a141",
       "test_evidence": [
-        "Source audit of IPS helper, trajectory contract, trade-admissibility, evidence statistics, paired-paper and risk/capital allocation modules; no contextual-bandit pipeline found."
+        "python -m pytest tests/test_regime_comparison.py -q --basetemp .pytest-sl11-13: 4 passed.",
+        "python -m ruff check src/financial_brain/learning/regime_comparison.py tests/test_regime_comparison.py: passed.",
+        "python -m mypy src/financial_brain/learning/regime_comparison.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "be337842f6e8ebb2f26d780ac3290b4246493b92620e8431095b991d34fbf4ec",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-11-13-regime-global-block-bootstrap-acceptance-2026-11-30.json",
+          "sha256": "be337842f6e8ebb2f26d780ac3290b4246493b92620e8431095b991d34fbf4ec"
+        }
       ]
     },
     {

@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-13",
+  "assessment": "PARTIAL",
+  "feature_commit": "4986a141",
+  "delivered": [
+    "Added paired regime-conditioned versus global policy outcome comparison after explicit costs.",
+    "Implemented deterministic circular moving session-block bootstrap for dependence-aware intervals.",
+    "Required distinct pre-frozen policy hashes, a predeclared trial/preregistration hash and budget, consecutive session ordinals, paired quote-backed prospective receipts, and a bounded replicate count.",
+    "Applied Bonferroni-adjusted per-trial interval level using the declared experiment-family budget; report cannot authorize promotion."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_regime_comparison.py -q --basetemp .pytest-sl11-13",
+    "result": "4 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/regime_comparison.py tests/test_regime_comparison.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/regime_comparison.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Deterministic paired after-cost session block bootstrap, multiplicity-adjusted interval, trial/preregistration ordering, no silent session gaps, minimum sample, and invalid block/trial rejection."
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/regime_comparison.py": "4ae811ee612bf26c5bc63b50a033a62c797d80b7ee307cb3c3f654f8cacfde00",
+    "tests/test_regime_comparison.py": "98ca6451bb1d9b8854e68c0e02f11368104ccb66bdf2e0e0c65bc6922d5aa650",
+    "docs/research/regime-vs-global-block-bootstrap-v1.md": "d49e8d9ca21a6c37a201a33e6af21a91bc8c48f736ff71d18bc7f8920cb0bdb2"
+  },
+  "remaining": [
+    "Verify the preregistration hash against a protected trial registry; connect the production session runner to paired frozen policy receipts/outcomes and persist reports."
+  ]
+}
