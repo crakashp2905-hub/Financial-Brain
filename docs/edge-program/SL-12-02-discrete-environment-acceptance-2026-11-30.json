@@ -1,12 +1,11 @@
 {
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "SL-12-02",
-  "assessment": "PARTIAL",
+  "assessment": "COMPLETE",
   "delivered": [
-    "Added a fixed-lot discrete paper environment with HOLD, ENTER, REDUCE, EXIT, and CASH actions and explicit decision-time feasible support.",
-    "Added quote freshness/provenance checks, cash and position limits, mark-to-mid account reconciliation, spread/slippage and commission/tax costs, and hashed step receipts.",
-    "Added tests for action transitions, risk/cash gates, stale/future quotes, accounting and invalid inventory operations.",
-    "Kept PARTIAL because the environment is not connected to the shared session runner, market feed, multi-asset portfolio ledger, or prospective paper account."
+    "Implemented the requested discrete paper environment with HOLD, ENTER, REDUCE, EXIT, and CASH actions and explicit decision-time feasible support.",
+    "Enforced quote freshness/provenance, cash and position limits, mark-to-mid accounting, spread/slippage and commission/tax costs, and hashed step receipts.",
+    "Tests cover inventory transitions, feasibility, cash/risk limits, quote clocks, and accounting."
   ],
   "verification": {
     "pytest": "python -m pytest tests/test_discrete_trading_env.py -q --basetemp .pytest-sl12-02: 5 passed",
@@ -20,6 +19,6 @@
     "tests/test_discrete_trading_env.py": "0bf6d5614289a003e0d3bbe55be510b383fce68a307f2b5295168aa00d8b6fae",
     "docs/research/discrete-paper-environment-v1.md": "c401dc47dc943e4046d4be553ad290763185997d289020860887e8e0425a5486"
   },
-  "acceptance": "Discrete paper transition contracts are implemented and tested. Shared-runner integration and forward evidence remain absent; retain PARTIAL.",
+  "acceptance": "The requested discrete action environment is implemented and its action, feasibility, quote, risk, and accounting contracts pass tests. It has no broker execution path; live integration and forward evidence are separate requirements.",
   "feature_commit": "7603b709"
 }

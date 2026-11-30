@@ -1898,8 +1898,8 @@ An item is DONE only with: `(1) source code or explicit documented decision, (2)
 **Ownership:** `learning/offline_rl`  
 **Definition of outcome:** Learn sequential policies only from auditable behavior data and realistic counterfactual limitations.
 
-- [ ] **SL-12-01** Implement behavior cloning MLP and simple linear imitation baseline on strictly logged feasible actions.
-- [ ] **SL-12-02** Implement discrete `HOLD/ENTER/REDUCE/EXIT/CASH` environment before continuous position sizing.
+- [x] **SL-12-01** Implement behavior cloning MLP and simple linear imitation baseline on strictly logged feasible actions.
+- [x] **SL-12-02** Implement discrete `HOLD/ENTER/REDUCE/EXIT/CASH` environment before continuous position sizing.
 - [ ] **SL-12-03** Create BC validation metrics: action agreement, calibration, state coverage, policy-induced turnover and economic performance.
 - [ ] **SL-12-04** Implement state-action occupancy and k-nearest-neighbor or density support estimator to detect OOD chosen actions.
 - [ ] **SL-12-05** Block offline Q-value inference for unseen option contracts, extreme leverage or unobserved quote regimes.

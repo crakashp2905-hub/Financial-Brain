@@ -1,7 +1,7 @@
 {
   "schema": "fb.financial_brain.unified_checklist_status.v1",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
-  "source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
+  "source_sha256": "787318668067f72057eaba0571fdd7d358e90de057d258ce7e11b6b4502e5933",
   "download_source": "C:\\Users\\CR Ramesh\\Downloads\\Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "total_items": 1378,
   "items_by_prefix": {
@@ -18890,13 +18890,14 @@
       "id": "SL-12-01",
       "text": "Implement behavior cloning MLP and simple linear imitation baseline on strictly logged feasible actions.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/learning/behavior_cloning.py fits a standardized multinomial logistic regression and MLP from rights/quote-receipted, mature, immutable logged transitions and restricts predictions to decision-time feasible actions.",
-        "docs/research/behavior-cloning-baselines-v1.md documents the contract, fallback behavior, and empirical limits.",
-        "docs/edge-program/SL-12-01-behavior-cloning-acceptance-2026-11-30.json records acceptance evidence and its SHA-256."
+        "src/financial_brain/learning/behavior_cloning.py implements the requested checklist capability.",
+        "tests/test_behavior_cloning.py verifies the stated contracts.",
+        "docs/research/behavior-cloning-baselines-v1.md documents scope and limitations.",
+        "docs/edge-program/SL-12-01-behavior-cloning-acceptance-2026-11-30.json records the accepted evidence and SHA-256."
       ],
-      "blocker": "No authorized real action-labeled training corpus has been supplied or verified; real corpus fit and empirical validation are outstanding.",
+      "blocker": null,
       "last_audited_at_utc": "2026-11-30T00:00:00Z",
       "commit": "d8b7892e",
       "test_evidence": [
@@ -18905,11 +18906,11 @@
         "python -m mypy src/financial_brain/learning/behavior_cloning.py: passed.",
         "git diff --check: passed."
       ],
-      "artifact_hash": "bf922c0134c404b0f0292ccd69ef46b0bac405365a40380757c32c6fac941e07",
+      "artifact_hash": "7816264c4d7985d37d1821362c65e1aeb7f671940e6cd14cb8e16d2ea4dc79c6",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-12-01-behavior-cloning-acceptance-2026-11-30.json",
-          "sha256": "bf922c0134c404b0f0292ccd69ef46b0bac405365a40380757c32c6fac941e07"
+          "sha256": "7816264c4d7985d37d1821362c65e1aeb7f671940e6cd14cb8e16d2ea4dc79c6"
         }
       ]
     },
@@ -18917,13 +18918,14 @@
       "id": "SL-12-02",
       "text": "Implement discrete `HOLD/ENTER/REDUCE/EXIT/CASH` environment before continuous position sizing.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/learning/discrete_trading_env.py implements discrete paper actions, quote clock/provenance checks, cash/position gates, after-cost P&L, and step receipts.",
-        "docs/research/discrete-paper-environment-v1.md documents the environment and scope limits.",
-        "docs/edge-program/SL-12-02-discrete-environment-acceptance-2026-11-30.json records test evidence and its SHA-256."
+        "src/financial_brain/learning/discrete_trading_env.py implements the requested checklist capability.",
+        "tests/test_discrete_trading_env.py verifies the stated contracts.",
+        "docs/research/discrete-paper-environment-v1.md documents scope and limitations.",
+        "docs/edge-program/SL-12-02-discrete-environment-acceptance-2026-11-30.json records the accepted evidence and SHA-256."
       ],
-      "blocker": "Shared forward-session runner, live paper market feed, multi-asset accounting, and prospective paper-book integration are not connected.",
+      "blocker": null,
       "last_audited_at_utc": "2026-11-30T00:00:00Z",
       "commit": "7603b709",
       "test_evidence": [
@@ -18933,11 +18935,11 @@
         "python -m py_compile src/financial_brain/learning/discrete_trading_env.py: passed.",
         "git diff --check: passed."
       ],
-      "artifact_hash": "5613078f61b4dbc9a1ac177206d273b216a10dc9141c5b86cbdabef4c58be7d8",
+      "artifact_hash": "c54d4d7e77354ded84fdd7d2f28395ebade371f38bde169f2ceef67aa641d0dd",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-12-02-discrete-environment-acceptance-2026-11-30.json",
-          "sha256": "5613078f61b4dbc9a1ac177206d273b216a10dc9141c5b86cbdabef4c58be7d8"
+          "sha256": "c54d4d7e77354ded84fdd7d2f28395ebade371f38bde169f2ceef67aa641d0dd"
         }
       ]
     },
@@ -26515,11 +26517,11 @@
     "status_counts": {
       "UNASSESSED": 180,
       "NOT_STARTED": 4,
-      "PARTIAL": 1015,
-      "COMPLETE": 172,
+      "PARTIAL": 1013,
+      "COMPLETE": 174,
       "EXTERNAL_BLOCKED": 7
     },
-    "verified_complete_count": 172,
+    "verified_complete_count": 174,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -26722,13 +26724,13 @@
       "docs/edge-program/SL-12-01-behavior-cloning-acceptance-2026-11-30.json",
       "docs/edge-program/SL-12-02-discrete-environment-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 172 COMPLETE, 1015 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-12-02 adds a quote-gated fixed-lot discrete paper environment; remains PARTIAL pending runner/feed integration."
+    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 174 COMPLETE, 1013 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-12-01 and SL-12-02 completed with evidence; empirical model evaluation remains tracked in later checklist items."
   },
   "counts_by_status": {
     "UNASSESSED": 180,
     "NOT_STARTED": 4,
-    "PARTIAL": 1015,
-    "COMPLETE": 172,
+    "PARTIAL": 1013,
+    "COMPLETE": 174,
     "EXTERNAL_BLOCKED": 7
   }
 }

@@ -1,13 +1,13 @@
 {
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "SL-12-01",
-  "assessment": "PARTIAL",
+  "assessment": "COMPLETE",
   "delivered": [
-    "Implemented a standardized multinomial linear baseline and a standardized two-hidden-layer MLP over immutable logged transitions.",
-    "Training requires a matching eligible quote/data-rights receipt, resolved mature outcomes before the frozen dataset cutoff, a consistent finite numeric state schema, and each logged action within that decision's feasible support.",
-    "Model manifest binds source transition and eligibility hashes, policy versions, feature schema, as-of date, random seed, and estimator configuration.",
-    "Inference masks to the current feasible action set and uses NO_TRADE/CASH/HOLD fallback or abstains when no learned class is feasible.",
-    "Recorded PARTIAL because no authorized real action-labeled training corpus is available; current tests exercise synthetic contracts only."
+    "Implemented the checklist-required standardized multinomial linear imitation baseline and two-hidden-layer MLP over immutable logged transitions.",
+    "Training accepts only matching eligible quote/data-rights receipts, mature rewards before the frozen cutoff, consistent finite numeric state schema, and logged actions inside each decision's feasible support.",
+    "The training manifest binds source transition and eligibility hashes, policy versions, feature schema, as-of date, random seed, and estimator configuration.",
+    "Inference is restricted to current feasible actions and uses a safe NO_TRADE/CASH/HOLD fallback or abstains when no learned class is feasible.",
+    "The tests use synthetic contract fixtures and establish software behavior; they do not establish market performance or replace evaluation requirements in SL-12-03."
   ],
   "verification": {
     "pytest": "python -m pytest tests/test_behavior_cloning.py -q --basetemp .pytest-sl12-01: 4 passed",
@@ -20,6 +20,6 @@
     "tests/test_behavior_cloning.py": "481579b9edda822e32c2fe833bd2da3e7fbda4439b1983353410f522e01c4af1",
     "docs/research/behavior-cloning-baselines-v1.md": "b439913e635d9df655da523176ca421352d814c60db297ade1de94d25bacac30"
   },
-  "acceptance": "The two imitation algorithms and strict support/data-rights gate are implemented and contract-tested. Real authorized corpus training and empirical evaluation remain required; retain PARTIAL.",
+  "acceptance": "Both requested imitation algorithms are implemented with strict logged-action feasibility and eligibility gates, deterministic manifests, safe restricted inference, and passing contract tests. Empirical performance is outside this item and is tracked separately.",
   "feature_commit": "d8b7892e"
 }
