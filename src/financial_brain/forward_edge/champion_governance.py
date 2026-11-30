@@ -33,7 +33,9 @@ class PaperRollbackOMS(Protocol):
     def cancel_paper_orders(self, client_ids: tuple[str, ...]) -> Mapping[str, tuple[str, str]]: ...
 
 
-AUTO_ROLLBACK_TRIGGERS = frozenset({"DRIFT", "OUTAGE", "ACCOUNTING_MISMATCH", "MANUAL_PAUSE"})
+AUTO_ROLLBACK_TRIGGERS = frozenset({
+    "DRIFT", "OUTAGE", "ACCOUNTING_MISMATCH", "MANUAL_PAUSE", "NET_VALUE_DEGRADATION",
+})
 FINANCIAL_ROLLBACK_TRIGGERS = frozenset({"DAILY_LOSS_LIMIT", "DRAWDOWN_LIMIT"})
 CHANGE_TYPES = frozenset({"PROMOTION", "DOWNGRADE", "HUMAN_EXCEPTION"})
 TERMINAL_ORDER_STATES = frozenset({
@@ -314,6 +316,8 @@ class ChampionGovernanceStore:
                 raise ChampionGovernanceError("financial rollback evidence must come from its hard-limit snapshot")
         elif financial_snapshot is not None:
             raise ChampionGovernanceError("financial snapshot is only valid for a financial hard-limit trigger")
+        elif trigger == "NET_VALUE_DEGRADATION" and evidence_manifest_sha256 is None:
+            raise ChampionGovernanceError("net-value rollback requires a degradation decision digest")
         elif evidence_manifest_sha256 is not None and (
                 len(evidence_manifest_sha256) != 64
                 or any(char not in "0123456789abcdef" for char in evidence_manifest_sha256)):
