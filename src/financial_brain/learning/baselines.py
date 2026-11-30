@@ -219,6 +219,96 @@ class ThresholdedForecastBaseline:
 
 
 @dataclass(frozen=True, slots=True)
+class BuyHoldSellStopBaseline:
+    """Deterministic long-only threshold policy with fixed stop, target, and time exit."""
+
+    baseline_id: str
+    instrument_id: str
+    signal_feature: str
+    current_price_feature: str
+    entry_price_feature: str
+    held_bars_feature: str
+    buy_threshold: float
+    sell_threshold: float
+    quantity: Decimal
+    position_id: str
+    stop_loss_fraction: float
+    take_profit_fraction: float
+    maximum_holding_bars: int
+
+    def __post_init__(self) -> None:
+        if not all(value.strip() for value in (self.baseline_id, self.instrument_id,
+                                               self.signal_feature, self.current_price_feature,
+                                               self.entry_price_feature, self.held_bars_feature,
+                                               self.position_id)):
+            raise BaselineError("buy/hold/sell policy IDs and feature names are required")
+        for name in ("buy_threshold", "sell_threshold"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not math.isfinite(value):
+                raise BaselineError(f"{name} must be finite")
+        if self.buy_threshold <= self.sell_threshold:
+            raise BaselineError("buy threshold must be greater than sell threshold")
+        for name in ("stop_loss_fraction", "take_profit_fraction"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not math.isfinite(value) or value <= 0:
+                raise BaselineError(f"{name} must be finite and positive")
+        if self.stop_loss_fraction >= 1:
+            raise BaselineError("stop-loss fraction must be less than one")
+        if not isinstance(self.quantity, Decimal) or not self.quantity.is_finite() or self.quantity <= 0:
+            raise BaselineError("fixed policy quantity must be positive Decimal")
+        if type(self.maximum_holding_bars) is not int or self.maximum_holding_bars < 1:
+            raise BaselineError("maximum_holding_bars must be a positive integer")
+
+    def choose(self, observation: TradingObservation) -> PolicyChoice:
+        if not isinstance(observation, TradingObservation):
+            raise BaselineError("baseline requires a typed point-in-time observation")
+        holding = Decimal(str(observation.holdings.get(self.instrument_id, Decimal(0))))
+        raw_signal = observation.market_features.get(self.signal_feature)
+        if isinstance(raw_signal, bool) or not isinstance(raw_signal, (int, float)) \
+                or not math.isfinite(raw_signal):
+            return PolicyChoice(PolicyAction.ABSTAIN if holding == 0 else PolicyAction.HOLD,
+                                (PolicyAction.ABSTAIN,) if holding == 0 else
+                                (PolicyAction.ABSTAIN, PolicyAction.HOLD),
+                                "BUY_HOLD_SELL_SIGNAL_UNAVAILABLE")
+        if holding < 0:
+            return PolicyChoice(PolicyAction.HOLD, (PolicyAction.ABSTAIN, PolicyAction.HOLD),
+                                "SHORT_POSITION_OUTSIDE_LONG_ONLY_BASELINE")
+        if holding == 0:
+            if raw_signal >= self.buy_threshold:
+                return PolicyChoice(PolicyAction.ENTER_LONG,
+                                    (PolicyAction.ABSTAIN, PolicyAction.ENTER_LONG),
+                                    "BUY_THRESHOLD_MET", self.instrument_id, self.quantity)
+            return PolicyChoice(PolicyAction.ABSTAIN, (PolicyAction.ABSTAIN,), "CASH_BELOW_BUY_THRESHOLD")
+        price = observation.market_features.get(self.current_price_feature)
+        entry_price = observation.market_features.get(self.entry_price_feature)
+        held_bars = observation.market_features.get(self.held_bars_feature)
+        if (isinstance(price, bool) or not isinstance(price, (int, float)) or not math.isfinite(price)
+                or price <= 0 or isinstance(entry_price, bool)
+                or not isinstance(entry_price, (int, float)) or not math.isfinite(entry_price)
+                or entry_price <= 0 or type(held_bars) is not int or held_bars < 0):
+            return PolicyChoice(PolicyAction.HOLD, (PolicyAction.ABSTAIN, PolicyAction.HOLD),
+                                "EXIT_DATA_UNAVAILABLE_HOLD")
+        reason = None
+        current_decimal, entry_decimal = Decimal(str(price)), Decimal(str(entry_price))
+        stop_price = entry_decimal * (Decimal(1) - Decimal(str(self.stop_loss_fraction)))
+        target_price = entry_decimal * (Decimal(1) + Decimal(str(self.take_profit_fraction)))
+        if current_decimal <= stop_price:
+            reason = "FIXED_STOP_LOSS"
+        elif current_decimal >= target_price:
+            reason = "FIXED_TAKE_PROFIT"
+        elif held_bars >= self.maximum_holding_bars:
+            reason = "FIXED_TIME_STOP"
+        elif raw_signal <= self.sell_threshold:
+            reason = "SELL_THRESHOLD_MET"
+        if reason is None:
+            return PolicyChoice(PolicyAction.HOLD, (PolicyAction.ABSTAIN, PolicyAction.HOLD),
+                                "SIGNAL_WITHIN_HOLD_BAND")
+        return PolicyChoice(PolicyAction.CLOSE_POSITION,
+                            (PolicyAction.ABSTAIN, PolicyAction.CLOSE_POSITION), reason,
+                            self.instrument_id, abs(holding), self.position_id)
+
+
+@dataclass(frozen=True, slots=True)
 class BaselineEpisodeResult:
     baseline_id: str
     simulator_id: str
@@ -323,5 +413,6 @@ def run_admissible_threshold_episode(
 
 __all__ = ["BaselineEpisodeResult", "BaselineError", "BroadMarketBuyHoldBaseline",
            "DeterministicBaseline", "FixedThresholdBaseline", "MomentumEntryBaseline",
-           "NoTradeBaseline", "ThresholdedForecastBaseline", "VolatilityScaledBuyHoldBaseline",
+           "BuyHoldSellStopBaseline", "NoTradeBaseline", "ThresholdedForecastBaseline",
+           "VolatilityScaledBuyHoldBaseline",
            "run_admissible_threshold_episode", "run_baseline_episode"]

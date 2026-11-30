@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from financial_brain.agents.contracts import EvidenceRef
 from financial_brain.learning.baselines import (
+    BuyHoldSellStopBaseline,
     BroadMarketBuyHoldBaseline,
     FixedThresholdBaseline,
     MomentumEntryBaseline,
@@ -157,3 +158,83 @@ def test_forecast_baseline_falls_back_to_cash_when_any_admissibility_gate_fails(
     assert choices[0].action is PolicyAction.ABSTAIN
     assert choices[0].reason_code == "RISK_GATE_DENIED_EXECUTION_NOT_FEASIBLE"
     assert result.net_reward_inr == Decimal(0)
+
+
+def test_buy_hold_sell_baseline_applies_frozen_threshold_stop_target_and_time_exits():
+    policy = BuyHoldSellStopBaseline(
+        "fixed-exit-v1", "NSE:INFY", "score", "price", "entry_price", "held_bars",
+        0.7, 0.3, Decimal(2), "position-1", 0.05, 0.10, 8,
+    )
+
+    def state(identifier, *, score, holding=Decimal(0), price=100.0, entry=100.0, bars=0):
+        return TradingObservation(
+            identifier, NOW, {"score": score, "price": price, "entry_price": entry,
+                              "held_bars": bars}, {"NSE:INFY": holding}, Decimal("100000"),
+            0.0, (), 60, DataHealth.HEALTHY, {"uncertainty": 0.1},
+            (EvidenceRef(identifier, "a" * 64, NOW, "fixed-exit-fixture"),),
+        )
+
+    assert policy.choose(state("cash", score=0.5)).reason_code == "CASH_BELOW_BUY_THRESHOLD"
+    entry = policy.choose(state("buy", score=0.8))
+    assert entry.action is PolicyAction.ENTER_LONG
+    assert entry.quantity == Decimal(2)
+    stop = policy.choose(state("stop", score=0.8, holding=Decimal(2), price=95.0, bars=1))
+    target = policy.choose(state("target", score=0.8, holding=Decimal(2), price=110.0, bars=1))
+    time_stop = policy.choose(state("time", score=0.8, holding=Decimal(2), price=100.0, bars=8))
+    sell = policy.choose(state("sell", score=0.2, holding=Decimal(2), price=100.0, bars=1))
+    assert [stop.reason_code, target.reason_code, time_stop.reason_code, sell.reason_code] == [
+        "FIXED_STOP_LOSS", "FIXED_TAKE_PROFIT", "FIXED_TIME_STOP", "SELL_THRESHOLD_MET",
+    ]
+    for observation, choice in ((state("stop-check", score=0.8, holding=Decimal(2), price=95.0, bars=1), stop),
+                                (state("target-check", score=0.8, holding=Decimal(2), price=110.0, bars=1), target),
+                                (state("time-check", score=0.8, holding=Decimal(2), bars=8), time_stop),
+                                (state("sell-check", score=0.2, holding=Decimal(2), bars=1), sell)):
+        choice.validate_for(observation)
+
+
+def test_buy_hold_sell_baseline_runs_entry_and_exit_through_shared_stepper():
+    policy = BuyHoldSellStopBaseline(
+        "fixed-exit-v1", "NSE:INFY", "score", "price", "entry_price", "held_bars",
+        0.7, 0.3, Decimal(2), "position-1", 0.05, 0.10, 8,
+    )
+    initial = TradingObservation(
+        "entry-state", NOW,
+        {"score": 0.8, "price": 100.0, "entry_price": 100.0, "held_bars": 0},
+        {}, Decimal("100000"), 0.0, (), 60, DataHealth.HEALTHY, {"uncertainty": 0.1},
+        (EvidenceRef("entry-state", "a" * 64, NOW, "fixed-exit-fixture"),),
+    )
+    seen = []
+
+    def stepper(state, choice):
+        seen.append(choice)
+        next_at = state.observed_at_utc + timedelta(minutes=1)
+        if choice.action is PolicyAction.ENTER_LONG:
+            following = TradingObservation(
+                "target-state", next_at,
+                {"score": 0.8, "price": 110.0, "entry_price": 100.0, "held_bars": 1},
+                {"NSE:INFY": Decimal(2)}, Decimal("99800"), 0.0, (), 60,
+                DataHealth.HEALTHY, {"uncertainty": 0.1},
+                (EvidenceRef("target-state", "b" * 64, next_at, "fixed-exit-fixture"),),
+            )
+        else:
+            following = TradingObservation(
+                "closed-state", next_at, state.market_features, {}, Decimal("100020"),
+                0.0, (), 60, DataHealth.HEALTHY, {"uncertainty": 0.1},
+                (EvidenceRef("closed-state", "c" * 64, next_at, "fixed-exit-fixture"),),
+            )
+        transition = RealizedTransition(
+            state, choice, following, next_at,
+            Decimal("25") if choice.action is PolicyAction.CLOSE_POSITION else Decimal(0),
+            Decimal("5") if choice.action is not PolicyAction.ABSTAIN else Decimal(0),
+            EvidenceRef("settled-ledger-reward", "d" * 64, next_at, "shared-paper-simulator"),
+        )
+        return transition, choice.action is PolicyAction.CLOSE_POSITION
+
+    result = run_baseline_episode(
+        policy=policy, simulator_id="shared-paper-sim-v1", initial_observation=initial,
+        stepper=stepper, maximum_steps=2,
+    )
+    assert result.terminal
+    assert result.simulator_id == "shared-paper-sim-v1"
+    assert result.net_reward_inr == Decimal("15")
+    assert [row.reason_code for row in seen] == ["BUY_THRESHOLD_MET", "FIXED_TAKE_PROFIT"]
