@@ -1,0 +1,38 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "PA-18-13",
+  "assessment": "COMPLETE",
+  "commit": "cb6dd429",
+  "delivered": [
+    "The OMS uses deterministic client IDs and durable journaling so repeating an identical intent returns the original order instead of sending another placement.",
+    "A placement timeout remains UNKNOWN; subsequent broker order-book polling matches the broker ID or client tag. Missing acknowledgement is not converted into a retry; after the configured unknown grace, NOT_FOUND is terminal for that client ID.",
+    "A separate broker reconciliation module compares broker-reported positions with journal fills plus a captured baseline in every managed symbol. A mismatch is journaled and trips the kill switch/demotes rollout; broker orders are canceled where possible.",
+    "Added regression assertions that resubmitting the exact intent while UNKNOWN or after NOT_FOUND does not create another broker order."
+  ],
+  "remaining": [],
+  "scope_limitations": [
+    "The broker-write path is disabled in this release and no live-account reconciliation result is claimed. Actual account use still requires separate broker, compliance, data-rights and owner approvals; this checklist item records the implemented fail-closed reconciliation and retry behavior."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_oms.py -q --basetemp .pytest-broker-reconcile-full: 35 passed.",
+    "targeted_unknown_cases": "Timeout-by-tag, unknown-not-found and reconciliation-mismatch tests: 3 passed; the two unknown tests assert no implicit second placement.",
+    "static_review": "Verified OMS deterministic idempotency, UNKNOWN polling/tag resolution, position comparison, mismatch kill-switch and rollout demotion paths in source.",
+    "source_inventory": "993 Python files inventoried; current.",
+    "dependency_graph": "Forward-engine dependency graph check passed.",
+    "diff_check": "git diff --check: passed."
+  },
+  "files_sha256": {
+    "src/financial_brain/execution/oms/engine.py": "abb9c34212d79afc5b83685ba1241204d2b0076b0ab9185c6f16d5c1e0951508",
+    "src/financial_brain/execution/oms/journal.py": "fc255efeb1ff8609308d1df14a494ef5053dc63a167eace5981350dff2128d54",
+    "src/financial_brain/execution/oms/reconcile.py": "24c5a9c212d78c8cfcd6ab7d7495df0e34487e717b25229110827609d7c80c65",
+    "src/financial_brain/execution/oms/model.py": "064cebba711e6969f42eba7c9b31faab9c982b738e5bd083a7aa426c781cde8f",
+    "src/financial_brain/execution/oms/kite_broker.py": "38c97d99eb4c690829f4ea90891da7cf6b5293ff584d24e72546efe9d0bd592d",
+    "src/financial_brain/execution/oms/killswitch.py": "043ebdbe4969b7c9c2bc462531f09b0f4e31fc4df7d01a754ea13900a105d5c3",
+    "tests/test_oms.py": "914c0682ddf348d8efa2076c9f45cc6b8bd4142b561d5c7dfdef009f68357e6f",
+    "docs/RUNBOOK-LIVE.md": "a2a731e173d9d9381f927274faed526b7124dc20108c7fc46ae877f457b85081",
+    "docs/edge-program/rollback-safe-hold-contract.md": "0368551110eac2270df9c6d15f0eed76154f159dea032a3d409fd721c44f99a3",
+    "docs/edge-program/source-inventory.v2.json": "0198b22c1c56f5c3886c4c01a1a9ce3d8ad99ffcfdf6b16afbb8306f4bc902b1",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "ea22adb3aa8490523e090101dac7d2edcf932dda597f8ad4fc834e6eed9c16b5"
+  },
+  "acceptance": "A later broker account can be checked against durable OMS order/fill/position evidence; unknown acknowledgements stay unreplayed until broker status is verified, and account mismatches force a fail-closed stop."
+}

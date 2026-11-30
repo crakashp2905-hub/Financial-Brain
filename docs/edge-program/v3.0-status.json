@@ -13329,12 +13329,28 @@
     {
       "id": "PA-18-13",
       "text": "Maintain an independent broker post-trade reconciler for any later live account, and refuse resend after unknown acknowledgement until order status is verified.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "OMS order placement uses deterministic client IDs and a durable journal; a timed-out acknowledgement remains UNKNOWN and is polled by broker ID/tag, without implicit resend. The separate broker reconciler compares positions against journal fills plus baseline and trips kill/demotion on mismatch.",
+        "Acceptance artifact: docs/edge-program/PA-18-13-broker-reconciliation-acceptance-2026-11-30.json (SHA-256 62ef95dee5a8f317414520d7af853b663240399dbf9ad9a7356e0c740747a12a)."
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T15:50:56Z",
+      "commit": "cb6dd429",
+      "test_evidence": [
+        "python -m pytest tests/test_oms.py -q --basetemp .pytest-broker-reconcile-full: 35 passed.",
+        "Focused timeout/unknown-not-found/reconciliation-mismatch cases: 3 passed, including explicit no-resend assertions.",
+        "Source inventory, dependency graph and diff checks passed."
+      ],
+      "test_result": "The existing OMS refuses an implicit duplicate for the same timed-out or terminal unknown intent, resolves unknown order state against the broker order book, and reconciles managed positions; mismatches persist and trigger safety stop/demotion. No live account result is claimed.",
+      "artifact_hash": "62ef95dee5a8f317414520d7af853b663240399dbf9ad9a7356e0c740747a12a",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-18-13-broker-reconciliation-acceptance-2026-11-30.json",
+          "sha256": "62ef95dee5a8f317414520d7af853b663240399dbf9ad9a7356e0c740747a12a"
+        }
+      ]
     },
     {
       "id": "PA-18-14",
@@ -26038,7 +26054,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T15:45:50Z",
+    "as_of_utc": "2026-11-30T15:50:56Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -26745,6 +26761,7 @@
       "PA-18-07",
       "PA-18-08",
       "PA-18-09",
+      "PA-18-13",
       "PA-18-14",
       "PA-18-15",
       "PA-18-16",
@@ -27243,15 +27260,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1202,
+    "audited_count": 1203,
     "status_counts": {
-      "COMPLETE": 202,
+      "COMPLETE": 203,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 989,
-      "UNASSESSED": 176
+      "UNASSESSED": 175
     },
-    "verified_complete_count": 202,
+    "verified_complete_count": 203,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -27489,15 +27506,16 @@
       "tests/test_constrained_mdp.py",
       "docs/edge-program/PA-18-16-production-launch-gate-acceptance-2026-11-30.json",
       "docs/edge-program/PA-18-15-public-claim-labels-acceptance-2026-11-30.json",
-      "docs/edge-program/PA-18-14-staged-rollback-acceptance-2026-11-30.json"
+      "docs/edge-program/PA-18-14-staged-rollback-acceptance-2026-11-30.json",
+      "docs/edge-program/PA-18-13-broker-reconciliation-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1202 of 1378 items assessed; 202 COMPLETE, 989 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 176 UNASSESSED."
+    "evidence_update": "Current snapshot: 1203 of 1378 items assessed; 203 COMPLETE, 989 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 175 UNASSESSED."
   },
   "counts_by_status": {
-    "COMPLETE": 202,
+    "COMPLETE": 203,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 989,
-    "UNASSESSED": 176
+    "UNASSESSED": 175
   }
 }
