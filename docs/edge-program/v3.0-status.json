@@ -14904,7 +14904,7 @@
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-30T18:57:28Z",
-      "commit": null,
+      "commit": "c842946e",
       "test_evidence": [
         "python -m pytest -q tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_research_outcomes.py tests/test_research_campaign.py tests/test_learning_lifecycle.py tests/test_learning_forward_edge_adapter.py tests/test_forward_edge_claim_tier.py: 62 passed, including campaign-to-ledger linkage and adjacent CLI/archive compatibility.",
         "Ruff passed on lifecycle, campaign, and their focused tests.",
@@ -15195,7 +15195,7 @@
       ],
       "blocker": "PolicyRegistry, production evaluator and downstream report renderers do not yet consume one shared lifecycle/claim stream; trusted runtime custody for stronger tiers is not integrated.",
       "last_audited_at_utc": "2026-11-30T18:57:28Z",
-      "commit": null,
+      "commit": "c842946e",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-14-forward-edge-claim-adapter-acceptance-2026-11-29.json",
@@ -15293,7 +15293,7 @@
       ],
       "blocker": "Production evaluator, policy registry, paper-book outcome flow, downstream renderers and runtime-custody tier verification remain separate or unintegrated.",
       "last_audited_at_utc": "2026-11-30T18:57:28Z",
-      "commit": null,
+      "commit": "c842946e",
       "test_evidence": [
         "python -m pytest -q tests/test_forward_edge_claim_tier.py tests/test_learning_forward_edge_adapter.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_research_outcomes.py: 49 passed.",
         "Ruff and mypy passed on changed adapter, campaign and archive modules."
