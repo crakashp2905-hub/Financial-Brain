@@ -1,0 +1,43 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-19-01",
+  "title": "Predeclare a minimum acceptable economic outcome before prospective observation",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T23:30:56Z",
+  "implementation_commit": "3b643270",
+  "acceptance": [
+    "forward_edge.evidence_stats.promotion_verdict requires net daily-alpha inputs, an independent-forward claim tier, a declared sample design, and a positive Newey-West lower bound.",
+    "The inference-plan and research-look registries bind the tested candidate family and dataset before outcome access; the precision plan requires registration before the eligible cohort starts.",
+    "A clear synthetic positive effect with registered inference can pass the research gate, while a positive mean whose dependence-aware interval crosses zero is not promoted.",
+    "The gate also requires cost stress, null separation, drawdown, regime concentration, evidence fidelity, falsification checks and the minimum independent-session count."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/evidence_stats.py": "ae4d942f00bae4929739052cdc6ca6603e34f5843155e84486b0dc1298980501",
+    "src/financial_brain/forward_edge/precision_gate.py": "03e0f4b41bfca9ec6c2297afda9d7ee812f9501f07d585d48e92d8a6ad38a16b",
+    "tests/test_forward_edge_f08.py": "9ac3a26c768b1c23b6a96e698fb7edfa88b312f937b8368a51063b110a34fc7f",
+    "tests/test_forward_edge_precision_gate.py": "dd328c450c33ab39e3cf209381c6bc172d586f3e19a3bf808f7cdfdebfc797be"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_forward_edge_f08.py tests/test_forward_edge_precision_gate.py -q --basetemp .pytest-pa1901-final",
+      "exit_code": 0,
+      "result": "47 passed in 14.48s."
+    },
+    {
+      "command": "ruff check src/financial_brain/forward_edge/evidence_stats.py src/financial_brain/forward_edge/precision_gate.py tests/test_forward_edge_f08.py tests/test_forward_edge_precision_gate.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/forward_edge/evidence_stats.py src/financial_brain/forward_edge/precision_gate.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "limitations": [
+    "This is a strategy-level research gate over caller-supplied net-alpha series; an authenticated, portfolio-level prospective paper ledger is not wired to it.",
+    "Passing synthetic tests proves only the decision contract, not that any strategy has a positive economic outcome or that its cost/baseline inputs are empirically calibrated.",
+    "The threshold is currently fixed at a positive lower confidence bound above zero; a separately justified nonzero owner-approved minimum economic hurdle is not represented in the unified portfolio report."
+  ]
+}

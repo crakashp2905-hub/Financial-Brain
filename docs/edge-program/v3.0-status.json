@@ -13533,12 +13533,29 @@
     {
       "id": "PA-19-01",
       "text": "Define a minimum acceptable economic outcome **before** prospective observation: positive portfolio net excess after execution costs with a dependence-aware lower uncertainty bound above zero or another justified predeclared threshold.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/forward_edge/evidence_stats.py::promotion_verdict and the registered inference/precision gates require preregistration, an independent-forward tier, minimum session evidence, and a positive Newey-West lower bound after cost/risk gates.",
+        "tests/test_forward_edge_f08.py covers successful registered inference and blocks a positive mean whose dependence-aware interval includes zero; the precision-plan tests enforce registration before eligible observations.",
+        "Acceptance artifact: docs/edge-program/PA-19-01-economic-outcome-acceptance-2026-11-30.json (SHA-256 7322ed300cd1d179af75292947a1d8fdd553d9ff49dae1aca58fff86451b50e7)."
+      ],
+      "blocker": "Partial: the gate consumes caller-supplied strategy net alpha and is not wired to authenticated prospective portfolio paper-ledger outcomes or empirically calibrated owner hurdle values.",
+      "last_audited_at_utc": "2026-11-30T23:30:56Z",
+      "commit": "3b643270",
+      "test_evidence": [
+        "python -m pytest tests/test_forward_edge_f08.py tests/test_forward_edge_precision_gate.py -q --basetemp .pytest-pa1901-final: 47 passed.",
+        "Ruff on the inference and precision gates and their focused tests: passed.",
+        "Mypy on both gate modules: passed."
+      ],
+      "test_result": "47 targeted dependence-aware promotion and preregistered precision tests passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-19-01-economic-outcome-acceptance-2026-11-30.json",
+          "sha256": "7322ed300cd1d179af75292947a1d8fdd553d9ff49dae1aca58fff86451b50e7"
+        }
+      ],
+      "artifact_hash": "7322ed300cd1d179af75292947a1d8fdd553d9ff49dae1aca58fff86451b50e7"
     },
     {
       "id": "PA-19-02",
@@ -26316,7 +26333,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T23:24:09Z",
+    "as_of_utc": "2026-11-30T23:30:56Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27029,6 +27046,7 @@
       "PA-18-14",
       "PA-18-15",
       "PA-18-16",
+      "PA-19-01",
       "PA-19-13",
       "PA-19-14",
       "SL-00-01",
@@ -27527,13 +27545,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1208,
+    "audited_count": 1209,
     "status_counts": {
       "COMPLETE": 205,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 992,
-      "UNASSESSED": 170
+      "PARTIAL": 993,
+      "UNASSESSED": 169
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27784,14 +27802,14 @@
       "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json",
       "docs/edge-program/SL-25-08-risk-monotonicity-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1208 of 1378 assessed; 205 COMPLETE, 992 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 170 UNASSESSED."
+    "evidence_update": "Current snapshot: 1209 of 1378 assessed; 205 COMPLETE, 993 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 169 UNASSESSED."
   },
   "counts_by_status": {
     "COMPLETE": 205,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 992,
-    "UNASSESSED": 170
+    "PARTIAL": 993,
+    "UNASSESSED": 169
   },
-  "evidence_update": "Current snapshot: 1208 of 1378 assessed; 205 COMPLETE, 992 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 170 UNASSESSED."
+  "evidence_update": "Current snapshot: 1209 of 1378 assessed; 205 COMPLETE, 993 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 169 UNASSESSED."
 }
