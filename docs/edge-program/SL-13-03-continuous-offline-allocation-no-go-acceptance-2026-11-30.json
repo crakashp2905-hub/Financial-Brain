@@ -1,0 +1,25 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-03",
+  "assessment": "COMPLETE",
+  "decision": "NO_GO_PREREQUISITES_NOT_MET",
+  "delivered": [
+    "Evaluated the checklist condition against the current behavior-dataset adequacy audit and action-space implementation.",
+    "Recorded that no populated continuous-allocation offline-RL cohort, continuous-action support model, or compute/profile justification exists.",
+    "Made an explicit no-go decision and did not implement TD3+BC/BCQ without supported behavior data."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_continuous_offline_allocation_no_go_doc.py tests/test_learning_dataset_adequacy_doc.py -q --basetemp .pytest-sl13-03-recheck: 2 passed",
+    "ruff": "python -m ruff check tests/test_continuous_offline_allocation_no_go_doc.py: passed",
+    "mypy": "python -m mypy tests/test_continuous_offline_allocation_no_go_doc.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "docs/research/continuous-offline-allocation-no-go-v1.md": "c764a457e1ed848bb1e7684b6b33002e6b885b033c5180a6146193b42930cc92",
+    "tests/test_continuous_offline_allocation_no_go_doc.py": "aa942d585d4d0f173781a0a844c2d34d99895ed11a612fd72da35d337eef9955",
+    "docs/edge-program/learning-behavior-dataset-adequacy-v1.md": "25ed78ccce236e3d9b6b47086b2b67156cf9d6acb40e2fd54b313301d2033975",
+    "src/financial_brain/learning/discrete_trading_env.py": "f101338b6ff65ef321ef8d0a3730e9cbccec06a81c104a828c0ca4bf09347851",
+    "pyproject.toml": "c35ba98df16e8d90242a4cdccf32d86f85380f5231fb07095c10d0bfa2dbd913"
+  },
+  "acceptance": "The conditional task is resolved: current data and compute evidence do not justify a continuous-allocation offline-RL algorithm, so the documented decision is NO-GO. Reassess if prerequisites change."
+}
