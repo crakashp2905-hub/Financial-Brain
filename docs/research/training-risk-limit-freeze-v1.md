@@ -13,10 +13,12 @@ integration. Callers still need to persist the state, consult the configured
 trust roots, and halt on verification failure. An approved change is visible
 and audited; it does not imply that the change is safe or calibrated.
 
-The tabular IQL trainer now accepts an optional frozen risk-limit training state
-and includes its verified chain head and current configuration hash in the
-learner report digest. If the chain includes a limit change, the trainer
-requires the external trusted actor public keys and re-verifies the retained
-signed approval receipt before and after fitting. Reports trained without this
-state remain explicitly unbound to these risk controls. Durable restart and
-production trust-root wiring are still outstanding.
+The tabular IQL trainer now accepts a frozen risk-limit training state and
+includes its verified chain head and current configuration hash in the learner
+report digest. If the chain includes a limit change, the trainer requires
+external trusted actor public keys and re-verifies the retained signed approval
+receipt before and after fitting. `RiskLimitTrainingStateStore` persists
+immutable hash-chained snapshots in SQLite, restores the latest valid state,
+and rechecks signatures before a resumed fit. Reports trained without this
+state remain explicitly unbound to these risk controls. Deployment trust-root
+wiring and mandatory enforcement across every trainer are still outstanding.

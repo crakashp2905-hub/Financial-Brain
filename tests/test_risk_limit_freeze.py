@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import sqlite3
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
@@ -16,6 +17,7 @@ from financial_brain.forward_edge.approvals import (
 from financial_brain.learning.risk_limit_freeze import (
     RiskLimitConfiguration,
     RiskLimitFreezeError,
+    RiskLimitTrainingStateStore,
     record_risk_limits_for_epoch,
     start_risk_limit_training,
     verify_risk_limit_training_state,
@@ -111,3 +113,43 @@ def test_training_state_verifier_detects_event_tampering_and_bad_epoch_order():
     with pytest.raises(RiskLimitFreezeError, match="contiguous"):
         record_risk_limits_for_epoch(state, epoch=2, configuration=limits,
                                      occurred_at=T0 + timedelta(seconds=2))
+
+
+def test_append_only_store_restores_signed_limit_chain_for_iql_restart(tmp_path):
+    key = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+    public = key.public_key().public_bytes(serialization.Encoding.Raw,
+                                           serialization.PublicFormat.Raw)
+    trusted = {"owner-42": public}
+    old = RiskLimitConfiguration.create({"max_daily_loss_inr": 1000})
+    new = RiskLimitConfiguration.create({"max_daily_loss_inr": 800})
+    state = start_risk_limit_training(training_id="durable-training", initial_limits=old,
+                                      started_at=T0)
+    store = RiskLimitTrainingStateStore(tmp_path / "risk-limits.sqlite", trusted_actor_public_keys=trusted)
+    first_hash = store.save(state)
+    approval = _signed_change(training_id="durable-training", previous_sha=old.sha256,
+                              new_sha=new.sha256, epoch=0, private_key=key)
+    changed = record_risk_limits_for_epoch(
+        state, epoch=0, configuration=new, occurred_at=T0 + timedelta(seconds=2),
+        approval=approval, trusted_actor_public_keys=trusted,
+    )
+    changed_hash = store.save(changed)
+    assert first_hash != changed_hash
+    restored = store.load("durable-training")
+    assert restored == changed
+    learner = fit_tabular_iql((IQLTransition("s", "A", 1.0, None, True),),
+                               risk_limit_training_state=restored,
+                               trusted_actor_public_keys=trusted, iterations=2)
+    assert learner.risk_limit_state_sha256 is not None
+    with sqlite3.connect(str(store.path)) as connection:
+        with pytest.raises(sqlite3.IntegrityError, match="immutable"):
+            connection.execute(
+                "UPDATE risk_limit_training_snapshots SET snapshot_json='{}' WHERE training_id=?",
+                ("durable-training",),
+            )
+    store.close()
+
+    untrusted = RiskLimitTrainingStateStore(tmp_path / "risk-limits.sqlite",
+                                            trusted_actor_public_keys={"owner-42": b"x" * 32})
+    with pytest.raises(RiskLimitFreezeError, match="signature"):
+        untrusted.load("durable-training")
+    untrusted.close()
