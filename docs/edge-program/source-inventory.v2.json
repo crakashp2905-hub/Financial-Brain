@@ -13914,17 +13914,21 @@
         "datetime",
         "duckdb",
         "financial_brain.forward_edge.evidence_labels",
+        "forward_edge.approvals",
+        "forward_edge.operational_authorization",
         "hashlib",
+        "inspect",
         "json",
         "options",
         "options_runner",
-        "pathlib"
+        "pathlib",
+        "typing"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Paper",
       "parse_status": "ok",
       "source": "src/financial_brain/paper/options_forward.py",
-      "source_sha256": "55d29bd288ab7bbd7a50373d450c2d8ca4740d1c3530c3d23bbc8dea5e26013f",
+      "source_sha256": "393e74adfa672e6d71fb56914b08a6ed23bd7b500eb7b9562f9e0b969e6618e0",
       "test_paths": []
     },
     {

@@ -337,12 +337,14 @@
         "src/financial_brain/paper/intraday_runner.py",
         "src/financial_brain/paper/intraday.py",
         "src/financial_brain/cli.py",
+        "src/financial_brain/paper/options_forward.py",
         "tests/test_operational_authorization.py",
         "tests/test_phase5_intraday_runner.py",
         "tests/test_phase5_intraday_paper.py",
+        "tests/test_paper_options_forward.py",
         "docs/edge-program/paper-operational-authorization-contract.md"
       ],
-      "boundary": "Exact-scope signed human approval binds a frozen paper-session plan, hashed capital-source evidence, allocated capital, hard loss limits, session window and hashed emergency runbook, independently of strategy validation scores. ForwardSessionRunner enforces this for LIVE_PAPER start/restart and trade-entry decisions/orders with a process-local latch while allowing monitoring and exits. Legacy paper-intraday live mode requires the same exact-scope plan before ledger creation or quote polling, revalidates at market open, applies approved capital/loss limits, and halts new entries at session end while managing exits. Emits no broker order. Options paths remain unwired; source/runbook documents are not independently authenticated, emergency procedures are not fully executed/drilled, and deployed identity lifecycle remains external."
+      "boundary": "Exact-scope signed human approval binds a frozen paper-session plan, hashed capital-source evidence, allocated capital, hard loss limits, session window and hashed emergency runbook, independently of strategy validation scores. ForwardSessionRunner enforces this for LIVE_PAPER start/restart and trade-entry decisions/orders with a process-local latch while allowing monitoring and exits. Legacy paper-intraday live mode requires the same exact-scope plan before ledger creation or quote polling, revalidates at market open, applies approved capital/loss limits, and halts new entries at session end while managing exits. Prospective options_forward intents require per-intent signed plans, persist authorization proof, reserve overlap risk against account/session limits and reject premium debit above the approved per-trade cap. Emits no broker order. Separate derivatives-subledger package/fill APIs remain unbound; source/runbook documents are not independently authenticated, emergency procedures are not fully executed/drilled, and deployed identity lifecycle remains external."
     },
     {
       "id": "paper_champion_staged_rollback",
