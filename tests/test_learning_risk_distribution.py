@@ -1,8 +1,11 @@
 import pytest
+from datetime import date, timedelta
 
 from financial_brain.learning.risk_distribution import (
     DistributionalRiskError,
     episode_cvar_with_uncertainty,
+    ChronologicalPortfolioEpisode,
+    chronological_block_cvar_with_uncertainty,
     quantile_bellman_targets,
     quantile_huber_loss,
 )
@@ -44,3 +47,30 @@ def test_episode_cvar_refuses_thin_tail_and_nonfinite_returns():
         episode_cvar_with_uncertainty((0.0,) * 19)
     with pytest.raises(DistributionalRiskError, match="finite"):
         episode_cvar_with_uncertainty((0.0,) * 19 + (float("inf"),))
+
+
+def test_chronological_block_cvar_is_seeded_and_preserves_tail_estimate():
+    episodes = tuple(
+        ChronologicalPortfolioEpisode(date(2020, 1, 1) + timedelta(days=index),
+                                      0.01 if index % 7 else -0.08,
+                                      "HIGH_VOL" if index % 7 == 0 else "NORMAL")
+        for index in range(70)
+    )
+    first = chronological_block_cvar_with_uncertainty(episodes, block_size=5,
+                                                      bootstrap_samples=300, seed=9)
+    second = chronological_block_cvar_with_uncertainty(episodes, block_size=5,
+                                                       bootstrap_samples=300, seed=9)
+    assert first == second
+    assert first.method == "circular_moving_block:5"
+    assert first.episode_count == 70 and first.tail_episode_count == 4
+    assert first.cvar_loss > 0
+    assert first.lower_cvar_loss <= first.cvar_loss <= first.upper_cvar_loss
+
+
+def test_chronological_block_cvar_rejects_unordered_or_thin_sessions():
+    episodes = tuple(ChronologicalPortfolioEpisode(date(2020, 1, 1) + timedelta(days=index),
+                                                   0.0, "NORMAL") for index in range(30))
+    with pytest.raises(DistributionalRiskError, match="chronological"):
+        chronological_block_cvar_with_uncertainty((episodes[1], episodes[0], *episodes[2:]))
+    with pytest.raises(DistributionalRiskError, match="30 episodes"):
+        chronological_block_cvar_with_uncertainty(episodes[:20])
