@@ -18211,13 +18211,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Research and forward-edge tools calculate costs, capacity, and net outcomes, but no same-candidate hypothetical zero-cost upper bound versus validated base-cost benchmark classifies cost-dominated learning patterns."
+        "src/financial_brain/learning/cost_dominance.py::compare_zero_cost_upper_bound pairs each same-candidate/cohort/episode gross outcome with a base-cost debit, rejects mixed identities and duplicate episodes, and classifies cost-dominated means by pattern.",
+        "Reports optimistic zero-cost mean, base costs, after-cost mean, positive-gross outcomes erased by costs, minimum-support status, and deterministic report digest; fixtures cover main categories.",
+        "Acceptance artifact: docs/edge-program/SL-10-11-zero-cost-upper-bound-acceptance-2026-11-30.json (SHA-256 2774ec1f27d9da6deef40cd77b1438e1b0b763d29b501f602d8187d1d9877383)"
       ],
-      "blocker": "No paired zero-cost/base-cost RL pattern report; actual cost inputs also require source validation.",
-      "last_audited_at_utc": "2026-11-24T18:34:00Z",
-      "commit": "f86c6beb",
+      "blocker": "PARTIAL: the research pipeline does not yet supply cryptographically verified settled paper cost receipts and matched frozen learning episodes; dependence-aware inference and prospective cohort comparison remain unimplemented.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "e3b189dcee1798e791f83f92cb0e9664bbad8fb3",
       "test_evidence": [
-        "Source audit of forecasting nulls, walk-forward calibration, ensemble comparison, trade-admissibility and champion/trial governance; no baseline-wave integration test found."
+        "python -m pytest -q tests/test_learning_cost_dominance.py: 5 passed in 3.02s.",
+        "python -m ruff check src/financial_brain/learning/cost_dominance.py tests/test_learning_cost_dominance.py: passed.",
+        "python -m mypy src/financial_brain/learning/cost_dominance.py: passed.",
+        "git diff --check: passed."
+      ],
+      "test_result": "Paired descriptive classifications are verified on fixtures. Receipt hashes are structurally bound but not independently reconciled to the paper ledger by this module; no market performance claim follows.",
+      "artifact_hash": "2774ec1f27d9da6deef40cd77b1438e1b0b763d29b501f602d8187d1d9877383",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-10-11-zero-cost-upper-bound-acceptance-2026-11-30.json",
+          "sha256": "2774ec1f27d9da6deef40cd77b1438e1b0b763d29b501f602d8187d1d9877383"
+        }
       ]
     },
     {
