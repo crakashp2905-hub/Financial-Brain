@@ -5,22 +5,23 @@
   "delivered": [
     "Added matched-episode comparison for mean-return, mean-variance, CVaR, and downside-utility objectives.",
     "Every policy must provide gross return and costs on every identical episode; net returns are compared under shared dataset and cost-model identities.",
-    "Reports mean, variance, empirical lower-tail return, downside semivariance, and objective score; malformed or unmatched cohorts are rejected."
+    "Reports mean, variance, empirical lower-tail return, downside semivariance, and objective score; malformed or unmatched cohorts are rejected.",
+    "Each episode now repeats the frozen cost-model identity, and comparison reports separately hash every gross-return and cost-fraction row actually scored."
   ],
   "remaining": [
     "No replay runner supplies or authenticates the cohort/cost-model hashes; realistic Indian transaction cost schedules and market episodes are not connected.",
     "Objective penalties are caller-supplied; multiplicity adjustment, forward evaluation, and promotion gates remain open."
   ],
   "verification": {
-    "pytest": "python -m pytest tests/test_risk_policy_comparison.py -q --basetemp .pytest-sl14-08: 4 passed",
+    "pytest": "python -m pytest tests/test_risk_policy_comparison.py -q: 5 passed",
     "ruff": "python -m ruff check src/financial_brain/learning/risk_policy_comparison.py tests/test_risk_policy_comparison.py: passed",
     "mypy": "python -m mypy src/financial_brain/learning/risk_policy_comparison.py: passed",
     "diff_check": "git diff --check: passed"
   },
   "files_sha256": {
-    "src/financial_brain/learning/risk_policy_comparison.py": "e7a30b443ac79a7133fc1ad6cf954dbd5b5c85d63da0936caffc615108683d55",
-    "tests/test_risk_policy_comparison.py": "736b32a3b960c0027a3a76cae0ff5a210ffe314e3d8022ffe148015eacf36b04",
-    "docs/research/matched-risk-policy-comparison-v1.md": "4d798dbe31486ec0003c670f159d366ff30aa0b49fd520a8c1e65d66953ffc2b"
+    "src/financial_brain/learning/risk_policy_comparison.py": "f7683d5761228756bd7415eeb01ae0593ef497bf354b725248f8ad0027bfbca6",
+    "tests/test_risk_policy_comparison.py": "9c258c49182e3a6065b7710eac723e37e60ae6832fd11b61a9293b751ce8e231",
+    "docs/research/matched-risk-policy-comparison-v1.md": "9ec5c970de723e25b6e101bf0ed58284cbfee4738c2c361d47637ccfada2f6f1"
   },
-  "acceptance": "Matched-sample after-cost objective comparison is implemented and tested; replay integration and real-data verification remain open."
+  "acceptance": "Matched-sample after-cost objective comparison now binds both the shared cost-model identity and the exact cost/return rows scored. Authenticated replay inputs and real-data verification remain open."
 }

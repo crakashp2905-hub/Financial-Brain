@@ -20108,25 +20108,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/learning/risk_policy_comparison.py evaluates four risk-objective policies on identical episode identities, subtracting each policy cost before scoring under one declared dataset and cost-model hash.",
-        "tests/test_risk_policy_comparison.py: 4 passed, including common sample enforcement, after-cost values, mismatch rejection and sample-size/hash checks.",
-        "docs/research/matched-risk-policy-comparison-v1.md and docs/edge-program/SL-14-08-matched-risk-policy-comparison-acceptance-2026-11-30.json document implementation and empirical gaps."
+        "src/financial_brain/learning/risk_policy_comparison.py compares mean-return, mean-variance, CVaR, and downside-utility policies on the same episode identities, dataset hash, and cost-model identity.",
+        "Each row must repeat the cohort cost-model SHA; the report separately hashes all policy gross-return rows and cost fractions actually used to calculate after-cost metrics.",
+        "tests/test_risk_policy_comparison.py verifies matched support, after-cost calculations, per-episode cost-model consistency, row-hash sensitivity, and mismatch rejection.",
+        "docs/research/matched-risk-policy-comparison-v1.md and docs/edge-program/SL-14-08-matched-risk-policy-comparison-acceptance-2026-11-30.json record scope and uncompleted replay/forward requirements."
       ],
-      "blocker": "No replay runner authenticates the dataset/cost-model identities or supplies actual market episodes; penalties and tail horizon remain uncalibrated and no forward comparison exists.",
-      "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "fd740ef2c85a242e5269d4e7d8b149f181500027",
+      "blocker": "The replay runner still does not authenticate source cohort or cost-model outcomes; no forward four-policy comparison exists.",
+      "last_audited_at_utc": "2026-11-30T13:21:28Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "python -m pytest tests/test_risk_policy_comparison.py -q --basetemp .pytest-sl14-08: 4 passed.",
+        "python -m pytest tests/test_risk_policy_comparison.py -q: 5 passed.",
         "python -m ruff check src/financial_brain/learning/risk_policy_comparison.py tests/test_risk_policy_comparison.py: passed.",
         "python -m mypy src/financial_brain/learning/risk_policy_comparison.py: passed.",
         "git diff --check: passed."
       ],
-      "test_result": "Source audit: separate risk metric and allocator implementations; no same-sample policy comparison harness.",
-      "artifact_hash": "dfe77156d8f702b0eb66199fd16f841dd179dc24924404420e77b9e26659fae6",
+      "test_result": "The comparator now hashes exact episode-level gross returns and cost fractions, and rejects cost-model identity drift. Actual market replay, policy-generated outcomes, costs validated against an Indian fee schedule, and prospective comparison remain unproven.",
+      "artifact_hash": "f391910c3f8b6614867ead084e41ea5b89553042aff2b7aeb67e27409b6e35c2",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-14-08-matched-risk-policy-comparison-acceptance-2026-11-30.json",
-          "sha256": "dfe77156d8f702b0eb66199fd16f841dd179dc24924404420e77b9e26659fae6"
+          "sha256": "f391910c3f8b6614867ead084e41ea5b89553042aff2b7aeb67e27409b6e35c2"
         }
       ]
     },
@@ -25956,7 +25957,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T13:15:37Z",
+    "as_of_utc": "2026-11-30T13:21:28Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",

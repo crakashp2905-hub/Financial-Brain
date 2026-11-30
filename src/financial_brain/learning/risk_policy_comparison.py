@@ -19,6 +19,7 @@ REQUIRED_RISK_POLICIES = ("MEAN_RETURN", "MEAN_VARIANCE", "CVAR", "DOWNSIDE_UTIL
 class MatchedRiskEpisode:
     episode_id: str
     data_sha256: str
+    cost_model_sha256: str
     gross_returns: Mapping[str, float]
     cost_fractions: Mapping[str, float]
 
@@ -39,6 +40,8 @@ class MatchedRiskPolicyReport:
     cost_model_sha256: str
     episode_count: int
     episode_ids_sha256: str
+    scored_returns_sha256: str
+    scored_costs_sha256: str
     metrics: tuple[RiskPolicyMetric, ...]
     report_sha256: str
     research_only: bool = True
@@ -72,6 +75,8 @@ def compare_matched_risk_policies(*, episodes: tuple[MatchedRiskEpisode, ...],
         episode_ids.append(row.episode_id)
         if row.data_sha256 != dataset_sha256:
             raise RiskPolicyComparisonError("episode data identity does not match frozen dataset")
+        if row.cost_model_sha256 != cost_model_sha256:
+            raise RiskPolicyComparisonError("episode cost-model identity does not match frozen cost model")
         observed_hashes.add(row.data_sha256)
         if set(row.gross_returns) != set(REQUIRED_RISK_POLICIES) or set(row.cost_fractions) != set(REQUIRED_RISK_POLICIES):
             raise RiskPolicyComparisonError("every policy needs gross return and cost on every identical episode")
@@ -102,16 +107,27 @@ def compare_matched_risk_policies(*, episodes: tuple[MatchedRiskEpisode, ...],
             score = mean - downside_penalty * downside
         metrics.append(RiskPolicyMetric(policy, mean, variance, lower_tail, downside, score))
     ids_hash = hashlib.sha256(json.dumps(episode_ids, separators=(",", ":")).encode()).hexdigest()
+    scored_costs_hash = hashlib.sha256(json.dumps(
+        [(row.episode_id, {policy: row.cost_fractions[policy] for policy in REQUIRED_RISK_POLICIES})
+         for row in episodes], sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode()).hexdigest()
+    scored_returns_hash = hashlib.sha256(json.dumps(
+        [(row.episode_id, {policy: row.gross_returns[policy] for policy in REQUIRED_RISK_POLICIES})
+         for row in episodes], sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode()).hexdigest()
     body = {"schema": "fb.learning.matched_risk_policy_comparison.v1",
             "dataset_sha256": dataset_sha256, "cost_model_sha256": cost_model_sha256,
-            "episode_ids": episode_ids, "tail_probability": tail_probability,
+            "episode_ids": episode_ids, "scored_returns_sha256": scored_returns_hash,
+            "scored_costs_sha256": scored_costs_hash,
+            "tail_probability": tail_probability,
             "mean_variance_penalty": mean_variance_penalty, "downside_penalty": downside_penalty,
             "metrics": [{name: getattr(item, name) for name in item.__dataclass_fields__} for item in metrics],
             "research_only": True, "promotion_authorized": False}
     digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
                                        allow_nan=False).encode()).hexdigest()
     return MatchedRiskPolicyReport(dataset_sha256, cost_model_sha256, len(episodes),
-                                   ids_hash, tuple(metrics), digest)
+                                   ids_hash, scored_returns_hash, scored_costs_hash,
+                                   tuple(metrics), digest)
 
 
 __all__ = ["MatchedRiskEpisode", "MatchedRiskPolicyReport", "RiskPolicyComparisonError",
