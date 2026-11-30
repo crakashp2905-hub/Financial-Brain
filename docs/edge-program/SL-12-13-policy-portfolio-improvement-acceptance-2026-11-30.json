@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-12-13",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added paired whole-account policy comparison over every scheduled session using after-cost net returns.",
+    "Reports compounded returns, paired mean return difference, and candidate positive-session fraction; explicit cash days remain in the denominator.",
+    "Separates historical replay, simulator, local paper, and prospective/independently-attested outcome scopes.",
+    "Missing or reordered sessions fail closed; improvement reports never authorize deployment."
+  ],
+  "remaining": [
+    "No complete offline-policy cohort currently supplies reconciled candidate and incumbent session returns on a common prospective schedule.",
+    "Observed improvement requires prospective evidence and does not replace dependence-robust confidence, capacity, and independent deployment gates."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_policy_improvement.py -q --basetemp .pytest-sl12-13: 5 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/policy_improvement.py tests/test_policy_improvement.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/policy_improvement.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/policy_improvement.py": "4a60f8cf03b116ce1b928b148793a825fe8a115772f600d6b0ae8e42a01d9672",
+    "tests/test_policy_improvement.py": "29c29e1faeadb5bf9cf2c0c349abf94b7b9d7816f68e994243650c311c72b7ac",
+    "docs/research/paired-policy-portfolio-improvement-v1.md": "69d6f84232832b7a80dd8603a0edaf99c831425fd837077f4736c31f9f882788"
+  },
+  "acceptance": "Measurement of whole-session paired policy P&L is implemented and contract-tested. No profitability or forward policy-improvement conclusion is made without a qualifying prospectively evaluated offline-policy cohort."
+}
