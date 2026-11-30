@@ -7158,7 +7158,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/release.py",
-      "source_sha256": "23eb4f747d5a506872a6a85a873d5216b4762b1858571e682a14cbf0bdace8fa",
+      "source_sha256": "1724b8644dbc855c528094669a59ffd486d6bf29e1576feb6fbf849cd92a8e3d",
       "test_paths": []
     },
     {
