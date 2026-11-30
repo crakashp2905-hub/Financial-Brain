@@ -3,7 +3,10 @@ from datetime import datetime, timezone
 
 from financial_brain.forward_edge.champion_governance import ChampionGovernanceStore, ChampionPolicy
 from financial_brain.paper import intraday as I
-from financial_brain.paper.intraday_runner import apply_champion_financial_breach
+from financial_brain.paper.intraday_runner import (
+    apply_champion_financial_breach,
+    apply_champion_operational_breach,
+)
 
 
 def test_live_paper_loss_latch_durably_demotes_champion_with_snapshot_evidence(tmp_path):
@@ -83,4 +86,40 @@ def test_live_runner_fails_before_quote_poll_when_governance_store_is_uninitiali
         champion_governance_store=store)
     assert result["status"] == "champion_governance_blocked"
     assert result["quote_requests"] == 0 and requested == []
+    store.close()
+
+
+def test_operational_outage_rollback_is_evidence_bound_and_idempotent(tmp_path):
+    store = ChampionGovernanceStore(tmp_path / "operational.sqlite")
+    safe = ChampionPolicy("safe", "a" * 64, 0.02, 0.2)
+    store.initialize(safe, now=datetime(2026, 11, 16, 4, tzinfo=timezone.utc))
+    evidence = "c" * 64
+    state = apply_champion_operational_breach(
+        store, plan_id="paper-plan-outage", trigger="OUTAGE", evidence_sha256=evidence,
+        now=datetime(2026, 11, 16, 5, tzinfo=timezone.utc))
+    assert state.execution_mode == "SAFE_HOLD" and not state.entries_allowed
+    assert store.events()[-1]["trigger"] == "OUTAGE"
+    assert store.events()[-1]["evidence_manifest_sha256"] == evidence
+    repeated = apply_champion_operational_breach(
+        store, plan_id="paper-plan-outage", trigger="OUTAGE", evidence_sha256=evidence,
+        now=datetime(2026, 11, 16, 6, tzinfo=timezone.utc))
+    assert repeated.event_sha256 == state.event_sha256
+    assert len(store.events()) == 2
+    store.close()
+
+
+def test_operational_rollback_rejects_invalid_hash_and_trigger(tmp_path):
+    import pytest
+
+    store = ChampionGovernanceStore(tmp_path / "invalid-operational.sqlite")
+    store.initialize(ChampionPolicy("safe", "a" * 64, 0.01, 0.1),
+                     now=datetime(2026, 11, 16, 4, tzinfo=timezone.utc))
+    with pytest.raises(ValueError, match="lowercase evidence"):
+        apply_champion_operational_breach(
+            store, plan_id="paper-plan", trigger="OUTAGE", evidence_sha256="bad",
+            now=datetime(2026, 11, 16, 5, tzinfo=timezone.utc))
+    with pytest.raises(ValueError, match="unsupported"):
+        apply_champion_operational_breach(
+            store, plan_id="paper-plan", trigger="DAILY_LOSS_LIMIT", evidence_sha256="c" * 64,
+            now=datetime(2026, 11, 16, 5, tzinfo=timezone.utc))
     store.close()

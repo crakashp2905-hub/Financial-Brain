@@ -295,6 +295,62 @@ def test_live_loss_breach_demotes_initialized_champion_store_to_safe_hold(setup)
         governance.close()
 
 
+def test_repeated_kite_quote_failure_demotes_active_champion_with_feed_evidence(setup):
+    import base64
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from financial_brain.forward_edge.champion_governance import (
+        ChampionGovernanceStore, ChampionPolicy,
+    )
+    from financial_brain.forward_edge.custody import Receipt, TrustRoot, receipt_message
+
+    now = datetime(2026, 11, 17, 9, 10, tzinfo=R.IST)
+    clock = Clock(now)
+    private = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+    public = private.public_key().public_bytes(serialization.Encoding.Raw,
+                                               serialization.PublicFormat.Raw)
+    root = TrustRoot("timestamp-provider", "key-1", base64.b64encode(public).decode())
+    manifest = "f" * 64
+    decision_at, anchored_at = now - timedelta(minutes=10), now - timedelta(minutes=9)
+    receipt = Receipt("timestamp-provider", "key-1", manifest, anchored_at,
+                      base64.b64encode(private.sign(receipt_message(
+                          "timestamp-provider", "key-1", manifest, anchored_at))).decode())
+    governance = ChampionGovernanceStore(setup / "outage-champion.sqlite")
+    safe = ChampionPolicy("safe", "a" * 64, 0.02, 0.2)
+    governance.initialize(safe, now=now - timedelta(minutes=20))
+    candidate = ChampionPolicy("test-intraday", "e" * 64, 0.01, 0.1)
+    strategy_approval = Approval("STRATEGY_ENROLLMENT", candidate.strategy_id,
+        candidate.digest(), "test-owner", "human", now - timedelta(minutes=2),
+        now + timedelta(hours=1))
+    capital_approval = Approval("CAPITAL", candidate.strategy_id, candidate.digest(),
+        "test-owner", "human", now - timedelta(minutes=2), now + timedelta(hours=1))
+    governance.change_paper_champion(
+        transition_id="approve-outage-champion", policy=candidate, transition_type="PROMOTION",
+        reason="test approved paper strategy before outage", strategy_approval=strategy_approval,
+        capital_approval=capital_approval, evidence_manifest_sha256=manifest,
+        decision_at=decision_at, earliest_entry_at=datetime.combine(now.date(), R.OPEN, R.IST),
+        receipt=receipt, trust_roots={("timestamp-provider", "key-1"): root}, now=now)
+
+    try:
+        result = R.run_live(
+            quote_fn=lambda *_args: (_ for _ in ()).throw(RuntimeError("synthetic Kite outage")),
+            now_fn=clock.now, sleep_fn=clock.sleep,
+            path=setup / "outage-paper.duckdb", n=1,
+            max_failures=1, champion_governance_store=governance)
+        assert result["status"] == "aborted", result
+        rollback = result["champion_governance_rollback"]
+        assert rollback["status"] == "SAFE_HOLD" and rollback["trigger"] == "OUTAGE"
+        assert governance.state().execution_mode == "SAFE_HOLD"
+        assert not governance.state().entries_allowed
+        event = governance.events()[-1]
+        assert event["trigger"] == "OUTAGE"
+        assert event["evidence_manifest_sha256"] == rollback["evidence_manifest_sha256"]
+        assert len(event["evidence_manifest_sha256"]) == 64
+    finally:
+        governance.close()
+
+
 def test_live_view_tracks_open_then_closed_trades_without_a_database_reader(setup):
     from financial_brain.paper.live_view import view_path
     c = Clock(datetime(2026, 10, 6, 9, 29, tzinfo=R.IST))

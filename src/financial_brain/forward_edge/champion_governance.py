@@ -298,7 +298,8 @@ class ChampionGovernanceStore:
                            active_order_count: int, unknown_order_count: int,
                            active_paper_order_ids: tuple[str, ...] = (),
                            unknown_paper_order_ids: tuple[str, ...] = (),
-                           financial_snapshot: FinancialSafetySnapshot | None = None) -> ChampionState:
+                           financial_snapshot: FinancialSafetySnapshot | None = None,
+                           evidence_manifest_sha256: str | None = None) -> ChampionState:
         """Enter SAFE_HOLD and durably stage cancellation/reconciliation of paper orders.
 
         This writes no broker cancellation. Callers must later append a verified OMS
@@ -309,8 +310,14 @@ class ChampionGovernanceStore:
         if trigger in FINANCIAL_ROLLBACK_TRIGGERS:
             if financial_snapshot is None or financial_snapshot.breach_trigger != trigger:
                 raise ChampionGovernanceError("financial rollback requires a matching breached hard-limit snapshot")
+            if evidence_manifest_sha256 is not None:
+                raise ChampionGovernanceError("financial rollback evidence must come from its hard-limit snapshot")
         elif financial_snapshot is not None:
             raise ChampionGovernanceError("financial snapshot is only valid for a financial hard-limit trigger")
+        elif evidence_manifest_sha256 is not None and (
+                len(evidence_manifest_sha256) != 64
+                or any(char not in "0123456789abcdef" for char in evidence_manifest_sha256)):
+            raise ChampionGovernanceError("operational rollback evidence must be lowercase SHA-256")
         ids = active_paper_order_ids + unknown_paper_order_ids
         if (len(ids) != len(set(ids)) or any(not isinstance(value, str) or not value.strip() for value in ids)
                 or active_order_count != len(ids) or unknown_order_count != len(unknown_paper_order_ids)):
@@ -337,7 +344,7 @@ class ChampionGovernanceStore:
                             new_policy=safe_policy, execution_mode="SAFE_HOLD", entries_allowed=False,
                             approval_sha256=None, custody_status=None,
                             evidence_manifest_sha256=(financial_snapshot.snapshot_sha256
-                                                      if financial_snapshot else None),
+                                                      if financial_snapshot else evidence_manifest_sha256),
                             active_order_count=active_order_count,
                             unknown_order_count=unknown_order_count, now=now,
                             rollback_phase=phase, cancel_resolutions=resolutions)

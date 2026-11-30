@@ -221,6 +221,43 @@ def apply_champion_financial_breach(governance, *, plan_id: str, trigger: str,
         active_order_count=0, unknown_order_count=0, financial_snapshot=evidence)
 
 
+def apply_champion_operational_breach(governance, *, plan_id: str, trigger: str,
+                                      evidence_sha256: str, now: datetime):
+    """Persist an operational hard-stop, such as repeated Kite quote failures, in SAFE_HOLD."""
+    from ..forward_edge.champion_governance import ChampionGovernanceError
+
+    if trigger not in {"DRIFT", "OUTAGE", "ACCOUNTING_MISMATCH", "MANUAL_PAUSE"}:
+        raise ValueError("unsupported paper operational safety trigger")
+    if (not isinstance(evidence_sha256, str) or len(evidence_sha256) != 64
+            or any(char not in "0123456789abcdef" for char in evidence_sha256)):
+        raise ValueError("operational rollback requires a lowercase evidence SHA-256")
+    transition_id = "paper-operational-breach-" + hashlib.sha256(
+        f"{plan_id}|{trigger}|{evidence_sha256}".encode("utf-8")).hexdigest()[:32]
+    for event in governance.events():
+        if event.get("transition_id") == transition_id:
+            if (event.get("trigger") != trigger
+                    or event.get("evidence_manifest_sha256") != evidence_sha256):
+                raise ChampionGovernanceError("operational rollback transition ID conflicts with prior evidence")
+            return governance.state()
+    return governance.automatic_rollback(
+        transition_id=transition_id, trigger=trigger, now=now,
+        active_order_count=0, unknown_order_count=0,
+        evidence_manifest_sha256=evidence_sha256)
+
+
+def _data_permission_digest(permission) -> str:
+    permission_body = {
+        "source_id": permission.source_id, "use": permission.use.value,
+        "status": permission.status.value,
+        "effective_from": permission.effective_from.isoformat() if permission.effective_from else None,
+        "effective_through": permission.effective_through.isoformat()
+            if permission.effective_through else None,
+        "evidence_ref": permission.evidence_ref, "reviewer": permission.reviewer,
+    }
+    return hashlib.sha256(json.dumps(
+        permission_body, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+
 def ledger(path: Path = LEDGER):
     path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(path))
@@ -446,10 +483,49 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
         max_drawdown_inr=float(operational_plan.max_drawdown_inr),
         strategies=strategies, rules=rules, require_observed_quote=True)
     champion_rollback_evidence = None
+    outage_evidence_sha256 = None
     if champion_governance_store is not None:
         champion_state = champion_governance_store.state()
         if champion_state.execution_mode == "SAFE_HOLD" or not champion_state.entries_allowed:
             eng.halt_entries("CHAMPION_GOVERNANCE_SAFE_HOLD")
+
+    def persist_feed_outage_breach(at: datetime, error: BaseException) -> None:
+        nonlocal champion_rollback_evidence, outage_evidence_sha256
+        eng.halt_entries("KITE_FEED_OUTAGE")
+        if champion_governance_store is None:
+            return
+        if outage_evidence_sha256 is None:
+            outage_snapshot = {
+                "schema": "fb.kite-feed-outage-evidence.v1",
+                "plan_id": operational_plan.plan_id,
+                "day": day,
+                "trigger": "OUTAGE",
+                "failure_class": type(error).__name__,
+                "consecutive_failures": feed_health.consecutive_failures,
+                "feed_health": feed_health.snapshot(now=at),
+                "data_permission_sha256": _data_permission_digest(permission),
+            }
+            outage_evidence_sha256 = hashlib.sha256(json.dumps(
+                outage_snapshot, sort_keys=True, separators=(",", ":"), allow_nan=False
+            ).encode()).hexdigest()
+        try:
+            state = apply_champion_operational_breach(
+                champion_governance_store, plan_id=operational_plan.plan_id,
+                trigger="OUTAGE", evidence_sha256=outage_evidence_sha256,
+                now=at.astimezone(timezone.utc))
+            champion_rollback_evidence = {
+                "status": "SAFE_HOLD", "trigger": "OUTAGE",
+                "transition_sequence": state.transition_sequence,
+                "event_sha256": state.event_sha256,
+                "evidence_manifest_sha256": outage_evidence_sha256,
+            }
+        except Exception as exc:  # noqa: BLE001 - local latch still blocks entry; retry same digest
+            champion_rollback_evidence = {
+                "status": "ROLLBACK_WRITE_FAILED", "trigger": "OUTAGE",
+                "evidence_manifest_sha256": outage_evidence_sha256,
+                "reason": str(exc)[:300],
+            }
+
     eng.daily_up = daily_up(date.fromisoformat(day))
     started = now.isoformat()
     daily, asof, rcon = daily_view() if daily_fn is None else daily_fn()
@@ -520,6 +596,8 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
                 session_issue = None
         except (kd.KiteNotConfigured, kd.KiteAuthError) as e:
             feed_health.record_failure(now, e)
+            if feed_health.consecutive_failures >= max_failures:
+                persist_feed_outage_breach(now, e)
             issue = type(e).__name__
             if issue != session_issue:
                 log.warning("Kite session unavailable: %s. Complete scripts\\kite_login.cmd or check API access; paper polling will retry.", issue)
@@ -533,6 +611,8 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
         except Exception as e:                          # noqa: BLE001 - a bad poll is not the end of the day
             failures += 1
             feed_health.record_failure(now, e)
+            if failures >= max_failures:
+                persist_feed_outage_breach(now, e)
             log.warning("quote failed (%s/%s): %s", failures, max_failures, str(e)[:120])
             publish(path, eng, now=now, status=("Quote feed down — holding open positions, retrying"
                                        if failures >= max_failures and any(t.is_open for t in eng.trades)
@@ -557,10 +637,14 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
                            symbols=len(syms), polls=polls,
                            note=feed_health_note(failure_class=type(e).__name__, unresolved_positions=unresolved,
                                                  valuation_estimate_only=True), version=fingerprint)
+                con.close()
+                if qcon is not None:
+                    qcon.close()
                 return {"day": day, "status": "aborted", "why": str(e)[:200],
                         "unresolved_positions": unresolved, "valuation_estimate_only": bool(unresolved),
                         "realized_pnl_released": False,
-                        "feed_health": feed_health.snapshot(now=now_fn())}
+                        "feed_health": feed_health.snapshot(now=now_fn()),
+                        "champion_governance_rollback": champion_rollback_evidence}
             record_run(con, day, "live", started=started, status="running", symbols=len(syms), polls=polls,
                        note=feed_health_note(), version=fingerprint)
             sleep_fn(poll)
@@ -665,19 +749,7 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
                         and eng.financial_breach_trigger is not None
                         and eng.financial_safety_snapshot is not None):
                     try:
-                        permission_body = {
-                            "source_id": permission.source_id, "use": permission.use.value,
-                            "status": permission.status.value,
-                            "effective_from": permission.effective_from.isoformat()
-                                if permission.effective_from else None,
-                            "effective_through": permission.effective_through.isoformat()
-                                if permission.effective_through else None,
-                            "evidence_ref": permission.evidence_ref,
-                            "reviewer": permission.reviewer,
-                        }
-                        permission_sha256 = hashlib.sha256(json.dumps(
-                            permission_body, sort_keys=True, separators=(",", ":"),
-                            allow_nan=False).encode()).hexdigest()
+                        permission_sha256 = _data_permission_digest(permission)
                         bound_snapshot_sha256 = hashlib.sha256(json.dumps({
                             "engine_snapshot_sha256": eng.financial_safety_snapshot["snapshot_sha256"],
                             "data_permission_sha256": permission_sha256,
