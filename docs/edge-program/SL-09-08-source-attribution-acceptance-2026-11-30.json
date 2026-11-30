@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-08",
+  "assessment": "COMPLETE",
+  "feature_commit": "c3275051261aa1b929e26c3c0a98b6d2d744c6f9",
+  "delivered": [
+    "Added targeted feature-family ablation and deterministic conditional permutation, with donor assignments verified within held-out fold and point-in-time conditioning stratum.",
+    "The report compares full, source-ablated and conditionally permuted predictions on the same out-of-sample observations and reports paired loss improvements with Newey-West intervals.",
+    "SOURCE_DRIVES_GAIN requires both ablation and permutation lower bounds to exceed a materiality threshold; NO_MATERIAL_GAIN and INCONCLUSIVE prevent unsupported attribution.",
+    "Evidence hashes bind source/model/outcome/protocol manifests, seed, data, donor mapping, predictions, and temporal availability fields; the diagnostic does not claim causality or profitability."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_strategy_source_ablation.py",
+    "result": "3 passed in 2.60s",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_source_ablation.py tests/test_strategy_source_ablation.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_source_ablation.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests cover reproducible conditional donors, positive source contribution, no detected gain, insufficient-sample inconclusive status, wrong seed assignments, future conditioning data, and singleton strata."
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_source_ablation.py": "682657703fe63faca111a327dae95c52bfcbaf5856a9e080183b3600a870e2f8",
+    "tests/test_strategy_source_ablation.py": "3e5063e22b9a723aebe4301f5fab25c42339a1ab1b21d2dbd4a01e7c73b3b657",
+    "docs/research/strategy-source-attribution-v1.md": "811312f8c80b16b395e096796eab5a2da1c0d9c738ff66682adb9cb31bbbbdf0"
+  },
+  "remaining": []
+}
