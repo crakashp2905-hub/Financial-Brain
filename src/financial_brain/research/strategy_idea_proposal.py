@@ -44,6 +44,40 @@ class FalsificationComparison(StrEnum):
     GTE = "GTE"
 
 
+class ProposalMaterialKind(StrEnum):
+    SELF_GENERATED_CANDIDATE = "SELF_GENERATED_CANDIDATE"
+    LITERATURE_NOTE = "LITERATURE_NOTE"
+
+
+@dataclass(frozen=True, slots=True)
+class ProposalMaterial:
+    """A hash-bound input to idea formation, explicitly barred from return-evidence use."""
+
+    material_id: str
+    kind: ProposalMaterialKind
+    content_sha256: str
+    citation: str | None = None
+
+    def __post_init__(self) -> None:
+        _text(self.material_id, "proposal material ID")
+        if not isinstance(self.kind, ProposalMaterialKind):
+            raise IdeaProposalError("proposal material kind must be typed")
+        _sha(self.content_sha256, "proposal material content hash")
+        if self.kind is ProposalMaterialKind.LITERATURE_NOTE:
+            _text(self.citation or "", "literature-note citation")
+        elif self.citation is not None and (not isinstance(self.citation, str) or not self.citation.strip()):
+            raise IdeaProposalError("candidate citation must be omitted or non-empty")
+
+    def body(self) -> dict[str, str | None]:
+        return {
+            "material_id": self.material_id,
+            "kind": self.kind.value,
+            "content_sha256": self.content_sha256,
+            "citation": self.citation,
+            "evidence_role": "PROPOSAL_ONLY",
+        }
+
+
 def _sha(value: str, field: str) -> None:
     if (not isinstance(value, str) or len(value) != 64
             or any(character not in "0123456789abcdef" for character in value)):
@@ -169,6 +203,7 @@ class IdeaProposal:
     relevant_desk: ResearchDesk
     proposed_falsification: FalsificationPlan
     created_at: datetime
+    proposal_materials: tuple[ProposalMaterial, ...]
 
     def __post_init__(self) -> None:
         _text(self.proposal_id, "proposal ID")
@@ -190,10 +225,19 @@ class IdeaProposal:
         if (not isinstance(self.created_at, datetime) or self.created_at.tzinfo is None
                 or self.created_at.utcoffset() is None):
             raise IdeaProposalError("proposal creation time must be timezone-aware")
+        if (not isinstance(self.proposal_materials, tuple) or not self.proposal_materials
+                or any(not isinstance(row, ProposalMaterial) for row in self.proposal_materials)):
+            raise IdeaProposalError("candidate and literature inputs must be typed proposal-only materials")
+        if len({row.material_id for row in self.proposal_materials}) != len(self.proposal_materials):
+            raise IdeaProposalError("proposal material IDs must be unique")
+        candidates = [row for row in self.proposal_materials
+                      if row.kind is ProposalMaterialKind.SELF_GENERATED_CANDIDATE]
+        if len(candidates) != 1:
+            raise IdeaProposalError("idea proposal requires exactly one self-generated candidate material")
 
     def body(self) -> dict[str, object]:
         return {
-            "schema": "fb.strategy_idea_proposal.v1",
+            "schema": "fb.strategy_idea_proposal.v2",
             "proposal_id": self.proposal_id,
             "hypothesis_id": self.hypothesis_id,
             "mechanism": self.mechanism,
@@ -202,6 +246,8 @@ class IdeaProposal:
             "estimated_capacity": self.estimated_capacity.body(),
             "relevant_desk": self.relevant_desk.value,
             "proposed_falsification": self.proposed_falsification.body(),
+            "proposal_materials": [row.body() for row in self.proposal_materials],
+            "return_evidence": "NOT_PROVIDED_BY_PROPOSAL_MATERIALS",
             "created_at": self.created_at.isoformat(),
         }
 
@@ -232,10 +278,29 @@ def validate_idea_proposal(proposal: IdeaProposal, grammar: StrategyGrammar) -> 
         raise IdeaProposalError("proposal omits availability for a raw DSL feature input")
     if proposal.estimated_capacity.forecast_horizon_bars != grammar.forecast_horizon_bars:
         raise IdeaProposalError("capacity estimate horizon differs from the DSL forecast horizon")
+    candidate_material = next(row for row in proposal.proposal_materials
+                              if row.kind is ProposalMaterialKind.SELF_GENERATED_CANDIDATE)
+    if candidate_material.content_sha256 != grammar.sha256():
+        raise IdeaProposalError("self-generated candidate material hash differs from the DSL candidate")
+
+
+def validate_proposal_only_materials(body: object) -> None:
+    """Fail closed if a persisted proposal reclassifies idea material as return evidence."""
+    if not isinstance(body, dict) or body.get("schema") != "fb.strategy_idea_proposal.v2":
+        raise IdeaProposalError("persisted candidate idea proposal schema is unsupported")
+    if body.get("return_evidence") != "NOT_PROVIDED_BY_PROPOSAL_MATERIALS":
+        raise IdeaProposalError("proposal materials cannot provide evidence that returns exist")
+    materials = body.get("proposal_materials")
+    if not isinstance(materials, list) or not materials:
+        raise IdeaProposalError("persisted idea proposal has no proposal-only materials")
+    for material in materials:
+        if not isinstance(material, dict) or material.get("evidence_role") != "PROPOSAL_ONLY":
+            raise IdeaProposalError("self-generated candidates and literature notes are proposal-only")
 
 
 __all__ = [
     "AvailabilityClock", "AvailabilityStatus", "CapacityEstimate", "FeatureAvailability",
     "FalsificationComparison", "FalsificationPlan", "IdeaProposal", "IdeaProposalError",
-    "ResearchDesk", "validate_idea_proposal",
+    "ProposalMaterial", "ProposalMaterialKind", "ResearchDesk", "validate_idea_proposal",
+    "validate_proposal_only_materials",
 ]

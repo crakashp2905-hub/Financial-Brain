@@ -28,7 +28,11 @@ from financial_brain.research.strategy_hypothesis_audit import (
     HypothesisTestabilityReport,
     TestabilityStatus,
 )
-from financial_brain.research.strategy_idea_proposal import IdeaProposal, validate_idea_proposal
+from financial_brain.research.strategy_idea_proposal import (
+    IdeaProposal,
+    validate_idea_proposal,
+    validate_proposal_only_materials,
+)
 
 GENESIS = "0" * 64
 MAX_RESEARCH_PROMPT_BYTES = 32_768
@@ -438,6 +442,10 @@ class BaselineTrialLedger:
         idea_proposal = manifest.get("idea_proposal")
         if not isinstance(idea_proposal, dict):
             raise BaselineRegistrationError("candidate idea proposal is missing")
+        try:
+            validate_proposal_only_materials(idea_proposal)
+        except ValueError as exc:
+            raise BaselineRegistrationError(f"candidate proposal evidence boundary is invalid: {exc}") from exc
         idea_digest = hashlib.sha256(json.dumps(
             idea_proposal, sort_keys=True, separators=(",", ":"), allow_nan=False,
         ).encode("utf-8")).hexdigest()

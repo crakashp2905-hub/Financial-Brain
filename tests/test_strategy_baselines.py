@@ -32,6 +32,8 @@ from financial_brain.research.strategy_idea_proposal import (
     FalsificationComparison,
     FalsificationPlan,
     IdeaProposal,
+    ProposalMaterial,
+    ProposalMaterialKind,
     ResearchDesk,
 )
 from test_strategy_grammar import _grammar
@@ -87,6 +89,8 @@ def _manifest_kwargs(grammar=None, **overrides):
         FalsificationPlan(primary.falsifying_test, "net_return_after_costs",
                           FalsificationComparison.LTE, 0.0, 20, True, "f" * 64),
         start,
+        (ProposalMaterial("candidate-fixture", ProposalMaterialKind.SELF_GENERATED_CANDIDATE,
+                          candidate.sha256()),),
     )
     values = {
         "raw_researcher_prompt": "Study a point-in-time five-session momentum hypothesis.",
@@ -155,6 +159,9 @@ def test_append_only_ledger_requires_registration_before_authorized_result(tmp_p
         assert manifest["redundancy_report"]["effective_idea_count"] == 1
         assert manifest["hypothesis_testability_report"]["status"] == "TESTABLE"
         assert manifest["idea_proposal"]["hypothesis_id"] == _grammar().candidate_hypothesis_id
+        assert manifest["idea_proposal"]["return_evidence"] == "NOT_PROVIDED_BY_PROPOSAL_MATERIALS"
+        assert all(row["evidence_role"] == "PROPOSAL_ONLY"
+                   for row in manifest["idea_proposal"]["proposal_materials"])
         ledger.authorize_protected_backtest(suite.semantic_trial_sha256)
         permit = ledger.authorize_outcome_access(suite.semantic_trial_sha256)
         result_event = ledger.record_outcome_result(permit, result_sha256="d" * 64)
