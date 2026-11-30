@@ -19674,13 +19674,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Hand-derived Bellman fixtures test terminal math and support ranking; no known-alpha and zero-alpha seeded market environments exist."
+        "src/financial_brain/learning/offline_rl_toy_controls.py builds deterministic, hash-bound zero-alpha and signal-conditioned known-alpha synthetic datasets.",
+        "tests/test_offline_rl_toy_controls.py: 7 passed, including null signal independence, recovery of the configured positive-control spread, deterministic output and invalid-input rejection.",
+        "docs/research/offline-rl-seeded-toy-controls-v1.md records use and limits.",
+        "docs/edge-program/SL-13-11-offline-rl-toy-controls-acceptance-2026-11-30.json records delivered work and remaining empirical validation."
       ],
-      "blocker": "Deterministic market toy simulator absent.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "Synthetic controls are not integrated with a complete offline-RL train/evaluation pipeline, and no market-data controls with realistic Indian execution costs have been run.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "a6dc8ee545b9498b5fdc8d86101615d04de996ba",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_offline_rl_toy_controls.py -q --basetemp .pytest-sl13-11: 7 passed.",
+        "python -m ruff check src/financial_brain/learning/offline_rl_toy_controls.py tests/test_offline_rl_toy_controls.py: passed.",
+        "python -m mypy src/financial_brain/learning/offline_rl_toy_controls.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "dc066c6e4b8882eabb409b74adf29641fb3ee3e71171cbcc90f7608c4acc1801",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-13-11-offline-rl-toy-controls-acceptance-2026-11-30.json",
+          "sha256": "dc066c6e4b8882eabb409b74adf29641fb3ee3e71171cbcc90f7608c4acc1801"
+        }
       ]
     },
     {
