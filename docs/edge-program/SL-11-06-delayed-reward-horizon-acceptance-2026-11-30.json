@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-06",
+  "assessment": "PARTIAL",
+  "feature_commit": "bf7c9c66df3c09c6045b28ce52e6a09a27b363ef",
+  "delivered": [
+    "Added immutable arm/strategy-specific reward horizon metadata with explicit unit, minimum elapsed units and seconds, and required resolution event.",
+    "Resolved transition rewards must satisfy their declared elapsed-session/bar horizon, maturity delay, event, and next-state availability; early monthly reward labels fail closed.",
+    "Trajectory snapshots can require horizon metadata and exclude resolved rows without it from training eligibility."
+  ],
+  "verification": {
+    "command": "python -m pytest -q --basetemp .pytest-sl11-06 tests/test_learning_trajectory.py",
+    "result": "21 passed in 20.55s",
+    "ruff": "python -m ruff check src/financial_brain/learning/trajectory.py tests/test_learning_trajectory.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/trajectory.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests reject monthly reward at one bar/one session, require delayed monthly rebalance resolution, and verify the optional snapshot horizon gate."
+  },
+  "file_sha256": {
+    "src/financial_brain/learning/trajectory.py": "aaeb1adcd9f93934a26f182cd3c8b18119c122a9ef25b25dae3d1d7d17114c45",
+    "tests/test_learning_trajectory.py": "87b941c7fb1af64f24d48a45b3cfa9b834f504bbd5d661ece0fae97e4153c61e",
+    "docs/research/bandit-delayed-reward-horizon-v1.md": "7a399aff4f7fe2a044ad7ea0f7eb204d0a3d5abbaa71135738be9c7e741de83b"
+  },
+  "remaining": [
+    "Require horizon metadata in the actual paper training/export pipeline by default; bind monthly session counts and resolution events to the official exchange calendar and reconciled portfolio ledger close events."
+  ]
+}

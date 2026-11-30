@@ -18529,13 +18529,27 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "No arm-specific delayed outcome horizon registry separates monthly returns from intraday outcomes."
+        "src/financial_brain/learning/trajectory.py now supports typed RewardHorizonSpec and rejects resolved rewards that mature before minimum elapsed units/time or use the wrong resolution event.",
+        "A monthly-book reward can require multiple exchange sessions and MONTHLY_REBALANCE_CLOSE; next-state availability cannot precede reward maturity. Snapshot builder can require schedule metadata and exclude untagged outcomes.",
+        "docs/research/bandit-delayed-reward-horizon-v1.md documents behavior and remaining exchange-calendar/ledger integration.",
+        "Acceptance artifact: docs/edge-program/SL-11-06-delayed-reward-horizon-acceptance-2026-11-30.json (SHA-256 05500d8ef5ae6483f9fb646bbfea1a0df0a8fecb03d7fe0622f35ef0396c2358)"
       ],
-      "blocker": "Evaluation horizon metadata not defined for bandit feedback.",
-      "last_audited_at_utc": "2026-11-24T21:50:00Z",
-      "commit": "da650a11",
+      "blocker": "PARTIAL: snapshot builder does not require horizon metadata by default, and session counts/resolution events are not yet sourced from the official exchange calendar and reconciled book ledger.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "bf7c9c66df3c09c6045b28ce52e6a09a27b363ef",
       "test_evidence": [
-        "Source audit of IPS helper, trajectory contract, trade-admissibility, evidence statistics, paired-paper and risk/capital allocation modules; no contextual-bandit pipeline found."
+        "python -m pytest -q --basetemp .pytest-sl11-06 tests/test_learning_trajectory.py: 21 passed in 20.55s.",
+        "python -m ruff check src/financial_brain/learning/trajectory.py tests/test_learning_trajectory.py: passed.",
+        "python -m mypy src/financial_brain/learning/trajectory.py: passed.",
+        "git diff --check: passed."
+      ],
+      "test_result": "A 15-minute bar cannot satisfy a monthly reward contract, and next state cannot be available before declared maturity. The training pipeline does not yet require the contract globally.",
+      "artifact_hash": "05500d8ef5ae6483f9fb646bbfea1a0df0a8fecb03d7fe0622f35ef0396c2358",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-11-06-delayed-reward-horizon-acceptance-2026-11-30.json",
+          "sha256": "05500d8ef5ae6483f9fb646bbfea1a0df0a8fecb03d7fe0622f35ef0396c2358"
+        }
       ]
     },
     {
