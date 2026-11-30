@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-05",
+  "assessment": "COMPLETE",
+  "feature_commit": "bd9888b9d8730b7bf1e1da6078ba9d95aaad2c14",
+  "delivered": [
+    "Added a canonical eight-family taxonomy for price/volume, filings, fundamentals, momentum, liquidity, options microstructure, ETF premiums, and corporate actions, with aliases that cannot inflate family counts.",
+    "Every family links to existing implementation code and states known evidence limits; code presence is explicitly not treated as complete data coverage, entitlement, freshness, or point-in-time proof.",
+    "Strategy proposal validation rejects unknown source-family labels. A research-batch gate requires representation across all eight families and reports deterministic family counts and missing families.",
+    "Momentum is recorded as derived from price history rather than an independent feed, preserving the distinction between signal and source diversity."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_strategy_source_families.py tests/test_strategy_idea_proposal.py tests/test_strategy_baselines.py",
+    "result": "18 passed in 9.37s",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_source_families.py src/financial_brain/research/strategy_idea_proposal.py tests/test_strategy_source_families.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_source_families.py src/financial_brain/research/strategy_idea_proposal.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests verify all eight implementation references exist, aliases canonicalize, unknown labels fail closed, and a research batch missing seven families is rejected."
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_source_families.py": "c8398b566e1091f018e668526dbc9f0a16267688b683cee4c73881e937da5200",
+    "src/financial_brain/research/strategy_idea_proposal.py": "737099121ed2beb9372fec609ea5e95a594867e293edc047f3398136c00f17a8",
+    "tests/test_strategy_source_families.py": "45526919860b33c0ffe901c2518dd08a98a7839f2c09d4ba840a75092b335524",
+    "docs/research/strategy-source-family-diversity-v1.md": "602bb2f8942d12b08bc93691e74b9ff402917c0006f90554b56a0d4b789dafa9"
+  },
+  "remaining": []
+}
