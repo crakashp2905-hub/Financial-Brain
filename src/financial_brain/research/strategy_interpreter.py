@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Mapping
 
@@ -19,6 +19,11 @@ from financial_brain.research.strategy_grammar import (
     StrategyGrammar,
     StrategyGrammarError,
     TransformKind,
+)
+from financial_brain.research.strategy_constraints import (
+    StrategyAccessPlan,
+    validate_access_plan,
+    validate_required_context_declarations,
 )
 
 MAX_HISTORY = 10_000
@@ -73,6 +78,7 @@ class EvaluationContext:
     benchmarks: Mapping[str, tuple[FeaturePoint, ...]]
     cross_sections: Mapping[str, tuple[tuple[CrossSectionObservation, ...], ...]]
     event_times: Mapping[str, tuple[datetime | None, ...]]
+    access_plan: StrategyAccessPlan = field(default_factory=StrategyAccessPlan)
 
     def __post_init__(self) -> None:
         if not self.instrument_id:
@@ -240,6 +246,7 @@ def evaluate_strategy(
     inputs: Mapping[str, tuple[FeaturePoint, ...]],
     decision_at: datetime,
     context: EvaluationContext | None = None,
+    access_plan: StrategyAccessPlan | None = None,
 ) -> Evaluation:
     """Evaluate a grammar against as-of local histories and emit a paper intent proposal."""
     if not isinstance(grammar, StrategyGrammar):
@@ -252,6 +259,14 @@ def evaluate_strategy(
         raise StrategyGrammarError("strategy lookback exceeds interpreter bound")
     if len(inputs) > MAX_TRANSFORMS * 4:
         raise StrategyGrammarError("input feature count exceeds interpreter bound")
+    if access_plan is not None and context is not None and access_plan != context.access_plan:
+        raise StrategyGrammarError("evaluation and context access plans must agree")
+    effective_plan = access_plan if access_plan is not None else (
+        context.access_plan if context is not None else StrategyAccessPlan()
+    )
+    validate_access_plan(effective_plan, decision_at)
+    transform_kinds = tuple((row.output_id, row.kind.value) for row in grammar.feature_transforms)
+    validate_required_context_declarations(transform_kinds, effective_plan)
     if context is not None:
         context_maps = (context.benchmarks, context.cross_sections, context.event_times)
         if sum(len(values) for values in context_maps) > MAX_TRANSFORMS * 4:
@@ -323,6 +338,38 @@ def evaluate_strategy(
                     raise StrategyGrammarError(f"{transform.kind.value} requires an aligned typed evaluation context")
                 result = _context_transform(transform.kind, transform.output_id, source, raw_points, context,
                                             transform.lookback_bars)
+                if transform.kind is TransformKind.RELATIVE_STRENGTH:
+                    join = next(row for row in effective_plan.joins
+                                if row.join_id == f"benchmark:{transform.output_id}")
+                    benchmark = context.benchmarks[transform.output_id]
+                    if (join.left_as_of, join.right_available_at) != (
+                        raw_points[-1].available_at, benchmark[-1].available_at,
+                    ):
+                        raise StrategyGrammarError("benchmark join declaration does not attest the supplied histories")
+                elif transform.kind in (TransformKind.SECTOR_NEUTRALIZE, TransformKind.CROSS_SECTIONAL_GROUP):
+                    join = next(row for row in effective_plan.joins
+                                if row.join_id == f"cross_section:{transform.output_id}")
+                    frames = context.cross_sections[transform.output_id]
+                    if any(point.available_at - row.available_at > join.max_staleness
+                           for point, frame in zip(raw_points, frames, strict=True) for row in frame):
+                        raise StrategyGrammarError("cross-sectional as-of join exceeds staleness bound")
+                    latest_right = max(row.available_at for row in frames[-1])
+                    if (join.left_as_of, join.right_available_at) != (raw_points[-1].available_at, latest_right):
+                        raise StrategyGrammarError("cross-sectional join declaration does not attest the supplied frames")
+                    pivot = next(row for row in effective_plan.pivots
+                                 if row.pivot_id == f"cross_section:{transform.output_id}")
+                    actual_availability = tuple(row.available_at for frame in frames for row in frame)
+                    if pivot.source_available_at != actual_availability:
+                        raise StrategyGrammarError("pivot availability declaration does not match supplied rows")
+                elif transform.kind is TransformKind.EVENT_AGE:
+                    events = context.event_times[transform.output_id]
+                    refs = tuple(row for row in effective_plan.temporal_references
+                                 if row.reference_id == f"event:{transform.output_id}")
+                    if len(refs) != len(events) or any(
+                        ref.observed_at != event or ref.available_at > point.available_at
+                        for ref, event, point in zip(refs, events, raw_points, strict=True)
+                    ):
+                        raise StrategyGrammarError("event temporal references do not attest each as-of event clock")
             else:
                 result = _series_transform(transform.kind, source, transform.lookback_bars)
             transformed[transform.output_id] = result

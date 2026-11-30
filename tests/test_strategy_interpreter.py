@@ -13,6 +13,16 @@ from financial_brain.research.strategy_interpreter import (
     FeaturePoint,
     evaluate_strategy,
 )
+from financial_brain.research.strategy_constraints import (
+    CalendarOffset,
+    JoinCardinality,
+    JoinDeclaration,
+    JoinMode,
+    PivotDeclaration,
+    StrategyAccessPlan,
+    TemporalReference,
+    validate_access_plan,
+)
 from test_strategy_grammar import _grammar
 
 
@@ -60,7 +70,7 @@ def test_interpreter_never_executes_feature_names_or_unsupported_primitives():
         grammar,
         feature_transforms=(replace(grammar.feature_transforms[0], kind=TransformKind.SECTOR_NEUTRALIZE),),
     )
-    with pytest.raises(StrategyGrammarError, match="aligned typed evaluation context"):
+    with pytest.raises(StrategyGrammarError, match="explicit as-of instrument join"):
         evaluate_strategy(unsupported, {"close": _points((100, 101, 102, 103, 104, 105))},
                           datetime(2026, 1, 1, 0, 5, tzinfo=UTC))
 
@@ -104,7 +114,11 @@ def test_relative_strength_requires_aligned_benchmark_and_uses_declared_lookback
     candidate = replace(grammar, feature_transforms=(replace(
         grammar.feature_transforms[0], kind=TransformKind.RELATIVE_STRENGTH,
     ),))
-    context = EvaluationContext("NSE:TEST", timedelta(minutes=1), {"return_5d": benchmark}, {}, {})
+    join = JoinDeclaration("benchmark:return_5d", "source.available_at", "benchmark.available_at",
+                           JoinCardinality.ONE_TO_ONE, JoinMode.EXACT,
+                           points[-1].available_at, benchmark[-1].available_at, timedelta(0))
+    plan = StrategyAccessPlan(joins=(join,))
+    context = EvaluationContext("NSE:TEST", timedelta(minutes=1), {"return_5d": benchmark}, {}, {}, plan)
 
     result = evaluate_strategy(candidate, {"close": points}, points[-1].available_at, context)
 
@@ -126,7 +140,14 @@ def test_sector_neutralization_and_group_rank_use_only_as_of_group_members():
     for kind, expected in ((TransformKind.SECTOR_NEUTRALIZE, 1.0),
                            (TransformKind.CROSS_SECTIONAL_GROUP, 0.75)):
         candidate = replace(grammar, feature_transforms=(replace(grammar.feature_transforms[0], kind=kind),))
-        context = EvaluationContext("NSE:TEST", timedelta(minutes=1), {}, {"return_5d": frames}, {})
+        join = JoinDeclaration("cross_section:return_5d", "source.instrument_id",
+                               "cross_section.instrument_id", JoinCardinality.ONE_TO_ONE,
+                               JoinMode.ASOF, points[-1].available_at,
+                               frames[-1][0].available_at, timedelta(0))
+        pivot = PivotDeclaration("cross_section:return_5d", "instrument_id", "group_id", "value",
+                                 tuple(row.available_at for frame in frames for row in frame), True)
+        plan = StrategyAccessPlan(joins=(join,), pivots=(pivot,))
+        context = EvaluationContext("NSE:TEST", timedelta(minutes=1), {}, {"return_5d": frames}, {}, plan)
         result = evaluate_strategy(candidate, {"close": points}, points[-1].available_at, context)
         assert dict(result.feature_values)["return_5d"] == pytest.approx(expected)
 
@@ -137,9 +158,16 @@ def test_sector_neutralization_and_group_rank_use_only_as_of_group_members():
     candidate = replace(grammar, feature_transforms=(replace(
         grammar.feature_transforms[0], kind=TransformKind.CROSS_SECTIONAL_GROUP,
     ),))
+    future_join = JoinDeclaration("cross_section:return_5d", "source.instrument_id",
+                                  "cross_section.instrument_id", JoinCardinality.ONE_TO_ONE,
+                                  JoinMode.ASOF, points[-1].available_at,
+                                  future_frame[-1].available_at, timedelta(0))
+    future_pivot = PivotDeclaration("cross_section:return_5d", "instrument_id", "group_id", "value",
+                                    tuple(row.available_at for row in future_frame), True)
+    future_plan = StrategyAccessPlan(joins=(future_join,), pivots=(future_pivot,))
     future_context = EvaluationContext("NSE:TEST", timedelta(minutes=1), {},
-                                       {"return_5d": tuple((row,) for row in future_frame)}, {})
-    with pytest.raises(StrategyGrammarError, match="future-available cross-sectional"):
+                                       {"return_5d": tuple((row,) for row in future_frame)}, {}, future_plan)
+    with pytest.raises(StrategyGrammarError, match="beyond decision time"):
         evaluate_strategy(candidate, {"close": points}, points[-1].available_at, future_context)
 
 
@@ -150,11 +178,55 @@ def test_event_age_is_as_of_and_missing_or_future_event_clock_is_rejected():
     candidate = replace(grammar, feature_transforms=(replace(
         grammar.feature_transforms[0], kind=TransformKind.EVENT_AGE,
     ),))
-    context = EvaluationContext("NSE:TEST", timedelta(minutes=1), {}, {}, {"return_5d": events})
+    refs = tuple(TemporalReference("event:return_5d", event, event) for event in events)
+    plan = StrategyAccessPlan(temporal_references=refs)
+    context = EvaluationContext("NSE:TEST", timedelta(minutes=1), {}, {}, {"return_5d": events}, plan)
     result = evaluate_strategy(candidate, {"close": points}, points[-1].available_at, context)
     assert dict(result.feature_values)["return_5d"] == 2
 
     future = (*events[:-1], points[-1].available_at + timedelta(minutes=1))
-    bad_context = replace(context, event_times={"return_5d": future})
-    with pytest.raises(StrategyGrammarError, match="available by its source point"):
+    bad_refs = (*refs[:-1], TemporalReference("event:return_5d", future[-1], future[-1]))
+    bad_plan = replace(plan, temporal_references=bad_refs)
+    bad_context = replace(context, event_times={"return_5d": future}, access_plan=bad_plan)
+    with pytest.raises(StrategyGrammarError, match="future temporal reference"):
         evaluate_strategy(candidate, {"close": points}, points[-1].available_at, bad_context)
+
+
+def test_declarative_access_plan_rejects_future_refs_implicit_join_and_unavailable_calendar_offsets():
+    decision = datetime(2026, 1, 10, tzinfo=UTC)
+    future_ref = StrategyAccessPlan(temporal_references=(
+        TemporalReference("filing", decision + timedelta(days=1), decision + timedelta(days=1)),
+    ))
+    with pytest.raises(StrategyGrammarError, match="future temporal reference"):
+        validate_access_plan(future_ref, decision)
+
+    implicit = StrategyAccessPlan(joins=(
+        JoinDeclaration("implicit", "", "", JoinCardinality.ONE_TO_ONE, JoinMode.EXACT,
+                        decision, decision, timedelta(0)),
+    ))
+    with pytest.raises(StrategyGrammarError, match="both join keys"):
+        validate_access_plan(implicit, decision)
+
+    offset = StrategyAccessPlan(calendar_offsets=(
+        CalendarOffset("next-session", decision, 1, decision - timedelta(days=5), decision),
+    ))
+    with pytest.raises(StrategyGrammarError, match="beyond decision time"):
+        validate_access_plan(offset, decision)
+
+    outside_coverage = StrategyAccessPlan(calendar_offsets=(
+        CalendarOffset("expired", decision, -3, decision - timedelta(days=10),
+                       decision - timedelta(days=5)),
+    ))
+    with pytest.raises(StrategyGrammarError, match="outside available data coverage"):
+        validate_access_plan(outside_coverage, decision)
+
+    future_pivot = StrategyAccessPlan(pivots=(
+        PivotDeclaration("lookahead", "symbol", "group", "value",
+                         (decision + timedelta(seconds=1),), True),
+    ))
+    with pytest.raises(StrategyGrammarError, match="lookahead pivot"):
+        validate_access_plan(future_pivot, decision)
+
+    points = _points((100, 101, 102, 103, 104, 105))
+    with pytest.raises(StrategyGrammarError, match="beyond decision time"):
+        evaluate_strategy(_grammar(), {"close": points}, decision, access_plan=offset)

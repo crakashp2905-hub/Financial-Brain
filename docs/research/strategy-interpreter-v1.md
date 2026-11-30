@@ -17,6 +17,9 @@ sector/group neutralization, event age, and within-group cross-sectional rank.
 Context-dependent operations require timestamp-aligned typed context; missing or
 cyclic dependencies, mismatched benchmark clocks, missing group members, and
 unavailable event clocks fail closed.
+Context evaluation also requires a validated `StrategyAccessPlan`, which binds
+explicit temporal references, joins, pivots and calendar-offset coverage before
+the numerical transform runs.
 
 Rolling rank is the midrank percentile of the latest value in its trailing window,
 including the current bar; ties receive their average rank. Decile is the bounded
