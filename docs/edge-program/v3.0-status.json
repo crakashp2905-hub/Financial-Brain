@@ -19944,17 +19944,28 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/learning/risk_distribution.py::episode_cvar_with_uncertainty (episode bootstrap percentile interval over realized net returns)",
-        "src/financial_brain/risk/limits.py::expected_shortfall (empirical ES with thin-sample refusal)"
+        "src/financial_brain/learning/risk_distribution.py adds date-ordered portfolio net-return episodes and a deterministic circular moving-block bootstrap VaR/CVaR interval.",
+        "tests/test_learning_risk_distribution.py: 8 passed, including seeded reproducibility, tail interval, session ordering and thin-sample rejection.",
+        "docs/research/chronological-block-cvar-v1.md describes the new estimator and remaining provenance/accounting limits.",
+        "docs/edge-program/SL-14-03-block-cvar-acceptance-2026-11-30.json records partial acceptance."
       ],
-      "blocker": "The estimator is not connected to actual paper portfolio episode data and its iid episode-bootstrap interval does not model serial/regime dependence.",
-      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
-      "commit": "73a7d8f4",
+      "blocker": "No canonical paper-book episode feed, cost reconciliation, or authenticated regime classification is connected; block bootstrap still has long-memory and regime-switching limitations.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "713bd338cf9a942a3eb35ed6a50e793615907caf",
       "test_evidence": [
-        "tests/test_learning_risk_distribution.py::test_episode_cvar_reports_deterministic_uncertainty_interval",
-        "Estimator requires caller-supplied completed net portfolio episodes; no canonical episode feed or dependence-robust interval."
+        "python -m pytest tests/test_learning_risk_distribution.py -q --basetemp .pytest-sl14-03: 8 passed.",
+        "python -m ruff check src/financial_brain/learning/risk_distribution.py tests/test_learning_risk_distribution.py: passed.",
+        "python -m mypy src/financial_brain/learning/risk_distribution.py: passed.",
+        "git diff --check: passed."
       ],
-      "test_result": "tests/test_learning_risk_distribution.py::test_episode_cvar_reports_deterministic_uncertainty_interval; Estimator requires caller-supplied completed net portfolio episodes; no canonical episode feed or dependence-robust interval."
+      "test_result": "tests/test_learning_risk_distribution.py::test_episode_cvar_reports_deterministic_uncertainty_interval; Estimator requires caller-supplied completed net portfolio episodes; no canonical episode feed or dependence-robust interval.",
+      "artifact_hash": "218e40544671b204a91331061acb69e332a3cf72a24ee92c9adf78530d0ac093",
+      "acceptance_artifacts": [
+        {
+          "sha256": "218e40544671b204a91331061acb69e332a3cf72a24ee92c9adf78530d0ac093",
+          "path": "docs/edge-program/SL-14-03-block-cvar-acceptance-2026-11-30.json"
+        }
+      ]
     },
     {
       "id": "SL-14-04",
