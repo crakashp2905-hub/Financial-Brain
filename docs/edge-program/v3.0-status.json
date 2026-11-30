@@ -19870,13 +19870,25 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Learning Bellman and trajectory implementations are in-house Python; no external signal model is called. Algorithm ownership is satisfied for this limited math utility, not for the entire required algorithm suite."
+        "src/financial_brain/learning/iql.py and bellman.py contain repository-owned IQL/Bellman/CQL-screen implementations; pyproject.toml keeps PyTorch optional.",
+        "tests/test_learning_implementation_ownership.py and tests/test_learning_iql.py: 11 passed, including package import/dependency ownership guards and IQL equations.",
+        "docs/research/in-house-learning-ownership-v1.md records the boundary and explicitly identifies the missing full algorithm suite.",
+        "docs/edge-program/SL-13-18-in-house-algorithm-ownership-acceptance-2026-11-30.json records evidence and scope."
       ],
-      "blocker": "CQL/IQL/TD3+BC and the full offline-RL stack remain unimplemented.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "Only a subset of algorithms is implemented; trained CQL, production IQL and other offline-RL methods remain unimplemented. No profitability evidence is implied.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "0d1eb7e567ddb3bdcf9062a36a49a84ab7a9c278",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_learning_implementation_ownership.py tests/test_learning_iql.py -q --basetemp .pytest-sl13-18: 11 passed.",
+        "python -m ruff check tests/test_learning_implementation_ownership.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "01fefec0050cf81732f6e9ef8484498aa2d6fc59c1c466d0e18687fba4c8e5eb",
+      "acceptance_artifacts": [
+        {
+          "sha256": "01fefec0050cf81732f6e9ef8484498aa2d6fc59c1c466d0e18687fba4c8e5eb",
+          "path": "docs/edge-program/SL-13-18-in-house-algorithm-ownership-acceptance-2026-11-30.json"
+        }
       ]
     },
     {
