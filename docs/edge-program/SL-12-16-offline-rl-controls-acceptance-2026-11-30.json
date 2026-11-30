@@ -1,0 +1,25 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-12-16",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added deterministic seeded random-label, random-policy, and paired antithetic zero-alpha return fixtures.",
+    "Added a hash-bound offline-RL admission report rejecting non-positive candidate lift, either placebo matching/beating the candidate, and material zero-edge lift."
+  ],
+  "remaining": [
+    "Control outcomes are currently passed to the gate; no shared trainer/evaluator pipeline automatically runs every offline-RL algorithm through the control suite.",
+    "Synthetic control fixtures are not evidence of market profitability; prospective strategy admission remains separate."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_offline_rl_controls.py -q --basetemp .pytest-sl12-16-recheck: 6 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/offline_rl_controls.py tests/test_offline_rl_controls.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/offline_rl_controls.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/offline_rl_controls.py": "0f87889597ec397a1ea08c4ecfdffd0dd6703e2f222524ceb556679f334b4b9c",
+    "tests/test_offline_rl_controls.py": "ff80f546e3de3f23cd62d5a05055bd560f571084dabcbadae1db3a36ce99c4c4",
+    "docs/research/offline-rl-negative-controls-v1.md": "f3aa8b6ee5d18c52caaf861d7b1b33e1d08a7ac8699c3eab043afeafb29992bd"
+  },
+  "acceptance": "Synthetic negative-control fixtures and a fail-closed comparison gate are implemented and contract-tested. Shared training-pipeline integration and empirical market acceptance remain open."
+}
