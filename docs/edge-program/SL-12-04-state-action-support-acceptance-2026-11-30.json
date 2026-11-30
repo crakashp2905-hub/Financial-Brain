@@ -1,0 +1,24 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-12-04",
+  "assessment": "COMPLETE",
+  "delivered": [
+    "Implemented action-conditioned occupancy counts/fractions and standardized per-action k-nearest-neighbor state support.",
+    "Calibrates each sufficiently sampled action's distance threshold from leave-one-out training neighbors at a frozen quantile; unseen or sparse actions fail closed.",
+    "Query contract checks current feasible action support and emits a deterministic receipt with distance, threshold, occupancy, and OOD reason.",
+    "Documented that synthetic contract tests do not establish empirical market OOD performance or loss probabilities."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_action_support.py -q --basetemp .pytest-sl12-04: 4 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/action_support.py tests/test_action_support.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/action_support.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/action_support.py": "01e961f4e136e2da420a92d8a1b455b066fce65d9375bfa8e50c738a1d0e944f",
+    "tests/test_action_support.py": "a51882fe7da9723a7f6a885340b42fd0a70818a0fbf32d8a88fc56300b844972",
+    "docs/research/state-action-support-v1.md": "bf67c7439ebab96b5dadd1894b1ca1ac87acbd9b44bc0b3753c71c6e8804f9ba"
+  },
+  "acceptance": "The checklist-required occupancy and k-nearest-neighbor OOD estimator is implemented and its fail-closed support contracts pass tests. Real-market calibration is not claimed.",
+  "feature_commit": "17667899"
+}
