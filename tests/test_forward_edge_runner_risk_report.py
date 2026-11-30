@@ -14,7 +14,8 @@ from financial_brain.forward_edge.session_state import ForwardRunConfig, Session
 from financial_brain.forward_edge.session_state import ForwardSessionStore
 from financial_brain.forward_edge.session_ops import REQUIRED_PREFLIGHT
 from financial_brain.learning.risk_distribution import (
-    build_distributional_path_targets, portfolio_episodes_from_risk_report,
+    build_distributional_path_targets, chronological_block_cvar_with_uncertainty,
+    portfolio_episodes_from_risk_report,
 )
 from financial_brain.learning.quantile_critic import (
     fit_chronological_quantile_critic, quantile_training_rows_from_risk_report,
@@ -159,7 +160,9 @@ def test_runner_refuses_future_return_evidence_and_corrupt_paper_report():
 def test_real_forward_runner_cash_sessions_flow_into_auditable_long_horizon_report(tmp_path: Path):
     state = ForwardSessionStore(tmp_path / "state.sqlite")
     runner = ForwardSessionRunner(state, tmp_path / "journal.sqlite")
-    expected = tuple(date(2026, 1, 5) + timedelta(days=index) for index in range(5))
+    # Thirty five reconciled sessions exceed the dependence-aware estimator's
+    # minimum history, so this covers the paper-ledger-to-CVaR path end to end.
+    expected = tuple(date(2026, 1, 5) + timedelta(days=index) for index in range(35))
     for index, session in enumerate(expected):
         session_id = f"cash-day-{index}"
         config = ForwardRunConfig(
@@ -194,6 +197,9 @@ def test_real_forward_runner_cash_sessions_flow_into_auditable_long_horizon_repo
         bootstrap_paths=20, block_size=2,
     )
     episodes = portfolio_episodes_from_risk_report(report)
+    cvar = chronological_block_cvar_with_uncertainty(
+        episodes, tail_probability=0.1, bootstrap_samples=200, block_size=5, seed=7,
+    )
     targets = build_distributional_path_targets(
         episodes, horizons_sessions=(1, 2), minimum_paths=2,
     )
@@ -206,10 +212,14 @@ def test_real_forward_runner_cash_sessions_flow_into_auditable_long_horizon_repo
     assert report["input_evidence"][0]["source_ids"]["paper_session_report"] == "cash-day-0"
     assert report["observed_max_drawdown"] == 0
     assert report["cash_drag_inr"] > 0
-    assert targets["episode_count"] == 5
+    assert targets["episode_count"] == 35
     assert targets["horizons"][0]["evidence_status"] == "SUFFICIENT"
+    assert cvar.episode_count == 35 and cvar.tail_episode_count == 4
+    assert cvar.lower_cvar_loss <= cvar.cvar_loss <= cvar.upper_cvar_loss
+    assert cvar.method == "circular_moving_block:5"
     assert critic.research_only and critic.promotion_authorized is False
-    assert validation["training_rows"] == 2 and validation["validation_rows"] == 2
+    assert validation["training_rows"] == 2
+    assert validation["validation_rows"] == len(training_rows) - 2
     snapshots = tuple(DeskDashboardSnapshot(
         desk=desk, as_of=datetime(2026, 1, 9, 16, tzinfo=timezone.utc), source_mode="PAPER",
         source_sha256=f"{index + 1:064x}", newest_quote_age_seconds=1.0,

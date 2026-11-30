@@ -19956,28 +19956,29 @@
       "id": "SL-14-03",
       "text": "Implement CVaR and expected-shortfall estimates over actual portfolio net-return episodes, with finite sample uncertainty.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/learning/risk_distribution.py adds date-ordered portfolio net-return episodes and a deterministic circular moving-block bootstrap VaR/CVaR interval.",
-        "tests/test_learning_risk_distribution.py: 8 passed, including seeded reproducibility, tail interval, session ordering and thin-sample rejection.",
-        "docs/research/chronological-block-cvar-v1.md describes the new estimator and remaining provenance/accounting limits.",
-        "docs/edge-program/SL-14-03-block-cvar-acceptance-2026-11-30.json records partial acceptance."
+        "Canonical ForwardSessionRunner close reports and point-in-time benchmark/cash evidence produce reconciled portfolio net-return sessions in a hash-bound long-horizon risk report.",
+        "portfolio_episodes_from_risk_report validates report digest, paper-report source identity/hash, availability timestamps, return finiteness, and chronological unique session dates.",
+        "chronological_block_cvar_with_uncertainty estimates VaR/CVaR and a seeded circular moving-block interval with minimum-history/tail guards.",
+        "tests/test_forward_edge_runner_risk_report.py drives 35 SQLite-backed closed paper sessions into the report, source-bound episodes and CVaR interval; tests/test_learning_risk_distribution.py covers ordering, seed reproducibility and thin-sample rejection.",
+        "docs/edge-program/SL-14-03-block-cvar-acceptance-2026-11-30.json"
       ],
-      "blocker": "No canonical paper-book episode feed, cost reconciliation, or authenticated regime classification is connected; block bootstrap still has long-memory and regime-switching limitations.",
-      "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "713bd338cf9a942a3eb35ed6a50e793615907caf",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T12:51:57Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "python -m pytest tests/test_learning_risk_distribution.py -q --basetemp .pytest-sl14-03: 8 passed.",
-        "python -m ruff check src/financial_brain/learning/risk_distribution.py tests/test_learning_risk_distribution.py: passed.",
+        "python -m pytest tests/test_forward_edge_runner_risk_report.py tests/test_learning_risk_distribution.py -q: 14 passed.",
+        "python -m ruff check tests/test_forward_edge_runner_risk_report.py src/financial_brain/learning/risk_distribution.py tests/test_learning_risk_distribution.py: passed.",
         "python -m mypy src/financial_brain/learning/risk_distribution.py: passed.",
         "git diff --check: passed."
       ],
-      "test_result": "tests/test_learning_risk_distribution.py::test_episode_cvar_reports_deterministic_uncertainty_interval; Estimator requires caller-supplied completed net portfolio episodes; no canonical episode feed or dependence-robust interval.",
-      "artifact_hash": "218e40544671b204a91331061acb69e332a3cf72a24ee92c9adf78530d0ac093",
+      "test_result": "Thirty-five reconciled SQLite-backed paper sessions flow through the canonical runner report into source-bound chronological episodes and a seeded circular moving-block VaR/CVaR estimate with a finite-sample interval. Regime labels remain UNKNOWN absent attested labels, and block bootstrap cannot eliminate long-memory or regime-switching bias; this integration test does not claim profitability or prospective risk calibration.",
+      "artifact_hash": "4a889f500e71865f38a2360234886d9debff8506c165ee6d50cb0f3c0c2e547b",
       "acceptance_artifacts": [
         {
-          "sha256": "218e40544671b204a91331061acb69e332a3cf72a24ee92c9adf78530d0ac093",
-          "path": "docs/edge-program/SL-14-03-block-cvar-acceptance-2026-11-30.json"
+          "path": "docs/edge-program/SL-14-03-block-cvar-acceptance-2026-11-30.json",
+          "sha256": "4a889f500e71865f38a2360234886d9debff8506c165ee6d50cb0f3c0c2e547b"
         }
       ]
     },
@@ -25951,7 +25952,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T12:45:41Z",
+    "as_of_utc": "2026-11-30T12:51:57Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27154,13 +27155,13 @@
     ],
     "audited_count": 1198,
     "status_counts": {
-      "COMPLETE": 193,
+      "COMPLETE": 194,
+      "PARTIAL": 993,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 994,
       "UNASSESSED": 180
     },
-    "verified_complete_count": 193,
+    "verified_complete_count": 194,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -27386,13 +27387,13 @@
       "tests/test_strategy_preregistration.py",
       "tests/test_strategy_redundancy.py"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 193 COMPLETE, 994 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED."
+    "evidence_update": "Current snapshot: 1198 of 1378 items assessed; 194 COMPLETE, 993 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED."
   },
   "counts_by_status": {
-    "UNASSESSED": 180,
+    "COMPLETE": 194,
+    "PARTIAL": 993,
+    "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 994,
-    "COMPLETE": 193,
-    "EXTERNAL_BLOCKED": 7
+    "UNASSESSED": 180
   }
 }
