@@ -14898,24 +14898,27 @@
         "src/financial_brain/learning/lifecycle.py provides the append-only, hash-chained exact lifecycle with serialized/idempotent trial creation and advances.",
         "Campaign.run_fixture() optionally binds a typed canonical ResearchOutcome digest to the matching TRAINED trial as OOS_TESTED; lifecycle state, EVALUATOR role, clock ordering, and idempotency remain enforced.",
         "Lifecycle event projections expose the persisted event SHA-256, and campaign results link outcome and lifecycle event hashes.",
-        "The integration fails closed without a canonical typed outcome and rejects PAPER_CONFIRMED at OOS_TESTED; fixture claims retain FIXTURE tier with no promotion authority.",
-        "Full PolicyRegistry, production executor/evaluator, paper-book, hypothesis registration, and downstream report integration remain incomplete.",
-        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 43adcee633569a7d0866a2edd6b882a028d95bc0782ab5736007438776e0e05b)"
+        "Fixture integration fails closed without a canonical typed outcome and rejects PAPER_CONFIRMED at OOS_TESTED; fixture claims retain FIXTURE tier with no promotion authority.",
+        "ForwardSessionRunner can bind a LIVE_PAPER session to the exact immutable OOS_TESTED trial and strategy code, then persist a crash-safe PAPER_OPERATOR SHADOW transition before paper intents; missing or mismatched bindings fail closed.",
+        "Forward session END checkpoints hash the learning lifecycle outbox and retain verification compatibility with historical checkpoints that predate the field.",
+        "PolicyRegistry projection, production executor/evaluator, complete paper-book, hypothesis registration, forward promotion/review/retirement, and downstream report integration remain incomplete.",
+        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (hash recorded in acceptance_artifacts)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-30T18:57:28Z",
-      "commit": "c842946e",
+      "last_audited_at_utc": "2026-11-30T21:22:02Z",
+      "commit": "39a1d3ea",
       "test_evidence": [
         "python -m pytest -q tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_research_outcomes.py tests/test_research_campaign.py tests/test_learning_lifecycle.py tests/test_learning_forward_edge_adapter.py tests/test_forward_edge_claim_tier.py: 62 passed, including campaign-to-ledger linkage and adjacent CLI/archive compatibility.",
-        "Ruff passed on lifecycle, campaign, and their focused tests.",
-        "Mypy passed on the same four changed source/test files with --follow-imports=skip."
+        "python -m pytest -q tests/test_forward_edge_session_runner.py tests/test_learning_lifecycle.py tests/test_research_campaign.py: 177 passed in 499.38s, including durable LIVE_PAPER SHADOW handoff/recovery, identity fail-closed behavior, and old checkpoint compatibility.",
+        "Ruff passed on session_runner.py and test_forward_edge_session_runner.py.",
+        "Mypy passed on session_runner.py with --follow-imports=silent."
       ],
-      "test_result": "A fixture campaign outcome can be traced into the durable OOS_TESTED event stream by its canonical record digest. SL-03-02 remains PARTIAL because full single-source integration with policy registry, production execution/evaluation, paper books, and reporting is incomplete.",
-      "artifact_hash": "591daa3f6bab589a7d5d29f37ab6c4c4563c8ecdc328628f5fb81fcbc293bbbe",
+      "test_result": "A fixture campaign outcome can be traced into the durable OOS_TESTED event stream by its canonical record digest. A bound LIVE_PAPER runner advances that exact trial to SHADOW through a durable idempotent outbox before paper intents. SL-03-02 remains PARTIAL because policy registry, production execution/evaluation, complete paper books, hypothesis registration, human review/promotion, and downstream reporting are not fully integrated.",
+      "artifact_hash": "16041e7212470a4995758e6bfaa98201ab9f37b03781a510e9c52c29a8df3228",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json",
-          "sha256": "591daa3f6bab589a7d5d29f37ab6c4c4563c8ecdc328628f5fb81fcbc293bbbe"
+          "sha256": "16041e7212470a4995758e6bfaa98201ab9f37b03781a510e9c52c29a8df3228"
         }
       ]
     },
