@@ -17201,12 +17201,31 @@
     {
       "id": "SL-08-12",
       "text": "Define long, short, cash, hedge and options hypotheses with market authorization and paper-specific masks.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "Typed paper-only market authorization and separate action mask jointly constrain hypotheses, venues, instrument classes/IDs, actions, option rights, notional, units and effective dates against candidate grammar.",
+        "Long/short/cash/hedge/long-call/long-put hypotheses are supported; option shorts and ambiguous option BUY/SELL actions fail closed, and hedge references are hash-bound to receipts.",
+        "The function issues local paper-intent receipts only and contains no broker-order path, external legal authorization, entitlement verification or default market assumptions.",
+        "Acceptance artifact: docs/edge-program/SL-08-12-paper-authorization-acceptance-2026-11-30.json"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T00:58:51Z",
+      "commit": "5195044382008c55604f753bfed25401fdc9cb9f",
+      "test_evidence": [
+        "pytest -q tests/test_strategy_authorization.py tests/test_strategy_grammar.py tests/test_strategy_interpreter.py tests/test_strategy_identity.py tests/test_strategy_similarity.py tests/test_strategy_cost_preflight.py tests/test_strategy_baselines.py tests/test_strategy_event_hypothesis.py: 45 passed.",
+        "python -m ruff check src/financial_brain/research/strategy_authorization.py tests/test_strategy_authorization.py: passed.",
+        "python -m mypy src/financial_brain/research/strategy_authorization.py: passed.",
+        "git diff --check: passed."
+      ],
+      "test_result": "Focused suite covers each hypothesis, call/put right mismatch, grammar/market/mask scope, expiration, paper-only boundary, size limits, hedge references, receipt hash sensitivity, invalid option actions and short-option rejection.",
+      "artifact_hash": "d6c99179b3a8d5487dc15b7935a97f9db08558359cac210112b372b433d93e01",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-08-12-paper-authorization-acceptance-2026-11-30.json",
+          "sha256": "d6c99179b3a8d5487dc15b7935a97f9db08558359cac210112b372b433d93e01"
+        }
+      ]
     },
     {
       "id": "SL-08-13",
@@ -24357,7 +24376,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T00:48:38Z",
+    "as_of_utc": "2026-11-30T00:58:51Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25220,6 +25239,7 @@
       "SL-08-09",
       "SL-08-10",
       "SL-08-11",
+      "SL-08-12",
       "SL-10-01",
       "SL-10-02",
       "SL-10-03",
@@ -25533,15 +25553,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1173,
+    "audited_count": 1174,
     "status_counts": {
-      "COMPLETE": 141,
+      "COMPLETE": 142,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 1021,
-      "UNASSESSED": 205
+      "UNASSESSED": 204
     },
-    "verified_complete_count": 141,
+    "verified_complete_count": 142,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -25694,15 +25714,20 @@
       "scripts/source_inventory.py",
       "scripts/forward_engine_graph.py",
       "tests/test_source_inventory.py",
-      "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
+      "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json",
+      "docs/edge-program/SL-08-12-paper-authorization-acceptance-2026-11-30.json",
+      "docs/edge-program/v3.0-status.json",
+      "docs/research/strategy-authorization-v1.md",
+      "src/financial_brain/research/strategy_authorization.py",
+      "tests/test_strategy_authorization.py"
     ],
-    "evidence_update": "SL-08-11 now defines event hypotheses and as-of version selection on sourced publication/availability clocks, retaining revisions without using fiscal-period labels as timestamps."
+    "evidence_update": "SL-08-12 now constrains long, short, cash, hedge and long-option paper hypotheses with a separate source-bound market authorization and paper action mask."
   },
   "counts_by_status": {
-    "COMPLETE": 141,
+    "COMPLETE": 142,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 1021,
-    "UNASSESSED": 205
+    "UNASSESSED": 204
   }
 }

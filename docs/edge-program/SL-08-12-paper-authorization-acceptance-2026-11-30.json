@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-08-12",
+  "assessment": "COMPLETE",
+  "feature_commit": "5195044382008c55604f753bfed25401fdc9cb9f",
+  "delivered": [
+    "Added typed long, short, cash, hedge, long-call and long-put exposure hypotheses with effective-dated, source-hash-bound, paper-only market authorizations.",
+    "A separate market/venue/instrument/action/option-right/notional/unit mask must agree with both the authorization and candidate strategy grammar; scope, action, expiry, type, and size mismatches fail closed.",
+    "Call/put hypotheses require OPTION class and matching explicit contract right; short option actions and ambiguous equity BUY/SELL option actions are rejected. Cash/hold intents carry zero exposure.",
+    "Hedge hypotheses require an explicit hedge reference, which is included in the hash-bound paper authorization receipt alongside grammar, semantic identity, authorization, mask, sizing, instrument, market and decision date.",
+    "The module creates receipts only. It does not submit orders, establish legal/regulatory permission, verify external entitlements or provide independent timestamp custody; all limits and evidence are caller-supplied."
+  ],
+  "verification": {
+    "command": "pytest -q tests/test_strategy_authorization.py tests/test_strategy_grammar.py tests/test_strategy_interpreter.py tests/test_strategy_identity.py tests/test_strategy_similarity.py tests/test_strategy_cost_preflight.py tests/test_strategy_baselines.py tests/test_strategy_event_hypothesis.py",
+    "result": "45 passed",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_authorization.py tests/test_strategy_authorization.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_authorization.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_authorization.py": "ea9bd31765897834dc5d95b605bca0adba7744187031171a38ae90a058df24a5",
+    "tests/test_strategy_authorization.py": "bc8c0466bb0f7076fdbe7f15ff93549aef4ce51a81b91c691f91d49cb2c73b8b",
+    "docs/research/strategy-authorization-v1.md": "742883ecb107d2aa8a37cdf2974b77e107c26a3d2b226480b8697c6cf6308af0"
+  },
+  "remaining": []
+}
