@@ -20335,7 +20335,7 @@
       ],
       "blocker": "PARTIAL: dashboard publication is wired, but the report is not yet assembled automatically from reconciled production paper-session history with point-in-time benchmark and cash-return evidence; no actual long-horizon paper-book series has been supplied.",
       "last_audited_at_utc": "2026-11-30T12:08:21Z",
-      "commit": "105b3825a88d9dd55cd063d5efd21a9d68be977a",
+      "commit": "ea111706",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_performance_report.py -q: 6 passed.",
         "python -m pytest tests/test_forward_edge_trader_dashboard.py tests/test_forward_edge_performance_report.py -q: 18 passed.",
