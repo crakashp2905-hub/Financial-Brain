@@ -1,0 +1,7 @@
+# Publication-time event hypotheses v1
+
+`research.strategy_event_hypothesis` makes the publication timestamp the only supported event-study anchor. Each typed hypothesis records event kind, predicted direction, horizon, mechanism, null and falsifier. Each `PublishedEvent` requires a sourced `published_at`, a separate `available_at`, content/source hashes and stable logical-event identity. Fiscal-period end is optional audit metadata; it never controls event selection, event age or snapshot identity.
+
+`select_events_as_of` includes only rows whose publication and availability clocks are both at or before the decision. It chooses the latest visible revision along a single parent-linked chain, retains the visible version IDs, and refuses missing parents, cross-issuer/kind revisions, branches, duplicate IDs and revisions whose clocks precede their parent. A future or not-yet-available correction cannot rewrite the historical snapshot. Event age is measured from the selected version's publication time, not the quarter label or fiscal period end.
+
+The contract deliberately does not invent a publication clock from a fiscal label, period-end date, ingestion time, or current timestamp. The caller must supply a source-backed publication timeline; NSE/BSE feed completeness and independent clock attestation remain external data-quality requirements. Tests are in `tests/test_strategy_event_hypothesis.py`.
