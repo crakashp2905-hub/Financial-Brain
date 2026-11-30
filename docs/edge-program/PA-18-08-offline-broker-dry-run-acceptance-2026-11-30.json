@@ -1,0 +1,40 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "PA-18-08",
+  "assessment": "COMPLETE",
+  "delivered": [
+    "Added an offline-only broker order preflight with no broker client, network transport, or physical-order submission interface.",
+    "A durable SQLite ledger enforces single-use idempotency keys: identical frozen scopes replay the same digest-verified report; changed order or risk context under a used key is rejected.",
+    "Pretrade checks bind the frozen eligible-instrument set, sector classifications, existing positions, portfolio limits, and proposed INR notional; exposure limits are evaluated cumulatively.",
+    "Margin preflight requires source ID and SHA-256, an availability timestamp, an explicit validity end, sufficient available INR, and point-in-time validity at evaluation.",
+    "A trusted ApprovalReceiptStore must contain an unexpired signed human BROKER_DRY_RUN approval over the exact order, eligible universe, exposure context, and margin evidence scope.",
+    "Reports are immutable in the local journal, digest-verifiable, timestamped, record approval actor/time/signature digest, and always state broker_orders=false and network_access=false.",
+    "Capability ownership, repository source inventory, and forward-engine dependency graph were regenerated to include the new module."
+  ],
+  "remaining": [],
+  "scope_limitations": [
+    "This is an offline software preflight, not a broker rehearsal or permission to trade. Margin provider authenticity and live-account balances remain externally sourced and are not independently established by this verifier."
+  ],
+  "verification": {
+    "pytest": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_broker_dry_run.py tests/test_forward_edge_human_review.py tests/test_capability_ownership.py -q --basetemp .pytest-broker-dry-run: 15 passed.",
+    "ruff": "python -m ruff check src/financial_brain/forward_edge/broker_dry_run.py src/financial_brain/forward_edge/approvals.py tests/test_broker_dry_run.py scripts/capability_ownership.py: passed.",
+    "mypy": "python -m mypy src/financial_brain/forward_edge/broker_dry_run.py: passed.",
+    "capability_inventory": "python scripts/capability_ownership.py --check: 37 contracts, 738 modules verified.",
+    "source_inventory": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check: 993 Python files; current.",
+    "dependency_graph": "python scripts/forward_engine_graph.py --check: passed.",
+    "no_network": "Successful-path test replaces socket.socket with a failure; verifier completes with network_access=false and broker_orders=false.",
+    "diff_check": "git diff --check: passed."
+  },
+  "files_sha256": {
+    "src/financial_brain/forward_edge/broker_dry_run.py": "51d4d554477627b86ac9c121d46e89dac8acb818cbaf80d2929fe0dd1ef90f1a",
+    "src/financial_brain/forward_edge/approvals.py": "5714d568a5e11e68f478efcb5b6e045b20a2d25550f5eae956cc64711257ef83",
+    "src/financial_brain/forward_edge/portfolio_risk.py": "72832f657e1ab9dafb103df3e0218211c679388b151c8033b4611afd421c98da",
+    "tests/test_broker_dry_run.py": "d7e0b1f5c6287c2cdd81d3d34bb299af28b6a8868949ddd2b0230e065416c88a",
+    "docs/forward-edge/offline-broker-dry-run-v1.md": "52e29c15333533615ae1d323961443f143d01fce8f31c049e72e59c5beba3934",
+    "scripts/capability_ownership.py": "60c9ce0620336ad1e595955b33e213b86c945aa713d8b44f4dfe28bd1b3c789f",
+    "docs/edge-program/capability-ownership.v1.json": "3a6eff39d7c3813b47b222822a927ef46e7d3d5fc388d6ee71827a738c64b3d4",
+    "docs/edge-program/source-inventory.v2.json": "84a47993e14600630719f0994a2c16d1ade786275b3291a729ff338ba0ea23e2",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "3b4f865705fc8f05287851d293faa89575686fbe3a76b67ff0919a060dd4be02"
+  },
+  "acceptance": "Offline dry-run now verifies idempotency, eligible-instrument and cumulative pretrade exposure constraints, fresh source-hashed margin sufficiency, and trusted signed human approval without any network or broker order path."
+}
