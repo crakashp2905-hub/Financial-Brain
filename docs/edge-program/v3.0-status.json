@@ -19422,13 +19422,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "No IQL expectile value regression or advantage-weighted behavior extraction is implemented."
+        "src/financial_brain/learning/iql.py implements deterministic tabular expectile state-value fitting, in-dataset Bellman targets, and support-limited advantage-weighted action extraction.",
+        "tests/test_learning_iql.py verifies hand-derived targets, terminal math, deterministic hashes, supported actions, and invalid numerical/config inputs: 8 passed.",
+        "docs/research/tabular-iql-v1.md describes exact reference scope and missing market/production integrations.",
+        "docs/edge-program/SL-13-02-tabular-iql-acceptance-2026-11-30.json records verified implementation and remaining empirical work."
       ],
-      "blocker": "Expectile regression and policy extraction absent.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "Neural/production training, rights-eligible market replay and prospective policy evaluation are not integrated.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "6faa5eb202bb48c7da773cfa27d8aa6986d85bed",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_learning_iql.py -q --basetemp .pytest-sl13-02-recheck: 8 passed.",
+        "python -m ruff check src/financial_brain/learning/iql.py tests/test_learning_iql.py: passed.",
+        "python -m mypy src/financial_brain/learning/iql.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "83522dc8d35d038a48a8fd37095dcdd7185d8639b9faced1324549d38b076237",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-13-02-tabular-iql-acceptance-2026-11-30.json",
+          "sha256": "83522dc8d35d038a48a8fd37095dcdd7185d8639b9faced1324549d38b076237"
+        }
       ]
     },
     {
