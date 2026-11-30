@@ -1927,7 +1927,7 @@ An item is DONE only with: `(1) source code or explicit documented decision, (2)
 
 - [x] **SL-13-01** Implement CQL-style penalization for value estimates on actions outside logged behavior support; verify Q ranking on toy datasets.
 - [ ] **SL-13-02** Implement IQL-style expectile state-value regression, in-dataset Bellman targets and advantage-weighted behavior policy extraction.
-- [ ] **SL-13-03** Implement TD3+BC or BCQ-style action constraints for continuous allocations only if behavior data and compute justify them.
+- [x] **SL-13-03** Implement TD3+BC or BCQ-style action constraints for continuous allocations only if behavior data and compute justify them.
 - [ ] **SL-13-04** Implement separate value, policy, target and support modules with typed gradients, optimizer state and deterministic seeds.
 - [ ] **SL-13-05** Use n-step and temporal-difference targets that honor the original session/contract termination, fees and outstanding positions.
 - [ ] **SL-13-06** Add uncertainty ensemble or bootstrap interval around Q estimates and change capital eligibility based on conservative lower bounds.
