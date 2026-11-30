@@ -14,6 +14,7 @@ from financial_brain.learning.pomdp import (
     RealizedTransition,
     TradingObservation,
 )
+from financial_brain.kernel.trade_admissibility import DecisionState, TradeDecision
 
 
 class BaselineError(ValueError):
@@ -176,6 +177,48 @@ class VolatilityScaledBuyHoldBaseline:
 
 
 @dataclass(frozen=True, slots=True)
+class ThresholdedForecastBaseline:
+    """Long-only threshold policy whose entry is still subject to full paper admissibility."""
+
+    probability_feature: str
+    instrument_id: str
+    probability_threshold: float
+    quantity: Decimal
+    baseline_id: str = "THRESHOLDED_FORECAST_RISK_GATED_V1"
+
+    def __post_init__(self) -> None:
+        if not all(value.strip() for value in (self.probability_feature, self.instrument_id, self.baseline_id)):
+            raise BaselineError("forecast threshold baseline identities are required")
+        if (isinstance(self.probability_threshold, bool) or not math.isfinite(self.probability_threshold)
+                or not 0 < self.probability_threshold <= 1):
+            raise BaselineError("probability threshold must be in (0, 1]")
+        if not isinstance(self.quantity, Decimal) or not self.quantity.is_finite() or self.quantity <= 0:
+            raise BaselineError("forecast threshold quantity must be positive Decimal")
+
+    def choose(self, observation: TradingObservation) -> PolicyChoice:
+        if not isinstance(observation, TradingObservation):
+            raise BaselineError("baseline requires a typed point-in-time observation")
+        if observation.data_health.value != "HEALTHY" or observation.outstanding_orders \
+                or observation.remaining_time_seconds <= 0:
+            return PolicyChoice(PolicyAction.ABSTAIN, (PolicyAction.ABSTAIN,),
+                                "FORECAST_BASELINE_UNHEALTHY_OR_INELIGIBLE")
+        held = Decimal(str(observation.holdings.get(self.instrument_id, Decimal(0))))
+        if held > 0:
+            return PolicyChoice(PolicyAction.HOLD, (PolicyAction.ABSTAIN, PolicyAction.HOLD),
+                                "FORECAST_BASELINE_HOLD")
+        probability = observation.market_features.get(self.probability_feature)
+        if (isinstance(probability, bool) or not isinstance(probability, (int, float))
+                or not math.isfinite(probability) or not 0 <= probability <= 1):
+            return PolicyChoice(PolicyAction.ABSTAIN, (PolicyAction.ABSTAIN,),
+                                "FORECAST_PROBABILITY_UNAVAILABLE")
+        if probability < self.probability_threshold:
+            return PolicyChoice(PolicyAction.ABSTAIN, (PolicyAction.ABSTAIN,),
+                                "FORECAST_BELOW_ENTRY_THRESHOLD")
+        return PolicyChoice(PolicyAction.ENTER_LONG, (PolicyAction.ABSTAIN, PolicyAction.ENTER_LONG),
+                            "FORECAST_THRESHOLD_MET", self.instrument_id, self.quantity)
+
+
+@dataclass(frozen=True, slots=True)
 class BaselineEpisodeResult:
     baseline_id: str
     simulator_id: str
@@ -219,6 +262,66 @@ def run_baseline_episode(
     return BaselineEpisodeResult(policy.baseline_id, simulator_id, tuple(rows), total, terminal, digest)
 
 
+def run_admissible_threshold_episode(
+    *, policy: ThresholdedForecastBaseline, simulator_id: str,
+    initial_observation: TradingObservation,
+    stepper: Callable[[TradingObservation, PolicyChoice], tuple[RealizedTransition, bool]],
+    admissibility_gate: Callable[[TradingObservation, PolicyChoice], TradeDecision],
+    maximum_steps: int,
+) -> BaselineEpisodeResult:
+    """Run the forecast policy only after the complete paper trade-admissibility gate passes.
+
+    `admissibility_gate` should call `evaluate_trade_admissibility` with the frozen cohort,
+    quote, cost, approval, budget, volatility, portfolio utility, confidence, and strategy-freeze
+    evidence. Any absent, non-TRADE, reason-bearing, receiptless, or broker-authorized decision
+    becomes cash/abstain. Realized transitions still come exclusively from the shared paper stepper.
+    """
+    if (not isinstance(policy, ThresholdedForecastBaseline) or not simulator_id.strip()
+            or not callable(stepper) or not callable(admissibility_gate)
+            or type(maximum_steps) is not int or maximum_steps < 1):
+        raise BaselineError("threshold policy, simulator, gates, and positive maximum_steps are required")
+    observation = initial_observation
+    transitions: list[RealizedTransition] = []
+    gate_receipts: list[dict[str, str]] = []
+    terminal = False
+    for _ in range(maximum_steps):
+        choice = policy.choose(observation)
+        if choice.action is PolicyAction.ENTER_LONG:
+            decision = admissibility_gate(observation, choice)
+            if not isinstance(decision, TradeDecision):
+                raise BaselineError("forecast entry requires a typed TradeDecision from the admissibility gate")
+            admitted = (decision.state is DecisionState.TRADE and not decision.reasons
+                        and decision.cohort_sha256 is not None
+                        and decision.economic_receipt_sha256 is not None
+                        and decision.expected_net_pnl_inr is not None
+                        and decision.expected_net_pnl_inr > 0 and not decision.is_broker_authorization)
+            if admitted:
+                gate_receipts.append({"cohort_sha256": decision.cohort_sha256 or "",
+                                      "economic_receipt_sha256": decision.economic_receipt_sha256 or ""})
+            else:
+                reason = decision.reasons[0].value if decision.reasons else decision.state.value
+                choice = PolicyChoice(PolicyAction.ABSTAIN, (PolicyAction.ABSTAIN,),
+                                      f"RISK_GATE_DENIED_{reason}")
+        transition, terminal = stepper(observation, choice)
+        if (not isinstance(transition, RealizedTransition)
+                or transition.decision_observation.state_sha256 != observation.state_sha256
+                or transition.choice != choice):
+            raise BaselineError("shared simulator returned a transition for another state or action")
+        transitions.append(transition)
+        observation = transition.next_observation
+        if terminal:
+            break
+    total = sum((row.net_reward_inr for row in transitions), Decimal(0))
+    body = {"baseline_id": policy.baseline_id, "simulator_id": simulator_id,
+            "transition_sha256": [row.machine_record()["transition_sha256"] for row in transitions],
+            "admissibility_receipts": gate_receipts, "net_reward_inr": str(total),
+            "terminal": terminal, "profitability_claim": False, "broker_authorization": False}
+    digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode()).hexdigest()
+    return BaselineEpisodeResult(policy.baseline_id, simulator_id, tuple(transitions), total, terminal, digest)
+
+
 __all__ = ["BaselineEpisodeResult", "BaselineError", "BroadMarketBuyHoldBaseline",
            "DeterministicBaseline", "FixedThresholdBaseline", "MomentumEntryBaseline",
-           "NoTradeBaseline", "VolatilityScaledBuyHoldBaseline", "run_baseline_episode"]
+           "NoTradeBaseline", "ThresholdedForecastBaseline", "VolatilityScaledBuyHoldBaseline",
+           "run_admissible_threshold_episode", "run_baseline_episode"]

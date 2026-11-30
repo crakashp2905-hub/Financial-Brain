@@ -7,8 +7,13 @@ from financial_brain.learning.baselines import (
     FixedThresholdBaseline,
     MomentumEntryBaseline,
     NoTradeBaseline,
+    ThresholdedForecastBaseline,
     VolatilityScaledBuyHoldBaseline,
+    run_admissible_threshold_episode,
     run_baseline_episode,
+)
+from financial_brain.kernel.trade_admissibility import (
+    DecisionReason, DecisionState, TradeDecision,
 )
 from financial_brain.learning.pomdp import (
     DataHealth,
@@ -89,3 +94,66 @@ def test_requested_baseline_set_has_cash_market_momentum_vol_scaled_and_fixed_ru
     assert vol_choice.quantity == Decimal(100)
     assert FixedThresholdBaseline("fixed", "return_5m", 0.01, "NSE:INFY", Decimal(1)).choose(
         initial).action is PolicyAction.ENTER_LONG
+
+
+def test_thresholded_forecast_uses_full_typed_paper_admissibility_before_entry():
+    observation = TradingObservation(
+        "forecast", NOW, {"p_up": 0.8}, {}, Decimal("100000"), 0.0, (), 60,
+        DataHealth.HEALTHY, {"uncertainty": 0.1},
+        (EvidenceRef("forecast", "a" * 64, NOW, "calibrated-forecast"),),
+    )
+    policy = ThresholdedForecastBaseline("p_up", "NSE:INFY", 0.7, Decimal(1))
+    calls = []
+
+    def stepper(state, choice):
+        calls.append(choice)
+        following = obs("next", state.observed_at_utc + timedelta(minutes=1), feature=0.0)
+        transition = RealizedTransition(
+            state, choice, following, following.observed_at_utc,
+            Decimal("5") if choice.action is PolicyAction.ENTER_LONG else Decimal(0),
+            Decimal("1") if choice.action is PolicyAction.ENTER_LONG else Decimal(0),
+            EvidenceRef("settled-net-reward", "b" * 64, following.observed_at_utc, "paper-fill-ledger"),
+        )
+        return transition, True
+
+    admitted = run_admissible_threshold_episode(
+        policy=policy, simulator_id="paper-sim", initial_observation=observation,
+        stepper=stepper,
+        admissibility_gate=lambda _obs, _choice: TradeDecision(
+            DecisionState.TRADE, (), "c" * 64, Decimal("100"), Decimal(0), "d" * 64, False,
+        ), maximum_steps=1,
+    )
+    assert calls[0].action is PolicyAction.ENTER_LONG
+    assert admitted.net_reward_inr == Decimal(4)
+    assert "THRESHOLDED_FORECAST_RISK_GATED" in admitted.baseline_id
+
+
+def test_forecast_baseline_falls_back_to_cash_when_any_admissibility_gate_fails():
+    observation = TradingObservation(
+        "forecast", NOW, {"p_up": 0.95}, {}, Decimal("100000"), 0.0, (), 60,
+        DataHealth.HEALTHY, {"uncertainty": 0.1},
+        (EvidenceRef("forecast", "a" * 64, NOW, "calibrated-forecast"),),
+    )
+    policy = ThresholdedForecastBaseline("p_up", "NSE:INFY", 0.7, Decimal(1))
+    choices = []
+
+    def stepper(state, choice):
+        choices.append(choice)
+        following = obs("next", state.observed_at_utc + timedelta(minutes=1))
+        transition = RealizedTransition(
+            state, choice, following, following.observed_at_utc, Decimal(0), Decimal(0),
+            EvidenceRef("cash-session", "b" * 64, following.observed_at_utc, "paper-ledger"),
+        )
+        return transition, True
+
+    result = run_admissible_threshold_episode(
+        policy=policy, simulator_id="paper-sim", initial_observation=observation,
+        stepper=stepper,
+        admissibility_gate=lambda _obs, _choice: TradeDecision(
+            DecisionState.CASH, (DecisionReason.EXECUTION_NOT_FEASIBLE,), "c" * 64,
+            None, Decimal(0), None, False,
+        ), maximum_steps=1,
+    )
+    assert choices[0].action is PolicyAction.ABSTAIN
+    assert choices[0].reason_code == "RISK_GATE_DENIED_EXECUTION_NOT_FEASIBLE"
+    assert result.net_reward_inr == Decimal(0)
