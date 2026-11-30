@@ -19534,13 +19534,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "No Q ensemble/bootstrap uncertainty or conservative capital eligibility gate exists."
+        "src/financial_brain/learning/q_uncertainty.py computes deterministic episode-bootstrap intervals and withholds eligibility absent independent episode count, explicit support, cost reconciliation, or a passing lower bound.",
+        "tests/test_q_uncertainty.py verifies interval ordering/determinism, threshold and cost gates, insufficient samples, support failures, and invalid inputs: 4 passed.",
+        "docs/research/q-episode-bootstrap-v1.md describes the independence/accounting assumptions and no-promotion boundary.",
+        "docs/edge-program/SL-13-06-q-uncertainty-acceptance-2026-11-30.json records verified implementation and remaining integration."
       ],
-      "blocker": "No fitted learner or uncertainty-bound policy gate.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "Q learner outputs, cost receipts, and independent prospective episodes are not connected to this gate; caller-declared reconciliation/independence is not authenticated.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "4943816ee14654eecc86e662ac699fac112e6f25",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_q_uncertainty.py -q --basetemp .pytest-sl13-06: 4 passed.",
+        "python -m ruff check src/financial_brain/learning/q_uncertainty.py tests/test_q_uncertainty.py: passed.",
+        "python -m mypy src/financial_brain/learning/q_uncertainty.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "0e08709de4c6e792705726c34e14dc5cb71c79fa1a51690afc45959e5e159f2b",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-13-06-q-uncertainty-acceptance-2026-11-30.json",
+          "sha256": "0e08709de4c6e792705726c34e14dc5cb71c79fa1a51690afc45959e5e159f2b"
+        }
       ]
     },
     {
