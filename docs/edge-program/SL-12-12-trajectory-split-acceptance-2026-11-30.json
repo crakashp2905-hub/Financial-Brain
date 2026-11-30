@@ -1,0 +1,24 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-12-12",
+  "assessment": "COMPLETE",
+  "delivered": [
+    "Added frozen chronological train/validation/test decision windows with configurable forward-label embargo seconds.",
+    "Defaults to exchange session event groups and accepts explicit broader correlation/event group IDs; each group is assigned to its latest split and earlier rows are purged.",
+    "Purges training and validation outcomes whose reward maturity overlaps the next split's embargo and records a reason per purged transition.",
+    "Requires matching eligible rights/quote receipts and resolved reward maturity; rejects fixture and synthetic rows.",
+    "Documented the caller responsibility to provide broader event groups when dependence spans multiple sessions/accounts."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_trajectory_split.py -q --basetemp .pytest-sl12-12: 4 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/trajectory_split.py tests/test_trajectory_split.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/trajectory_split.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/trajectory_split.py": "1ed55272c5e64081f046b69127dbf1f6e3617a60706b00f6bc4d99604956d7eb",
+    "tests/test_trajectory_split.py": "51ada6235a42376e347d6f7a9d5a6dbd26d2b4ea03c3c300ff05efe4b79876f0",
+    "docs/research/trajectory-split-embargo-v1.md": "be370d27ff20d14725b96068cea039aed288ad87fc1971182596cfd7d808c017"
+  },
+  "acceptance": "Chronological split, correlated session/event isolation, and overlapping-reward embargo are implemented and contract-tested. Broader correlation grouping must be supplied accurately by the caller."
+}
