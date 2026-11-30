@@ -241,6 +241,35 @@ class LearningLifecycle:
             raise
         return True
 
+    def advance_evaluation_outcome(self, outcome: object, *, event_id: str,
+                                   evaluator_id: str) -> bool:
+        """Bind one typed evaluator result to its trial's OOS_TESTED event.
+
+        The event evidence digest is the hash of the canonical ResearchOutcome record.
+        This records evidence linkage only: it neither changes the outcome's evidence
+        tier nor grants policy promotion, release, capital, or broker authority.
+        """
+        from financial_brain.agents.outcomes import ResearchOutcome, ResearchOutcomeStatus
+
+        if not isinstance(outcome, ResearchOutcome):
+            raise LearningLifecycleError("typed ResearchOutcome is required")
+        if outcome.status is ResearchOutcomeStatus.PAPER_CONFIRMED:
+            raise LearningLifecycleError("PAPER_CONFIRMED is not an out-of-sample evaluation outcome")
+        record = outcome.machine_record()
+        record_sha256 = record.get("record_sha256")
+        if not isinstance(record_sha256, str):
+            raise LearningLifecycleError("ResearchOutcome has no canonical record digest")
+        return self.advance(
+            outcome.hypothesis_id,
+            state="OOS_TESTED",
+            event_id=event_id,
+            actor_id=evaluator_id,
+            actor_type="EVALUATOR",
+            reason=f"evaluation outcome {outcome.status.value} at {outcome.evidence_tier.value}",
+            evidence_sha256=record_sha256,
+            occurred_at=outcome.evaluated_at_utc,
+        )
+
     def status(self, trial_id: str) -> LearningState:
         row = self._con.execute("SELECT state FROM learning_events WHERE trial_id=? ORDER BY sequence DESC LIMIT 1",
                                 [trial_id]).fetchone()
@@ -256,11 +285,16 @@ class LearningLifecycle:
 
     def events(self, trial_id: str | None = None) -> tuple[dict[str, object], ...]:
         if trial_id is None:
-            rows = self._con.execute("SELECT sequence,event_json FROM learning_events ORDER BY sequence").fetchall()
+            rows = self._con.execute(
+                "SELECT sequence,event_sha256,event_json FROM learning_events ORDER BY sequence"
+            ).fetchall()
         else:
-            rows = self._con.execute("SELECT sequence,event_json FROM learning_events WHERE trial_id=? ORDER BY sequence",
-                                     [trial_id]).fetchall()
-        return tuple({"sequence": int(sequence), **json.loads(body)} for sequence, body in rows)
+            rows = self._con.execute(
+                "SELECT sequence,event_sha256,event_json FROM learning_events WHERE trial_id=? ORDER BY sequence",
+                [trial_id],
+            ).fetchall()
+        return tuple({"sequence": int(sequence), **json.loads(body), "event_sha256": digest}
+                     for sequence, digest, body in rows)
 
     def verify(self) -> bool:
         previous = "0" * 64

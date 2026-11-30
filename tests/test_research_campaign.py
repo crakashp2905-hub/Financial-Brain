@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 from financial_brain.agents.research_campaign import (
@@ -8,6 +10,7 @@ from financial_brain.agents.research_campaign import (
     critique,
     seal_contract,
 )
+from financial_brain.learning.lifecycle import LearningLifecycle, TrialIdentity
 
 GATE = {
     "effective_sample_size": 50,
@@ -63,6 +66,47 @@ def test_fixture_campaign_is_deterministic_and_traceable() -> None:
     assert result["forward_edge_claim"]["promotion_allowed"] is False
     assert result["forward_edge_claim"]["release_authorized"] is False
     assert campaign.verify_trace()
+
+
+def test_fixture_outcome_advances_matching_durable_trial_with_outcome_digest(tmp_path) -> None:
+    c = candidate()
+    ledger = LearningLifecycle(tmp_path / "learning.sqlite")
+    started = datetime(2026, 11, 30, 8, 0, tzinfo=timezone.utc)
+    identity = TrialIdentity(
+        trial_id=c.hypothesis_id, hypothesis_sha256="a" * 64,
+        family=c.family_id, universe=("NSE:INFY",), horizon="intraday_5m",
+        dataset_version="fixture-v1", dataset_sha256="b" * 64,
+        feature_set=("returns_1m",), feature_schema_sha256="c" * 64,
+        contract_bundle_sha256="d" * 64, action_space=("BUY", "NO_TRADE"),
+        reward_definition_sha256="e" * 64, risk_coefficients_sha256="f" * 64,
+        code_sha256="1" * 64, cost_model_sha256="2" * 64,
+    )
+    ledger.create_trial(identity, event_id="campaign:hypothesis", actor_id="research-agent",
+                        actor_type="RESEARCH_AGENT", reason="register fixture campaign trial",
+                        evidence_sha256="3" * 64, occurred_at=started)
+    ledger.advance(c.hypothesis_id, state="REGISTERED", event_id="campaign:registered",
+                   actor_id="reviewer", actor_type="HUMAN_REVIEWER", reason="approved registration",
+                   evidence_sha256="4" * 64, occurred_at=started + timedelta(minutes=1))
+    ledger.advance(c.hypothesis_id, state="TRAINED", event_id="campaign:trained",
+                   actor_id="executor", actor_type="EXPERIMENT_EXECUTOR", reason="fixture experiment run",
+                   evidence_sha256="5" * 64, occurred_at=started + timedelta(minutes=2))
+
+    result = Campaign().run_fixture(c, {
+        "contract_sha256": seal_contract(c.evaluation_contract),
+        "metrics": {"net_return": -0.01}, "outcome": "NO_EDGE_FOUND",
+        "research_gate": GATE, "outcome_evidence": OUTCOME_EVIDENCE,
+        "evaluated_at_utc": "2026-11-30T10:00:00Z",
+    }, learning_lifecycle=ledger, evaluator_id="fixture-evaluator")
+
+    linked = result["learning_lifecycle_event"]
+    assert linked["state"] == "OOS_TESTED"
+    assert linked["outcome_sha256"] == result["research_outcome"]["record_sha256"]
+    event = ledger.events(c.hypothesis_id)[-1]
+    assert event["event_sha256"] == linked["event_sha256"]
+    assert event["evidence_sha256"] == linked["outcome_sha256"]
+    assert event["actor_type"] == "EVALUATOR"
+    assert ledger.verify()
+    ledger.close()
 
 
 def test_no_live_or_unlisted_action_is_authorized() -> None:

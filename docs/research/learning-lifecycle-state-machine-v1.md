@@ -8,6 +8,10 @@ Each trial freezes hypothesis, family, sorted instrument universe, horizon, name
 
 Eleven tests cover the full progression, restart and verification, ordered multi-trial chaining, concurrent competing advances and concurrent identical trial creation, transition/actor rejection, human approval, idempotency, immutable identities and explicit feature/dataset identity fields, timestamp ordering, and append-only storage. Ruff and mypy pass.
 
+## Campaign outcome integration
+
+`Campaign.run_fixture()` can optionally receive a `LearningLifecycle` and evaluator ID. When it emits a typed `ResearchOutcome`, the campaign binds that outcome's canonical record SHA-256 to the matching trial's `OOS_TESTED` event. The durable event hash is exposed in event projections so reports can link the campaign outcome, lifecycle receipt, and campaign trace. This path requires the lifecycle trial to have already reached `TRAINED`; the ledger enforces the transition, evaluator actor type, event clock, and event idempotency. It does not synthesize outcomes when campaign evaluation did not produce one, and it rejects `PAPER_CONFIRMED` at the OOS stage. The fixture remains explicitly `FIXTURE` evidence and no promotion or trading authority is granted.
+
 ## Remaining integration gap
 
-The existing `learning.policy_registry.PolicyRegistry` still maintains its own downstream promotion evidence statuses. This lifecycle is not yet the single source of truth integrated with that registry, experiment executor, research campaign, and paper books. The checklist item remains PARTIAL until those systems consume this event stream without duplicated lifecycle state. The ledger itself does not train, promote, or place trades.
+The existing `learning.policy_registry.PolicyRegistry` still maintains its own downstream promotion evidence statuses. Only the fixture campaign evaluation boundary is integrated: hypothesis registration, production experiment execution, full evaluation, paper books, policy registry projections, and downstream reports do not yet share this event stream as their single source of truth. The checklist item remains PARTIAL until those systems consume this event stream without duplicated lifecycle state. The ledger itself does not train, promote, or place trades.

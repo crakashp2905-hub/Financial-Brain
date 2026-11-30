@@ -14895,27 +14895,27 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/learning/lifecycle.py defines an append-only, hash-chained trial lifecycle with immutable trial identity and the exact requested HYPOTHESIS through RETIRED path.",
-        "Lifecycle transition validation and append execute under one SQLite BEGIN IMMEDIATE transaction; competing advances from one predecessor cannot both commit.",
-        "Trial identity lookup and initial event insertion now share BEGIN IMMEDIATE; concurrent identical trial creation produces exactly one commit and one idempotent no-op.",
-        "Role-specific transitions, no skips/backdating/replay conflicts, human receipt on REVIEWED, terminal retirement, and full replay verification remain covered by focused tests.",
-        "docs/research/learning-lifecycle-state-machine-v1.md records scope and the remaining PolicyRegistry/campaign/executor/paper-book integration gaps.",
-        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 d24b2d521d511f3d601ffe7ba2ef22517b05388ed48987ed7f0e50347ed7ea1b)"
+        "src/financial_brain/learning/lifecycle.py provides the append-only, hash-chained exact lifecycle with serialized/idempotent trial creation and advances.",
+        "Campaign.run_fixture() optionally binds a typed canonical ResearchOutcome digest to the matching TRAINED trial as OOS_TESTED; lifecycle state, EVALUATOR role, clock ordering, and idempotency remain enforced.",
+        "Lifecycle event projections expose the persisted event SHA-256, and campaign results link outcome and lifecycle event hashes.",
+        "The integration fails closed without a canonical typed outcome and rejects PAPER_CONFIRMED at OOS_TESTED; fixture claims retain FIXTURE tier with no promotion authority.",
+        "Full PolicyRegistry, production executor/evaluator, paper-book, hypothesis registration, and downstream report integration remain incomplete.",
+        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 43adcee633569a7d0866a2edd6b882a028d95bc0782ab5736007438776e0e05b)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-30T18:52:49.703385Z",
-      "commit": "5ab89380",
+      "last_audited_at_utc": "2026-11-30T18:57:28Z",
+      "commit": null,
       "test_evidence": [
-        "python -m pytest -q tests/test_learning_lifecycle.py: 11 passed, including concurrent advances and concurrent identical trial creation across independent SQLite connections.",
-        "python -m ruff check src/financial_brain/learning/lifecycle.py tests/test_learning_lifecycle.py: all checks passed.",
-        "python -m mypy src/financial_brain/learning/lifecycle.py tests/test_learning_lifecycle.py --follow-imports=skip: success, no issues in 2 source files."
+        "python -m pytest -q tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_research_outcomes.py tests/test_research_campaign.py tests/test_learning_lifecycle.py tests/test_learning_forward_edge_adapter.py tests/test_forward_edge_claim_tier.py: 62 passed, including campaign-to-ledger linkage and adjacent CLI/archive compatibility.",
+        "Ruff passed on lifecycle, campaign, and their focused tests.",
+        "Mypy passed on the same four changed source/test files with --follow-imports=skip."
       ],
-      "test_result": "Concurrent identical trial creation is serialized and idempotent, and concurrent workers cannot both append the same next transition. SL-03-02 remains PARTIAL because PolicyRegistry, campaign, executor/evaluation, and paper-book integration gaps remain.",
-      "artifact_hash": "d24b2d521d511f3d601ffe7ba2ef22517b05388ed48987ed7f0e50347ed7ea1b",
+      "test_result": "A fixture campaign outcome can be traced into the durable OOS_TESTED event stream by its canonical record digest. SL-03-02 remains PARTIAL because full single-source integration with policy registry, production execution/evaluation, paper books, and reporting is incomplete.",
+      "artifact_hash": "591daa3f6bab589a7d5d29f37ab6c4c4563c8ecdc328628f5fb81fcbc293bbbe",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json",
-          "sha256": "d24b2d521d511f3d601ffe7ba2ef22517b05388ed48987ed7f0e50347ed7ea1b"
+          "sha256": "591daa3f6bab589a7d5d29f37ab6c4c4563c8ecdc328628f5fb81fcbc293bbbe"
         }
       ]
     },
@@ -15190,11 +15190,12 @@
         "ForwardEdgeLearningAdapter delegates to canonical qualify_claim, validates typed evidence, and hashes ADR-0004/0005/0006 references; it never grants promotion/release.",
         "The campaign now adapts typed negative fixture outcomes to the distinct FIXTURE claim tier, binds outcome/ADR digests, and archives the canonical claim after requalifying it.",
         "FIXTURE tier requires explicit deterministic fixture evidence and is not relabeled HISTORICAL; all existing higher-tier gates remain in force.",
-        "docs/edge-program/SL-03-14-forward-edge-claim-adapter-acceptance-2026-11-29.json (SHA-256 48d5053be44e4bf4526d9a599e602f7769606c80abcbbe59e117520f1fbfdb6e)"
+        "docs/edge-program/SL-03-14-forward-edge-claim-adapter-acceptance-2026-11-29.json (SHA-256 48d5053be44e4bf4526d9a599e602f7769606c80abcbbe59e117520f1fbfdb6e)",
+        "Optional fixture campaign integration now links the canonical claim-bound ResearchOutcome digest to the durable LearningLifecycle OOS_TESTED event; the campaign retains the canonical FIXTURE tier."
       ],
-      "blocker": "LearningLifecycle, PolicyRegistry and downstream report renderers still do not invoke the adapter automatically; trusted runtime custody for stronger tiers is not integrated.",
-      "last_audited_at_utc": "2026-11-30T18:45:00Z",
-      "commit": "799b7cc7f91b5f88ba7845ff5e19f6fbf6130c26",
+      "blocker": "PolicyRegistry, production evaluator and downstream report renderers do not yet consume one shared lifecycle/claim stream; trusted runtime custody for stronger tiers is not integrated.",
+      "last_audited_at_utc": "2026-11-30T18:57:28Z",
+      "commit": null,
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-14-forward-edge-claim-adapter-acceptance-2026-11-29.json",
@@ -15287,11 +15288,12 @@
         "agents.research_campaign emits canonical research_outcome machine records for terminal negative fixture results with explicit evidence availability/evaluation times and FIXTURE tier; the record never grants promotion authority.",
         "ResearchOutcomeArchive v3 persists and verifies that typed record with the gate evidence digest; regression tests preserve v1 and v2 archive readability.",
         "Typed ResearchOutcome now flows through fixture campaign, canonical FIXTURE ClaimTier adapter and archive v4; fixture cannot be upgraded to paper/forward candidate.",
-        "docs/edge-program/SL-03-18-evidence-bound-outcome-status-acceptance-2026-11-29.json (SHA-256 1cca90a6a82630b16d4bbff81a49d54436023ddcc27aba85945f768aa5f88991)"
+        "docs/edge-program/SL-03-18-evidence-bound-outcome-status-acceptance-2026-11-29.json (SHA-256 1cca90a6a82630b16d4bbff81a49d54436023ddcc27aba85945f768aa5f88991)",
+        "The fixture campaign can persist its typed outcome digest in the matching durable OOS_TESTED lifecycle event, preserving FIXTURE evidence tier and event-hash traceability."
       ],
-      "blocker": "Experiment evaluator, policy registry, lifecycle and downstream renderers remain separate from ResearchOutcome; runtime-custody evidence-tier verification is not integrated.",
-      "last_audited_at_utc": "2026-11-30T18:45:00Z",
-      "commit": "799b7cc7f91b5f88ba7845ff5e19f6fbf6130c26",
+      "blocker": "Production evaluator, policy registry, paper-book outcome flow, downstream renderers and runtime-custody tier verification remain separate or unintegrated.",
+      "last_audited_at_utc": "2026-11-30T18:57:28Z",
+      "commit": null,
       "test_evidence": [
         "python -m pytest -q tests/test_forward_edge_claim_tier.py tests/test_learning_forward_edge_adapter.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_research_outcomes.py: 49 passed.",
         "Ruff and mypy passed on changed adapter, campaign and archive modules."

@@ -4,6 +4,12 @@ from threading import Barrier, Thread
 
 import pytest
 
+from financial_brain.agents.contracts import EvidenceRef
+from financial_brain.agents.outcomes import (
+    OutcomeEvidenceTier,
+    ResearchOutcome,
+    ResearchOutcomeStatus,
+)
 from financial_brain.learning.lifecycle import (
     LearningLifecycle,
     LearningLifecycleError,
@@ -256,5 +262,28 @@ def test_concurrent_identical_trial_creation_is_idempotent(tmp_path):
     ledger = LearningLifecycle(path)
     assert ledger.status("trial-1") == "HYPOTHESIS"
     assert [event["state"] for event in ledger.events("trial-1")] == ["HYPOTHESIS"]
+    assert ledger.verify()
+    ledger.close()
+
+
+def test_paper_confirmation_cannot_be_recorded_as_oos_evaluation(tmp_path):
+    ledger = LearningLifecycle(tmp_path / "learning.sqlite")
+    make_trial(ledger)
+    advance(ledger, "trial-1", "REGISTERED", 1)
+    advance(ledger, "trial-1", "TRAINED", 2)
+    outcome = ResearchOutcome(
+        hypothesis_id="trial-1",
+        status=ResearchOutcomeStatus.PAPER_CONFIRMED,
+        evaluated_at_utc=NOW + timedelta(minutes=3),
+        evidence_tier=OutcomeEvidenceTier.LOCAL_PAPER,
+        evidence_refs=(EvidenceRef(
+            evidence_id="paper-session-1", sha256="8" * 64,
+            available_at_utc=NOW + timedelta(minutes=2), source_id="local-paper-book"),),
+        reason_codes=("PROSPECTIVE_PAPER_THRESHOLD_MET",),
+    )
+    with pytest.raises(LearningLifecycleError, match="not an out-of-sample evaluation outcome"):
+        ledger.advance_evaluation_outcome(
+            outcome, event_id="paper-confirmed-at-oos", evaluator_id="evaluator")
+    assert ledger.status("trial-1") == "TRAINED"
     assert ledger.verify()
     ledger.close()

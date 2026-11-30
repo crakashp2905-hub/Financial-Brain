@@ -29,6 +29,7 @@ from .contracts import EvidenceRef
 from .outcomes import OutcomeEvidenceTier, ResearchOutcome, ResearchOutcomeStatus
 from ..forward_edge.claim_tier import TierEvidence
 from ..learning.forward_edge_adapter import ForwardEdgeLearningAdapter
+from ..learning.lifecycle import LearningLifecycle
 
 
 ALLOWED_ACTIONS = frozenset({"PROPOSE_DSL", "WRITE_SCRATCH_CODE", "RUN_FIXTURE_BACKTEST", "REQUEST_HUMAN_REVIEW"})
@@ -147,7 +148,9 @@ class Campaign:
         self._record("MUTATION_ALLOWED", {"target_class": target})
         return True
 
-    def run_fixture(self, candidate: Candidate, fixture: dict[str, Any]) -> dict[str, Any]:
+    def run_fixture(self, candidate: Candidate, fixture: dict[str, Any], *,
+                    learning_lifecycle: LearningLifecycle | None = None,
+                    evaluator_id: str | None = None) -> dict[str, Any]:
         """Validate a sealed fixture record without running candidate-provided code."""
         candidate.validate()
         if not self.authorize("RUN_FIXTURE_BACKTEST"):
@@ -197,6 +200,7 @@ class Campaign:
             raise ValueError("typed outcome evidence must bind the shared research-gate evidence digest")
         outcome_record = None
         adapted_claim = None
+        lifecycle_evidence = None
         if outcome in {"NO_EDGE_FOUND", "REJECTED"}:
             missing_map = {
                 "INSUFFICIENT_SAMPLE": "minimum_effective_sample",
@@ -227,6 +231,26 @@ class Campaign:
             repository_root = Path(__file__).resolve().parents[3]
             adapted_claim = ForwardEdgeLearningAdapter(repository_root).adapt_outcome(
                 typed_outcome, tier_evidence=TierEvidence(deterministic_fixture=True))
+            if learning_lifecycle is not None:
+                if not isinstance(evaluator_id, str) or not evaluator_id.strip():
+                    raise ValueError("evaluator_id is required when a learning lifecycle is supplied")
+                lifecycle_event_id = (
+                    f"campaign:{candidate.hypothesis_id}:oos:{outcome_record['record_sha256']}"
+                )
+                learning_lifecycle.advance_evaluation_outcome(
+                    typed_outcome, event_id=lifecycle_event_id, evaluator_id=evaluator_id)
+                lifecycle_event = next(
+                    event for event in reversed(learning_lifecycle.events(candidate.hypothesis_id))
+                    if event["event_id"] == lifecycle_event_id
+                )
+                lifecycle_evidence = {
+                    "event_id": lifecycle_event_id,
+                    "event_sha256": lifecycle_event["event_sha256"],
+                    "outcome_sha256": outcome_record["record_sha256"],
+                    "state": lifecycle_event["state"],
+                }
+        if learning_lifecycle is not None and lifecycle_evidence is None:
+            raise ValueError("lifecycle integration requires a canonical typed evaluation outcome")
         result = {"hypothesis_id": candidate.hypothesis_id, "family_id": candidate.family_id,
                   "parent_hypothesis_id": candidate.parent_hypothesis_id,
                   "contract_sha256": digest, "metrics": dict(metrics), "outcome": outcome,
@@ -235,6 +259,7 @@ class Campaign:
                   "rejection_codes": [code.value for code in gate.rejection_codes],
                   "gate_evidence_sha256": gate.evidence_sha256,
                   "research_outcome": outcome_record,
+                  "learning_lifecycle_event": lifecycle_evidence,
                   "forward_edge_claim": adapted_claim.body() if adapted_claim is not None else None,
                   "execution_allowed": False}
         self._record("FIXTURE_EVALUATED", result)
