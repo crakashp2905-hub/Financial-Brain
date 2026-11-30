@@ -1,0 +1,50 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-19-02",
+  "title": "Define a benchmark per desk, asset class, and horizon",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T23:37:08Z",
+  "implementation_commit": "af7d2f51",
+  "acceptance": [
+    "Frozen contracts map swing equities to equity TRI, intraday equities to cash return, ETFs to ETF TRI, mutual funds to category TRI, and options to an explicit risk-capital comparator.",
+    "Options comparisons must use the same MAX_LOSS or MARGIN_AT_RISK denominator on both sides.",
+    "Plan digests bind desk, asset class, horizon, benchmark ID, return basis, capital basis, and cash-day inclusion.",
+    "Comparisons reject misaligned, incomplete, duplicate, or unordered sessions and return a descriptive active-return report without a profitability claim."
+  ],
+  "source_sha256": {
+    "src/financial_brain/evaluation/desk_benchmarks.py": "5dd4a10774d0969c075285457db008c6ff8fb64f7353be0b57257608764d4d54",
+    "tests/test_desk_benchmarks.py": "d4c8203c67fed61728917865d09b949d8ebead7d8d94719522debd3ff4a0d56b",
+    "tests/test_forward_edge_matched_benchmark.py": "d525e2046e65fe7b615df1fd418b968c32cc94cf4f51636d312d8e1780aef020",
+    "src/financial_brain/forward_edge/matched_benchmark.py": "6faec0ef6cca7998c43f51f201bd5e0ab5921501169d24c4382409e35d68f9b2",
+    "docs/research/desk-benchmark-contracts-v1.md": "9ead9392c972eccf8d46c4db67ccc259de4bb88f907ac63cced6dd5b73d1ec18"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_desk_benchmarks.py tests/test_forward_edge_matched_benchmark.py -q --basetemp .pytest-pa1902",
+      "exit_code": 0,
+      "result": "11 passed in 3.16s."
+    },
+    {
+      "command": "ruff check src/financial_brain/evaluation/desk_benchmarks.py tests/test_desk_benchmarks.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/evaluation/desk_benchmarks.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Passed."
+    }
+  ],
+  "limitations": [
+    "Benchmark returns, index total-return construction and provider provenance remain caller supplied.",
+    "The contracts do not authenticate complete exchange-calendar coverage or prove investability.",
+    "The option contract defines a risk-capital denominator but does not independently establish broker margin or full strategy risk.",
+    "The report is descriptive; dependence-aware inference and prospective economic evidence remain separate gates."
+  ]
+}

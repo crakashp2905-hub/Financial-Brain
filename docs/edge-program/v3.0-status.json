@@ -13560,12 +13560,29 @@
     {
       "id": "PA-19-02",
       "text": "Define the benchmark per desk and horizon: matched equities TRI, cash/short-term safe benchmark, ETF benchmark or an honest options risk/capital alternative; never use one benchmark for incompatible assets.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/evaluation/desk_benchmarks.py enforces distinct benchmark type and return basis contracts for equity swing, intraday, ETF, options, and mutual-fund desks.",
+        "Options require an equal risk-capital denominator; aligned session reports are descriptive and explicitly do not claim profitability.",
+        "Acceptance artifact: docs/edge-program/PA-19-02-desk-benchmark-acceptance-2026-11-30.json (SHA-256 ae227beb6ff3f2f60029f4176d6c96f02eb9f92ea87f87ff96970fbf5439a952)."
+      ],
+      "blocker": "Partial: benchmark return construction/provenance, exchange-calendar completeness, investability, broker margin calibration, and prospective performance are not integrated or attested.",
+      "last_audited_at_utc": "2026-11-30T23:37:08Z",
+      "commit": "af7d2f51",
+      "test_evidence": [
+        "python -m pytest tests/test_desk_benchmarks.py tests/test_forward_edge_matched_benchmark.py -q --basetemp .pytest-pa1902: 11 passed.",
+        "Ruff on the new benchmark contract module and tests: passed.",
+        "Mypy on the benchmark contract module: passed."
+      ],
+      "test_result": "11 desk benchmark compatibility and alignment tests passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-19-02-desk-benchmark-acceptance-2026-11-30.json",
+          "sha256": "ae227beb6ff3f2f60029f4176d6c96f02eb9f92ea87f87ff96970fbf5439a952"
+        }
+      ],
+      "artifact_hash": "ae227beb6ff3f2f60029f4176d6c96f02eb9f92ea87f87ff96970fbf5439a952"
     },
     {
       "id": "PA-19-03",
@@ -26333,7 +26350,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T23:30:56Z",
+    "as_of_utc": "2026-11-30T23:37:08Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27047,6 +27064,7 @@
       "PA-18-15",
       "PA-18-16",
       "PA-19-01",
+      "PA-19-02",
       "PA-19-13",
       "PA-19-14",
       "SL-00-01",
@@ -27545,13 +27563,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1209,
+    "audited_count": 1210,
     "status_counts": {
       "COMPLETE": 205,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 993,
-      "UNASSESSED": 169
+      "PARTIAL": 994,
+      "UNASSESSED": 168
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27802,14 +27820,14 @@
       "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json",
       "docs/edge-program/SL-25-08-risk-monotonicity-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1209 of 1378 assessed; 205 COMPLETE, 993 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 169 UNASSESSED."
+    "evidence_update": "Current snapshot: 1210 of 1378 assessed; 205 COMPLETE, 994 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 168 UNASSESSED."
   },
   "counts_by_status": {
     "COMPLETE": 205,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 993,
-    "UNASSESSED": 169
+    "PARTIAL": 994,
+    "UNASSESSED": 168
   },
-  "evidence_update": "Current snapshot: 1209 of 1378 assessed; 205 COMPLETE, 993 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 169 UNASSESSED."
+  "evidence_update": "Current snapshot: 1210 of 1378 assessed; 205 COMPLETE, 994 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 168 UNASSESSED."
 }
