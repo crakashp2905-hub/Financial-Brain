@@ -3031,6 +3031,30 @@ def test_lifecycle_event_and_audit_append_roll_back_and_resume_atomically(tmp_pa
     resumed.close()
 
 
+def test_index_signal_lifecycle_audit_is_hash_verified_and_replay_idempotent(tmp_path):
+    runner, _event, decided = trade_setup(tmp_path)
+    occurred = decided + timedelta(seconds=1)
+    record = {
+        "schema": "fb.index-signal-lifecycle.v1", "forecast_id": "forecast-1",
+        "forecast_payload_sha256": "a" * 64, "state": "UNPRICED", "reason": "NO_MARK",
+        "evaluated_at_utc": occurred.astimezone(timezone.utc).isoformat(),
+        "decision_id": None, "instrument_id": "NFO:NIFTY26DEC26000CE",
+        "entry_filled_quantity": 0, "exit_filled_quantity": 0, "remaining_quantity": 0,
+        "mark_bid": None, "mark_event_id": None, "mark_event_sha256": None,
+    }
+    record["evidence_sha256"] = hashlib.sha256(json.dumps(
+        record, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+    assert runner.record_index_signal_lifecycle(session_id="s", occurred_at=occurred, record=record)
+    assert not runner.record_index_signal_lifecycle(session_id="s", occurred_at=occurred, record=record)
+    rows = [row for row in runner.records("s")["audit_log"]
+            if row["kind"] == "index_signal_lifecycle"]
+    assert len(rows) == 1 and rows[0]["record"]["evidence_sha256"] == record["evidence_sha256"]
+    tampered = record | {"reason": "tampered"}
+    with pytest.raises(ForwardSessionRunnerError, match="evidence hash"):
+        runner.record_index_signal_lifecycle(session_id="s", occurred_at=occurred, record=tampered)
+    runner.close()
+
+
 def test_shared_paper_ledger_carries_inventory_across_sessions_without_expiry(tmp_path):
     runner, buy_quote, buy_decision_at = trade_setup(tmp_path)
     buy_receipt = execute(runner, buy_quote, buy_decision_at, order_id="same-local-order-id", qty=2)

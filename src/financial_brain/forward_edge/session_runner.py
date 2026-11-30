@@ -585,6 +585,38 @@ class ForwardSessionRunner:
         except (DurableJournalError, sqlite3.Error) as exc:
             raise ForwardSessionRunnerError(str(exc)) from exc
 
+    def record_index_signal_lifecycle(self, *, session_id: str, occurred_at: datetime,
+                                      record: dict[str, Any]) -> bool:
+        """Persist one content-addressed forecast-to-paper lifecycle reconciliation."""
+        try:
+            self.state_store.state(session_id)
+        except (OrderJournalError, ValueError) as exc:
+            raise ForwardSessionRunnerError("index signal lifecycle requires a known session") from exc
+        required = {"schema", "forecast_id", "forecast_payload_sha256", "state", "reason",
+                    "evaluated_at_utc", "decision_id", "instrument_id", "entry_filled_quantity",
+                    "exit_filled_quantity", "remaining_quantity", "mark_bid", "mark_event_id",
+                    "mark_event_sha256", "evidence_sha256"}
+        if (not required.issubset(record) or record.get("schema") != "fb.index-signal-lifecycle.v1"
+                or record.get("forecast_id") in (None, "") or record.get("state") not in {
+                    "RESEARCH_ONLY", "NO_TRADE", "WATCH", "PAPER_ELIGIBLE", "UNFILLED", "OPEN",
+                    "PARTIALLY_EXITED", "CLOSED", "UNPRICED"}
+                or record.get("evaluated_at_utc") != occurred_at.astimezone(timezone.utc).isoformat()):
+            raise ForwardSessionRunnerError("index signal lifecycle record is malformed or mismatched")
+        evidence = {key: value for key, value in record.items() if key != "evidence_sha256"}
+        digest = hashlib.sha256(json.dumps(
+            evidence, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+        if record.get("evidence_sha256") != digest:
+            raise ForwardSessionRunnerError("index signal lifecycle evidence hash does not verify")
+        record_id = f"{record['forecast_id']}:{digest}"
+        try:
+            inserted = self.durable.append_audit(
+                session_id=session_id, kind="index_signal_lifecycle", record_id=record_id,
+                occurred_at=occurred_at, record=record)
+            self._con.commit()
+            return inserted
+        except (DurableJournalError, sqlite3.Error) as exc:
+            raise ForwardSessionRunnerError(str(exc)) from exc
+
     def record_unresolved_exposure(self, *, session_id: str, exposure_type: str,
                                    exposure_key: str, reason: str, occurred_at: datetime,
                                    instrument_id: str | None = None, order_id: str | None = None,

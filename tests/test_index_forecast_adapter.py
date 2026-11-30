@@ -13,6 +13,7 @@ from financial_brain.forward_edge.index_forecast_adapter import (
     execute_index_forecast_candidate,
 )
 from financial_brain.forward_edge.index_option_monitor import OptionExitPolicy
+from financial_brain.forward_edge.index_signal_lifecycle import reconcile_index_forecast_signal
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 from financial_brain.forward_edge.strategy_adapter import CandidateSignal
 from financial_brain.kernel.registry import StrategyEligibility, StrategySpec
@@ -43,6 +44,7 @@ class _Runner:
             "c" * 64, "approved for paper only", _spec().hash(),
         )
         self.calls: list[tuple[str, dict[str, Any]]] = []
+        self.lifecycle_records: list[dict[str, Any]] = []
         self.state_store = SimpleNamespace(config=lambda _session: SimpleNamespace(
             mode="LIVE_PAPER", exchange_date=DAY,
             constraints={"strategy_eligibilities": [asdict(eligibility)]},
@@ -75,6 +77,14 @@ class _Runner:
     def execute_paper_intent(self, **kwargs: Any) -> dict[str, Any]:
         self.calls.append(("execute", kwargs))
         return {"status": "FILLED", "order_id": kwargs["order_id"], "filled_quantity": 25}
+
+    def records(self, _session_id: str) -> dict[str, Any]:
+        return {"decisions": [], "intents": [], "execution_receipts": [],
+                "accounting": {"positions": {}, "oms_order_states": {}}, "events": []}
+
+    def record_index_signal_lifecycle(self, **kwargs: Any) -> bool:
+        self.lifecycle_records.append(kwargs)
+        return True
 
 
 def _fixture(tmp_path, *, eligible: bool = True, observation_tier: str = "LIVE_OBSERVED",
@@ -173,7 +183,25 @@ def test_verified_forecast_routes_exact_option_through_canonical_paper_pipeline(
         assert result.receipt == {"status": "FILLED", "order_id": result.intent.intent_id,
                                   "filled_quantity": 25}
         assert [name for name, _ in runner.calls] == ["decide", "manifest", "risk", "execute"]
+        decision_payload = runner.calls[0][1]["payload"]
+        assert decision_payload["forecast_id"] == forecast_id
+        assert len(decision_payload["forecast_payload_sha256"]) == 64
+        assert decision_payload["forecast_model_sha256"] == MODEL_SHA
         assert runner.calls[-1][1]["quantity_unit"] == "OPTION_CONTRACTS"
+    finally:
+        journal.close()
+
+
+def test_verified_forecast_lifecycle_is_persisted_to_session_audit(tmp_path):
+    journal, forecast_id, runner = _fixture(tmp_path)
+    try:
+        result = reconcile_index_forecast_signal(
+            runner, forecast_journal=journal, forecast_id=forecast_id,
+            session_id="session-1", evaluated_at=END + timedelta(seconds=7),
+        )
+        assert result.state == "PAPER_ELIGIBLE"
+        assert len(runner.lifecycle_records) == 1
+        assert runner.lifecycle_records[0]["record"]["evidence_sha256"] == result.evidence_sha256
     finally:
         journal.close()
 

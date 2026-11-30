@@ -160,6 +160,25 @@ def execute_candidate(
             "spec_sha256": eligibility.spec_sha256,
         },
     }
+    # Preserve stable issue identity in the decision journal so dashboards and lifecycle
+    # reconciliation can follow one issued forecast through risk, OMS and close receipts.
+    forecast_binding = {
+        "forecast_id": signal.signal_payload.get("forecast_id"),
+        "forecast_payload_sha256": signal.signal_payload.get("forecast_payload_sha256"),
+        "forecast_model_sha256": signal.signal_payload.get("forecast_model_sha256"),
+    }
+    present_forecast_binding = {key for key, value in forecast_binding.items() if value is not None}
+    if present_forecast_binding and len(present_forecast_binding) != len(forecast_binding):
+        raise StrategyPipelineError("forecast decision binding requires ID, payload hash, and model hash")
+    if present_forecast_binding:
+        for field in ("forecast_payload_sha256", "forecast_model_sha256"):
+            value = forecast_binding[field]
+            if (not isinstance(value, str) or len(value) != 64 or
+                    any(char not in "0123456789abcdef" for char in value)):
+                raise StrategyPipelineError(f"forecast decision binding {field} must be lowercase SHA-256")
+        if not isinstance(forecast_binding["forecast_id"], str) or not forecast_binding["forecast_id"].strip():
+            raise StrategyPipelineError("forecast decision binding ID is required")
+        decision_payload.update(forecast_binding)
     raw_exit_policy = signal.signal_payload.get("option_exit_policy")
     if raw_exit_policy is not None:
         try:
