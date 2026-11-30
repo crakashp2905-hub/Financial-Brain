@@ -20117,10 +20117,11 @@
         "tests/test_risk_policy_comparison.py verifies matched support, after-cost calculations, per-episode cost-model consistency, row-hash sensitivity, and mismatch rejection.",
         "docs/research/matched-risk-policy-comparison-v1.md and docs/edge-program/SL-14-08-matched-risk-policy-comparison-acceptance-2026-11-30.json record scope and uncompleted replay/forward requirements.",
         "MatchedRiskEpisode copies gross-return and cost mappings into immutable read-only snapshots at construction; tests/test_risk_policy_comparison.py verifies source-map mutation isolation and direct write rejection.",
-        "verify_matched_risk_policy_report recomputes the report digest from input/cost identities, scored-row hashes, objective parameters and metrics; regression tests reject modified metrics, parameters and provenance hashes."
+        "verify_matched_risk_policy_report recomputes the report digest from input/cost identities, scored-row hashes, objective parameters and metrics; regression tests reject modified metrics, parameters and provenance hashes.",
+        "Report verification pins the report to research-only status and refuses promotion-authorized flag tampering."
       ],
       "blocker": "The replay runner still does not authenticate source cohort or cost-model outcomes; no forward four-policy comparison exists.",
-      "last_audited_at_utc": "2026-11-30T14:50:08Z",
+      "last_audited_at_utc": "2026-11-30T14:51:52Z",
       "commit": "f90a2b320b1d62d575e3a905928e695c15db37ed",
       "test_evidence": [
         "python -m pytest tests/test_risk_policy_comparison.py -q: 7 passed.",
@@ -20129,11 +20130,11 @@
         "git diff --check: passed."
       ],
       "test_result": "Matched policy inputs are snapshotted into immutable episode rows and report digests can be independently recomputed from frozen cohort identities, scored rows, parameters, and metrics. This verifies integrity but not input authenticity; actual market replay, cost validation, and prospective comparison remain open.",
-      "artifact_hash": "991d49bc3256e4716d39a45d916946102f51f2bab39157e07f9fd16d1cb69d32",
+      "artifact_hash": "dd331bd57287ac041a250193af8cf4237097c43f5f36c523fefd767ae99f7d5d",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-14-08-matched-risk-policy-comparison-acceptance-2026-11-30.json",
-          "sha256": "991d49bc3256e4716d39a45d916946102f51f2bab39157e07f9fd16d1cb69d32"
+          "sha256": "dd331bd57287ac041a250193af8cf4237097c43f5f36c523fefd767ae99f7d5d"
         }
       ]
     },

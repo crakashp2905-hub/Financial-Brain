@@ -113,3 +113,4 @@ def test_report_verifier_rejects_tampered_metrics_parameters_and_provenance():
     ))
     assert not verify_matched_risk_policy_report(replace(report, tail_probability=.1))
     assert not verify_matched_risk_policy_report(replace(report, scored_costs_sha256="c" * 64))
+    assert not verify_matched_risk_policy_report(replace(report, promotion_authorized=True))

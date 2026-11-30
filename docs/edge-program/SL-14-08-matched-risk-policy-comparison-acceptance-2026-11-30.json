@@ -8,7 +8,8 @@
     "Reports mean, variance, empirical lower-tail return, downside semivariance, and objective score; malformed or unmatched cohorts are rejected.",
     "Each episode now repeats the frozen cost-model identity, and comparison reports separately hash every gross-return and cost-fraction row actually scored.",
     "MatchedRiskEpisode snapshots gross-return and cost mappings into immutable read-only copies, so caller dictionary mutation cannot change a constructed episode and direct mutation is rejected.",
-    "Added verify_matched_risk_policy_report to recompute the report receipt from frozen row hashes, cohort identities, objective parameters and metric values; tampering is rejected."
+    "Added verify_matched_risk_policy_report to recompute the report receipt from frozen row hashes, cohort identities, objective parameters and metric values; tampering is rejected.",
+    "The report verifier also enforces research_only=true and promotion_authorized=false, preventing tampered report flags from being treated as verified."
   ],
   "remaining": [
     "No replay runner supplies or authenticates the cohort/cost-model hashes; realistic Indian transaction cost schedules and market episodes are not connected.",
@@ -21,8 +22,8 @@
     "diff_check": "git diff --check: passed"
   },
   "files_sha256": {
-    "src/financial_brain/learning/risk_policy_comparison.py": "b4a3360c50234de7c3308c72c62ad7d01cb072f97095dd5442efc1fb09dc30dd",
-    "tests/test_risk_policy_comparison.py": "bf6b0cc3aa366fd6e49e5e295ea3bd21c452f903a85f4cf0671690ba30bb3ed0",
+    "src/financial_brain/learning/risk_policy_comparison.py": "aaed7ee467d9306704b90fe80d327d15bd2c9a7be0973a2f79f5dcf523ff5ff8",
+    "tests/test_risk_policy_comparison.py": "749fc1a1e0dc8b97f276f7f2ebd1a4655b19609dad355c8523021c0941e60c04",
     "docs/research/matched-risk-policy-comparison-v1.md": "300cbd5ca773b5c312a6592a0fa5363a0366e105b796906f4096e5d2d0614abc"
   },
   "acceptance": "Matched-sample after-cost objective comparison protects episode rows from mutation and verifies its report digest against frozen input identities, parameters, and metric values. Authenticated replay inputs and real-data verification remain open."

@@ -148,6 +148,7 @@ def verify_matched_risk_policy_report(report: MatchedRiskPolicyReport) -> bool:
     if not isinstance(report, MatchedRiskPolicyReport):
         return False
     if (type(report.episode_count) is not int or report.episode_count < 20
+            or report.research_only is not True or report.promotion_authorized is not False
             or not isinstance(report.metrics, tuple)
             or any(not isinstance(row, RiskPolicyMetric) for row in report.metrics)
             or tuple(row.policy for row in report.metrics) != REQUIRED_RISK_POLICIES):
