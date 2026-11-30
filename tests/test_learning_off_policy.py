@@ -68,6 +68,17 @@ def test_low_effective_sample_size_refuses_estimates() -> None:
     assert result["estimates"] == {}
 
 
+def test_doubly_robust_is_not_reported_without_action_value_model_inputs() -> None:
+    rows = tuple(LoggedBanditDecision(
+        f"single-{index}", "CASH", 0.0, {"CASH": 1.0}, {"CASH": 1.0},
+    ) for index in range(30))
+    result = evaluate_logged_policy(rows, variant_id="no-direct-model-v1")
+    assert result["status"] == "OPE_ESTIMATE"
+    assert result["estimates"]["ips"] == 0.0
+    assert result["estimates"]["doubly_robust"] is None
+    assert result["effective_sample_size"] == 30
+
+
 def test_invalid_probabilities_and_duplicate_ids_are_rejected() -> None:
     with pytest.raises(OffPolicyError, match="sum to one"):
         LoggedBanditDecision("bad", "A", 0.0, {"A": 0.7, "B": 0.2}, {"A": 0.5, "B": 0.5})
