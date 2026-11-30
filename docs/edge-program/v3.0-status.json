@@ -6311,14 +6311,29 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Existing decision and OMS state machines provide partial lifecycle vocabulary; no single index signal state reconciler.",
-        "Related repository implementations exist, but the index-specific checklist acceptance path is not integrated; see the source audit in docs/edge-program/V3.0_PROGRESS.md."
+        "src/financial_brain/forward_edge/index_signal_lifecycle.py verifies the forecast issue and derives all nine required lifecycle states from decisions, OMS receipts, accounting inventory and fresh executable option marks.",
+        "src/financial_brain/forward_edge/strategy_pipeline.py persists forecast ID, payload hash and model hash into the runner decision for deterministic reconciliation.",
+        "src/financial_brain/forward_edge/session_runner.py persists hash-verified, replay-idempotent lifecycle audit evidence.",
+        "docs/forward-edge/index-signal-lifecycle-v1.md documents state semantics, pricing requirements and limitations.",
+        "docs/edge-program/FB-2425-index-signal-lifecycle-2026-11-30.json (SHA-256 8e355c2422dd468a9326aeb828cba524e2119ca0f8078a232d13144d428d34e7)"
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
-      "test_evidence": [],
-      "test_result": null
+      "blocker": "Prospective forward-session reconciliation with independent timestamp attestation has not yet been observed; no P&L is inferred from missing marks or quoted spreads.",
+      "last_audited_at_utc": "2026-11-30T22:20:15Z",
+      "commit": "1fb02d06",
+      "test_evidence": [
+        "32 passed in 18.89s.",
+        "All checks passed.",
+        "Success: no issues found in 4 source files.",
+        "Passed before implementation commit."
+      ],
+      "test_result": "All nine required lifecycle states are derived from verified forecast identity, persisted OMS receipts and fresh exitable depth; reconciliation evidence is durable and tamper-checked. FB-2425 remains PARTIAL pending prospective market-session evidence and independent source/clock attestation.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-2425-index-signal-lifecycle-2026-11-30.json",
+          "sha256": "8e355c2422dd468a9326aeb828cba524e2119ca0f8078a232d13144d428d34e7"
+        }
+      ],
+      "artifact_hash": "8e355c2422dd468a9326aeb828cba524e2119ca0f8078a232d13144d428d34e7"
     },
     {
       "id": "FB-2426",
