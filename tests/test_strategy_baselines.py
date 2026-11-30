@@ -10,9 +10,11 @@ from financial_brain.research.strategy_baselines import (
     BaselineRegistrationError,
     BaselineTrialLedger,
     CandidateCostEstimate,
+    OutcomeDisposition,
     build_baseline_suite,
+    _family_budget_metadata,
 )
-from financial_brain.research.strategy_budget import SearchLimits, StrategyBudgetError
+from financial_brain.research.strategy_budget import SearchLimits, StrategyBudgetError, strategy_family_sha256
 from financial_brain.research.strategy_redundancy import FeatureSeries, analyze_strategy_redundancy
 from financial_brain.research.strategy_interpreter import FeaturePoint
 from financial_brain.research.strategy_preregistration import ProtectedBacktestSpec
@@ -164,7 +166,9 @@ def test_append_only_ledger_requires_registration_before_authorized_result(tmp_p
                    for row in manifest["idea_proposal"]["proposal_materials"])
         ledger.authorize_protected_backtest(suite.semantic_trial_sha256)
         permit = ledger.authorize_outcome_access(suite.semantic_trial_sha256)
-        result_event = ledger.record_outcome_result(permit, result_sha256="d" * 64)
+        result_event = ledger.record_outcome_result(
+            permit, result_sha256="d" * 64, outcome_disposition=OutcomeDisposition.FAILED,
+        )
 
         assert len(registration_hash) == len(result_event) == 64
         assert permit.registration_event_hash == registration_hash
@@ -177,6 +181,99 @@ def test_append_only_ledger_requires_registration_before_authorized_result(tmp_p
             )
     finally:
         ledger.close()
+
+
+def test_failed_family_trial_consumes_frozen_generation_budget(tmp_path):
+    current = [datetime(2026, 1, 1, tzinfo=UTC)]
+
+    def clock():
+        value = current[0]
+        current[0] += timedelta(seconds=1)
+        return value
+
+    grammar = _grammar()
+    limits = SearchLimits(16, 8, 2, 100, 0.5, max_candidates_per_family=4)
+    ledger = BaselineTrialLedger(tmp_path / "family-budget.sqlite", clock=clock)
+    try:
+        first, _ = ledger.register_candidate(
+            grammar, candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
+            **_admission_kwargs(search_limits=limits), **_manifest_kwargs(grammar),
+        )
+        ledger.authorize_protected_backtest(first.semantic_trial_sha256)
+        permit = ledger.authorize_outcome_access(first.semantic_trial_sha256)
+        ledger.record_outcome_result(
+            permit, result_sha256="e" * 64, outcome_disposition=OutcomeDisposition.FAILED,
+        )
+        assert json.loads(ledger._con.execute(
+            "SELECT payload_json FROM baseline_trial_events WHERE event_type='OUTCOME_RESULT_RECORDED'"
+        ).fetchone()[0])["outcome_disposition"] == "FAILED"
+        changed_candidate = replace(
+            grammar,
+            event_trigger=replace(grammar.event_trigger, threshold=grammar.event_trigger.threshold + 0.1),
+        )
+        increased_limits = SearchLimits(16, 8, 2, 200, 0.5, max_candidates_per_family=4)
+        with pytest.raises(BaselineRegistrationError, match="global search evaluation budget is frozen"):
+            ledger.register_candidate(
+                changed_candidate, candidate_code_sha256="f" * 64, cost_schedule_bundle_sha256="d" * 64,
+                **_admission_kwargs(search_limits=increased_limits, evaluations_to_date=1),
+                **_manifest_kwargs(changed_candidate),
+            )
+        with pytest.raises(BaselineRegistrationError, match="global search budget history"):
+            ledger.register_candidate(
+                changed_candidate, candidate_code_sha256="f" * 64, cost_schedule_bundle_sha256="d" * 64,
+                **_admission_kwargs(search_limits=limits, evaluations_to_date=0),
+                **_manifest_kwargs(changed_candidate),
+            )
+        with pytest.raises(StrategyBudgetError, match="family candidate budget"):
+            ledger.register_candidate(
+                changed_candidate, candidate_code_sha256="f" * 64, cost_schedule_bundle_sha256="d" * 64,
+                **_admission_kwargs(search_limits=limits, evaluations_to_date=1, generation_size=4),
+                **_manifest_kwargs(changed_candidate),
+            )
+        new_family = replace(grammar, economic_hypotheses=(
+            replace(grammar.economic_hypotheses[0], mechanism_statement="A materially distinct test mechanism."),
+        ), event_trigger=replace(grammar.event_trigger, threshold=grammar.event_trigger.threshold + 0.2))
+        new_family_limits = SearchLimits(8, 4, 1, 100, 0.4, max_candidates_per_family=3)
+        with pytest.raises(BaselineRegistrationError, match="global search evaluation budget is frozen"):
+            ledger.register_candidate(
+                new_family, candidate_code_sha256="a" * 64, cost_schedule_bundle_sha256="d" * 64,
+                **_admission_kwargs(search_limits=increased_limits, evaluations_to_date=1),
+                **_manifest_kwargs(new_family),
+            )
+        second_family, _ = ledger.register_candidate(
+            new_family, candidate_code_sha256="a" * 64, cost_schedule_bundle_sha256="d" * 64,
+            **_admission_kwargs(search_limits=new_family_limits, evaluations_to_date=1),
+            **_manifest_kwargs(new_family),
+        )
+        assert second_family.semantic_trial_sha256 != first.semantic_trial_sha256
+        assert ledger.verify_chain()
+    finally:
+        ledger.close()
+
+
+def test_legacy_candidate_manifest_reconstructs_family_budget_without_resetting(tmp_path):
+    grammar = _grammar()
+    legacy_payload = {
+        "research_manifest": {"generated_ast": json.loads(grammar.canonical_json())},
+        "baseline_suite": {"candidate_budget": {
+            "search_limits": {
+                "max_population_size": 16,
+                "max_generation_size": 8,
+                "max_mutations_per_parent": 2,
+                "max_total_evaluations": 100,
+                "maximum_portfolio_turnover_fraction_per_session": 0.5,
+            },
+            "generation_size": 1,
+            "population_size": 1,
+            "mutations_for_parent": 0,
+            "evaluations_to_date": 0,
+        }},
+    }
+    budget, derived = _family_budget_metadata(legacy_payload)
+    assert derived is True
+    assert budget["candidate_family_sha256"] == strategy_family_sha256(_grammar())
+    assert budget["candidate_evaluation_charge"] == 1
+    assert budget["frozen_search_limits"]["max_candidates_per_family"] == 100
 
 
 def test_unregistered_or_same_clock_outcome_access_is_rejected(tmp_path):
@@ -330,7 +427,9 @@ def test_result_permit_is_ledger_bound_and_hash_chain_detects_tampering(tmp_path
     other = BaselineTrialLedger(tmp_path / "other.sqlite", clock=clock)
     try:
         with pytest.raises(BaselineRegistrationError, match="not present"):
-            other.record_outcome_result(permit, result_sha256="d" * 64)
+            other.record_outcome_result(
+                permit, result_sha256="d" * 64, outcome_disposition=OutcomeDisposition.FAILED,
+            )
     finally:
         other.close()
 

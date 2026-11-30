@@ -18,6 +18,9 @@ from financial_brain.research.strategy_budget import (
     CandidateBudgetReceipt,
     SearchLimits,
     admit_search_candidate,
+    candidate_evaluation_charge,
+    strategy_family_sha256,
+    strategy_family_sha256_from_body,
 )
 from financial_brain.research.strategy_redundancy import StrategyRedundancyReport
 from financial_brain.research.strategy_preregistration import (
@@ -45,6 +48,12 @@ REQUIRED_COST_COMPONENTS = {
 
 class BaselineRegistrationError(PermissionError):
     """Registration is missing, duplicated, premature, or the append-only chain is invalid."""
+
+
+class OutcomeDisposition(StrEnum):
+    FAILED = "FAILED"
+    PASSED = "PASSED"
+    INCONCLUSIVE = "INCONCLUSIVE"
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +115,67 @@ def _utc(value: datetime, name: str) -> datetime:
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise BaselineRegistrationError(f"{name} must be timezone-aware")
     return value.astimezone(timezone.utc)
+
+
+def _family_budget_metadata(payload: object) -> tuple[dict[str, object], bool]:
+    """Read new family receipts or reconstruct the same policy from a legacy manifest."""
+    if not isinstance(payload, dict):
+        raise BaselineRegistrationError("candidate registration payload is malformed")
+    recorded = payload.get("family_search_budget")
+    if isinstance(recorded, dict):
+        return recorded, False
+    manifest = payload.get("research_manifest")
+    suite = payload.get("baseline_suite")
+    if not isinstance(manifest, dict) or not isinstance(suite, dict):
+        raise BaselineRegistrationError("legacy registration lacks reconstructable family budget evidence")
+    grammar = manifest.get("generated_ast")
+    candidate_budget = suite.get("candidate_budget")
+    if not isinstance(candidate_budget, dict):
+        raise BaselineRegistrationError("legacy registration lacks a candidate budget receipt")
+    try:
+        family = strategy_family_sha256_from_body(grammar)
+        old_limits = candidate_budget["search_limits"]
+        if not isinstance(old_limits, dict):
+            raise ValueError("search limits are not an object")
+        limits: dict[str, object] = dict(old_limits)
+        total_limit = limits.get("max_total_evaluations")
+        population_limit = limits.get("max_population_size")
+        generation_limit = limits.get("max_generation_size")
+        mutation_limit = limits.get("max_mutations_per_parent")
+        turnover_limit = limits.get("maximum_portfolio_turnover_fraction_per_session")
+        if (type(total_limit) is not int or type(population_limit) is not int
+                or type(generation_limit) is not int or type(mutation_limit) is not int
+                or type(turnover_limit) not in (int, float)):
+            raise ValueError("total evaluation limit is malformed")
+        limits.setdefault("max_candidates_per_family", total_limit)
+        family_limit = limits["max_candidates_per_family"]
+        if type(family_limit) is not int:
+            raise ValueError("family candidate limit is malformed")
+        assert isinstance(turnover_limit, (int, float))
+        search_limits = SearchLimits(
+            max_population_size=population_limit,
+            max_generation_size=generation_limit,
+            max_mutations_per_parent=mutation_limit,
+            max_total_evaluations=total_limit,
+            maximum_portfolio_turnover_fraction_per_session=float(turnover_limit),
+            max_candidates_per_family=family_limit,
+        )
+        generation_size = candidate_budget["generation_size"]
+        population_size = candidate_budget["population_size"]
+        mutations = candidate_budget["mutations_for_parent"]
+        evaluations = candidate_budget["evaluations_to_date"]
+        if any(type(value) is not int for value in
+               (generation_size, population_size, mutations, evaluations)):
+            raise ValueError("candidate counts are malformed")
+        charge = candidate_evaluation_charge(generation_size, population_size, mutations)
+        return {
+            "schema": "fb.strategy_family_search_budget.legacy-derived.v1",
+            "candidate_family_sha256": family,
+            "candidate_evaluation_charge": charge,
+            "frozen_search_limits": search_limits.body(),
+        }, True
+    except (KeyError, TypeError, ValueError) as exc:
+        raise BaselineRegistrationError("legacy registration family budget cannot be safely reconstructed") from exc
 
 
 @dataclass(frozen=True, slots=True)
@@ -343,6 +413,7 @@ class BaselineTrialLedger:
             planned_portfolio_turnover_fraction=planned_portfolio_turnover_fraction,
         )
         trial_id = suite.semantic_trial_sha256
+        candidate_family = strategy_family_sha256(grammar)
         self._con.execute("BEGIN IMMEDIATE")
         try:
             if not self.verify_chain():
@@ -353,6 +424,60 @@ class BaselineTrialLedger:
             ).fetchone()
             if existing:
                 raise BaselineRegistrationError("semantic trial identity is already registered; duplicates share its trial")
+            registered_rows = self._con.execute(
+                "SELECT payload_json FROM baseline_trial_events WHERE event_type='TRIAL_REGISTERED' ORDER BY sequence"
+            ).fetchall()
+            family_budgets: list[dict[str, object]] = []
+            same_family_budgets: list[dict[str, object]] = []
+            for registered_row in registered_rows:
+                prior_payload = json.loads(registered_row[0])
+                prior_budget, _ = _family_budget_metadata(prior_payload)
+                family_budgets.append(prior_budget)
+                if prior_budget.get("candidate_family_sha256") == candidate_family:
+                    same_family_budgets.append(prior_budget)
+            search_limits_body = search_limits.body()
+            global_limits = [row.get("frozen_search_limits") for row in family_budgets]
+            for prior_limits in global_limits:
+                if (not isinstance(prior_limits, dict)
+                        or prior_limits.get("max_total_evaluations") != search_limits.max_total_evaluations):
+                    raise BaselineRegistrationError(
+                        "global search evaluation budget is frozen at the first registered family"
+                    )
+            for prior_budget in same_family_budgets:
+                if prior_budget.get("frozen_search_limits") != search_limits_body:
+                    raise BaselineRegistrationError(
+                        "family search budget is frozen at its first candidate and cannot be increased or changed"
+                    )
+            generated_counts = [row.get("candidate_evaluation_charge") for row in same_family_budgets]
+            if any(type(value) is not int or value < 0 for value in generated_counts):
+                raise BaselineRegistrationError("family search budget history has invalid candidate counts")
+            family_generated_before = sum(value for value in generated_counts if isinstance(value, int))
+            global_counts = [row.get("candidate_evaluation_charge") for row in family_budgets]
+            if any(type(value) is not int or value < 0 for value in global_counts):
+                raise BaselineRegistrationError("global search budget history has invalid candidate counts")
+            global_generated_before = sum(value for value in global_counts if isinstance(value, int))
+            if evaluations_to_date != global_generated_before:
+                raise BaselineRegistrationError(
+                    "caller evaluation count does not match the append-only global search budget history"
+                )
+            family_limit = search_limits.max_candidates_per_family
+            assert family_limit is not None
+            evaluation_charge = candidate_evaluation_charge(generation_size, population_size, mutations_for_parent)
+            if family_generated_before + evaluation_charge > family_limit:
+                raise BaselineRegistrationError("candidate generation exceeds the frozen family search budget")
+            if global_generated_before + evaluation_charge > search_limits.max_total_evaluations:
+                raise BaselineRegistrationError("candidate generation exceeds the frozen global search budget")
+            family_search_budget: dict[str, object] = {
+                "schema": "fb.strategy_family_search_budget.v1",
+                "candidate_family_sha256": candidate_family,
+                "candidate_ordinal": len(same_family_budgets) + 1,
+                "generated_candidate_count_before": family_generated_before,
+                "generated_candidate_count": family_generated_before + evaluation_charge,
+                "global_evaluations_before": global_generated_before,
+                "global_evaluations_after": global_generated_before + evaluation_charge,
+                "candidate_evaluation_charge": evaluation_charge,
+                "frozen_search_limits": search_limits_body,
+            }
             registered_at = self._now()
             report_cutoff = _utc(redundancy_report.decision_at, "redundancy report decision time")
             if report_cutoff >= registered_at:
@@ -363,8 +488,10 @@ class BaselineTrialLedger:
                 "registered_at": registered_at.isoformat(),
                 "candidate_code_sha256": candidate_code_sha256,
                 "grammar_sha256": grammar.sha256(),
+                "family_search_budget": family_search_budget,
                 "research_manifest": {
                     "schema": "fb.research_candidate_manifest.v1",
+                    "candidate_family_sha256": candidate_family,
                     "raw_researcher_prompt": raw_researcher_prompt,
                     "generated_ast": json.loads(grammar.canonical_json()),
                     "parent_ids": list(parent_ids),
@@ -637,9 +764,17 @@ class BaselineTrialLedger:
             self._con.execute("ROLLBACK")
             raise
 
-    def record_outcome_result(self, permit: OutcomePermit, *, result_sha256: str) -> str:
+    def record_outcome_result(
+        self,
+        permit: OutcomePermit,
+        *,
+        result_sha256: str,
+        outcome_disposition: OutcomeDisposition,
+    ) -> str:
         """Link a computed result to a recorded authorization receipt."""
         _sha(result_sha256, "outcome result hash")
+        if not isinstance(outcome_disposition, OutcomeDisposition):
+            raise BaselineRegistrationError("outcome disposition must be typed and recorded")
         if not self.verify_chain():
             raise BaselineRegistrationError("candidate manifest ledger hash chain is invalid")
         if not isinstance(permit, OutcomePermit):
@@ -667,10 +802,14 @@ class BaselineTrialLedger:
         return self._append(permit.semantic_trial_sha256, "OUTCOME_RESULT_RECORDED", {
             "authorization_event_hash": permit.authorization_event_hash,
             "result_sha256": result_sha256,
+            "outcome_disposition": outcome_disposition.value,
         })
 
     def verify_chain(self) -> bool:
         previous = GENESIS
+        family_history: dict[str, tuple[int, dict[str, object], int]] = {}
+        global_generated = 0
+        global_limit_frozen: int | None = None
         rows = self._con.execute(
             "SELECT event_id,trial_sha256,event_type,payload_json,previous_hash,event_hash "
             "FROM baseline_trial_events ORDER BY sequence"
@@ -679,12 +818,99 @@ class BaselineTrialLedger:
             expected = hashlib.sha256((previous + trial_id + event_type + body).encode()).hexdigest()
             if stored_previous != previous or event_hash != expected:
                 return False
+            if event_type == "TRIAL_REGISTERED":
+                try:
+                    payload = json.loads(body)
+                    family_budget, legacy_derived = _family_budget_metadata(payload)
+                    family = family_budget.get("candidate_family_sha256")
+                    if not isinstance(family, str):
+                        return False
+                    limits = family_budget.get("frozen_search_limits")
+                    suite = payload.get("baseline_suite")
+                    manifest = payload.get("research_manifest")
+                    if not isinstance(suite, dict) or not isinstance(manifest, dict):
+                        return False
+                    candidate_budget = suite.get("candidate_budget")
+                    if not isinstance(limits, dict) or not isinstance(candidate_budget, dict):
+                        return False
+                    candidate_limits = candidate_budget.get("search_limits")
+                    if not isinstance(candidate_limits, dict):
+                        return False
+                    normalized_candidate_limits = dict(candidate_limits)
+                    total_limit = normalized_candidate_limits.get("max_total_evaluations")
+                    if type(total_limit) is not int:
+                        return False
+                    normalized_candidate_limits.setdefault("max_candidates_per_family", total_limit)
+                    if normalized_candidate_limits != limits:
+                        return False
+                    if (not legacy_derived and manifest.get("candidate_family_sha256") != family):
+                        return False
+                    before = family_history.get(family, (0, limits, 0))[0]
+                    ordinal = family_history.get(family, (0, limits, 0))[2]
+                    previous_limits = family_history.get(family, (0, limits, 0))[1]
+                    if limits != previous_limits:
+                        return False
+                    if limits.get("max_total_evaluations") != global_limit_frozen:
+                        if global_limit_frozen is not None:
+                            return False
+                        configured_global_limit = limits.get("max_total_evaluations")
+                        if type(configured_global_limit) is not int:
+                            return False
+                        global_limit_frozen = configured_global_limit
+                    generation_size = candidate_budget.get("generation_size")
+                    population_size = candidate_budget.get("population_size")
+                    mutations = candidate_budget.get("mutations_for_parent")
+                    planned_turnover = candidate_budget.get("planned_portfolio_turnover_fraction")
+                    recorded_before = family_budget.get("generated_candidate_count_before")
+                    recorded_after = family_budget.get("generated_candidate_count")
+                    if (type(generation_size) is not int or generation_size <= 0
+                            or type(population_size) is not int or type(mutations) is not int
+                            or type(planned_turnover) not in (int, float)
+                            or candidate_budget.get("evaluations_to_date") != global_generated
+                            or (not legacy_derived and recorded_before != before)
+                            or (not legacy_derived and family_budget.get("candidate_ordinal") != ordinal + 1)):
+                        return False
+                    family_limit = limits.get("max_candidates_per_family")
+                    generation_limit = limits.get("max_generation_size")
+                    population_limit = limits.get("max_population_size")
+                    mutation_limit = limits.get("max_mutations_per_parent")
+                    turnover_limit = limits.get("maximum_portfolio_turnover_fraction_per_session")
+                    if (type(family_limit) is not int or type(total_limit) is not int
+                            or type(generation_limit) is not int or type(population_limit) is not int
+                            or type(mutation_limit) is not int or type(turnover_limit) not in (int, float)
+                            or type(recorded_after) is not int):
+                        return False
+                    assert isinstance(turnover_limit, (int, float))
+                    assert isinstance(planned_turnover, (int, float))
+                    assert global_limit_frozen is not None
+                    expected_charge = candidate_evaluation_charge(generation_size, population_size, mutations)
+                    family_after = before + expected_charge
+                    global_after = global_generated + expected_charge
+                    if (family_budget.get("candidate_evaluation_charge") != expected_charge
+                            or (not legacy_derived
+                                and candidate_budget.get("candidate_evaluation_charge") != expected_charge)
+                            or (not legacy_derived and recorded_after != family_after)
+                            or (not legacy_derived
+                                and family_budget.get("global_evaluations_before") != global_generated)
+                            or (not legacy_derived
+                                and family_budget.get("global_evaluations_after") != global_after)):
+                        return False
+                    if (family_after > family_limit or global_after > total_limit
+                            or global_after > global_limit_frozen
+                            or generation_size > generation_limit
+                            or population_size > population_limit or mutations > mutation_limit
+                            or planned_turnover > turnover_limit):
+                        return False
+                    family_history[family] = (family_after, limits, ordinal + 1)
+                    global_generated = global_after
+                except (TypeError, ValueError, KeyError, AttributeError):
+                    return False
             previous = event_hash
         return True
 
 
 __all__ = [
     "BaselineHypothesis", "BaselineKind", "BaselineRegistrationError", "BaselineSuite",
-    "BaselineTrialLedger", "CandidateCostEstimate", "OutcomePermit", "ProtectedBacktestPermit",
+    "BaselineTrialLedger", "CandidateCostEstimate", "OutcomeDisposition", "OutcomePermit", "ProtectedBacktestPermit",
     "ProtectedBacktestSpec", "build_baseline_suite",
 ]

@@ -1,3 +1,4 @@
+import json
 from dataclasses import replace
 
 import pytest
@@ -9,6 +10,8 @@ from financial_brain.research.strategy_budget import (
     admit_search_candidate,
     enforce_structural_limits,
     measure_candidate_complexity,
+    strategy_family_sha256,
+    strategy_family_sha256_from_body,
 )
 from financial_brain.research.strategy_grammar import FeatureTransform, StrategyGrammarError, TransformKind
 from financial_brain.research.strategy_interpreter import FeaturePoint, evaluate_strategy
@@ -70,12 +73,21 @@ def test_candidate_cycles_are_rejected_before_interpretation():
 
 def test_search_admission_binds_structural_trial_and_portfolio_turnover_budgets():
     grammar = _grammar()
+    renamed = replace(grammar, strategy_id="presentation-only-rename", version="new-label")
+    assert strategy_family_sha256(renamed) == strategy_family_sha256(grammar)
+    other_mechanism = replace(grammar, economic_hypotheses=(
+        replace(grammar.economic_hypotheses[0], mechanism_statement="A distinct market mechanism."),
+    ))
+    assert strategy_family_sha256(other_mechanism) != strategy_family_sha256(grammar)
     receipt = admit_search_candidate(
         grammar, _search_limits(), generation_size=8, population_size=16,
-        mutations_for_parent=2, evaluations_to_date=99,
+        mutations_for_parent=2, evaluations_to_date=60,
         planned_portfolio_turnover_fraction=0.45,
     )
     assert receipt.semantic_trial_sha256 == semantic_strategy_sha256(grammar)
+    assert receipt.body()["candidate_evaluation_charge"] == 40
+    assert len(strategy_family_sha256(grammar)) == 64
+    assert strategy_family_sha256_from_body(json.loads(grammar.canonical_json())) == strategy_family_sha256(grammar)
     assert receipt.complexity == measure_candidate_complexity(grammar)
     assert len(receipt.receipt_sha256) == 64
 
@@ -95,10 +107,14 @@ def test_search_admission_binds_structural_trial_and_portfolio_turnover_budgets(
         admit_search_candidate(grammar, _search_limits(), generation_size=1, population_size=1,
                                mutations_for_parent=3, evaluations_to_date=0,
                                planned_portfolio_turnover_fraction=0.1)
-    with pytest.raises(StrategyBudgetError, match="exhausted"):
+    with pytest.raises(StrategyBudgetError, match="total evaluation budget"):
         admit_search_candidate(grammar, _search_limits(), generation_size=1, population_size=1,
                                mutations_for_parent=0, evaluations_to_date=100,
                                planned_portfolio_turnover_fraction=0.1)
+    with pytest.raises(StrategyBudgetError, match="family candidate budget"):
+        admit_search_candidate(grammar, _search_limits(max_candidates_per_family=5),
+                               generation_size=1, population_size=1, mutations_for_parent=0,
+                               evaluations_to_date=5, planned_portfolio_turnover_fraction=0.1)
 
 
 def test_search_turnover_limit_is_mandatory_and_numeric_budgets_fail_closed():
