@@ -19996,7 +19996,7 @@
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-30T12:56:45Z",
-      "commit": "PENDING",
+      "commit": "1b2dfa97962ce35c86402b75a5005227cdf3038b",
       "test_evidence": [
         "python -m pytest tests/test_constrained_mdp.py tests/test_learning_iql.py -q: 16 passed.",
         "python -m ruff check src/financial_brain/learning/constrained_mdp.py tests/test_constrained_mdp.py: passed.",
