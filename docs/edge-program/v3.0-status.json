@@ -23980,17 +23980,32 @@
       "id": "SL-25-09",
       "text": "Add model registry compare command returning the exact evidence for score deltas and confidence.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Champion/challenger reports include aligned net score deltas, family-wise inference, session count and report hash; no model-registry CLI compare command resolves the exact artifact/evaluation evidence packet."
+        "`fb registry compare --registry PATH --comparison comparison.json --output report.json` verifies the append-only registry, both policy artifacts, protocol digest binding and exact frozen session coverage.",
+        "The report returns paired after-cost net-return means and delta, deterministic stationary-block-bootstrap confidence interval when sample/block conditions permit, per-session values/outcomes/source hashes and shared market-snapshot hashes, artifact hashes, registry event histories, protocol/input/report hashes, and a no-promotion flag.",
+        "Cash days remain zero-return observations; unresolved sessions remain explicit with null returns and are excluded from paired inference. Insufficient paired samples withhold the confidence interval.",
+        "The command is read-only with respect to registry/input and documents that the result is descriptive, lacks multiplicity correction, and does not grant promotion or trading authority.",
+        "docs/research/policy-registry-comparison-v1.md documents the strict input contract, command, report content, and limitations.",
+        "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json (SHA-256 283369b4ce829f73c2a83e7308eeb7e9c1abb19101d3a878b9da2fa399bd4bca)"
       ],
-      "blocker": "Registry-to-report comparison command and evidence fetch are absent.",
-      "last_audited_at_utc": "2026-11-24T19:15:26Z",
-      "commit": "5e649584",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T19:50:44Z",
+      "commit": "5f9f46ba",
       "test_evidence": [
-        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry."
+        "python -m pytest -q --basetemp=.pytest-policy-compare tests/test_policy_compare.py tests/test_learning_policy_registry.py: 9 passed.",
+        "python -m ruff check src/financial_brain/learning/policy_compare.py src/financial_brain/cli.py tests/test_policy_compare.py: passed.",
+        "python -m mypy src/financial_brain/learning/policy_compare.py --follow-imports=silent: passed.",
+        "fb registry compare --help via financial_brain.cli parser: passed."
       ],
-      "test_result": "Policy registry/champion governance: 35 tests passed; Ruff and targeted mypy passed for the registry."
+      "test_result": "9 focused tests passed; Ruff and mypy passed; CLI help parsed successfully.",
+      "artifact_hash": "283369b4ce829f73c2a83e7308eeb7e9c1abb19101d3a878b9da2fa399bd4bca",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json",
+          "sha256": "283369b4ce829f73c2a83e7308eeb7e9c1abb19101d3a878b9da2fa399bd4bca"
+        }
+      ]
     },
     {
       "id": "SL-25-10",
@@ -26169,7 +26184,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T19:41:20Z",
+    "as_of_utc": "2026-11-30T19:50:44Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27379,13 +27394,13 @@
     ],
     "audited_count": 1205,
     "status_counts": {
-      "COMPLETE": 203,
+      "COMPLETE": 204,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 991,
+      "PARTIAL": 990,
       "UNASSESSED": 173
     },
-    "verified_complete_count": 203,
+    "verified_complete_count": 204,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -27630,16 +27645,17 @@
       "docs/edge-program/paper-operational-authorization-contract.md",
       "src/financial_brain/paper/options_forward.py",
       "tests/test_paper_options_forward.py",
-      "docs/edge-program/SL-25-07-08-financial-champion-rollback-acceptance-2026-11-30.json"
+      "docs/edge-program/SL-25-07-08-financial-champion-rollback-acceptance-2026-11-30.json",
+      "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json"
     ],
     "evidence_update": "Current snapshot: 1204 of 1378 items assessed; 203 COMPLETE, 990 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 174 UNASSESSED."
   },
   "counts_by_status": {
-    "COMPLETE": 203,
+    "COMPLETE": 204,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 991,
+    "PARTIAL": 990,
     "UNASSESSED": 173
   },
-  "evidence_update": "Current snapshot: 1205 of 1378 items assessed; 203 COMPLETE, 991 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 173 UNASSESSED."
+  "evidence_update": "Current snapshot: 1205 of 1378 items assessed; 204 COMPLETE, 990 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 173 UNASSESSED."
 }
