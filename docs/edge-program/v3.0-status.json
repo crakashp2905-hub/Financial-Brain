@@ -18670,13 +18670,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Capital/risk limit components exist, but no selector aggregates correlated strategy arms to prevent duplicated market exposure."
+        "src/financial_brain/learning/bandit_portfolio.py adapts multiple strategy arms to the correlated, concentration-aware risk allocator with hard shared cluster, name, gross, CVaR, and volatility limits.",
+        "Risk receipt binds candidate inputs, correlation matrix/evidence, as-of clocks, and frozen allocation policy; physical execution remains unauthorized.",
+        "Design and production integration boundary: docs/research/bandit-portfolio-risk-v1.md.",
+        "Acceptance artifact: docs/edge-program/SL-11-11-correlated-bandit-portfolio-acceptance-2026-11-30.json."
       ],
-      "blocker": "Arm-level correlation/concentration model absent.",
-      "last_audited_at_utc": "2026-11-24T21:50:00Z",
-      "commit": "da650a11",
+      "blocker": "The production bandit selector/session runner does not yet call this adapter or provide its authoritative as-of correlation/risk inputs.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "20f4f3eb",
       "test_evidence": [
-        "Source audit of IPS helper, trajectory contract, trade-admissibility, evidence statistics, paired-paper and risk/capital allocation modules; no contextual-bandit pipeline found."
+        "python -m pytest tests/test_bandit_portfolio.py tests/test_forward_edge_risk_allocator.py -q --basetemp .pytest-sl11-11: 6 passed.",
+        "python -m ruff check src/financial_brain/learning/bandit_portfolio.py tests/test_bandit_portfolio.py: passed.",
+        "python -m mypy src/financial_brain/learning/bandit_portfolio.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "18caf42a4be20347b6df117b0a225416f874b74a8d4ac22a3521f847f5b699a3",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-11-11-correlated-bandit-portfolio-acceptance-2026-11-30.json",
+          "sha256": "18caf42a4be20347b6df117b0a225416f874b74a8d4ac22a3521f847f5b699a3"
+        }
       ]
     },
     {
