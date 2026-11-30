@@ -224,6 +224,9 @@ def build(root: Path) -> dict[str, Any]:
             "no_profitable_strategy_found_is_valid": (
                 EconomicOutcome.NO_PROFITABLE_STRATEGY_FOUND in EconomicOutcome
             ),
+            "no_confirmed_edge_is_valid": (
+                EconomicOutcome.NO_CONFIRMED_EDGE in EconomicOutcome
+            ),
             "profitability_claimed": False,
             "reason": "No complete prospective candidate-evaluation set is present.",
         },

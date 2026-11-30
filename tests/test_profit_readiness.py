@@ -30,8 +30,10 @@ def test_readiness_is_derived_from_canonical_ledger_and_bound_to_evidence() -> N
     assert report["overall_status"] in {"RED", "AMBER", "GREEN"}
     assert report["economic_outcome"]["status"] == "INSUFFICIENT_EVIDENCE"
     assert report["economic_outcome"]["no_profitable_strategy_found_is_valid"] is True
+    assert report["economic_outcome"]["no_confirmed_edge_is_valid"] is True
     assert report["economic_outcome"]["profitability_claimed"] is False
     assert "NO_PROFITABLE_STRATEGY_FOUND" in report["economic_outcome"]["valid_release_outputs"]
+    assert "NO_CONFIRMED_EDGE" in report["economic_outcome"]["valid_release_outputs"]
     forward_gate = next(gate for gate in report["gates"] if gate["id"] == "forward_evidence_gate")
     assert forward_gate["status"] == "RED"
     assert forward_gate["evidence"][0]["release_blocked"] is True

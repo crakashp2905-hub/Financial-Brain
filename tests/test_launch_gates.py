@@ -89,8 +89,16 @@ def test_economic_outcome_distinguishes_complete_negative_results_from_missing_e
         candidate_count=3, evaluated_count=3, qualifying_count=0, evidence_complete=True
     ) is EconomicOutcome.NO_PROFITABLE_STRATEGY_FOUND
     assert classify_economic_outcome(
+        candidate_count=3, evaluated_count=3, qualifying_count=0, evidence_complete=True,
+        training_reward_positive=True,
+    ) is EconomicOutcome.NO_CONFIRMED_EDGE
+    assert classify_economic_outcome(
         candidate_count=3, evaluated_count=3, qualifying_count=1, evidence_complete=True
     ) is EconomicOutcome.QUALIFYING_CANDIDATE_FOUND
+    assert classify_economic_outcome(
+        candidate_count=3, evaluated_count=2, qualifying_count=0, evidence_complete=False,
+        training_reward_positive=True,
+    ) is EconomicOutcome.INSUFFICIENT_EVIDENCE
 
 
 def test_economic_outcome_rejects_inconsistent_counts_and_non_boolean_completeness() -> None:
@@ -103,3 +111,7 @@ def test_economic_outcome_rejects_inconsistent_counts_and_non_boolean_completene
     with pytest.raises(ValueError, match="must be boolean"):
         classify_economic_outcome(
             candidate_count=0, evaluated_count=0, qualifying_count=0, evidence_complete=1)
+    with pytest.raises(ValueError, match="training reward state must be boolean"):
+        classify_economic_outcome(
+            candidate_count=1, evaluated_count=1, qualifying_count=0, evidence_complete=True,
+            training_reward_positive=1)

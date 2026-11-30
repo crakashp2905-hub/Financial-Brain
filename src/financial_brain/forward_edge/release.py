@@ -26,17 +26,23 @@ class EconomicOutcome(StrEnum):
 
     INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE"
     NO_PROFITABLE_STRATEGY_FOUND = "NO_PROFITABLE_STRATEGY_FOUND"
+    NO_CONFIRMED_EDGE = "NO_CONFIRMED_EDGE"
     QUALIFYING_CANDIDATE_FOUND = "QUALIFYING_CANDIDATE_FOUND"
 
 
 def classify_economic_outcome(*, candidate_count: int, evaluated_count: int,
-                              qualifying_count: int, evidence_complete: bool) -> EconomicOutcome:
+                              qualifying_count: int, evidence_complete: bool,
+                              training_reward_positive: bool = False) -> EconomicOutcome:
     """Return an honest economic outcome label from complete, frozen candidate evidence.
 
     A missing candidate, incomplete evaluation, or a qualifying strategy whose prospective
     results have not completed cannot be reported as proof that no profitable strategy exists.
     ``QUALIFYING_CANDIDATE_FOUND`` denotes a candidate that passed its preregistered research
     gate; it does not claim realized or live profitability.
+
+    ``NO_CONFIRMED_EDGE`` distinguishes a positive training reward from a candidate that also
+    passes the prospective economic gates. It is only emitted when the full prospective
+    candidate set was evaluated and no candidate qualified.
     """
     counts = (candidate_count, evaluated_count, qualifying_count)
     if any(type(value) is not int or value < 0 for value in counts):
@@ -45,10 +51,14 @@ def classify_economic_outcome(*, candidate_count: int, evaluated_count: int,
         raise ValueError("economic outcome counts are internally inconsistent")
     if type(evidence_complete) is not bool:
         raise ValueError("economic evidence completeness must be boolean")
+    if type(training_reward_positive) is not bool:
+        raise ValueError("training reward state must be boolean")
     if not evidence_complete or candidate_count == 0 or evaluated_count != candidate_count:
         return EconomicOutcome.INSUFFICIENT_EVIDENCE
     if qualifying_count:
         return EconomicOutcome.QUALIFYING_CANDIDATE_FOUND
+    if training_reward_positive:
+        return EconomicOutcome.NO_CONFIRMED_EDGE
     return EconomicOutcome.NO_PROFITABLE_STRATEGY_FOUND
 
 
