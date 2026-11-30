@@ -263,6 +263,11 @@ def build_long_horizon_risk_report(*, sessions: tuple[LongHorizonRiskSession, ..
         "sessions": len(sessions),
         "input_evidence": [{
             "session": row.session.isoformat(),
+            "net_return": row.net_return,
+            "opening_equity": row.opening_equity,
+            "cash_weight": row.cash_weight,
+            "benchmark_return": row.benchmark_return,
+            "cash_return": row.cash_return,
             "source_ids": dict(row.source_ids),
             "source_sha256": dict(row.source_hashes),
             "cash_weight_basis": row.cash_weight_basis,

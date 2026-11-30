@@ -13,6 +13,9 @@ from financial_brain.forward_edge.session_runner import ForwardSessionRunner, Fo
 from financial_brain.forward_edge.session_state import ForwardRunConfig, SessionState
 from financial_brain.forward_edge.session_state import ForwardSessionStore
 from financial_brain.forward_edge.session_ops import REQUIRED_PREFLIGHT
+from financial_brain.learning.risk_distribution import (
+    build_distributional_path_targets, portfolio_episodes_from_risk_report,
+)
 
 
 class _FakeStore:
@@ -187,10 +190,16 @@ def test_real_forward_runner_cash_sessions_flow_into_auditable_long_horizon_repo
         rolling_window_sessions=2, ruin_horizon_sessions=3, minimum_history_sessions=2,
         bootstrap_paths=20, block_size=2,
     )
+    episodes = portfolio_episodes_from_risk_report(report)
+    targets = build_distributional_path_targets(
+        episodes, horizons_sessions=(1, 2), minimum_paths=2,
+    )
     assert report["evidence_status"] == "SUFFICIENT"
     assert report["input_evidence"][0]["source_ids"]["paper_session_report"] == "cash-day-0"
     assert report["observed_max_drawdown"] == 0
     assert report["cash_drag_inr"] > 0
+    assert targets["episode_count"] == 3
+    assert targets["horizons"][0]["evidence_status"] == "SUFFICIENT"
     snapshots = tuple(DeskDashboardSnapshot(
         desk=desk, as_of=datetime(2026, 1, 7, 16, tzinfo=timezone.utc), source_mode="PAPER",
         source_sha256=f"{index + 1:064x}", newest_quote_age_seconds=1.0,

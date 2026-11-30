@@ -1,3 +1,5 @@
+import hashlib
+import json
 import pytest
 from datetime import date, timedelta
 
@@ -8,6 +10,8 @@ from financial_brain.learning.risk_distribution import (
     chronological_block_cvar_with_uncertainty,
     quantile_bellman_targets,
     quantile_huber_loss,
+    build_distributional_path_targets,
+    portfolio_episodes_from_risk_report,
 )
 
 
@@ -74,3 +78,50 @@ def test_chronological_block_cvar_rejects_unordered_or_thin_sessions():
         chronological_block_cvar_with_uncertainty((episodes[1], episodes[0], *episodes[2:]))
     with pytest.raises(DistributionalRiskError, match="30 episodes"):
         chronological_block_cvar_with_uncertainty(episodes[:20])
+
+
+def test_paper_risk_report_generates_hash_bound_quantile_downside_and_catastrophic_path_targets():
+    evidence = [{
+        "session": (date(2026, 1, 1) + timedelta(days=index)).isoformat(),
+        "net_return": -0.25 if index in {12, 30} else 0.005,
+        "source_ids": {"paper_session_report": f"paper-{index}"},
+        "source_sha256": {"paper_session_report": f"{index + 1:064x}"},
+    } for index in range(45)]
+    report = {"schema": "fb.long_horizon_portfolio_risk.v1", "sessions": len(evidence),
+              "input_evidence": evidence}
+    report["report_sha256"] = hashlib.sha256(json.dumps(
+        report, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode()).hexdigest()
+    episodes = portfolio_episodes_from_risk_report(report)
+    targets = build_distributional_path_targets(
+        episodes, horizons_sessions=(1, 5, 10), minimum_paths=20,
+        catastrophic_loss_fraction=0.20,
+    )
+
+    assert targets["episode_count"] == 45
+    one_day, five_day, ten_day = targets["horizons"]
+    assert one_day["catastrophic_path_count"] == 2
+    assert five_day["catastrophic_path_count"] >= 2
+    assert ten_day["evidence_status"] == "SUFFICIENT"
+    assert ten_day["downside_cvar_loss_fraction"] > 0
+    assert len(one_day["catastrophic_paths"][0]["input_source_sha256"]) == 1
+    assert len(targets["report_sha256"]) == 64
+
+
+def test_distributional_path_targets_reject_unbound_and_tampered_history():
+    episodes = tuple(ChronologicalPortfolioEpisode(
+        date(2026, 1, 1) + timedelta(days=index), -0.01, "UNKNOWN", f"{index + 1:064x}"
+    ) for index in range(5))
+    with pytest.raises(DistributionalRiskError, match="covered by episode history"):
+        build_distributional_path_targets(episodes, horizons_sessions=(10,))
+    with pytest.raises(DistributionalRiskError, match="hash-bound"):
+        build_distributional_path_targets((ChronologicalPortfolioEpisode(
+            date(2026, 1, 1), -0.01, "UNKNOWN"),), horizons_sessions=(1,))
+
+    report = {"schema": "fb.long_horizon_portfolio_risk.v1", "sessions": 1,
+              "input_evidence": [{"session": "2026-01-01", "net_return": -0.01,
+                                  "source_ids": {"paper_session_report": "s"},
+                                  "source_sha256": {"paper_session_report": "a" * 64}}],
+              "report_sha256": "0" * 64}
+    with pytest.raises(DistributionalRiskError, match="digest"):
+        portfolio_episodes_from_risk_report(report)

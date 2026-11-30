@@ -55,7 +55,9 @@ def _validate_long_horizon_risk(value: dict[str, object]) -> None:
         raise TraderDashboardError("long-horizon risk report must retain one source-evidence row per session")
     for row in input_evidence:
         if (not isinstance(row, dict)
-                or set(row) != {"session", "source_ids", "source_sha256", "cash_weight_basis"}
+                or set(row) != {"session", "net_return", "opening_equity", "cash_weight",
+                                "benchmark_return", "cash_return", "source_ids", "source_sha256",
+                                "cash_weight_basis"}
                 or not isinstance(row.get("session"), str)
                 or not isinstance(row.get("source_ids"), dict)
                 or not isinstance(row.get("source_sha256"), dict)
@@ -66,6 +68,13 @@ def _validate_long_horizon_risk(value: dict[str, object]) -> None:
                 or any(not isinstance(digest, str) or not _SHA.fullmatch(digest)
                        for digest in row["source_sha256"].values())):
             raise TraderDashboardError("long-horizon risk input provenance is incomplete or malformed")
+        for field in ("net_return", "opening_equity", "cash_weight", "benchmark_return", "cash_return"):
+            numeric = row[field]
+            if isinstance(numeric, bool) or not isinstance(numeric, (int, float)) or not math.isfinite(numeric):
+                raise TraderDashboardError(f"long-horizon risk input {field} must be finite")
+        if (row["opening_equity"] <= 0 or row["net_return"] <= -1
+                or not 0 <= row["cash_weight"] <= 1):
+            raise TraderDashboardError("long-horizon risk input financial path values are out of bounds")
     integer_fields = ("sessions", "rolling_window_sessions", "rolling_max_drawdown_windows",
                       "time_underwater_sessions", "longest_time_underwater_sessions",
                       "ruin_horizon_sessions")
