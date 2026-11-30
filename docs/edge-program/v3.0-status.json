@@ -18614,13 +18614,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Trade-admissibility gates exist, but there is no select_arm/risk-governor integration that logs proposed versus projected action and reason codes."
+        "src/financial_brain/learning/bandit_policies.py implements select_arm() using typed canonical TradeDecision verdicts; denied proposals are projected to CASH and logged with reason codes and risk hashes.",
+        "Risk-denied behavior probability is redirected to CASH with normalized output support; execution remains explicitly unauthorized.",
+        "Design and integration limitations: docs/research/bandit-risk-projection-v1.md.",
+        "Acceptance artifact: docs/edge-program/SL-11-09-risk-governed-select-arm-acceptance-2026-11-30.json."
       ],
-      "blocker": "No arm selector or projection adapter.",
-      "last_audited_at_utc": "2026-11-24T21:50:00Z",
-      "commit": "da650a11",
+      "blocker": "Production paper/shadow decision paths do not yet call select_arm() or durably persist proposed/projected action pairs and risk evidence.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "2276789a",
       "test_evidence": [
-        "Source audit of IPS helper, trajectory contract, trade-admissibility, evidence statistics, paired-paper and risk/capital allocation modules; no contextual-bandit pipeline found."
+        "python -m pytest tests/test_bandit_policies.py tests/test_bandit_arms.py tests/test_bandit_context.py -q --basetemp .pytest-sl11-09: 13 passed.",
+        "python -m ruff check src/financial_brain/learning/bandit_policies.py tests/test_bandit_policies.py: passed.",
+        "python -m mypy src/financial_brain/learning/bandit_policies.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "91ad2467dfbb69f4d9950cc6d50aa4caf3c54af7a5b750149b24d6acd948006f",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-11-09-risk-governed-select-arm-acceptance-2026-11-30.json",
+          "sha256": "91ad2467dfbb69f4d9950cc6d50aa4caf3c54af7a5b750149b24d6acd948006f"
+        }
       ]
     },
     {
