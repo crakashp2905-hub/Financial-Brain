@@ -6296,28 +6296,33 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/forward_edge/index_forecast_adapter.py enforces stable index-option:{forecast_id}:{instrument_id} decision identity before routing.",
-        "docs/forward-edge/index-forecast-paper-route-v1.md documents replay idempotency and its boundary across distinct forecast intervals.",
-        "docs/edge-program/FB-2424-index-forecast-refresh-dedup-2026-11-30.json (SHA-256 542adee58e520a3c96aabff138c3f7c26218cdb147daaada434cf63333a4b9d4)",
-        "Existing portfolio exposure, sector, drawdown and kill-switch implementations are available, but their complete cross-index/stock/ETF/option delta-equivalent policy is not integrated into this index route."
+        "src/financial_brain/forward_edge/index_portfolio_guard.py enforces frozen required dimensions, current/candidate net/gross vectors, total gross, unresolved exposure, evidence hashes, and point-in-time freshness.",
+        "src/financial_brain/forward_edge/index_forecast_adapter.py requires the gate for every index option route, binds its digest into the manifest and decision, and withholds cap-breaching candidates before OMS.",
+        "Deterministic forecast/contract decision IDs prevent duplicate routing of a replayed forecast refresh.",
+        "docs/edge-program/FB-2424-cross-asset-index-risk-2026-11-30.json (SHA-256 62cebd7b530e9c4a6c2a85fbb9f7f01f9b2e4cbf65be524efe1cc645a5ac7261)",
+        "docs/forward-edge/index-cross-asset-risk-v1.md defines the current/candidate exposure evidence contract and remaining source integration limits."
       ],
-      "blocker": "Aggregate cross-index, beta/sector and daily loss/drawdown enforcement is not yet connected to the forecast paper route; independent prospective session evidence is also outstanding.",
-      "last_audited_at_utc": "2026-11-30T22:25:01Z",
-      "commit": "d2fff8f2",
+      "blocker": "Complete sourced Greeks, beta/sector/issuer/ETF look-through across all paper sleeves, production frozen limits, daily-loss/drawdown kill-switch integration and prospective session attestation remain outstanding.",
+      "last_audited_at_utc": "2026-11-30T22:34:45Z",
+      "commit": "fdbfec91",
       "test_evidence": [
-        "31 passed in 39.82s.",
+        "39 passed in 13.78s.",
         "All checks passed.",
-        "Success: no issues found in 2 source files.",
-        "Passed before commit."
+        "Success: no issues found in 5 source files.",
+        "Passed before implementation commit."
       ],
-      "test_result": "Same-forecast refreshes are keyed deterministically and caller-invented IDs are rejected before the OMS. FB-2424 remains PARTIAL because aggregate exposure caps and prospective evidence are not integrated.",
+      "test_result": "Index-option routes now require hash-verified and fresh cross-asset exposure vectors; missing evidence fails closed and cap breaches produce WITHHELD without an order. FB-2424 remains PARTIAL pending complete sourced multi-sleeve exposure adapters and remaining risk/forward-evidence controls.",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/FB-2424-index-forecast-refresh-dedup-2026-11-30.json",
           "sha256": "542adee58e520a3c96aabff138c3f7c26218cdb147daaada434cf63333a4b9d4"
+        },
+        {
+          "path": "docs/edge-program/FB-2424-cross-asset-index-risk-2026-11-30.json",
+          "sha256": "62cebd7b530e9c4a6c2a85fbb9f7f01f9b2e4cbf65be524efe1cc645a5ac7261"
         }
       ],
-      "artifact_hash": "542adee58e520a3c96aabff138c3f7c26218cdb147daaada434cf63333a4b9d4"
+      "artifact_hash": "62cebd7b530e9c4a6c2a85fbb9f7f01f9b2e4cbf65be524efe1cc645a5ac7261"
     },
     {
       "id": "FB-2425",
