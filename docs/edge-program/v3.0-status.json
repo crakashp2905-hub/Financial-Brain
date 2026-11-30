@@ -17086,12 +17086,30 @@
     {
       "id": "SL-08-08",
       "text": "Add family similarity clustering by input features, behavior, trades, sector and realized P&L; do not count cloned alphas as independent.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "Candidate clustering scores each required dependence dimension and retains pair-level explanations.",
+        "Incomplete pairs remain unclustered except exact semantic trial duplicates; complete-linkage avoids similarity-chain overmerging.",
+        "Acceptance artifact: docs/edge-program/SL-08-08-strategy-similarity-acceptance-2026-11-30.json"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T00:31:34Z",
+      "commit": "bbcded405f1fc18a69c87e97a35f13b2103cc976",
+      "test_evidence": [
+        "python -m pytest tests/test_strategy_similarity.py -q: 5 passed.",
+        "python -m ruff check src/financial_brain/research/strategy_similarity.py tests/test_strategy_similarity.py: passed",
+        "python -m mypy src/financial_brain/research/strategy_similarity.py: passed",
+        "git diff --check: passed"
+      ],
+      "test_result": "Five tests cover five-dimension metrics, exact-clone deduplication with missing outcomes, conservative missing-evidence handling, complete-linkage and pairwise bounds.",
+      "artifact_hash": "d9266ba81ad7e8b4641b303301b09452ecc4118f8a5ff9847025d5ba49cc7a43",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-08-08-strategy-similarity-acceptance-2026-11-30.json",
+          "sha256": "d9266ba81ad7e8b4641b303301b09452ecc4118f8a5ff9847025d5ba49cc7a43"
+        }
+      ]
     },
     {
       "id": "SL-08-09",
@@ -24282,7 +24300,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T00:25:03Z",
+    "as_of_utc": "2026-11-30T00:31:34Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25141,6 +25159,7 @@
       "SL-08-05",
       "SL-08-06",
       "SL-08-07",
+      "SL-08-08",
       "SL-10-01",
       "SL-10-02",
       "SL-10-03",
@@ -25454,15 +25473,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1169,
+    "audited_count": 1170,
     "status_counts": {
-      "COMPLETE": 137,
+      "COMPLETE": 138,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 1021,
-      "UNASSESSED": 209
+      "UNASSESSED": 208
     },
-    "verified_complete_count": 137,
+    "verified_complete_count": 138,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -25617,13 +25636,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-08-07 adds behavior-derived trial identity that canonicalizes equivalent transform graphs and prevents presentation-only relabeling from splitting cloned candidates."
+    "evidence_update": "SL-08-08 adds conservative complete-linkage clustering across feature, behavior, trade, sector and realized-net-P&L dimensions; missing evidence does not create inferred dependence."
   },
   "counts_by_status": {
-    "COMPLETE": 137,
+    "COMPLETE": 138,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 1021,
-    "UNASSESSED": 209
+    "UNASSESSED": 208
   }
 }
