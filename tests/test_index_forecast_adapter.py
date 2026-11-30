@@ -13,6 +13,7 @@ from financial_brain.forward_edge.index_forecast_adapter import (
     execute_index_forecast_candidate,
 )
 from financial_brain.forward_edge.index_option_monitor import OptionExitPolicy
+from financial_brain.forward_edge.index_portfolio_guard import seal_index_portfolio_risk_evidence
 from financial_brain.forward_edge.index_signal_lifecycle import reconcile_index_forecast_signal
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 from financial_brain.forward_edge.strategy_adapter import CandidateSignal
@@ -25,6 +26,35 @@ END = datetime(2026, 11, 25, 9, 30, tzinfo=IST)
 INSTRUMENT = "NFO:NIFTY26DEC26000CE"
 SNAPSHOT_SHA = "d" * 64
 MODEL_SHA = "a" * 64
+RISK_KEYS = ["BETA:NIFTY", "INDEX:NIFTY_50", "SECTOR:FINANCIALS"]
+
+
+def _cross_asset_policy() -> dict[str, Any]:
+    return {
+        "schema": "fb.index-cross-asset-risk-policy.v1", "policy_id": "index-risk-v1",
+        "max_age_ms": 5000, "max_total_gross_inr": "1000000",
+        "max_unresolved_gross_inr": "1000", "required_keys": RISK_KEYS,
+        "limits_inr": {key: {"max_abs_net_inr": "50000", "max_gross_inr": "75000"}
+                        for key in RISK_KEYS},
+    }
+
+
+def _cross_asset_evidence(*, candidate_net: str = "5000", candidate_gross: str = "5000") -> dict[str, Any]:
+    net = lambda value: {key: value for key in RISK_KEYS}
+    return seal_index_portfolio_risk_evidence({
+        "schema": "fb.index-cross-asset-risk-evidence.v1",
+        "as_of_utc": (END + timedelta(seconds=4)).isoformat(),
+        "observed_at_utc": (END + timedelta(seconds=5)).isoformat(),
+        "received_at_utc": (END + timedelta(seconds=5, milliseconds=100)).isoformat(),
+        "available_at_utc": (END + timedelta(seconds=6)).isoformat(),
+        "current_net_exposures_inr": net("0"), "current_gross_exposures_inr": net("0"),
+        "candidate_net_exposures_inr": net(candidate_net),
+        "candidate_gross_exposures_inr": net(candidate_gross),
+        "current_total_gross_inr": "0", "candidate_total_gross_inr": "15000",
+        "unresolved_gross_inr": "0", "portfolio_snapshot_sha256": "7" * 64,
+        "candidate_risk_source_sha256": "8" * 64,
+        "source_refs": ["canonical-paper-snapshot", "option-greek-and-issuer-lookthrough"],
+    })
 
 
 def _spec() -> StrategySpec:
@@ -47,7 +77,8 @@ class _Runner:
         self.lifecycle_records: list[dict[str, Any]] = []
         self.state_store = SimpleNamespace(config=lambda _session: SimpleNamespace(
             mode="LIVE_PAPER", exchange_date=DAY,
-            constraints={"strategy_eligibilities": [asdict(eligibility)]},
+            constraints={"strategy_eligibilities": [asdict(eligibility)],
+                         "index_cross_asset_risk_policy": _cross_asset_policy()},
         ))
         event_hash = "e" * 64 if mutate_event == "hash" else SNAPSHOT_SHA
         instrument = "NFO:OTHER" if mutate_event == "instrument" else INSTRUMENT
@@ -122,7 +153,8 @@ def _fixture(tmp_path, *, eligible: bool = True, observation_tier: str = "LIVE_O
 
 
 def _route(runner: _Runner, journal, forecast_id: str,
-           *, predicted_cost_fraction: str = "0.00125", decision_id: str | None = None):
+           *, predicted_cost_fraction: str = "0.00125", decision_id: str | None = None,
+           cross_evidence: dict[str, Any] | None = None):
     decision_at = END + timedelta(seconds=7)
     spec = _spec()
     eligibility = StrategyEligibility(
@@ -170,7 +202,9 @@ def _route(runner: _Runner, journal, forecast_id: str,
         spec=spec, eligibility=eligibility, signal=signal,
         input_event_ids=("option-observed",), manifest=manifest,
         risk={"allowed": True, "risk_model_evidence": risk_evidence,
-              "policy_id": "risk-v1", "policy_sha256": "5" * 64},
+              "policy_id": "risk-v1", "policy_sha256": "5" * 64,
+              "cross_asset_exposure_evidence": (cross_evidence if cross_evidence is not None
+                                                 else _cross_asset_evidence())},
         execution={"event_id": "option-fill-quote", "limit_price": Decimal("101"),
                    "tick_size": Decimal("0.05"), "freeze_limit": 100,
                    "slice_size": 25, "adverse_slippage_bps": Decimal("5"), "latency_ms": 100},
@@ -188,6 +222,10 @@ def test_verified_forecast_routes_exact_option_through_canonical_paper_pipeline(
         assert decision_payload["forecast_id"] == forecast_id
         assert len(decision_payload["forecast_payload_sha256"]) == 64
         assert decision_payload["forecast_model_sha256"] == MODEL_SHA
+        assert decision_payload["index_portfolio_risk"]["allowed"] is True
+        manifest_sources = runner.calls[1][1]["manifest"]["sources"]
+        assert any(row["source_id"] == f"index-cross-asset-risk:{forecast_id}"
+                   for row in manifest_sources)
         assert runner.calls[-1][1]["quantity_unit"] == "OPTION_CONTRACTS"
     finally:
         journal.close()
@@ -232,6 +270,31 @@ def test_forecast_refresh_rejects_nondeterministic_decision_id_before_pipeline(t
     try:
         with pytest.raises(IndexForecastRouteError, match="deterministic forecast/contract decision ID"):
             _route(runner, journal, forecast_id, decision_id="new-id-on-refresh")
+        assert runner.calls == []
+    finally:
+        journal.close()
+
+
+def test_cross_asset_exposure_breach_becomes_a_withheld_decision_without_oms_order(tmp_path):
+    journal, forecast_id, runner = _fixture(tmp_path)
+    try:
+        result = _route(runner, journal, forecast_id,
+                        cross_evidence=_cross_asset_evidence(candidate_net="60000",
+                                                             candidate_gross="60000"))
+        assert result.receipt is None
+        assert [name for name, _ in runner.calls] == ["decide", "manifest", "risk"]
+        assert runner.calls[0][1]["outcome"] == "WITHHELD"
+        assert "NET_CAP:INDEX:NIFTY_50" in runner.calls[0][1]["reason_codes"]
+        assert runner.calls[2][1]["allowed"] is False
+    finally:
+        journal.close()
+
+
+def test_missing_cross_asset_policy_evidence_fails_before_pipeline(tmp_path):
+    journal, forecast_id, runner = _fixture(tmp_path)
+    try:
+        with pytest.raises(IndexForecastRouteError, match="cross-asset portfolio risk gate failed closed"):
+            _route(runner, journal, forecast_id, cross_evidence={"missing": "evidence"})
         assert runner.calls == []
     finally:
         journal.close()

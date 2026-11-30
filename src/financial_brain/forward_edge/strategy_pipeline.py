@@ -191,6 +191,14 @@ def execute_candidate(
             raise StrategyPipelineError("candidate option exit policy differs from candidate identity or size")
         decision_payload["option_exit_policy"] = exit_policy.as_dict()
         decision_payload["option_exit_policy_sha256"] = exit_policy.sha256
+    cross_asset_risk = signal.signal_payload.get("index_portfolio_risk")
+    if cross_asset_risk is not None:
+        if (not isinstance(cross_asset_risk, dict) or
+                cross_asset_risk.get("schema") != "fb.index-portfolio-risk-verdict.v1" or
+                not isinstance(cross_asset_risk.get("policy_sha256"), str) or
+                not isinstance(cross_asset_risk.get("evidence_sha256"), str)):
+            raise StrategyPipelineError("index cross-asset risk evidence is malformed")
+        decision_payload["index_portfolio_risk"] = cross_asset_risk
     forecast_fields = {"decision_at_utc", "predicted_return_fraction", "predicted_cost_fraction",
                        "forecast", "model_sha256", "cost_model_sha256"}
     if forecast_fields.issubset(manifest):

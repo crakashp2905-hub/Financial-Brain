@@ -12,6 +12,8 @@ The candidate must bind the forecast ID, payload hash, model hash, and a canonic
 
 The route decision ID is deterministic: `index-option:{forecast_id}:{instrument_id}`. A refresh of the same issued forecast and contract must reuse this identity; a caller-supplied alternate ID is rejected before the strategy pipeline. This prevents duplicate submissions from replaying one forecast refresh. Later 15-minute issues have different forecast IDs and still require portfolio-level exposure limits to prevent unintended accumulation.
 
+Each route also requires point-in-time cross-asset exposure evidence against the policy frozen in the session constraints. Required index, beta, sector, and configured look-through dimensions are checked against absolute-net, gross, total-gross, and unresolved-exposure limits. The risk evidence digest is added to the decision manifest and the verdict is stored in the immutable decision payload; cap breaches become `WITHHELD` decisions without OMS orders. See [index-cross-asset-risk-v1.md](index-cross-asset-risk-v1.md).
+
 If any gate fails, the adapter raises `IndexForecastRouteError` before calling the canonical strategy pipeline. It does not create an order or position on an unqualified signal.
 
 ## Use

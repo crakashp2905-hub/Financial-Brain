@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any, TYPE_CHECKING
@@ -18,6 +19,10 @@ from zoneinfo import ZoneInfo
 from financial_brain.forecasting.index_journal import ForecastIssue
 from financial_brain.forward_edge.market_events import EventKind
 from financial_brain.forward_edge.index_option_monitor import IndexOptionMonitorError, OptionExitPolicy
+from financial_brain.forward_edge.index_portfolio_guard import (
+    IndexPortfolioRiskError,
+    evaluate_index_portfolio_risk,
+)
 from financial_brain.forward_edge.strategy_adapter import CandidateSignal
 from financial_brain.forward_edge.strategy_pipeline import (
     CandidateExecution,
@@ -212,6 +217,39 @@ def execute_index_forecast_candidate(
             exit_policy.underlying_index_id != payload["index_id"] or exit_policy.expiry != expiry or
             exit_policy.quantity != signal.quantity or exit_policy.lot_size != quote["lot_size"]):
         raise IndexForecastRouteError("frozen option exit policy differs from forecast contract or order size")
+    cross_policy = config.constraints.get("index_cross_asset_risk_policy")
+    cross_evidence = risk.get("cross_asset_exposure_evidence")
+    try:
+        if not isinstance(cross_policy, dict) or not isinstance(cross_evidence, dict):
+            raise IndexPortfolioRiskError("frozen policy and sourced exposure evidence are required")
+        exposure_verdict = evaluate_index_portfolio_risk(
+            policy=cross_policy, evidence=cross_evidence, decision_at=decision_at)
+    except IndexPortfolioRiskError as exc:
+        raise IndexForecastRouteError(f"cross-asset portfolio risk gate failed closed: {exc}") from exc
+    if type(risk.get("allowed")) is not bool:
+        raise IndexForecastRouteError("risk verdict must explicitly allow or deny the candidate")
+    risk = dict(risk)
+    risk["allowed"] = bool(risk["allowed"] and exposure_verdict.allowed)
+    risk["reason_codes"] = tuple(sorted({
+        *(str(value) for value in risk.get("reason_codes", ())), *exposure_verdict.reason_codes,
+    }))
+    signal_payload = dict(signal.signal_payload)
+    signal_payload["index_portfolio_risk"] = exposure_verdict.as_dict()
+    signal = replace(signal, signal_payload=signal_payload)
+    source_rows = manifest.get("sources")
+    if not isinstance(source_rows, list):
+        raise IndexForecastRouteError("decision manifest sources are required")
+    risk_source_id = f"index-cross-asset-risk:{forecast_id}"
+    if any(isinstance(row, dict) and row.get("source_id") == risk_source_id for row in source_rows):
+        raise IndexForecastRouteError("decision manifest duplicates the cross-asset risk source")
+    source_rows.append({
+        "source_id": risk_source_id,
+        "sha256": exposure_verdict.evidence_sha256,
+        "published_at_utc": cross_evidence["observed_at_utc"],
+        "received_at_utc": cross_evidence["received_at_utc"],
+        "available_at_utc": cross_evidence["available_at_utc"],
+    })
+
     forecast_source = {"source_id": f"index-forecast:{forecast_id}", "sha256": payload_sha256}
     sources = manifest.get("sources")
     if (not isinstance(sources, list) or not any(
