@@ -1,0 +1,45 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-25-03",
+  "title": "Freeze champion weights, feature logic and decision clock for each prospective cohort.",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T19:12:22.875745Z",
+  "verification_commit": "4c3106b0",
+  "acceptance": [
+    "Each immutable session freeze binds session and cohort IDs, policy ID, policy artifact SHA-256, state definition, feature-logic SHA-256, reward definition, decision-clock SHA-256, and first eligible session start.",
+    "The store records a local freeze receipt and rejects a freeze at or after the first eligible session.",
+    "Every session in a cohort must use the exact same frozen policy/configuration and cohort-start identity; changed identity is rejected.",
+    "assert_unchanged checks all frozen fields before evaluation; legacy snapshots remain verifiable but cannot authorize evaluation because required v2 fields are absent.",
+    "Freeze records are content-addressed and immutable; verification checks digests, pre-session timing, and cohort consistency."
+  ],
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_policy_freeze.py",
+      "exit_code": 0,
+      "result": "13 passed, including pre-session timing, same-cohort identity, mutation rejection, restart verification, and v1 migration behavior."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/learning/policy_freeze.py tests/test_policy_freeze.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/learning/policy_freeze.py tests/test_policy_freeze.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "source_sha256": {
+    "src/financial_brain/learning/policy_freeze.py": "41af81cc0921b6e746f87ea8c2206c5c512358fd527c5bd99860d252fe22addd",
+    "tests/test_policy_freeze.py": "03f4474a71e1c3184ebc265742a98626155bb0da40f377732a9fd5883baa0aac",
+    "docs/research/policy-cohort-freeze-v2.md": "d3917e587b50eb5bfbc757277382dce5a790b95f2a8550d24f43b3e453e41f5c"
+  },
+  "limitations": [
+    "The assertion API is not yet wired into every strategy and paper decision path.",
+    "Champion selection is not resolved from one authoritative registry at freeze time.",
+    "The timestamp is a local process clock and is not independently attested.",
+    "A freeze record does not establish that subsequent decisions used the frozen policy unless the runtime calls assert_unchanged."
+  ],
+  "research_note": "docs/research/policy-cohort-freeze-v2.md"
+}
