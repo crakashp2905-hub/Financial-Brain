@@ -18471,13 +18471,27 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "No UCB/linear-UCB or Thompson contextual learner, uncertainty model, or action-probability cap exists."
+        "src/financial_brain/learning/contextual_selection.py implements linear contextual UCB and Thompson-style posterior selection with per-arm mean/uncertainty and explicit capped behavior probabilities.",
+        "Deterministic decision/model digests include candidate features, observed after-cost reward history, and selector configuration; CASH is retained with a zero-reward fallback.",
+        "docs/research/linear-contextual-selection-v1.md documents normalized feature and research-only limitations.",
+        "Acceptance artifact: docs/edge-program/SL-11-04-contextual-ucb-thompson-acceptance-2026-11-30.json (SHA-256 3a2d909c33c546e259f50ae4d3b4aab9a68be2cb8dbbbfadbdaf47614300a9a5)"
       ],
-      "blocker": "No bandit learning algorithms.",
-      "last_audited_at_utc": "2026-11-24T21:50:00Z",
-      "commit": "da650a11",
+      "blocker": "PARTIAL: selectors are not wired to the shared bandit context/eligibility catalog or durable forward-paper outcomes, and prospective evidence/support calibration gates are not enforced by this module.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "7a984c386ed77d9ea634e3cab8d9789bd2bfdcc6",
       "test_evidence": [
-        "Source audit of IPS helper, trajectory contract, trade-admissibility, evidence statistics, paired-paper and risk/capital allocation modules; no contextual-bandit pipeline found."
+        "python -m pytest -q tests/test_contextual_selection.py: 4 passed in 4.03s.",
+        "python -m ruff check src/financial_brain/learning/contextual_selection.py tests/test_contextual_selection.py: passed.",
+        "python -m mypy src/financial_brain/learning/contextual_selection.py: passed.",
+        "git diff --check: passed."
+      ],
+      "test_result": "Linear UCB and Thompson-style selectors produce uncertainty-bearing, capped-probability offline choices and preserve cash. Context, evidence, and paper-runner integration remains incomplete.",
+      "artifact_hash": "3a2d909c33c546e259f50ae4d3b4aab9a68be2cb8dbbbfadbdaf47614300a9a5",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-11-04-contextual-ucb-thompson-acceptance-2026-11-30.json",
+          "sha256": "3a2d909c33c546e259f50ae4d3b4aab9a68be2cb8dbbbfadbdaf47614300a9a5"
+        }
       ]
     },
     {
