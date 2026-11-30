@@ -1,0 +1,47 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-34-12",
+  "title": "Declare NO_CONFIRMED_EDGE when positive training reward fails prospective economic gates",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T23:12:14Z",
+  "implementation_commit": "946ed2f6",
+  "acceptance": [
+    "EconomicOutcome exposes NO_CONFIRMED_EDGE as distinct from INSUFFICIENT_EVIDENCE and NO_PROFITABLE_STRATEGY_FOUND.",
+    "A complete evaluation with positive training reward and zero candidates passing prospective economic gates returns NO_CONFIRMED_EDGE.",
+    "Incomplete candidate evidence remains INSUFFICIENT_EVIDENCE even when training reward is positive.",
+    "The readiness report lists NO_CONFIRMED_EDGE as a valid label while retaining the current INSUFFICIENT_EVIDENCE result and making no profitability claim."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/release.py": "37cfa82d1e9ccb763961f77199f2c7c17e1e44e3dfacb815374c8d9b62bc9f21",
+    "scripts/profit_readiness.py": "af048ba9557fb476195d9cbd36d37be35dc7da943ece90ee304d7a848c93be18",
+    "tests/test_launch_gates.py": "a1d04c814b0f8df09bd1081b5fc065d783ac2f78019dac98d55b98defd336f64",
+    "tests/test_profit_readiness.py": "71f4042d9dac02a62cc217835e736a5f9301cc5ea64799be5cdee727a2a9cb5c"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_launch_gates.py tests/test_profit_readiness.py -q --basetemp .pytest-no-confirmed-edge",
+      "exit_code": 0,
+      "result": "19 passed in 5.27s."
+    },
+    {
+      "command": "ruff check src/financial_brain/forward_edge/release.py scripts/profit_readiness.py tests/test_launch_gates.py tests/test_profit_readiness.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/forward_edge/release.py scripts/profit_readiness.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Passed."
+    }
+  ],
+  "limitations": [
+    "The classifier consumes caller-provided candidate counts and training-reward state; authenticated training metrics and prospective gate outcomes are not connected to a durable evaluation pipeline.",
+    "This contract does not establish that any candidate has failed prospective testing or prove a negative economic result; current owner-facing status remains INSUFFICIENT_EVIDENCE."
+  ]
+}

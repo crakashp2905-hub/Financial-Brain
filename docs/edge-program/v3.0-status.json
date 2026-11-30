@@ -26193,12 +26193,29 @@
     {
       "id": "SL-34-12",
       "text": "Declare `NO_CONFIRMED_EDGE` when positive training reward fails prospective economic gates; the platform may still be engineering-complete.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/forward_edge/release.py::classify_economic_outcome returns NO_CONFIRMED_EDGE only for a complete evaluated set with positive training reward and zero qualifying candidates; incomplete data remains INSUFFICIENT_EVIDENCE.",
+        "scripts/profit_readiness.py enumerates the label as valid while the present report remains INSUFFICIENT_EVIDENCE and makes no profitability claim.",
+        "Acceptance artifact: docs/edge-program/SL-34-12-no-confirmed-edge-acceptance-2026-11-30.json (SHA-256 f8e15903806872d7d49d11a830703bb91bbb68d0c2adf5f92494fc90ddf835a1)."
+      ],
+      "blocker": "Partial: training reward and prospective gate outcomes are caller-supplied to the classifier and are not yet joined through a durable authenticated prospective evaluation pipeline.",
+      "last_audited_at_utc": "2026-11-30T23:12:14Z",
+      "commit": "946ed2f6",
+      "test_evidence": [
+        "python -m pytest tests/test_launch_gates.py tests/test_profit_readiness.py -q --basetemp .pytest-no-confirmed-edge: 19 passed.",
+        "Ruff check on changed release, report and test files: passed.",
+        "Mypy on release.py and profit_readiness.py: passed."
+      ],
+      "test_result": "19 targeted outcome-classification and readiness tests passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-34-12-no-confirmed-edge-acceptance-2026-11-30.json",
+          "sha256": "f8e15903806872d7d49d11a830703bb91bbb68d0c2adf5f92494fc90ddf835a1"
+        }
+      ],
+      "artifact_hash": "f8e15903806872d7d49d11a830703bb91bbb68d0c2adf5f92494fc90ddf835a1"
     },
     {
       "id": "SL-34-13",
@@ -26282,7 +26299,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T23:03:56Z",
+    "as_of_utc": "2026-11-30T23:12:14Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27489,15 +27506,16 @@
       "SL-26-17",
       "SL-26-18",
       "SL-26-19",
-      "SL-26-20"
+      "SL-26-20",
+      "SL-34-12"
     ],
-    "audited_count": 1206,
+    "audited_count": 1207,
     "status_counts": {
       "COMPLETE": 205,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 990,
-      "UNASSESSED": 172
+      "PARTIAL": 991,
+      "UNASSESSED": 171
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27748,14 +27766,14 @@
       "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json",
       "docs/edge-program/SL-25-08-risk-monotonicity-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1206 of 1378 assessed; 205 COMPLETE, 990 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 172 UNASSESSED."
+    "evidence_update": "Current snapshot: 1207 of 1378 assessed; 205 COMPLETE, 991 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 171 UNASSESSED."
   },
   "counts_by_status": {
     "COMPLETE": 205,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 990,
-    "UNASSESSED": 172
+    "PARTIAL": 991,
+    "UNASSESSED": 171
   },
-  "evidence_update": "Current snapshot: 1206 of 1378 assessed; 205 COMPLETE, 990 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 172 UNASSESSED."
+  "evidence_update": "Current snapshot: 1207 of 1378 assessed; 205 COMPLETE, 991 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 171 UNASSESSED."
 }
