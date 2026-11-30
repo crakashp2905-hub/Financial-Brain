@@ -48,6 +48,19 @@ class ForecastPrediction:
     model_parameter_sha256: str
 
 
+@dataclass(frozen=True, slots=True)
+class TreeForecastReport:
+    selected_parameters: dict[str, Any]
+    validation_rmse: float
+    test_sample_ids: tuple[str, ...]
+    test_actual_returns: tuple[float, ...]
+    test_predictions: tuple[float, ...]
+    training_sample_ids: tuple[str, ...]
+    training_manifest_sha256: str
+    tuning_manifest_sha256: str
+    model_parameter_sha256: str
+
+
 def _digest(payload: Any) -> str:
     raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(raw.encode()).hexdigest()
@@ -133,5 +146,83 @@ def walk_forward_baseline_predictions(
     return tuple(predictions)
 
 
+def tune_tree_forecast_baseline(
+    samples: tuple[ForecastSample, ...], *, validation_start_index: int,
+    test_start_index: int, max_configurations: int = 4, minimum_training_rows: int = 20,
+) -> TreeForecastReport:
+    """Choose a bounded HistGradientBoostingRegressor on chronological validation only.
+
+    Test rows are not used in hyperparameter selection. Labels must be mature before each
+    subsequent split. The selected estimator is refit on train+validation only after the
+    frozen validation choice, and exposes test predictions separately.
+    """
+    if not isinstance(samples, tuple) or len(samples) < 4:
+        raise BaselinePredictorError("tree tuning requires a chronological sample tuple")
+    decisions = [row.decision_at for row in samples]
+    if decisions != sorted(decisions) or len(set(decisions)) != len(decisions):
+        raise BaselinePredictorError("samples must have unique, strictly chronological decisions")
+    width = len(samples[0].features)
+    if any(len(row.features) != width for row in samples):
+        raise BaselinePredictorError("all feature vectors must have the same width")
+    if (type(validation_start_index) is not int or type(test_start_index) is not int
+            or not 1 <= validation_start_index < test_start_index < len(samples)
+            or type(max_configurations) is not int or not 1 <= max_configurations <= 4
+            or type(minimum_training_rows) is not int or minimum_training_rows < 10):
+        raise BaselinePredictorError("chronological validation/test bounds or tuning budget are invalid")
+    train_rows = [row for row in samples[:validation_start_index]
+                  if row.label_available_at < samples[validation_start_index].decision_at]
+    validation_rows = samples[validation_start_index:test_start_index]
+    test_rows = samples[test_start_index:]
+    if (len(train_rows) < minimum_training_rows or len(validation_rows) < 2 or not test_rows):
+        raise BaselinePredictorError("tree tuning requires non-empty matured train, validation, and test sets")
+    train_validation = [row for row in samples[:test_start_index]
+                        if row.label_available_at < test_rows[0].decision_at]
+    if len(train_validation) < minimum_training_rows:
+        raise BaselinePredictorError("validation labels are not mature before test access")
+
+    grid = (
+        {"learning_rate": 0.05, "max_iter": 100, "max_leaf_nodes": 3,
+         "l2_regularization": 1.0, "min_samples_leaf": 10},
+        {"learning_rate": 0.05, "max_iter": 100, "max_leaf_nodes": 7,
+         "l2_regularization": 1.0, "min_samples_leaf": 10},
+        {"learning_rate": 0.1, "max_iter": 100, "max_leaf_nodes": 3,
+         "l2_regularization": 1.0, "min_samples_leaf": 10},
+        {"learning_rate": 0.1, "max_iter": 100, "max_leaf_nodes": 7,
+         "l2_regularization": 1.0, "min_samples_leaf": 10},
+    )[:max_configurations]
+    from sklearn.ensemble import HistGradientBoostingRegressor
+
+    validation_x = [list(row.features) for row in validation_rows]
+    validation_y = [row.forward_return for row in validation_rows]
+    scored: list[tuple[float, str, dict[str, Any]]] = []
+    for params in grid:
+        estimator = HistGradientBoostingRegressor(**params, random_state=7)
+        estimator.fit([list(row.features) for row in train_rows],
+                      [row.forward_return for row in train_rows])
+        predictions = estimator.predict(validation_x)
+        rmse = math.sqrt(sum((float(pred) - actual) ** 2
+                             for pred, actual in zip(predictions, validation_y, strict=True))
+                         / len(validation_y))
+        scored.append((rmse, _digest(params), params))
+    validation_rmse, _, selected = min(scored, key=lambda row: (row[0], row[1]))
+    final_model = HistGradientBoostingRegressor(**selected, random_state=7)
+    final_model.fit([list(row.features) for row in train_validation],
+                    [row.forward_return for row in train_validation])
+    test_x = [list(row.features) for row in test_rows]
+    test_predictions = tuple(float(value) for value in final_model.predict(test_x))
+    train_manifest = [{"id": row.sample_id, "decision": row.decision_at.isoformat(),
+                       "label_available": row.label_available_at.isoformat(),
+                       "features": row.features, "target": row.forward_return} for row in train_validation]
+    tuning_manifest = {"grid": list(grid), "validation_ids": [row.sample_id for row in validation_rows],
+                       "validation_rmse_by_config": [
+                           {"parameter_sha256": row[1], "rmse": row[0]} for row in scored]}
+    return TreeForecastReport(
+        dict(selected), validation_rmse, tuple(row.sample_id for row in test_rows),
+        tuple(row.forward_return for row in test_rows), test_predictions,
+        tuple(row.sample_id for row in train_validation),
+        _digest(train_manifest), _digest(tuning_manifest), _digest(selected),
+    )
+
+
 __all__ = ["BaselinePredictorError", "ForecastPrediction", "ForecastSample",
-           "walk_forward_baseline_predictions"]
+           "TreeForecastReport", "tune_tree_forecast_baseline", "walk_forward_baseline_predictions"]

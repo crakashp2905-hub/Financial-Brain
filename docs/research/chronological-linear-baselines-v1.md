@@ -11,3 +11,9 @@ Each prediction carries its training-row count, training-manifest hash, actual r
 outputs, and frozen parameter hash. This is a forecasting baseline component, not evidence of
 predictive advantage or tradability. The model inputs, asset/horizon cohorts, and reports still
 need to be wired into the common production walk-forward evaluation pipeline.
+
+`tune_tree_forecast_baseline` adds a fixed maximum four-configuration histogram gradient
+boosting search. It selects only on an earlier chronological validation block, purges labels
+that have not matured at each boundary, then refits on matured pre-test rows. Test labels do not
+select parameters. The selected parameters, validation scores, train IDs, and train/tuning
+manifests are hashed; test outcomes remain separate report fields.
