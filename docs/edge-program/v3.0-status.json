@@ -13680,12 +13680,29 @@
     {
       "id": "PA-19-14",
       "text": "Require forward degradation monitoring after initial success, with rollback and deallocation if net value disappears; do not freeze a historical profitable label permanently.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/forward_edge/economic_degradation.py evaluates unique session-level net excess with a frozen HAC policy, restricts inconclusive windows, and emits DEALLOCATE only when the upper bound fails the frozen economic floor.",
+        "The typed decision digest is accepted by champion_governance only for the matching active strategy/model and enters durable NET_VALUE_DEGRADATION SAFE_HOLD.",
+        "Acceptance artifact: docs/edge-program/PA-19-14-forward-degradation-acceptance-2026-11-30.json (SHA-256 7ffe8c4ce1e6c2d727b92b421c133313ea1f3d2a5488eb69935d4af7f146b414)."
+      ],
+      "blocker": "Partial: no scheduler or authenticated paper-ledger/fill integration; caller must retain source rows/report; rollback disables new entries but does not liquidate positions; prospective calibration and alert-quality validation remain outstanding.",
+      "last_audited_at_utc": "2026-11-30T23:24:09Z",
+      "commit": "5234c387",
+      "test_evidence": [
+        "python -m pytest tests/test_forward_edge_economic_degradation.py tests/test_forward_edge_champion_governance.py -q --basetemp .pytest-economic-degradation-final: 24 passed.",
+        "Ruff check on degradation/governance implementation and tests: passed.",
+        "Mypy on degradation/governance modules: passed."
+      ],
+      "test_result": "24 targeted degradation, rollback and durable governance tests passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-19-14-forward-degradation-acceptance-2026-11-30.json",
+          "sha256": "7ffe8c4ce1e6c2d727b92b421c133313ea1f3d2a5488eb69935d4af7f146b414"
+        }
+      ],
+      "artifact_hash": "7ffe8c4ce1e6c2d727b92b421c133313ea1f3d2a5488eb69935d4af7f146b414"
     },
     {
       "id": "PA-19-15",
@@ -26299,7 +26316,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T23:12:14Z",
+    "as_of_utc": "2026-11-30T23:24:09Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27013,6 +27030,7 @@
       "PA-18-15",
       "PA-18-16",
       "PA-19-13",
+      "PA-19-14",
       "SL-00-01",
       "SL-00-02",
       "SL-00-03",
@@ -27509,13 +27527,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1207,
+    "audited_count": 1208,
     "status_counts": {
       "COMPLETE": 205,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 991,
-      "UNASSESSED": 171
+      "PARTIAL": 992,
+      "UNASSESSED": 170
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27766,14 +27784,14 @@
       "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json",
       "docs/edge-program/SL-25-08-risk-monotonicity-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1207 of 1378 assessed; 205 COMPLETE, 991 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 171 UNASSESSED."
+    "evidence_update": "Current snapshot: 1208 of 1378 assessed; 205 COMPLETE, 992 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 170 UNASSESSED."
   },
   "counts_by_status": {
     "COMPLETE": 205,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 991,
-    "UNASSESSED": 171
+    "PARTIAL": 992,
+    "UNASSESSED": 170
   },
-  "evidence_update": "Current snapshot: 1207 of 1378 assessed; 205 COMPLETE, 991 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 171 UNASSESSED."
+  "evidence_update": "Current snapshot: 1208 of 1378 assessed; 205 COMPLETE, 992 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 170 UNASSESSED."
 }

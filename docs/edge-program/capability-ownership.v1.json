@@ -2018,6 +2018,12 @@
       "module_owner": "src/financial_brain/forward_edge/durable.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/economic_degradation.py",
+      "path": "src/financial_brain/forward_edge/economic_degradation.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/economic_degradation.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/eligibility.py",
       "path": "src/financial_brain/forward_edge/eligibility.py",
       "module_role": "signal_report_or_trader_renderer",

@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1000,
+  "source_count": 1001,
   "sources": [
     {
       "capability_ids": [],
@@ -4979,7 +4979,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/champion_governance.py",
-      "source_sha256": "85fa2c9a424498376dc8611262f0e70767d4d21c410c7c978dfdb44c40abeeb2",
+      "source_sha256": "8ea418d222f446225cedfe60c413ebc1e6d0869de71cfa3d7598777e839c91e4",
       "test_paths": []
     },
     {
@@ -5502,6 +5502,26 @@
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/durable.py",
       "source_sha256": "13e10555ac4bff791653279bc7001144dd508c0c8453e048d5fe9253510e414f",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "champion_governance",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "math",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/forward_edge/economic_degradation.py",
+      "source_sha256": "cb99542413fe5ed6ca5a0e4fe32acf4f3835d7aad5b6f5903a13fbd633fb3efe",
       "test_paths": []
     },
     {
@@ -18584,6 +18604,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 965,
-  "unassigned_role_count": 596
+  "unassessed_count": 966,
+  "unassigned_role_count": 597
 }
