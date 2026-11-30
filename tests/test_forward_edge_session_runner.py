@@ -50,6 +50,7 @@ from financial_brain.forward_edge.operational_authorization import (
 )
 from financial_brain.forward_edge.venue_calendar import Session as VenueSession, VenueCalendar
 from financial_brain.learning.risk_model_guard import RiskModelEvidence, evaluate_risk_model_guard
+from financial_brain.learning.lifecycle import LearningLifecycle, TrialIdentity
 
 
 NOW = datetime(2026, 11, 13, 4, 45, tzinfo=timezone.utc)
@@ -383,11 +384,12 @@ def test_completed_five_minute_bar_is_clock_checked_and_dispatched(tmp_path):
     runner.close()
 
 
-def make_runner(tmp_path):
+def make_runner(tmp_path, *, learning_lifecycle=None):
     key = Ed25519PrivateKey.from_private_bytes(b"\x17" * 32)
     runner = ForwardSessionRunner(
         ForwardSessionStore(tmp_path / "state.sqlite"), tmp_path / "journal.sqlite",
         operational_actor_keys={"test-owner": key.public_key().public_bytes_raw()},
+        learning_lifecycle=learning_lifecycle,
     )
     runner._test_operational_key = key
     return runner
@@ -425,6 +427,35 @@ def opened(runner, session_id="s", config=None):
     return runner.begin(session_id, config, now=NOW,
                         preflight={**READY_PREFLIGHT, "data_rights_configured": True,
                                    "risk_policy_loaded": True}, operational_plan=plan)
+
+
+def _learning_trial_at_oos(lifecycle):
+    identity = TrialIdentity(
+        trial_id="trial-paper-shadow", hypothesis_sha256="1" * 64,
+        family="intraday-momentum", universe=("NSE:INFY",), horizon="intraday_1m",
+        dataset_version="kite-forward-v1", dataset_sha256="2" * 64,
+        feature_set=("returns_1m",), feature_schema_sha256="3" * 64,
+        contract_bundle_sha256="4" * 64, action_space=("BUY", "NO_TRADE"),
+        reward_definition_sha256="5" * 64, risk_coefficients_sha256="6" * 64,
+        code_sha256="a" * 64, cost_model_sha256="7" * 64,
+    )
+    started = NOW - timedelta(hours=1)
+    lifecycle.create_trial(identity, event_id="shadow:hypothesis", actor_id="researcher",
+                           actor_type="HUMAN_RESEARCHER", reason="fixture trial setup",
+                           evidence_sha256="8" * 64, occurred_at=started)
+    lifecycle.advance(identity.trial_id, state="REGISTERED", event_id="shadow:registered",
+                      actor_id="reviewer", actor_type="HUMAN_REVIEWER",
+                      reason="exact trial registration approved", evidence_sha256="9" * 64,
+                      occurred_at=started + timedelta(minutes=1))
+    lifecycle.advance(identity.trial_id, state="TRAINED", event_id="shadow:trained",
+                      actor_id="executor", actor_type="EXPERIMENT_EXECUTOR",
+                      reason="training artifact persisted", evidence_sha256="b" * 64,
+                      occurred_at=started + timedelta(minutes=2))
+    lifecycle.advance(identity.trial_id, state="OOS_TESTED", event_id="shadow:oos",
+                      actor_id="evaluator", actor_type="EVALUATOR",
+                      reason="out of sample fixture evaluation completed", evidence_sha256="c" * 64,
+                      occurred_at=started + timedelta(minutes=3))
+    return identity
 
 
 def test_live_paper_session_fails_closed_without_matching_operational_approval(tmp_path):
@@ -612,7 +643,20 @@ def test_end_checkpoint_hashes_event_consumer_offsets(tmp_path):
 
     checkpoint = runner.checkpoint("s", phase="END", now=NOW + timedelta(seconds=2))
     assert "event_cursors" in checkpoint["record_hashes"]
+    assert "learning_lifecycle_outbox" in checkpoint["record_hashes"]
     assert runner.verify_checkpoint("s", checkpoint["checkpoint_id"])["current_records_match"] is True
+    # Checkpoints written before the learning lifecycle outbox existed remain verifiable.
+    legacy = json.loads(json.dumps(checkpoint))
+    legacy_hashes = legacy["record_hashes"]
+    legacy_hashes.pop("learning_lifecycle_outbox")
+    legacy["checkpoint_id"] = "legacy-checkpoint"
+    legacy.pop("checkpoint_sha256")
+    encoded = json.dumps(legacy, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+    runner._con.execute("INSERT INTO runner_checkpoints VALUES (?, ?, ?, ?, ?)",
+                        ["s", "legacy-checkpoint", "END", digest, encoded])
+    runner._con.commit()
+    assert runner.verify_checkpoint("s", "legacy-checkpoint")["current_records_match"] is True
     runner._con.execute("UPDATE runner_event_cursors SET event_id='tampered' WHERE session_id='s'")
     runner._con.commit()
     assert runner.verify_checkpoint("s", checkpoint["checkpoint_id"])["current_records_match"] is False
@@ -1334,6 +1378,59 @@ def test_restart_restores_open_session_and_duplicate_events_do_not_duplicate_row
     assert resumed.ingest("s", make_config(), [event]) == {"received": 1, "persisted": 0, "duplicate": 1}
     assert len(resumed.records("s")["events"]) == 1
     resumed.close()
+
+
+def test_live_paper_session_advances_oos_trial_to_shadow_via_durable_outbox(tmp_path):
+    lifecycle = LearningLifecycle(tmp_path / "learning.sqlite")
+    identity = _learning_trial_at_oos(lifecycle)
+    config = make_live_paper_config(include_prospective_rights=True)
+    constraints = dict(config.constraints)
+    constraints.update({"learning_trial_id": identity.trial_id,
+                        "learning_trial_identity_sha256": identity.sha256})
+    config = replace(config, constraints=constraints)
+
+    runner = make_runner(tmp_path, learning_lifecycle=lifecycle)
+    assert opened(runner, "shadow-session", config) is SessionState.OPEN
+    assert lifecycle.status(identity.trial_id) == "SHADOW"
+    shadow_events = [event for event in lifecycle.events(identity.trial_id) if event["state"] == "SHADOW"]
+    assert len(shadow_events) == 1
+    assert shadow_events[0]["actor_type"] == "PAPER_OPERATOR"
+    assert shadow_events[0]["event_id"] == "forward-session:shadow-session:learning-shadow"
+    outbox = runner._con.execute(
+        "SELECT delivered,lifecycle_event_sha256 FROM learning_lifecycle_outbox WHERE session_id=?",
+        ["shadow-session"]).fetchone()
+    assert outbox[0] == 1 and outbox[1] == shadow_events[0]["event_sha256"]
+
+    # Simulate a crash after the lifecycle append but before the local outbox ACK.
+    runner._con.execute(
+        "UPDATE learning_lifecycle_outbox SET delivered=0,lifecycle_event_sha256=NULL "
+        "WHERE session_id=?", ["shadow-session"])
+    runner._con.commit()
+    runner.close()
+
+    resumed = make_runner(tmp_path, learning_lifecycle=lifecycle)
+    assert opened(resumed, "shadow-session", config) is SessionState.OPEN
+    assert len([event for event in lifecycle.events(identity.trial_id)
+                if event["state"] == "SHADOW"]) == 1
+    outbox = resumed._con.execute(
+        "SELECT delivered,lifecycle_event_sha256 FROM learning_lifecycle_outbox WHERE session_id=?",
+        ["shadow-session"]).fetchone()
+    assert outbox[0] == 1 and outbox[1] == shadow_events[0]["event_sha256"]
+    resumed.close()
+    lifecycle.close()
+
+
+def test_live_paper_trial_binding_fails_closed_without_matching_lifecycle(tmp_path):
+    config = make_live_paper_config(include_prospective_rights=True)
+    constraints = dict(config.constraints)
+    constraints.update({"learning_trial_id": "unavailable-trial",
+                        "learning_trial_identity_sha256": "d" * 64})
+    config = replace(config, constraints=constraints)
+    runner = make_runner(tmp_path)
+    with pytest.raises(ForwardSessionRunnerError, match="no lifecycle store"):
+        opened(runner, "unbound-shadow-session", config)
+    assert runner.state_store.session_ids() == ()
+    runner.close()
 
 
 def test_explicit_resume_rehydrates_open_session_config_and_event_manifest(tmp_path):

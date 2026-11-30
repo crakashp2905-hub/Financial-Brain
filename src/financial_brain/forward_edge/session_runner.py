@@ -11,7 +11,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import InvalidOperation, ROUND_CEILING, ROUND_HALF_EVEN, Decimal
 from pathlib import Path
-from typing import Any, Callable, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping, cast
 from zoneinfo import ZoneInfo
 
 from financial_brain.evidence.decision_manifest import ManifestError, canonical_bytes
@@ -72,6 +72,7 @@ from financial_brain.portfolio.durable_reservations import (
 )
 from financial_brain.forward_edge.session_ops import REQUIRED_PREFLIGHT
 from financial_brain.forward_edge.venue_calendar import VenueCalendar
+from financial_brain.learning.lifecycle import LearningLifecycle, LearningLifecycleError, TrialIdentity
 
 IST = ZoneInfo("Asia/Kolkata")
 DEFAULT_MAX_QUOTE_AGE_MS = 5_000
@@ -339,9 +340,11 @@ class ForwardSessionRunner:
 
     def __init__(self, state: ForwardSessionStore, journal_path: Path, *,
                  clock: ClockProvider | None = None,
-                 operational_actor_keys: Mapping[str, bytes] | None = None) -> None:
+                 operational_actor_keys: Mapping[str, bytes] | None = None,
+                 learning_lifecycle: LearningLifecycle | None = None) -> None:
         self.state_store = state
         self.clock = clock or SystemClock()
+        self.learning_lifecycle = learning_lifecycle
         self._authorized_live_sessions: dict[str, tuple[str, datetime]] = {}
         self.journal_path = Path(journal_path)
         self.operational_approvals = None
@@ -413,6 +416,15 @@ class ForwardSessionRunner:
 
         EventKernel(connection=self._con).close()
         self._con.execute("CREATE TABLE IF NOT EXISTS runner_migrations (migration_id TEXT PRIMARY KEY)")
+        self._con.execute("""CREATE TABLE IF NOT EXISTS learning_lifecycle_outbox (
+            session_id TEXT PRIMARY KEY, trial_id TEXT NOT NULL, event_id TEXT UNIQUE NOT NULL,
+            event_json TEXT NOT NULL, event_sha256 TEXT NOT NULL,
+            delivered INTEGER NOT NULL DEFAULT 0 CHECK (delivered IN (0,1)),
+            lifecycle_event_sha256 TEXT)""")
+        self._con.execute("CREATE TRIGGER IF NOT EXISTS learning_lifecycle_outbox_event_immutable "
+                          "BEFORE UPDATE OF session_id,trial_id,event_id,event_json,event_sha256 "
+                          "ON learning_lifecycle_outbox BEGIN "
+                          "SELECT RAISE(ABORT,'learning lifecycle outbox events are immutable'); END")
         self._migrate_legacy_outbox()
 
     def _migrate_legacy_outbox(self) -> None:
@@ -717,6 +729,129 @@ class ForwardSessionRunner:
         except (ValueError, OperatingModeError) as exc:
             raise ForwardSessionRunnerError(f"operating mode transition rejected: {exc}") from exc
 
+    def _learning_trial_binding(self, config: ForwardRunConfig) -> tuple[str, str] | None:
+        """Validate the immutable trial reference pinned in a prospective paper config."""
+        trial_id = config.constraints.get("learning_trial_id")
+        identity_sha256 = config.constraints.get("learning_trial_identity_sha256")
+        if trial_id is None and identity_sha256 is None:
+            return None
+        if (not isinstance(trial_id, str) or not trial_id.strip()
+                or not isinstance(identity_sha256, str) or len(identity_sha256) != 64
+                or any(char not in "0123456789abcdef" for char in identity_sha256)):
+            raise ForwardSessionRunnerError(
+                "learning lifecycle binding requires a trial ID and immutable identity SHA-256")
+        if config.mode != "LIVE_PAPER":
+            raise ForwardSessionRunnerError("learning lifecycle SHADOW entry requires LIVE_PAPER mode")
+        lifecycle = self.learning_lifecycle
+        if lifecycle is None:
+            raise ForwardSessionRunnerError("paper session names a learning trial but no lifecycle store is configured")
+        try:
+            body = cast(dict[str, Any], lifecycle.identity(trial_id))
+            for field in ("universe", "feature_set", "action_space"):
+                values = body.get(field)
+                if not isinstance(values, (list, tuple)):
+                    raise ForwardSessionRunnerError(f"registered trial {field} must be an array")
+                body[field] = tuple(values)
+            identity = TrialIdentity(**body)
+            if identity.sha256 != identity_sha256:
+                raise ForwardSessionRunnerError("paper session trial identity hash differs from lifecycle record")
+            if identity.code_sha256 != config.strategy_sha256:
+                raise ForwardSessionRunnerError("paper strategy SHA-256 differs from the registered trial code")
+            state = lifecycle.status(trial_id)
+        except (LearningLifecycleError, KeyError, TypeError, ValueError) as exc:
+            if isinstance(exc, ForwardSessionRunnerError):
+                raise
+            raise ForwardSessionRunnerError(f"paper session learning trial is invalid: {exc}") from exc
+        if state not in {"OOS_TESTED", "SHADOW"}:
+            raise ForwardSessionRunnerError(
+                f"paper SHADOW session requires OOS_TESTED lifecycle state; found {state}")
+        return trial_id, identity_sha256
+
+    def _ensure_learning_shadow(self, session_id: str, config: ForwardRunConfig,
+                                now: datetime) -> None:
+        """Durably enqueue and idempotently project an opened paper session to SHADOW."""
+        binding = self._learning_trial_binding(config)
+        if binding is None:
+            return
+        lifecycle = self.learning_lifecycle
+        if lifecycle is None:
+            raise ForwardSessionRunnerError("paper learning lifecycle store is unavailable")
+        trial_id, identity_sha256 = binding
+        if self.state_store.state(session_id) is not SessionState.OPEN:
+            raise ForwardSessionRunnerError("learning SHADOW transition requires an open paper session")
+        preflight_row = self._con.execute(
+            "SELECT event_sha256,available_at FROM runner_events WHERE session_id=? AND event_id=?",
+            [session_id, f"{session_id}:preflight"],
+        ).fetchone()
+        if preflight_row is None:
+            raise ForwardSessionRunnerError("learning SHADOW transition requires persisted session preflight")
+        current = lifecycle.status(trial_id)
+        if current == "OOS_TESTED":
+            event_id = f"forward-session:{session_id}:learning-shadow"
+            occurred_at = datetime.fromisoformat(preflight_row[1]).astimezone(timezone.utc)
+            evidence = {
+                "schema": "fb.learning-shadow-session-evidence.v1",
+                "session_id": session_id,
+                "config_sha256": self.state_store.config_sha256(session_id),
+                "preflight_event_sha256": preflight_row[0],
+                "trial_id": trial_id,
+                "trial_identity_sha256": identity_sha256,
+                "occurred_at": occurred_at.isoformat(),
+            }
+            evidence_sha256 = hashlib.sha256(json.dumps(
+                evidence, sort_keys=True, separators=(",", ":"), allow_nan=False
+            ).encode("utf-8")).hexdigest()
+            event = {
+                "trial_id": trial_id, "state": "SHADOW", "event_id": event_id,
+                "actor_id": "forward-session-runner", "actor_type": "PAPER_OPERATOR",
+                "reason": "prospective paper session opened with frozen trial identity",
+                "evidence_sha256": evidence_sha256, "approval_sha256": None,
+                "occurred_at": occurred_at.isoformat().replace("+00:00", "Z"),
+                "session_id": session_id, "config_sha256": self.state_store.config_sha256(session_id),
+                "preflight_event_sha256": preflight_row[0],
+                "trial_identity_sha256": identity_sha256,
+            }
+            encoded = json.dumps(event, sort_keys=True, separators=(",", ":"), allow_nan=False)
+            event_sha256 = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+            existing = self._con.execute(
+                "SELECT trial_id,event_id,event_json,event_sha256 FROM learning_lifecycle_outbox "
+                "WHERE session_id=?", [session_id]).fetchone()
+            if existing is None:
+                self._con.execute("INSERT INTO learning_lifecycle_outbox "
+                    "(session_id,trial_id,event_id,event_json,event_sha256) VALUES (?,?,?,?,?)",
+                    [session_id, trial_id, event_id, encoded, event_sha256])
+                self._con.commit()
+            elif tuple(existing) != (trial_id, event_id, encoded, event_sha256):
+                raise ForwardSessionRunnerError("learning SHADOW outbox conflicts with prior session evidence")
+        pending = self._con.execute(
+            "SELECT trial_id,event_id,event_json,event_sha256 FROM learning_lifecycle_outbox "
+            "WHERE session_id=? AND delivered=0", [session_id]).fetchone()
+        if pending is None:
+            if lifecycle.status(trial_id) != "SHADOW":
+                raise ForwardSessionRunnerError("learning lifecycle has not acknowledged the paper SHADOW stage")
+            return
+        outbox_trial_id, event_id, event_json, event_sha256 = pending
+        if hashlib.sha256(event_json.encode("utf-8")).hexdigest() != event_sha256:
+            raise ForwardSessionRunnerError("learning SHADOW outbox integrity check failed")
+        event = json.loads(event_json)
+        if outbox_trial_id != trial_id:
+            raise ForwardSessionRunnerError("learning SHADOW outbox trial differs from session binding")
+        try:
+            lifecycle.advance(
+                trial_id, state="SHADOW", event_id=event_id,
+                actor_id=event["actor_id"], actor_type=event["actor_type"],
+                reason=event["reason"], evidence_sha256=event["evidence_sha256"],
+                occurred_at=datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00")),
+            )
+            lifecycle_event = next(row for row in lifecycle.events(trial_id)
+                                   if row["event_id"] == event_id)
+        except (LearningLifecycleError, StopIteration, KeyError, ValueError) as exc:
+            raise ForwardSessionRunnerError(f"paper learning SHADOW transition failed: {exc}") from exc
+        self._con.execute("UPDATE learning_lifecycle_outbox SET delivered=1,lifecycle_event_sha256=? "
+                          "WHERE session_id=? AND delivered=0",
+                          [lifecycle_event["event_sha256"], session_id])
+        self._con.commit()
+
     def begin(self, session_id: str, config: ForwardRunConfig, *, now: datetime | None = None,
               preflight: dict[str, bool],
               operational_plan: PaperOperationalPlan | None = None) -> SessionState:
@@ -727,6 +862,7 @@ class ForwardSessionRunner:
             raise ForwardSessionRunnerError(f"paper strategy blocked by incident policy: {exc}") from exc
         if config.mode == "LIVE_PAPER":
             _validate_live_paper_freeze(config)
+        self._learning_trial_binding(config)
         try:
             profiles_from_constraints(config.constraints, config.instrument_universe)
         except DataProfileError as exc:
@@ -758,6 +894,8 @@ class ForwardSessionRunner:
             raise ForwardSessionRunnerError(f"LIVE_PAPER operational authorization rejected: {reasons}")
         if state in {SessionState.OPEN, SessionState.REJECTED, SessionState.CLOSED,
                      SessionState.NO_TRADE, SessionState.INCOMPLETE}:
+            if state is SessionState.OPEN:
+                self._ensure_learning_shadow(session_id, config, now)
             return state
         if not isinstance(preflight, dict) or not preflight:
             raise ForwardSessionRunnerError("preflight must contain explicit checks")
@@ -793,6 +931,7 @@ class ForwardSessionRunner:
                                         reason="failed preflight: " + ",".join(failed))
             return SessionState.REJECTED
         self.state_store.transition(session_id, SessionState.OPEN, now=now)
+        self._ensure_learning_shadow(session_id, config, now)
         return SessionState.OPEN
 
     def run_event_loop(self, *, session_id: str, config: ForwardRunConfig,
@@ -2696,11 +2835,18 @@ class ForwardSessionRunner:
             hashes["accounting"] = self._sha256(records["accounting"])
             hashes["ledger"] = str(records["accounting"]["ledger_sha256"])
             hashes["outbox"] = self._sha256(outbox_rows)
+            learning_outbox = [{"trial_id": row[0], "event_id": row[1], "event_sha256": row[2],
+                                "delivered": bool(row[3]), "lifecycle_event_sha256": row[4]}
+                               for row in self._con.execute(
+                                   "SELECT trial_id,event_id,event_sha256,delivered,lifecycle_event_sha256 "
+                                   "FROM learning_lifecycle_outbox WHERE session_id=?", [session_id]).fetchall()]
+            hashes["learning_lifecycle_outbox"] = self._sha256(learning_outbox)
             hashes["event_cursors"] = self._event_cursors_hash(session_id)
             if existing:
                 prior = json.loads(existing[1])
                 prior_hashes = prior.get("record_hashes", {})
-                legacy_hashes = {key: value for key, value in hashes.items() if key != "event_cursors"}
+                legacy_hashes = {key: value for key, value in hashes.items()
+                                 if key not in {"event_cursors", "learning_lifecycle_outbox"}}
                 if (prior.get("session_state") != state.value or
                         prior_hashes not in (hashes, legacy_hashes)):
                     raise ForwardSessionRunnerError(
@@ -2746,9 +2892,12 @@ class ForwardSessionRunner:
         current_ok: bool | None = None
         if phase == "END" and immutable_ok:
             current = self._checkpoint_hashes(session_id)
-            if "event_cursors" not in body.get("record_hashes", {}):
+            checkpoint_hashes = body.get("record_hashes", {})
+            if "event_cursors" not in checkpoint_hashes:
                 current.pop("event_cursors", None)
-            current_ok = current == body["record_hashes"]
+            if "learning_lifecycle_outbox" not in checkpoint_hashes:
+                current.pop("learning_lifecycle_outbox", None)
+            current_ok = current == checkpoint_hashes
         return {"session_id": session_id, "checkpoint_id": checkpoint_id,
                 "immutable_evidence_valid": immutable_ok, "current_records_match": current_ok,
                 "ledger_sha256": body["ledger_sha256"], "ledger_status": body["ledger_status"],
@@ -2767,6 +2916,12 @@ class ForwardSessionRunner:
                            "SELECT key, state, reconciled_by FROM outbox "
                            "WHERE key LIKE ? ORDER BY key", [f"paper:{session_id}:%"]).fetchall()]
         hashes["outbox"] = self._sha256(outbox_rows)
+        learning_outbox = [{"trial_id": row[0], "event_id": row[1], "event_sha256": row[2],
+                            "delivered": bool(row[3]), "lifecycle_event_sha256": row[4]}
+                           for row in self._con.execute(
+                               "SELECT trial_id,event_id,event_sha256,delivered,lifecycle_event_sha256 "
+                               "FROM learning_lifecycle_outbox WHERE session_id=?", [session_id]).fetchall()]
+        hashes["learning_lifecycle_outbox"] = self._sha256(learning_outbox)
         hashes["event_cursors"] = self._event_cursors_hash(session_id)
         return hashes
 
@@ -2893,6 +3048,7 @@ class ForwardSessionRunner:
                 )
         candidate_intent = decision_payload.get("candidate_intent") if isinstance(decision_payload, dict) else None
         config = self.state_store.config(session_id)
+        self._ensure_learning_shadow(session_id, config, simulated_at)
         if decision_row[0] == "TRADE":
             self._require_live_session_latch(session_id, config, simulated_at)
         if not is_position_close:
