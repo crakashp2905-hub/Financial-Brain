@@ -18838,13 +18838,25 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Evidence stats can compute bounded window estimates, but no preregistered recency calibration or immutable evidence-decay parameter exists."
+        "src/financial_brain/learning/evidence_decay.py adds immutable preregistered half-life selection and holdout validation; weights are only applied after calibration, are hash-recomputed, and exclude outcomes not mature as of decision time.",
+        "docs/research/evidence-decay-calibration-v1.md describes the frozen design and limitations.",
+        "docs/edge-program/SL-11-17-evidence-decay-acceptance-2026-11-30.json records test-backed acceptance and its SHA-256."
       ],
-      "blocker": "Decay policy and calibration evidence absent.",
-      "last_audited_at_utc": "2026-11-24T21:50:00Z",
-      "commit": "da650a11",
+      "blocker": "Production learning/session runner wiring, protected preregistration registry, durable calibration persistence, and genuine prospective forward observations remain absent.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "097d111c",
       "test_evidence": [
-        "Source audit of IPS helper, trajectory contract, trade-admissibility, evidence statistics, paired-paper and risk/capital allocation modules; no contextual-bandit pipeline found."
+        "python -m pytest tests/test_evidence_decay.py -q --basetemp .pytest-sl11-17: 4 passed.",
+        "python -m ruff check src/financial_brain/learning/evidence_decay.py tests/test_evidence_decay.py: passed.",
+        "python -m mypy src/financial_brain/learning/evidence_decay.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "ac9f6803bee9f1ae79ba15486ebda9b030034e3b2ed0679ea880a457893e23c9",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-11-17-evidence-decay-acceptance-2026-11-30.json",
+          "sha256": "ac9f6803bee9f1ae79ba15486ebda9b030034e3b2ed0679ea880a457893e23c9"
+        }
       ]
     },
     {
@@ -25261,7 +25273,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T04:33:43Z",
+    "as_of_utc": "2026-11-30T00:00:00Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -26667,9 +26679,10 @@
       "docs/research/budget-allocation-v2.md",
       "docs/research/examples/research-budget-allocation.v2.json",
       "docs/edge-program/SL-09-04-family-search-budget-acceptance-2026-11-30.json",
-      "docs/research/strategy-family-search-budget-v1.md"
+      "docs/research/strategy-family-search-budget-v1.md",
+      "docs/edge-program/SL-11-17-evidence-decay-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 171 COMPLETE, 1016 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-11-05 support-checks one-step and sequential IPS/DR estimators."
+    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 172 COMPLETE, 1015 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-11-17 adds preregistered holdout-gated evidence decay; remains PARTIAL pending live wiring and forward data."
   },
   "counts_by_status": {
     "UNASSESSED": 180,
