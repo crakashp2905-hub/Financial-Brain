@@ -16,8 +16,12 @@ event chain, decision/event links, settlement digests, and recomputed score aggr
 This is a library component, not yet the production paper-learning path. It does
 not establish exchange sessions itself and must receive elapsed units and resolution
 events from an authoritative exchange calendar and reconciled portfolio/book close.
-The paper runner and bandit learners do not yet persist decisions/outcomes through
-this queue. These integration requirements keep checklist item SL-11-07 PARTIAL.
+`ContextualOptionBandit` can now receive this queue and persist eligible decision
+receipts and baseline/prospective option rewards through it. Its feature matrices and
+in-memory decision contexts are still not restored from the queue, and the production
+paper runner does not yet configure the queue. The event name passed by that adapter
+is a contract label, not proof of an authoritative exchange close. These integration
+requirements keep checklist item SL-11-07 PARTIAL.
 
 Focused acceptance evidence is recorded in
 `docs/edge-program/SL-11-07-delayed-feedback-acceptance-2026-11-30.json`.
