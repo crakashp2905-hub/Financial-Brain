@@ -1,7 +1,7 @@
 {
   "schema": "fb.financial_brain.unified_checklist_status.v1",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
-  "source_sha256": "edc5037da555c325370bc263a852df84b8f6fca5d6ecd99b3a1d5c0f1577cd84",
+  "source_sha256": "bf5f35e874aecc4d29a03cacb0bbad9e095fb8f748096e7c294196393aae68e5",
   "download_source": "C:\\Users\\CR Ramesh\\Downloads\\Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "total_items": 1378,
   "items_by_prefix": {
@@ -19392,16 +19392,28 @@
       "id": "SL-13-01",
       "text": "Implement CQL-style penalization for value estimates on actions outside logged behavior support; verify Q ranking on toy datasets.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "learning.bellman.conservative_q_values subtracts a frozen explicit penalty from Q estimates outside logged state-action support; toy test verifies unsupported high-Q actions are demoted. This is a screening operator, not a trained CQL objective.",
-        "Focused verification: tests/test_learning_bellman.py and tests/test_learning_trajectory.py (15 passed); Ruff and mypy passed."
+        "src/financial_brain/learning/bellman.py::conservative_q_values applies the frozen penalty only outside logged state/action support.",
+        "tests/test_learning_bellman.py verifies unsupported high-Q action demotion, supported-action rank preservation, finite/non-negative penalty, and Bellman contracts: 11 passed.",
+        "docs/research/cql-support-screen-v1.md states exact scope and distinguishes this support screen from a trained CQL objective.",
+        "docs/edge-program/SL-13-01-cql-support-screen-acceptance-2026-11-30.json records verified acceptance."
       ],
-      "blocker": "Full dataset-driven conservative Q learning and generalization tests remain absent.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "4af775a9d1d19b12f53b9e220ebc89b76a38ae94",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_learning_bellman.py -q --basetemp .pytest-sl13-01: 11 passed.",
+        "python -m ruff check src/financial_brain/learning/bellman.py tests/test_learning_bellman.py: passed.",
+        "python -m mypy src/financial_brain/learning/bellman.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "2ffdae934a4ba9f29fff960ce1176b222d2b1913dd9ba49b67723f1fcaa0d5be",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-13-01-cql-support-screen-acceptance-2026-11-30.json",
+          "sha256": "2ffdae934a4ba9f29fff960ce1176b222d2b1913dd9ba49b67723f1fcaa0d5be"
+        }
       ]
     },
     {
@@ -26722,11 +26734,11 @@
     "status_counts": {
       "UNASSESSED": 180,
       "NOT_STARTED": 4,
-      "PARTIAL": 1003,
-      "COMPLETE": 184,
+      "PARTIAL": 1002,
+      "COMPLETE": 185,
       "EXTERNAL_BLOCKED": 7
     },
-    "verified_complete_count": 184,
+    "verified_complete_count": 185,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -26761,6 +26773,7 @@
       "docs/edge-program/SL-12-11-chronological-replay-acceptance-2026-11-30.json",
       "docs/edge-program/SL-12-12-trajectory-split-acceptance-2026-11-30.json",
       "docs/edge-program/SL-12-18-offline-rl-limitations-acceptance-2026-11-30.json",
+      "docs/edge-program/SL-13-01-cql-support-screen-acceptance-2026-11-30.json",
       "docs/edge-program/V3.0_PROGRESS.md",
       "docs/edge-program/canonical-migration-audit.v1.json",
       "docs/edge-program/capability-ownership.v1.json",
@@ -26803,6 +26816,7 @@
       "docs/forward-edge/reference-candidates.v1.json",
       "docs/research/budget-allocation-v1.md",
       "docs/research/budget-allocation-v2.md",
+      "docs/research/cql-support-screen-v1.md",
       "docs/research/examples/research-budget-allocation.v2.json",
       "docs/research/offline-rl-limitations-v1.md",
       "docs/research/strategy-authorization-v1.md",
@@ -26866,6 +26880,7 @@
       "src/financial_brain/kernel/probability_calibration.py",
       "src/financial_brain/kernel/trade_admissibility.py",
       "src/financial_brain/kernel/trade_economics_receipt.py",
+      "src/financial_brain/learning/bellman.py",
       "src/financial_brain/learning_audit.py",
       "src/financial_brain/paper/mf_exit_loads.py",
       "src/financial_brain/paper/mf_flow_book.py",
@@ -26920,6 +26935,7 @@
       "tests/test_kite_stream.py",
       "tests/test_launch_gates.py",
       "tests/test_learning_audit.py",
+      "tests/test_learning_bellman.py",
       "tests/test_legacy_portfolio_migration.py",
       "tests/test_market_data_use_matrix.py",
       "tests/test_mf_folio_book.py",
@@ -26942,13 +26958,13 @@
       "tests/test_strategy_preregistration.py",
       "tests/test_strategy_redundancy.py"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 184 COMPLETE, 1003 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-12-18 documents offline counterfactual identifiability limits."
+    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 185 COMPLETE, 1002 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-13-01 support penalty and toy ranking verified."
   },
   "counts_by_status": {
     "UNASSESSED": 180,
     "NOT_STARTED": 4,
-    "PARTIAL": 1003,
-    "COMPLETE": 184,
+    "PARTIAL": 1002,
+    "COMPLETE": 185,
     "EXTERNAL_BLOCKED": 7
   }
 }

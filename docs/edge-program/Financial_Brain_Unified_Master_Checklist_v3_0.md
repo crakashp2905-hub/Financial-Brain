@@ -1925,7 +1925,7 @@ An item is DONE only with: `(1) source code or explicit documented decision, (2)
 **Ownership:** `learning/offline_rl`  
 **Definition of outcome:** Build locally owned robust RL alternatives and compare them as predeclared algorithms, not unlimited hyperparameter searches.
 
-- [ ] **SL-13-01** Implement CQL-style penalization for value estimates on actions outside logged behavior support; verify Q ranking on toy datasets.
+- [x] **SL-13-01** Implement CQL-style penalization for value estimates on actions outside logged behavior support; verify Q ranking on toy datasets.
 - [ ] **SL-13-02** Implement IQL-style expectile state-value regression, in-dataset Bellman targets and advantage-weighted behavior policy extraction.
 - [ ] **SL-13-03** Implement TD3+BC or BCQ-style action constraints for continuous allocations only if behavior data and compute justify them.
 - [ ] **SL-13-04** Implement separate value, policy, target and support modules with typed gradients, optimizer state and deterministic seeds.
