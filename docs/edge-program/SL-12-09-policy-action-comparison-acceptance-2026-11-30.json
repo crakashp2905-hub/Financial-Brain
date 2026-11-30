@@ -1,0 +1,24 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-12-09",
+  "assessment": "COMPLETE",
+  "delivered": [
+    "Implemented matched same-state action comparison for learned, behavior-cloned, and legacy behavior policies with three distinct frozen identities.",
+    "Reports pairwise action agreement, per-episode switch rates, learned-versus-legacy divergence, and common support hash; rejects infeasible actions and chronology gaps.",
+    "The report includes no random-action comparator, no return claim, and no simulator rollout; it explicitly labels economics as not estimated.",
+    "Documented that economic performance/counterfactual rollouts use separate evaluation pathways."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_offline_policy_comparison.py -q --basetemp .pytest-sl12-09: 3 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/offline_policy_comparison.py tests/test_offline_policy_comparison.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/offline_policy_comparison.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/offline_policy_comparison.py": "6e7886dbd43768f426fde7353ce309ef39c178420e8820d961e88121a307e044",
+    "tests/test_offline_policy_comparison.py": "64bf86b5214783f84bbbf92c39d3c209c2588e872fc30fe9c589660ac03235bc",
+    "docs/research/offline-policy-action-comparison-v1.md": "6e8314dd9124590187f9bff5288768e8ceb5bcd0f9250b32dff45beae6eecca9"
+  },
+  "acceptance": "The required learned-versus-clone-versus-legacy policy action comparison is implemented with same-state support and no irrelevant random baseline. Returns are not inferred from action agreement.",
+  "feature_commit": "75c0ad8b"
+}

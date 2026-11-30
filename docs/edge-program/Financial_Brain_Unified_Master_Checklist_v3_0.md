@@ -1906,7 +1906,7 @@ An item is DONE only with: `(1) source code or explicit documented decision, (2)
 - [x] **SL-12-06** Implement deterministic fitted Q iteration and fitted Q evaluation on small tabular/linear policy problems before neural versions.
 - [x] **SL-12-07** Validate Bellman backup and terminal state math on hand-derived two-step and three-step markets.
 - [x] **SL-12-08** Implement safe fallback to behavior policy or CASH when uncertainty or support tests fail.
-- [ ] **SL-12-09** Compare offline learned policy with behavior cloning and old behavior, not with an irrelevant random-action agent.
+- [x] **SL-12-09** Compare offline learned policy with behavior cloning and old behavior, not with an irrelevant random-action agent.
 - [ ] **SL-12-10** Keep deterministic evaluation on logged actions separate from simulator-based counterfactual rollouts.
 - [ ] **SL-12-11** Use chronological replay buffers and contiguous sequences; no uniform mixing that makes training test regimes indistinguishable.
 - [ ] **SL-12-12** Split trajectories by decision time and correlated session/account event group; embargo overlapping forward rewards.
