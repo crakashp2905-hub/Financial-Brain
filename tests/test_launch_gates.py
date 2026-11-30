@@ -8,7 +8,8 @@ import pytest
 
 from scripts.validate_launch_gates import CONTRACT, validate
 from financial_brain.forward_edge.release import (
-    PRODUCTION_LAUNCH_GATES, evaluate_production_launch,
+    EconomicOutcome, PRODUCTION_LAUNCH_GATES, classify_economic_outcome,
+    evaluate_production_launch,
 )
 
 
@@ -75,3 +76,30 @@ def test_unknown_or_unexpected_gate_fails_closed_and_all_green_still_cannot_enab
     assert "physical_order_policy" in all_green.blocked_gates
     assert "PHYSICAL_ORDER_ROUTING_DISABLED_BY_BUILD_POLICY" in all_green.reasons
     assert all_green.launch_permitted is False
+
+
+def test_economic_outcome_distinguishes_complete_negative_results_from_missing_evidence() -> None:
+    assert classify_economic_outcome(
+        candidate_count=0, evaluated_count=0, qualifying_count=0, evidence_complete=False
+    ) is EconomicOutcome.INSUFFICIENT_EVIDENCE
+    assert classify_economic_outcome(
+        candidate_count=3, evaluated_count=2, qualifying_count=0, evidence_complete=True
+    ) is EconomicOutcome.INSUFFICIENT_EVIDENCE
+    assert classify_economic_outcome(
+        candidate_count=3, evaluated_count=3, qualifying_count=0, evidence_complete=True
+    ) is EconomicOutcome.NO_PROFITABLE_STRATEGY_FOUND
+    assert classify_economic_outcome(
+        candidate_count=3, evaluated_count=3, qualifying_count=1, evidence_complete=True
+    ) is EconomicOutcome.QUALIFYING_CANDIDATE_FOUND
+
+
+def test_economic_outcome_rejects_inconsistent_counts_and_non_boolean_completeness() -> None:
+    with pytest.raises(ValueError, match="internally inconsistent"):
+        classify_economic_outcome(
+            candidate_count=1, evaluated_count=2, qualifying_count=0, evidence_complete=True)
+    with pytest.raises(ValueError, match="non-negative integers"):
+        classify_economic_outcome(
+            candidate_count=True, evaluated_count=0, qualifying_count=0, evidence_complete=True)
+    with pytest.raises(ValueError, match="must be boolean"):
+        classify_economic_outcome(
+            candidate_count=0, evaluated_count=0, qualifying_count=0, evidence_complete=1)

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from enum import IntEnum
+from enum import IntEnum, StrEnum
 from dataclasses import dataclass
 from typing import Mapping
 
@@ -19,6 +19,37 @@ class ReleaseLabel(IntEnum):
 
 class LabelError(PermissionError):
     pass
+
+
+class EconomicOutcome(StrEnum):
+    """Economic research outcome, kept separate from engineering readiness."""
+
+    INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE"
+    NO_PROFITABLE_STRATEGY_FOUND = "NO_PROFITABLE_STRATEGY_FOUND"
+    QUALIFYING_CANDIDATE_FOUND = "QUALIFYING_CANDIDATE_FOUND"
+
+
+def classify_economic_outcome(*, candidate_count: int, evaluated_count: int,
+                              qualifying_count: int, evidence_complete: bool) -> EconomicOutcome:
+    """Return an honest economic outcome label from complete, frozen candidate evidence.
+
+    A missing candidate, incomplete evaluation, or a qualifying strategy whose prospective
+    results have not completed cannot be reported as proof that no profitable strategy exists.
+    ``QUALIFYING_CANDIDATE_FOUND`` denotes a candidate that passed its preregistered research
+    gate; it does not claim realized or live profitability.
+    """
+    counts = (candidate_count, evaluated_count, qualifying_count)
+    if any(type(value) is not int or value < 0 for value in counts):
+        raise ValueError("economic outcome counts must be non-negative integers")
+    if evaluated_count > candidate_count or qualifying_count > evaluated_count:
+        raise ValueError("economic outcome counts are internally inconsistent")
+    if type(evidence_complete) is not bool:
+        raise ValueError("economic evidence completeness must be boolean")
+    if not evidence_complete or candidate_count == 0 or evaluated_count != candidate_count:
+        return EconomicOutcome.INSUFFICIENT_EVIDENCE
+    if qualifying_count:
+        return EconomicOutcome.QUALIFYING_CANDIDATE_FOUND
+    return EconomicOutcome.NO_PROFITABLE_STRATEGY_FOUND
 
 
 PRODUCTION_LAUNCH_GATES = (

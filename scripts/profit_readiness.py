@@ -16,7 +16,11 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from financial_brain.forward_edge.forward_evidence_gate import evaluate_forward_evidence_gate
-from financial_brain.forward_edge.release import evaluate_production_launch
+from financial_brain.forward_edge.release import (
+    EconomicOutcome,
+    classify_economic_outcome,
+    evaluate_production_launch,
+)
 
 SCHEMA = "fb.profit_readiness.v1"
 STATUS_PATH = Path("docs/edge-program/v3.0-status.json")
@@ -192,6 +196,8 @@ def build(root: Path) -> dict[str, Any]:
                        "launch_permitted": launch_decision.launch_permitted}],
     })
     overall = max((gate["status"] for gate in gates), key=lambda value: SEVERITY[value])
+    economic_outcome = classify_economic_outcome(
+        candidate_count=0, evaluated_count=0, qualifying_count=0, evidence_complete=False)
     body: dict[str, Any] = {
         "schema": SCHEMA,
         "generated_by": "scripts/profit_readiness.py",
@@ -212,6 +218,15 @@ def build(root: Path) -> dict[str, Any]:
             "percentages": "omitted; all counts and states are derived from the canonical status ledger",
         },
         "overall_status": overall,
+        "economic_outcome": {
+            "status": economic_outcome.value,
+            "valid_release_outputs": [outcome.value for outcome in EconomicOutcome],
+            "no_profitable_strategy_found_is_valid": (
+                EconomicOutcome.NO_PROFITABLE_STRATEGY_FOUND in EconomicOutcome
+            ),
+            "profitability_claimed": False,
+            "reason": "No complete prospective candidate-evaluation set is present.",
+        },
         "gates": gates,
         "deployment": {"mode": "PAPER_ONLY", "live_trading_authorized": False,
                        "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."},
