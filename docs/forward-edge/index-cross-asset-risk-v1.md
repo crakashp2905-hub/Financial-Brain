@@ -31,7 +31,15 @@ and applicable look-through dimensions. Current exposures should be built from t
 cross-desk snapshot and its sourced `InstrumentLookthrough` records. Missing Greeks,
 constituents, sleeve coverage, or dimensions must not be encoded as zero; the policy's required
 keys and unresolved-gross cap are intended to make such omissions visible and deny unsafe
-entries.
+entries. `build_index_portfolio_risk_evidence` converts a canonical cross-desk snapshot and its
+sourced `InstrumentLookthrough` records into these vectors. It verifies the exact snapshot
+digest, derives signed/gross factors per position, calculates current instrument gross as
+mark × multiplier × absolute quantity, carries unresolved exposure, and includes component
+source references. It rejects missing position mappings and unavailable/future components.
+Candidate total gross remains a separately sourced instrument-notional input; overlapping
+factor gross values are not summed to estimate account notional. The current forecast route
+still accepts sealed evidence from its caller: canonical-ledger snapshot retrieval and provider
+look-through are not wired into the route yet.
 
 The route adds the evidence digest to the canonical decision manifest's source list and both
 the full input vectors and computed risk verdict to the immutable decision payload. The raw
@@ -46,5 +54,6 @@ not independently authenticate the provider or the exposure calculation. A trust
 must derive point-in-time Greeks, issuer/sector links, ETF look-through, and total portfolio
 gross from permitted sources, including every relevant paper sleeve. Daily loss/drawdown
 kill-switch evidence remains a separate risk input and is not replaced by this exposure gate.
-Prospective coverage and independent source/clock attestation remain required before the
-checklist item can be considered complete.
+Prospective coverage, route integration that builds evidence from the runner's canonical paper
+ledger, and independent source/clock attestation remain required before the checklist item can
+be considered complete.

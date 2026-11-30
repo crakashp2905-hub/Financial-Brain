@@ -14,6 +14,13 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping
 
+from financial_brain.portfolio.cross_desk_overlap import (
+    ExposureOverlapError,
+    InstrumentLookthrough,
+    UnresolvedPositionExposure,
+    exposure_book_from_canonical_snapshot,
+)
+
 
 class IndexPortfolioRiskError(ValueError):
     """Invalid policy/evidence or unavailable aggregate index portfolio risk."""
@@ -220,5 +227,107 @@ def seal_index_portfolio_risk_evidence(body: Mapping[str, Any]) -> dict[str, Any
     return normalized
 
 
+def build_index_portfolio_risk_evidence(*, current_snapshot: Mapping[str, object],
+                                        current_snapshot_sha256: str,
+                                        current_lookthrough: Mapping[tuple[str, str], InstrumentLookthrough],
+                                        candidate_exposure: InstrumentLookthrough,
+                                        candidate_quantity: int,
+                                        candidate_total_gross_inr: str,
+                                        candidate_risk_source_sha256: str,
+                                        observed_at_utc: datetime,
+                                        received_at_utc: datetime,
+                                        available_at_utc: datetime,
+                                        unresolved_legacy: Mapping[str, UnresolvedPositionExposure] | None = None,
+                                        sleeve_ids: frozenset[str] | None = None) -> dict[str, Any]:
+    """Build sealed route evidence from a canonical account snapshot and sourced look-through.
+
+    Candidate components are signed INR delta/factor exposures per contract. Candidate gross
+    notional is separately supplied from the same source package because factor vectors can
+    overlap and must not be summed to estimate instrument notional. The caller must provide
+    the hash of the exact canonical snapshot object and a separately sealed candidate-risk
+    package hash; this function checks snapshot content integrity before deriving exposure.
+    """
+    if not isinstance(current_snapshot, Mapping):
+        raise IndexPortfolioRiskError("canonical portfolio snapshot is required")
+    if not isinstance(current_snapshot_sha256, str) or not _SHA.fullmatch(current_snapshot_sha256):
+        raise IndexPortfolioRiskError("canonical portfolio snapshot hash must be lowercase SHA-256")
+    if not isinstance(candidate_risk_source_sha256, str) or not _SHA.fullmatch(candidate_risk_source_sha256):
+        raise IndexPortfolioRiskError("candidate risk source hash must be lowercase SHA-256")
+    try:
+        encoded_snapshot = json.dumps(current_snapshot, sort_keys=True, separators=(",", ":"),
+                                      allow_nan=False, default=str).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise IndexPortfolioRiskError("canonical snapshot is not finite canonical JSON") from exc
+    if hashlib.sha256(encoded_snapshot).hexdigest() != current_snapshot_sha256:
+        raise IndexPortfolioRiskError("canonical portfolio snapshot hash does not verify")
+    if not isinstance(candidate_exposure, InstrumentLookthrough):
+        raise IndexPortfolioRiskError("candidate needs sourced instrument look-through")
+    if isinstance(candidate_quantity, bool) or not isinstance(candidate_quantity, int) or candidate_quantity <= 0:
+        raise IndexPortfolioRiskError("candidate quantity must be a positive integer contract count")
+    try:
+        as_of = _timestamp(current_snapshot.get("as_of"), "portfolio snapshot as-of")
+        book = exposure_book_from_canonical_snapshot(
+            "index-route-current", current_snapshot, as_of=as_of,
+            lookthrough=current_lookthrough, unresolved_legacy=unresolved_legacy,
+            sleeve_ids=sleeve_ids,
+        )
+    except (ExposureOverlapError, TypeError, ValueError) as exc:
+        raise IndexPortfolioRiskError(f"canonical portfolio exposures cannot be resolved: {exc}") from exc
+    candidate_net: dict[str, Decimal] = {}
+    candidate_gross: dict[str, Decimal] = {}
+    source_refs = set(book.source_refs)
+    for component in candidate_exposure.components:
+        if component.available_at > _timestamp(available_at_utc.isoformat(), "availability"):
+            raise IndexPortfolioRiskError("candidate exposure component was unavailable at the route evidence clock")
+        net = Decimal(component.inr_per_unit) * candidate_quantity
+        candidate_net[component.key] = candidate_net.get(component.key, Decimal(0)) + net
+        candidate_gross[component.key] = candidate_gross.get(component.key, Decimal(0)) + abs(net)
+        source_refs.add(component.source_ref)
+    candidate_unresolved = Decimal(candidate_exposure.unresolved_gross_inr_per_unit) * candidate_quantity
+    if candidate_exposure.unresolved_source_ref:
+        source_refs.add(candidate_exposure.unresolved_source_ref)
+    current_net = book.net_exposures_inr
+    current_gross = book.gross_exposures_by_key_inr
+    positions = current_snapshot.get("positions")
+    if not isinstance(positions, list):
+        raise IndexPortfolioRiskError("canonical portfolio snapshot lacks position rows")
+    current_instrument_gross = Decimal(0)
+    for row in positions:
+        if not isinstance(row, dict):
+            raise IndexPortfolioRiskError("canonical portfolio snapshot contains a malformed position")
+        if sleeve_ids is not None and str(row.get("sleeve_id")) not in sleeve_ids:
+            continue
+        try:
+            quantity = Decimal(str(row.get("quantity")))
+            mark = Decimal(str(row.get("mark")))
+            multiplier = Decimal(str(row.get("multiplier")))
+        except (InvalidOperation, TypeError, ValueError) as exc:
+            raise IndexPortfolioRiskError("canonical position gross cannot be derived") from exc
+        if not all(value.is_finite() for value in (quantity, mark, multiplier)) or mark <= 0 or multiplier <= 0:
+            raise IndexPortfolioRiskError("canonical position gross requires finite quantity and positive mark/multiplier")
+        current_instrument_gross += abs(quantity) * mark * multiplier
+    keys = set(current_net) | set(current_gross) | set(candidate_net) | set(candidate_gross)
+    if not keys:
+        raise IndexPortfolioRiskError("risk evidence contains no sourced current or candidate exposure keys")
+    expanded = {
+        "schema": "fb.index-cross-asset-risk-evidence.v1",
+        "as_of_utc": as_of.isoformat(),
+        "observed_at_utc": _timestamp(observed_at_utc.isoformat(), "observation").isoformat(),
+        "received_at_utc": _timestamp(received_at_utc.isoformat(), "receipt").isoformat(),
+        "available_at_utc": _timestamp(available_at_utc.isoformat(), "availability").isoformat(),
+        "current_net_exposures_inr": {key: str(current_net.get(key, Decimal(0))) for key in sorted(keys)},
+        "current_gross_exposures_inr": {key: str(current_gross.get(key, Decimal(0))) for key in sorted(keys)},
+        "candidate_net_exposures_inr": {key: str(candidate_net.get(key, Decimal(0))) for key in sorted(keys)},
+        "candidate_gross_exposures_inr": {key: str(candidate_gross.get(key, Decimal(0))) for key in sorted(keys)},
+        "current_total_gross_inr": str(current_instrument_gross),
+        "candidate_total_gross_inr": candidate_total_gross_inr,
+        "unresolved_gross_inr": str(book.unresolved_gross_exposure_inr + candidate_unresolved),
+        "portfolio_snapshot_sha256": current_snapshot_sha256,
+        "candidate_risk_source_sha256": candidate_risk_source_sha256,
+        "source_refs": sorted(source_refs),
+    }
+    return seal_index_portfolio_risk_evidence(expanded)
+
+
 __all__ = ["IndexPortfolioRiskError", "IndexPortfolioRiskVerdict", "evaluate_index_portfolio_risk",
-           "seal_index_portfolio_risk_evidence"]
+           "seal_index_portfolio_risk_evidence", "build_index_portfolio_risk_evidence"]

@@ -108,6 +108,21 @@ class ExposureBook:
         return self.known_gross_inr + self._unresolved_gross
 
     @property
+    def net_exposures_inr(self) -> dict[str, Decimal]:
+        """Return a defensive copy of the normalized signed exposure vector."""
+        return dict(self._normalized_exposures)
+
+    @property
+    def gross_exposures_by_key_inr(self) -> dict[str, Decimal]:
+        """Return a defensive copy of the known gross exposure vector."""
+        return dict(self._gross_by_key)
+
+    @property
+    def unresolved_gross_exposure_inr(self) -> Decimal:
+        """Gross exposure that could not be mapped to a canonical factor."""
+        return self._unresolved_gross
+
+    @property
     def coverage(self) -> Decimal:
         total = self.total_gross_inr
         return Decimal("1") if total == 0 else self.known_gross_inr / total
