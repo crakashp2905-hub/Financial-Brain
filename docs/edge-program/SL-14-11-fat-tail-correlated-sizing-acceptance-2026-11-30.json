@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-14-11",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added a fixed-size-grid risk allocator using joint cross-asset scenario returns, per-asset scenario costs, quadratic market impact, and existing correlated-book drawdown.",
+    "Computes empirical upper-tail mean loss at each size and selects the largest point within budget; reports zero size and infeasible existing-book CVaR when no point is feasible.",
+    "Tests verify fat-tail cost effects, joint path dimensions, impact/drawdown treatment, and fail-closed scenario/configuration handling."
+  ],
+  "remaining": [
+    "No licensed/historical joint scenario source or calibrated Indian execution-cost/impact tail is connected.",
+    "Discrete-lot, liquidity/capacity, and production allocator integration are absent."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_fat_tail_risk_sizing.py -q --basetemp .pytest-sl14-11: 4 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/fat_tail_risk_sizing.py tests/test_fat_tail_risk_sizing.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/fat_tail_risk_sizing.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/fat_tail_risk_sizing.py": "26404eab43e225939c1d16ca0a880c3f4dca321ab2d931492b25d1b0b55ba138",
+    "tests/test_fat_tail_risk_sizing.py": "6b8c7a974b1b0c0ebf9ac37df2a25392bc97b7057258a3893bf2d7bf5d28cea6",
+    "docs/research/fat-tail-correlated-risk-sizing-v1.md": "abb676c0b5196610abb4ab55d337a928500c1bbf332de22da6eb4a50f76fc43f"
+  },
+  "acceptance": "Correlated scenario CVaR sizing with tail costs and nonlinear impact is implemented and tested; market calibration and portfolio integration remain open."
+}
