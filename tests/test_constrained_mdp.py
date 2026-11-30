@@ -3,8 +3,10 @@ from __future__ import annotations
 import pytest
 
 from financial_brain.learning.constrained_mdp import (
+    ConstrainedIQLTransition,
     ConstrainedMDPError,
     constrained_mdp_step,
+    fit_constrained_tabular_iql,
     update_lagrange_multiplier,
 )
 
@@ -48,3 +50,38 @@ def test_invalid_lagrangian_and_dual_inputs_fail_closed():
         update_lagrange_multiplier(current=4.0, observed_risk_cost=1.0,
                                    risk_limit=1.0, dual_learning_rate=0.1,
                                    maximum_multiplier=3.0)
+
+
+def test_constrained_iql_trains_on_penalized_reward_but_hard_gate_filters_independently():
+    rows = (
+        ConstrainedIQLTransition("s", "high-return-high-risk", 10.0, 2.0, 0.0, None, True),
+        ConstrainedIQLTransition("s", "lower-risk", 2.0, 0.0, 0.0, None, True),
+    )
+    gate = {("s", "high-return-high-risk"): (), ("s", "lower-risk"): ()}
+    economic = fit_constrained_tabular_iql(rows, hard_risk_reasons=gate,
+                                           lagrange_multiplier=0.0, iterations=2)
+    constrained = fit_constrained_tabular_iql(rows, hard_risk_reasons=gate,
+                                              lagrange_multiplier=5.0, iterations=2)
+    assert economic.learner.q_values[("s", "high-return-high-risk")] == pytest.approx(10.0)
+    assert constrained.learner.q_values[("s", "high-return-high-risk")] == pytest.approx(0.0)
+    assert constrained.learner.q_values[("s", "lower-risk")] == pytest.approx(2.0)
+    assert constrained.permitted_action_probabilities["s"]["lower-risk"] > (
+        constrained.permitted_action_probabilities["s"]["high-return-high-risk"]
+    )
+    assert constrained.research_only and not constrained.promotion_authorized
+
+    # The learner gives the high-risk action a positive objective at lambda=0, but
+    # the independent governor's reason removes it from the eligible action set.
+    blocked = fit_constrained_tabular_iql(
+        rows, hard_risk_reasons={("s", "high-return-high-risk"): ("DAILY_LOSS_LIMIT",),
+                                 ("s", "lower-risk"): ()},
+        lagrange_multiplier=0.0, iterations=2,
+    )
+    assert blocked.learner.q_values[("s", "high-return-high-risk")] == pytest.approx(10.0)
+    assert blocked.permitted_action_probabilities["s"] == {"lower-risk": 1.0}
+
+
+def test_constrained_iql_fails_closed_when_independent_gate_evidence_is_incomplete():
+    rows = (ConstrainedIQLTransition("s", "A", 1.0, 0.0, 0.0, None, True),)
+    with pytest.raises(ConstrainedMDPError, match="required for every logged action"):
+        fit_constrained_tabular_iql(rows, hard_risk_reasons={}, lagrange_multiplier=1.0)

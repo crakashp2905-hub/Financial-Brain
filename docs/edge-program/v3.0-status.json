@@ -19986,28 +19986,29 @@
       "id": "SL-14-04",
       "text": "Use constrained MDP Lagrangian as research objective but keep risk governor as independent hard safety layer.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/learning/constrained_mdp.py implements research-only Lagrangian reward and projected dual ascent; independent hard risk reasons alone determine action permission.",
-        "src/financial_brain/execution/oms/risk_gate.py remains separate and unchanged as the pre-trade hard-gate implementation.",
-        "tests/test_constrained_mdp.py: 6 passed, including hard-block precedence, dual projection and invalid values.",
-        "docs/research/constrained-mdp-lagrangian-v1.md and docs/edge-program/SL-14-04-constrained-mdp-acceptance-2026-11-30.json document the limited implementation."
+        "src/financial_brain/learning/constrained_mdp.py::fit_constrained_tabular_iql feeds the constrained economic reward into logged-support IQL and keeps model reports research-only.",
+        "The adapter requires independent hard-governor reason tuples for every observed state/action, fails closed on missing coverage, and filters the learned distribution after fitting; the learner cannot clear a hard block.",
+        "src/financial_brain/execution/oms/risk_gate.py remains the production order-entry governor; the research adapter neither invokes nor replaces it.",
+        "tests/test_constrained_mdp.py and tests/test_learning_iql.py verify Lagrangian-driven IQL behavior, hard-block precedence, complete gate coverage, and no promotion.",
+        "docs/research/constrained-mdp-lagrangian-v1.md and docs/edge-program/SL-14-04-constrained-mdp-acceptance-2026-11-30.json document scope and limitations."
       ],
-      "blocker": "Lagrangian objective is not connected to a learner; OMS integration, empirical constraint calibration, and paper evaluation remain absent.",
-      "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "4d2e7094189725c44c5c7df16b4a87eb6e706b19",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T12:56:45Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "python -m pytest tests/test_constrained_mdp.py -q --basetemp .pytest-sl14-04: 6 passed.",
+        "python -m pytest tests/test_constrained_mdp.py tests/test_learning_iql.py -q: 16 passed.",
         "python -m ruff check src/financial_brain/learning/constrained_mdp.py tests/test_constrained_mdp.py: passed.",
         "python -m mypy src/financial_brain/learning/constrained_mdp.py: passed.",
         "git diff --check: passed."
       ],
-      "test_result": "Source audit: separate risk checks and tabular Bellman research math; no constrained-MDP training loop.",
-      "artifact_hash": "625a1dbf156421c8fb0e991d1540328da3df2e99c68adae60459c50a83fc3621",
+      "test_result": "The Lagrangian objective trains a research-only IQL learner over logged actions. Complete independent hard-governor results are required for all observed actions and blocked actions are removed after fitting regardless of reward. OMS execution permission remains a separate runtime gate. No prospective performance benefit or calibration is claimed.",
+      "artifact_hash": "2d7d4f6157f68cca062160475c5af2909d40cbc9b8738ec4ee29c53f13aed309",
       "acceptance_artifacts": [
         {
-          "sha256": "625a1dbf156421c8fb0e991d1540328da3df2e99c68adae60459c50a83fc3621",
-          "path": "docs/edge-program/SL-14-04-constrained-mdp-acceptance-2026-11-30.json"
+          "path": "docs/edge-program/SL-14-04-constrained-mdp-acceptance-2026-11-30.json",
+          "sha256": "2d7d4f6157f68cca062160475c5af2909d40cbc9b8738ec4ee29c53f13aed309"
         }
       ]
     },
@@ -25952,7 +25953,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T12:51:57Z",
+    "as_of_utc": "2026-11-30T12:56:45Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27155,13 +27156,13 @@
     ],
     "audited_count": 1198,
     "status_counts": {
-      "COMPLETE": 194,
-      "PARTIAL": 993,
+      "COMPLETE": 195,
+      "PARTIAL": 992,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "UNASSESSED": 180
     },
-    "verified_complete_count": 194,
+    "verified_complete_count": 195,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -27387,11 +27388,11 @@
       "tests/test_strategy_preregistration.py",
       "tests/test_strategy_redundancy.py"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items assessed; 194 COMPLETE, 993 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED."
+    "evidence_update": "Current snapshot: 1198 of 1378 items assessed; 195 COMPLETE, 992 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED."
   },
   "counts_by_status": {
-    "COMPLETE": 194,
-    "PARTIAL": 993,
+    "COMPLETE": 195,
+    "PARTIAL": 992,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "UNASSESSED": 180

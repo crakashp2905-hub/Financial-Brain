@@ -5,6 +5,9 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass
+from typing import Mapping
+
+from .iql import IQLReport, IQLTransition, fit_tabular_iql
 
 
 class ConstrainedMDPError(ValueError):
@@ -23,6 +26,102 @@ class ConstrainedStep:
     receipt_sha256: str
     research_only: bool = True
     promotion_authorized: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ConstrainedIQLTransition:
+    """Logged IQL transition with separately measured constraint cost and hard-gate evidence."""
+
+    state: str
+    action: str
+    economic_reward: float
+    risk_cost: float
+    risk_limit: float
+    next_state: str | None
+    terminal: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ConstrainedIQLReport:
+    learner: IQLReport
+    hard_risk_reasons: Mapping[tuple[str, str], tuple[str, ...]]
+    permitted_action_probabilities: Mapping[str, Mapping[str, float]]
+    lagrange_multiplier: float
+    report_sha256: str
+    research_only: bool = True
+    promotion_authorized: bool = False
+
+
+def fit_constrained_tabular_iql(
+    rows: tuple[ConstrainedIQLTransition, ...], *,
+    hard_risk_reasons: Mapping[tuple[str, str], tuple[str, ...]],
+    lagrange_multiplier: float,
+    gamma: float = 0.99,
+    expectile: float = 0.7,
+    temperature: float = 3.0,
+    max_advantage_weight: float = 100.0,
+    max_abs_reward: float = 1_000_000.0,
+    iterations: int = 100,
+) -> ConstrainedIQLReport:
+    """Fit IQL on a Lagrangian research reward, then apply independent hard-gate results.
+
+    The gate must supply one immutable reason tuple for every observed state/action pair.
+    A missing result fails closed. The learner cannot alter these reasons or authorize
+    actions; only actions with an empty external reason tuple retain policy probability.
+    """
+    if not isinstance(rows, tuple) or not rows or any(
+        not isinstance(row, ConstrainedIQLTransition) for row in rows
+    ):
+        raise ConstrainedMDPError("typed nonempty constrained transition tuple is required")
+    if (isinstance(lagrange_multiplier, bool) or not isinstance(lagrange_multiplier, (int, float))
+            or not math.isfinite(lagrange_multiplier) or lagrange_multiplier < 0):
+        raise ConstrainedMDPError("Lagrangian multiplier must be finite and nonnegative")
+    keys = {(row.state, row.action) for row in rows}
+    if not isinstance(hard_risk_reasons, Mapping) or set(hard_risk_reasons) != keys:
+        raise ConstrainedMDPError("independent hard-gate reasons are required for every logged action")
+    checked_reasons: dict[tuple[str, str], tuple[str, ...]] = {}
+    for key, reasons in hard_risk_reasons.items():
+        if (not isinstance(key, tuple) or len(key) != 2
+                or not isinstance(reasons, tuple)
+                or any(not isinstance(reason, str) or not reason.strip() for reason in reasons)):
+            raise ConstrainedMDPError("hard-gate evidence must map state/action pairs to reason tuples")
+        checked_reasons[key] = reasons
+
+    transformed: list[IQLTransition] = []
+    for row in rows:
+        step = constrained_mdp_step(
+            economic_reward=row.economic_reward, risk_cost=row.risk_cost,
+            risk_limit=row.risk_limit, lagrange_multiplier=float(lagrange_multiplier),
+        )
+        transformed.append(IQLTransition(row.state, row.action, step.research_objective,
+                                         row.next_state, row.terminal))
+    learner = fit_tabular_iql(
+        tuple(transformed), gamma=gamma, expectile=expectile, temperature=temperature,
+        max_advantage_weight=max_advantage_weight, max_abs_reward=max_abs_reward,
+        iterations=iterations,
+    )
+    permitted: dict[str, dict[str, float]] = {}
+    for state, probabilities in learner.policy_probabilities.items():
+        allowed = {action: probability for action, probability in probabilities.items()
+                   if not checked_reasons[(state, action)]}
+        total = math.fsum(allowed.values())
+        permitted[state] = ({action: probability / total for action, probability in allowed.items()}
+                            if total > 0 else {})
+    body = {
+        "schema": "fb.learning.constrained_tabular_iql.v1",
+        "learner_report_sha256": learner.report_sha256,
+        "lagrange_multiplier": float(lagrange_multiplier),
+        "hard_risk_reasons": [[state, action, list(reasons)]
+                               for (state, action), reasons in sorted(checked_reasons.items())],
+        "permitted_action_probabilities": {state: dict(sorted(policy.items()))
+                                           for state, policy in sorted(permitted.items())},
+        "research_only": True,
+        "promotion_authorized": False,
+    }
+    digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
+                                       allow_nan=False).encode()).hexdigest()
+    return ConstrainedIQLReport(learner, checked_reasons, permitted,
+                                float(lagrange_multiplier), digest)
 
 
 def constrained_mdp_step(*, economic_reward: float, risk_cost: float,
@@ -65,5 +164,6 @@ def update_lagrange_multiplier(*, current: float, observed_risk_cost: float,
     return min(maximum_multiplier, max(0.0, updated))
 
 
-__all__ = ["ConstrainedMDPError", "ConstrainedStep", "constrained_mdp_step",
+__all__ = ["ConstrainedIQLReport", "ConstrainedIQLTransition", "ConstrainedMDPError",
+           "ConstrainedStep", "constrained_mdp_step", "fit_constrained_tabular_iql",
            "update_lagrange_multiplier"]

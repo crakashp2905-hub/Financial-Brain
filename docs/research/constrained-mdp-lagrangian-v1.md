@@ -2,11 +2,17 @@
 
 `learning.constrained_mdp` computes an optimization-only objective
 `economic_reward - lambda * max(0, risk_cost - risk_limit)` and a projected
-dual-ascent update for `lambda`. A separate immutable `hard_risk_reasons`
-input controls action permission; the Lagrangian multiplier and objective can
-never clear a hard governor reason. The receipt cannot authorize promotion.
+dual-ascent update for `lambda`. `fit_constrained_tabular_iql` feeds that
+objective into the existing logged-support IQL learner. It requires an
+independently supplied, complete hard-governor result for every observed
+state/action. After fitting, only actions whose independent reason tuple is
+empty retain probability; if all actions are blocked, the eligible distribution
+is empty. A missing gate result fails closed. The Lagrangian multiplier and
+objective cannot clear a hard governor reason. Reports remain research-only
+and cannot authorize promotion.
 
-This arithmetic module is not connected to the OMS governor or a learner,
-does not calibrate the constrained cost or multiplier, and is not a safety
-control by itself. Production action permission must continue to come from the
-independent OMS/risk-gate path.
+The research adapter is not a substitute for the OMS governor and does not
+call the order gate itself. At order entry, production permission continues to
+come exclusively from the independent OMS/risk-gate path. Constraint definitions,
+multiplier schedules, and policy benefit still need prospective paper evaluation
+before any research finding is credible; neither model output authorizes trading.
