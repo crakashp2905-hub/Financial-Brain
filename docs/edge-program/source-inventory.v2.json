@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 993,
+  "source_count": 994,
   "sources": [
     {
       "capability_ids": [],
@@ -4632,7 +4632,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/approvals.py",
-      "source_sha256": "e0d264c5d6b84b568f41c3d826ac53550b0bb9c0d12f3132828429433fde4dc1",
+      "source_sha256": "9ce500e6752ddeccdac12649e301dc098f6d113999eda8fdeeab342e9a3add5a",
       "test_paths": []
     },
     {
@@ -6322,6 +6322,27 @@
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/operating_mode.py",
       "source_sha256": "78e52e5790f31c7b4d5f7796585142327e1c9760dbde41661cc389fe930f4bdf",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "approvals",
+        "dataclasses",
+        "datetime",
+        "decimal",
+        "hashlib",
+        "json",
+        "re",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/forward_edge/operational_authorization.py",
+      "source_sha256": "4413f2d758044be83cc1fb348fc48d069d96a71e47b2efcfea2f2cb94d55861b",
       "test_paths": []
     },
     {
@@ -18394,6 +18415,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 958,
-  "unassigned_role_count": 590
+  "unassessed_count": 959,
+  "unassigned_role_count": 591
 }

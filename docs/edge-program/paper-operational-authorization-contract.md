@@ -1,0 +1,17 @@
+# Paper session operational authorization
+
+`PaperOperationalPlan` is a frozen, exact-scope operational contract separate from strategy validation and performance scores. It binds a strategy code digest, capital-source identity and evidence digest, available and allocated INR, per-trade/daily/drawdown loss ceilings, freeze/session times, and an emergency runbook identity and digest. The required emergency sequence is to disable new entries, cancel working orders, reconcile positions, and require human review of exits.
+
+`authorize_paper_session` accepts only a valid, signed `PAPER_SESSION_OPERATIONS` receipt from `ApprovalReceiptStore` for the exact plan digest. The signature must be valid during the session and remain valid through session end. The plan must be frozen before its session, capital evidence must have been available by freeze time and remain fresh through session end, and requests outside the session fail closed. Risk bounds must satisfy per-trade loss <= daily loss <= drawdown <= allocated capital <= sourced available capital.
+
+This is a paper session authorization receipt, not a strategy quality decision, order ticket, or broker permission. It emits no order and cannot enable physical execution. A validation score is not an input to or substitute for this operational approval.
+
+## Current limitations
+
+- The gate is not wired into every `ForwardSessionRunner`, legacy paper, or options entry point; its presence alone does not enforce session authorization.
+- The capital source digest and emergency runbook digest are bound to the owner's signature but the gate does not independently retrieve or authenticate those underlying documents.
+- Emergency actions are declared and hashed, not automatically executed. A human still reviews exit actions; automated exit safety is unproven.
+- Trusted actor key enrollment/rotation and identity-provider assurance remain deployment responsibilities.
+- No physical broker orders or real-money activity are enabled or tested.
+
+Evidence: `src/financial_brain/forward_edge/operational_authorization.py`; `src/financial_brain/forward_edge/approvals.py::ApprovalReceiptStore`; `tests/test_operational_authorization.py`.

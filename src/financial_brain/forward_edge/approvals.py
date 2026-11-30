@@ -22,7 +22,7 @@ APPROVAL_KINDS = frozenset({
     "MICRO_RISK_BUDGET", "DISARM_RESET", "DATA_EXCLUSION_REVIEW", "HOLDOUT_ACCESS",
     "SCIENTIFIC_NOVELTY", "DATA_SOURCE_ENROLLMENT", "HIGH_RISK_DERIVATIVE",
     "STATISTICAL_THRESHOLD", "CAPITAL_CAP", "STRATEGY_FAMILY", "BROKER_FLAG",
-    "TRAINING_RISK_LIMIT_CHANGE", "BROKER_DRY_RUN",
+    "TRAINING_RISK_LIMIT_CHANGE", "BROKER_DRY_RUN", "PAPER_SESSION_OPERATIONS",
 })
 #: Actor identifiers that name software, not a person. Matched case-insensitively at the start of the id.
 _AGENT_ID = re.compile(r"^(agent|ai|llm|bot|claude|gpt|assistant|system|automation|cron|ci|script|model)([:/_\- ]|$)",

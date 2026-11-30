@@ -13309,12 +13309,29 @@
     {
       "id": "PA-18-11",
       "text": "Require explicit human approval, capital source, loss limits, freeze windows and exit emergency procedures separately from the algorithm's validation score.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "New signed operational authorization binds a frozen paper plan to capital-source identity/digest, hard loss caps, freeze/session windows and an emergency runbook/actions; the API accepts no strategy validation score and cannot emit broker orders.",
+        "Focused operational-auth, signed-human-review and offline preflight suites passed (17 tests); Ruff/mypy and generated inventories passed.",
+        "Acceptance artifact: D:/Finance-Brain/.worktrees/v3-sl03-02-learning-state-machine-20261129/docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json (SHA-256 56bee572dde79b0f93efd63d7f2c8ba5f883dfd246c0d953054d91273f5e86b0)."
+      ],
+      "blocker": "The gate is not enforced in every runner; capital/runbook content is not independently authenticated; emergency actions are recorded but not executed; deployed human identity/key lifecycle remains external.",
+      "last_audited_at_utc": "2026-11-30T16:15:02Z",
+      "commit": "pending package commit",
+      "test_evidence": [
+        "python -m pytest tests/test_operational_authorization.py tests/test_forward_edge_human_review.py tests/test_broker_dry_run.py -q --basetemp .pytest-operational-authorization-final: 17 passed.",
+        "Ruff and mypy passed on operational authorization and signed approval modules.",
+        "Capability ownership (40 contracts, 739 modules), 994-file source inventory, dependency graph and diff checks passed."
+      ],
+      "test_result": "Exact-scope signed paper authorization succeeds only within a frozen and currently evidenced session; missing/changed approval, stale capital evidence, invalid loss hierarchy, incomplete emergency actions and receipt tampering are blocked. The authorization is not yet connected to every session runner.",
+      "artifact_hash": "56bee572dde79b0f93efd63d7f2c8ba5f883dfd246c0d953054d91273f5e86b0",
+      "acceptance_artifacts": [
+        {
+          "path": "D:/Finance-Brain/.worktrees/v3-sl03-02-learning-state-machine-20261129/docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json",
+          "sha256": "56bee572dde79b0f93efd63d7f2c8ba5f883dfd246c0d953054d91273f5e86b0"
+        }
+      ]
     },
     {
       "id": "PA-18-12",
@@ -26776,6 +26793,7 @@
       "PA-18-07",
       "PA-18-08",
       "PA-18-09",
+      "PA-18-11",
       "PA-18-12",
       "PA-18-13",
       "PA-18-14",
@@ -27276,13 +27294,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1204,
+    "audited_count": 1205,
     "status_counts": {
       "COMPLETE": 203,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 990,
-      "UNASSESSED": 174
+      "PARTIAL": 991,
+      "UNASSESSED": 173
     },
     "verified_complete_count": 203,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27532,7 +27550,7 @@
     "COMPLETE": 203,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 990,
-    "UNASSESSED": 174
+    "PARTIAL": 991,
+    "UNASSESSED": 173
   }
 }
