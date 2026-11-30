@@ -238,3 +238,74 @@ class OMS:
                     pass                                   # the poll below records whatever the broker says
         self.poll()
         return self.cycle()
+
+    def cancel_paper_orders(self, client_ids: tuple[str, ...]) -> dict[str, tuple[str, str]]:
+        """Latch SAFE_HOLD for this paper account and return targeted journal states and chain hashes.
+
+        An unknown placement is looked up by client tag before cancellation is considered. A
+        cancellation request is never recorded as a completed cancellation; a later broker poll
+        must show a terminal state. The account-wide paper kill switch cancels all working paper
+        orders, because it is the atomic control that prevents concurrent new submissions. This
+        method refuses every non-paper broker adapter.
+        """
+        if self.live_broker or getattr(self.b, "name", "") != "paper":
+            raise PermissionError("rollback cancellation dispatch is restricted to the paper broker")
+        if (not client_ids or len(set(client_ids)) != len(client_ids)
+                or any(not isinstance(client_id, str) or not client_id.strip() for client_id in client_ids)):
+            raise ValueError("rollback requires distinct non-empty paper OMS client IDs")
+        if not self.j.verify().get("ok"):
+            raise RuntimeError("paper OMS journal must verify before rollback cancellation")
+        orders = {order.client_id: order for order in self.j.orders()}
+        missing = set(client_ids) - set(orders)
+        if missing:
+            raise ValueError(f"rollback paper order IDs are absent from the OMS journal: {sorted(missing)}")
+
+        # Latch the paper kill switch before any reconciliation/cancel work so a concurrent
+        # submit cannot slip in while rollback is being applied. It cancels the paper broker's
+        # working orders and remains tripped after the operation.
+        from . import killswitch as KS
+        KS.trip("paper strategy rollback", self.b, path=self.ks_path, journal=self.j)
+
+        # Resolve timed-out placements by broker tag before considering a cancel.
+        self.poll()
+        for client_id in client_ids:
+            order = self.j.get(client_id)
+            if order is None or order.state in M.TERMINAL:
+                continue
+            if order.state == M.NEW or order.state == M.AWAITING_APPROVAL:
+                self._save(M.advance(order, M.CANCELLED, reason="paper rollback before broker submission"),
+                           "ROLLBACK_CANCELED_BEFORE_SUBMISSION")
+                continue
+            if order.state == M.APPROVED:
+                # A crash may have happened between approval journaling and the broker response.
+                order = self._save(M.advance(order, M.UNKNOWN,
+                                             reason="rollback found an ambiguous broker acknowledgement"),
+                                   "ROLLBACK_ACK_UNKNOWN")
+            if order.state in M.LIVE and order.broker_id:
+                self.j.note("PAPER_ROLLBACK_CANCEL_REQUESTED",
+                            {"client_id": client_id, "broker_id": order.broker_id,
+                             "order_state": order.state},
+                            key=f"paper-rollback-cancel|{client_id}|{order.broker_id}")
+                try:
+                    self.b.cancel(order.broker_id)
+                except BrokerError as exc:
+                    self.j.note("PAPER_ROLLBACK_CANCEL_ERROR",
+                                {"client_id": client_id, "broker_id": order.broker_id,
+                                 "error_type": type(exc).__name__},
+                                key=f"paper-rollback-cancel-error|{client_id}|{order.broker_id}|{type(exc).__name__}")
+
+        # The broker's order book, not the cancel call's return, determines terminal state.
+        self.poll()
+        verification = self.j.verify()
+        if not verification.get("ok"):
+            raise RuntimeError("paper OMS journal failed verification after rollback cancellation")
+        results: dict[str, tuple[str, str]] = {}
+        for client_id in client_ids:
+            order = self.j.get(client_id)
+            row = self.j.con.execute(
+                "SELECT hash FROM oms_events WHERE client_id = ? ORDER BY seq DESC LIMIT 1", [client_id]
+            ).fetchone()
+            if order is None or row is None:
+                raise RuntimeError("paper OMS rollback result lacks a durable order event")
+            results[client_id] = (order.state, str(row[0]))
+        return results

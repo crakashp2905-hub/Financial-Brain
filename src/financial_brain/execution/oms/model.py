@@ -1,6 +1,7 @@
 """An order, and the only transitions it may take.
 
     NEW -> REJECTED_RISK                          the pre-trade gate refused it (terminal)
+    NEW -> CANCELLED                              a safety hold canceled it before submission
     NEW -> AWAITING_APPROVAL -> APPROVED          stage TICKET: a human approves each order
     NEW -> APPROVED                               stages SMALL_AUTO / SCALED
     AWAITING_APPROVAL -> CANCELLED                a human declined it, or the session ended
@@ -31,7 +32,7 @@ FILLED, REJECTED, CANCELLED, EXPIRED, NOT_FOUND = "FILLED", "REJECTED", "CANCELL
 
 BROKER_STATES = {OPEN, PARTIAL, FILLED, REJECTED, CANCELLED, EXPIRED}
 TRANSITIONS: dict[str, set[str]] = {
-    NEW: {REJECTED_RISK, AWAITING_APPROVAL, APPROVED},
+    NEW: {REJECTED_RISK, AWAITING_APPROVAL, APPROVED, CANCELLED},
     AWAITING_APPROVAL: {APPROVED, CANCELLED},
     APPROVED: {SUBMITTED, UNKNOWN, REJECTED, CANCELLED},
     SUBMITTED: BROKER_STATES,

@@ -8,7 +8,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Mapping
+from typing import Mapping, Protocol
 
 from financial_brain.forward_edge.approvals import (
     Approval,
@@ -27,10 +27,16 @@ class ChampionGovernanceError(ValueError):
     """Champion transition is unauthorized, unattested or conflicts with durable state."""
 
 
+class PaperRollbackOMS(Protocol):
+    """Narrow paper-only cancellation interface implemented by the durable OMS."""
+
+    def cancel_paper_orders(self, client_ids: tuple[str, ...]) -> Mapping[str, tuple[str, str]]: ...
+
+
 AUTO_ROLLBACK_TRIGGERS = frozenset({"DRIFT", "OUTAGE", "ACCOUNTING_MISMATCH", "MANUAL_PAUSE"})
 CHANGE_TYPES = frozenset({"PROMOTION", "DOWNGRADE", "HUMAN_EXCEPTION"})
 TERMINAL_ORDER_STATES = frozenset({
-    "CANCELED", "CANCELLED", "FILLED", "REJECTED", "EXPIRED", "NOT_FOUND",
+    "CANCELED", "CANCELLED", "FILLED", "REJECTED", "REJECTED_RISK", "EXPIRED", "NOT_FOUND",
 })
 NONTERMINAL_ORDER_STATES = frozenset({
     "UNKNOWN", "CANCEL_REQUESTED", "OPEN", "PARTIAL", "SUBMITTED",
@@ -323,6 +329,33 @@ class ChampionGovernanceStore:
                             evidence_manifest_sha256=evidence_sha256,
                             active_order_count=len(pending), unknown_order_count=unknown, now=now,
                             rollback_phase=phase, cancel_resolutions=resolutions)
+
+    def dispatch_pending_paper_cancellations(self, *, oms: PaperRollbackOMS,
+                                             transition_id_prefix: str, now: datetime) -> ChampionState:
+        """Dispatch staged IDs to the paper OMS, then bind each returned state to its journal hash.
+
+        The OMS method itself refuses non-paper brokers. Any exception leaves this governance
+        journal in SAFE_HOLD/CANCEL_PENDING so dispatch can be retried after restart.
+        """
+        current = self.state()
+        if current.rollback_phase != "CANCEL_PENDING" or not current.pending_cancel_order_ids:
+            raise ChampionGovernanceError("there are no pending paper OMS cancellations to dispatch")
+        if not transition_id_prefix.strip():
+            raise ChampionGovernanceError("rollback dispatch needs a transition ID prefix")
+        receipts = oms.cancel_paper_orders(current.pending_cancel_order_ids)
+        if not isinstance(receipts, Mapping) or set(receipts) != set(current.pending_cancel_order_ids):
+            raise ChampionGovernanceError("paper OMS cancellation results do not match the staged order IDs")
+        state = current
+        for index, order_id in enumerate(current.pending_cancel_order_ids):
+            receipt = receipts[order_id]
+            if (not isinstance(receipt, tuple) or len(receipt) != 2
+                    or not isinstance(receipt[0], str) or not isinstance(receipt[1], str)):
+                raise ChampionGovernanceError("paper OMS cancellation result is malformed")
+            order_state, journal_sha256 = receipt
+            state = self.resolve_rollback_order(
+                transition_id=f"{transition_id_prefix}:{index}:{order_id}",
+                order_id=order_id, state=order_state, evidence_sha256=journal_sha256, now=now)
+        return state
 
     def events(self) -> tuple[dict[str, object], ...]:
         rows = self._con.execute("SELECT sequence,event_sha256,event_json FROM champion_transitions ORDER BY sequence").fetchall()

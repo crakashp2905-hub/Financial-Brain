@@ -172,6 +172,31 @@ def test_unknown_order_absent_from_the_book_is_not_found_after_grace(env):
     assert not b.orders()                                            # terminal unknown is not resent implicitly
 
 
+def test_rollback_cancels_paper_orders_latches_kill_switch_and_returns_journal_hash(env):
+    oms, journal, broker, tmp = env
+    order = M.Order("rollback-paper-1", "s", "2026-10-13", "ABC", "NSE", M.BUY, 10, 99.0)
+    journal.record(order, "CREATED")
+    approved = M.advance(order, M.APPROVED)
+    journal.record(approved, "AUTO_APPROVED")
+    broker_id = broker.place(order)
+    submitted = M.advance(approved, M.SUBMITTED, broker_id=broker_id)
+    journal.record(submitted, "SUBMITTED")
+
+    result = oms.cancel_paper_orders((order.client_id,))
+    assert KS.load(tmp / "ks.json")["tripped"]
+    assert journal.get(order.client_id).state == M.CANCELLED
+    state, digest = result[order.client_id]
+    assert state == M.CANCELLED and len(digest) == 64
+    assert not broker.orders() or all(item.state == M.CANCELLED for item in broker.orders())
+
+
+def test_rollback_cancel_dispatch_refuses_nonpaper_broker(env):
+    oms, journal, broker, _ = env
+    broker.name = "kite"
+    with pytest.raises(PermissionError, match="paper broker"):
+        oms.cancel_paper_orders(("any-order",))
+
+
 # ------------------------------------------------------------------ gate
 
 def test_risk_gate_refusals(env):

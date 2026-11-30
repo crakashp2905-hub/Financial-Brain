@@ -12,6 +12,10 @@ from financial_brain.forward_edge.champion_governance import (
     ChampionPolicy,
 )
 from financial_brain.forward_edge.custody import Receipt, TrustRoot, receipt_message
+from financial_brain.execution.oms.broker import PaperBroker
+from financial_brain.execution.oms.engine import OMS
+from financial_brain.execution.oms.journal import Journal
+from financial_brain.execution.oms import model as OMSModel
 
 
 NOW = datetime(2026, 11, 16, 4, tzinfo=timezone.utc)
@@ -171,6 +175,41 @@ def test_live_release_pin_cannot_be_replaced_after_initialization(tmp_path):
     with pytest.raises(ChampionGovernanceError, match="immutable"):
         store.initialize(safe, now=NOW, live_release_sha256="d" * 64)
     store.close()
+
+
+def test_governance_rollback_dispatches_to_paper_oms_and_reconciles_terminal_state(tmp_path):
+    policy = ChampionPolicy("safe", "a" * 64, 0.01, 0.10)
+    governance = ChampionGovernanceStore(tmp_path / "champion.sqlite3")
+    initial = governance.initialize(policy, now=NOW, live_release_sha256="9" * 64)
+
+    journal = Journal(tmp_path / "paper-oms.duckdb")
+    broker = PaperBroker()
+    order = OMSModel.Order("paper-order-1", "s", "2026-11-16", "ABC", "NSE",
+                           OMSModel.BUY, 10, 100.0)
+    journal.record(order, "CREATED")
+    approved = OMSModel.advance(order, OMSModel.APPROVED)
+    journal.record(approved, "AUTO_APPROVED")
+    broker_id = broker.place(order)
+    submitted = OMSModel.advance(approved, OMSModel.SUBMITTED, broker_id=broker_id)
+    journal.record(submitted, "SUBMITTED")
+    paper_oms = OMS(journal, broker, verdicts={}, ks_path=tmp_path / "paper-killswitch.json",
+                    banned=frozenset())
+
+    pending = governance.automatic_rollback(
+        transition_id="rollback-dispatch", trigger="OUTAGE", now=NOW + timedelta(minutes=1),
+        active_order_count=1, unknown_order_count=0,
+        active_paper_order_ids=(order.client_id,))
+    assert pending.rollback_phase == "CANCEL_PENDING"
+    complete = governance.dispatch_pending_paper_cancellations(
+        oms=paper_oms, transition_id_prefix="rollback-oms", now=NOW + timedelta(minutes=2))
+    assert complete.rollback_phase == "COMPLETE"
+    assert complete.pending_cancel_order_ids == ()
+    assert not complete.entries_allowed and not complete.live_enabled
+    assert complete.live_release_sha256 == initial.live_release_sha256
+    assert journal.get(order.client_id).state == OMSModel.CANCELLED
+    assert governance.events()[-1]["evidence_manifest_sha256"]
+    journal.close()
+    governance.close()
 
 
 def test_transition_log_is_hash_chained_and_sqlite_immutable(tmp_path):

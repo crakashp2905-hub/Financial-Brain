@@ -333,9 +333,11 @@
       "owner_symbol": "ChampionGovernanceStore",
       "implementations": [
         "src/financial_brain/forward_edge/approvals.py",
-        "tests/test_forward_edge_champion_governance.py"
+        "src/financial_brain/execution/oms/engine.py",
+        "tests/test_forward_edge_champion_governance.py",
+        "tests/test_oms.py"
       ],
-      "boundary": "Hash-chained paper champion transitions pin the separate live-release digest. Rollback enters SAFE_HOLD, stages cancellation/reconciliation by paper-order ID, and blocks champion changes until every OMS resolution is terminal. The governance method submits no broker cancellation and does not enable live execution."
+      "boundary": "Hash-chained paper champion transitions pin the separate live-release digest. Rollback enters SAFE_HOLD and can dispatch staged IDs to the durable paper OMS, which trips the account-wide paper kill switch, reconciles by client tag, requests cancellation and requires broker-polled terminal state. The governance layer binds returned order states to journal-event digests but does not independently authenticate a substitute OMS implementation or wire drift/outage/accounting monitors. Physical broker writes remain disabled."
     },
     {
       "id": "forward_paper_oms",

@@ -3040,7 +3040,7 @@
       "owner_role_hint": "Execution",
       "parse_status": "ok",
       "source": "src/financial_brain/execution/oms/engine.py",
-      "source_sha256": "e4f3a099b1e77b60439bc5446bc5bc5074bea4b979034153d112ec111e825579",
+      "source_sha256": "0f84d4248794f0a41e100893aaa1787e0c5baa0b7b38f4349e5570a872f1d3f8",
       "test_paths": [
         "tests/test_oms.py",
         "tests/test_oms_shortfall_contract.py"
@@ -3137,7 +3137,7 @@
       "owner_role_hint": "Execution",
       "parse_status": "ok",
       "source": "src/financial_brain/execution/oms/model.py",
-      "source_sha256": "d2f9a2ae308815283747f92f0619ce1be0947b4c3af47e71042d9ebcfb659082",
+      "source_sha256": "828ca0ea069e8b26bf30162ec5294aaff7a1328a8a226658cc72774170c35caa",
       "test_paths": []
     },
     {
@@ -4947,7 +4947,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/champion_governance.py",
-      "source_sha256": "e6c43f49f3a460c491d463ac8ac49d6beb33d5814f4d2d4b29a97a299e24faf6",
+      "source_sha256": "5da361e3f009814ee6d3d6d543b2cfeb23496c2674e8e442032d9541d6125205",
       "test_paths": []
     },
     {
