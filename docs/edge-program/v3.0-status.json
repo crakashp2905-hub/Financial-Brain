@@ -20060,17 +20060,28 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/learning/risk_distribution.py",
-        "src/financial_brain/learning/trajectory.py",
-        "src/financial_brain/risk/sizing.py"
+        "src/financial_brain/learning/uncertainty_sizing.py subtracts costs from bootstrap/stress bounds, abstains on weak net lower bound or exhausted budget, and caps fractional size by stress loss.",
+        "tests/test_uncertainty_sizing.py: 7 passed, covering sizing, abstention, no-budget, bounds and invalid inputs.",
+        "docs/research/uncertainty-aware-sizing-v1.md records units/horizon assumptions and limitations.",
+        "docs/edge-program/SL-14-07-uncertainty-sizing-acceptance-2026-11-30.json records partial acceptance."
       ],
-      "blocker": "No policy-level uncertainty abstention or fractional-size study based on bootstrap and stress intervals.",
-      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
-      "commit": "73a7d8f4",
+      "blocker": "Bootstrap/stress bounds and costs are not sourced/calibrated; portfolio correlation, discrete-lot sizing, allocator wiring, and prospective evaluation remain absent.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "f87b1258524297178244a9b7ec62ad09186b1006",
       "test_evidence": [
-        "Source audit: uncertainty primitives and risk sizing are disconnected; no bootstrap/stress interval abstention experiment."
+        "python -m pytest tests/test_uncertainty_sizing.py -q --basetemp .pytest-sl14-07: 7 passed.",
+        "python -m ruff check src/financial_brain/learning/uncertainty_sizing.py tests/test_uncertainty_sizing.py: passed.",
+        "python -m mypy src/financial_brain/learning/uncertainty_sizing.py: passed.",
+        "git diff --check: passed."
       ],
-      "test_result": "Source audit: uncertainty primitives and risk sizing are disconnected; no bootstrap/stress interval abstention experiment."
+      "test_result": "Source audit: uncertainty primitives and risk sizing are disconnected; no bootstrap/stress interval abstention experiment.",
+      "artifact_hash": "5938bb0505f66e485558b9cc43437745a19763fb3b64934a5022fde1a8850647",
+      "acceptance_artifacts": [
+        {
+          "sha256": "5938bb0505f66e485558b9cc43437745a19763fb3b64934a5022fde1a8850647",
+          "path": "docs/edge-program/SL-14-07-uncertainty-sizing-acceptance-2026-11-30.json"
+        }
+      ]
     },
     {
       "id": "SL-14-08",
