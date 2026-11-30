@@ -11,11 +11,13 @@ from financial_brain.forward_edge.champion_challenger import (
 
 
 def _pnl(gross, *, capital=100_000, costs=10, source="a", schedule="b",
-         snapshot="c", refusal="d"):
+         snapshot="c", refusal="d", outcome_status="CLOSED", mark=None):
     snapshot_hash = snapshot if len(snapshot) == 64 else snapshot * 64
     refusal_hash = refusal if len(refusal) == 64 else refusal * 64
-    return CostedPnl(capital, gross, 0, costs, 0, 0, 0, 0, source * 64, schedule * 64,
-                     snapshot_hash, refusal_hash)
+    amounts = ((None, None, None, None, None, None, None)
+               if outcome_status == "UNRESOLVED" else (gross, 0, costs, 0, 0, 0, 0))
+    return CostedPnl(capital, *amounts, source * 64, schedule * 64,
+                     snapshot_hash, refusal_hash, outcome_status, mark)
 
 
 def _rows(count=60, *, mismatch_capital=False, strong=True):
@@ -109,3 +111,64 @@ def test_costed_performance_uses_all_fees_and_requires_source_hashes():
     assert _pnl(100, costs=150).net_return < 0
     with pytest.raises(ChampionComparisonError, match="cost schedule source"):
         CostedPnl(100, 10, 0, 1, 0, 0, 0, 0, "a" * 64, "bad", "c" * 64, "d" * 64)
+
+
+def test_cash_days_remain_in_the_paired_denominator():
+    rows = list(_rows())
+    row = rows[0]
+    rows[0] = ComparisonSession(row.session,
+                                _pnl(0, costs=0, source="c", snapshot=f"{100:064x}", outcome_status="CASH"),
+                                {candidate: _pnl(0, costs=0, source=source, snapshot=f"{100:064x}",
+                                                outcome_status="CASH")
+                                 for candidate, source in (("challenger-positive", "d"),
+                                                           ("challenger-weak", "e"))})
+    report = _compare(tuple(rows))
+    assert report.sessions == report.paired_sessions == 60
+    assert dict(report.cash_session_counts) == {"champion-v3": 1,
+                                                "challenger-positive": 1,
+                                                "challenger-weak": 1}
+
+
+def test_unresolved_positions_stay_in_report_and_withhold_inference_authority():
+    rows = list(_rows())
+    row = rows[0]
+    rows[0] = ComparisonSession(row.session,
+                                _pnl(0, source="c", snapshot=f"{100:064x}",
+                                     outcome_status="UNRESOLVED"),
+                                row.challengers)
+    report = _compare(tuple(rows))
+    assert report.sessions == 60
+    assert report.paired_sessions == 59
+    assert report.unresolved_session_ids == (row.session.isoformat(),)
+    assert dict(report.unresolved_by_strategy) == {"champion-v3": 1,
+                                                   "challenger-positive": 0,
+                                                   "challenger-weak": 0}
+    assert report.status == "INCOMPLETE_UNRESOLVED_POSITIONS"
+    assert not report.promotion_allowed
+
+
+def test_open_position_requires_a_mark_digest_and_is_counted_with_mark_evidence():
+    rows = list(_rows())
+    row = rows[0]
+    snapshot = f"{100:064x}"
+    rows[0] = ComparisonSession(
+        row.session,
+        _pnl(100, source="c", snapshot=snapshot, outcome_status="MARKED_OPEN", mark="f" * 64),
+        {candidate: _pnl(100, source=source, snapshot=snapshot,
+                         outcome_status="MARKED_OPEN", mark="f" * 64)
+         for candidate, source in (("challenger-positive", "d"), ("challenger-weak", "e"))},
+    )
+    report = _compare(tuple(rows))
+    assert report.paired_sessions == 60
+    assert all(status == "MARKED_OPEN" and mark == "f" * 64
+               for session, _, status, mark in report.position_outcomes if session == row.session.isoformat())
+    with pytest.raises(ChampionComparisonError, match="require a mark source SHA-256"):
+        _pnl(100, outcome_status="MARKED_OPEN")
+
+
+def test_unresolved_or_cash_rows_cannot_smuggle_invented_returns():
+    with pytest.raises(ChampionComparisonError, match="unresolved outcomes cannot carry invented P&L"):
+        CostedPnl(100, 10, 0, 0, 0, 0, 0, 0, "a" * 64, "b" * 64,
+                  "c" * 64, "d" * 64, "UNRESOLVED")
+    with pytest.raises(ChampionComparisonError, match="cash sessions must record zero"):
+        _pnl(100, outcome_status="CASH")
