@@ -151,6 +151,9 @@ def test_timeout_becomes_unknown_then_found_by_tag(env):
     b.timeout_next = 1
     o = _submit(oms)
     assert j.get(o.client_id).state == M.UNKNOWN
+    retry = _submit(oms)                                             # exact retry is the same durable intent
+    assert retry.client_id == o.client_id and retry.state == M.UNKNOWN
+    assert len(b.orders()) == 1                                     # no second broker placement
     oms.poll()
     assert j.get(o.client_id).state == M.FILLED                    # found by its tag, never re-sent
     assert len(b.orders()) == 1
@@ -164,6 +167,9 @@ def test_unknown_order_absent_from_the_book_is_not_found_after_grace(env):
     for _ in range(EN.UNKNOWN_GRACE):
         oms.poll()
     assert j.get(o.client_id).state == M.NOT_FOUND
+    retry = _submit(oms)
+    assert retry.client_id == o.client_id and retry.state == M.NOT_FOUND
+    assert not b.orders()                                            # terminal unknown is not resent implicitly
 
 
 # ------------------------------------------------------------------ gate
