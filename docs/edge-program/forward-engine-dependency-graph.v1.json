@@ -22,6 +22,7 @@
       "financial_brain.forward_edge.operating_mode",
       "financial_brain.forward_edge.order_journal",
       "financial_brain.forward_edge.paper_accounting",
+      "financial_brain.forward_edge.performance_report",
       "financial_brain.forward_edge.persistent_killswitch",
       "financial_brain.forward_edge.provenance",
       "financial_brain.forward_edge.quote_archive",
@@ -30,12 +31,14 @@
       "financial_brain.forward_edge.session_runner",
       "financial_brain.forward_edge.session_state",
       "financial_brain.forward_edge.simulator_invariants",
+      "financial_brain.forward_edge.transaction_cost_attribution",
       "financial_brain.forward_edge.venue_calendar",
       "financial_brain.kernel.clock",
       "financial_brain.kernel.events",
       "financial_brain.kernel.ledger",
       "financial_brain.kernel.oms",
       "financial_brain.kernel.units",
+      "financial_brain.learning.risk_model_guard",
       "financial_brain.portfolio.canonical_ledger",
       "financial_brain.portfolio.durable_reservations",
       "financial_brain.portfolio.execution_evidence"
@@ -248,6 +251,10 @@
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.forward_edge.performance_report"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.forward_edge.persistent_killswitch"
     },
     {
@@ -276,6 +283,10 @@
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.forward_edge.transaction_cost_attribution"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.forward_edge.venue_calendar"
     },
     {
@@ -288,11 +299,19 @@
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.learning.risk_model_guard"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.portfolio.canonical_ledger"
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.portfolio.durable_reservations"
+    },
+    {
+      "source": "financial_brain.forward_edge.transaction_cost_attribution",
+      "target": "financial_brain.forward_edge.market_events"
     },
     {
       "source": "financial_brain.ingest.kite_minute",
@@ -480,6 +499,6 @@
     "financial_brain.forward_edge.quote_archive",
     "financial_brain.kernel.units"
   ],
-  "source_count": 879,
-  "source_tree_sha256": "e56c4addc2798917b5a72383695bb8b2d0a52576a9c0ff305311c0a8f240531c"
+  "source_count": 993,
+  "source_tree_sha256": "deb3109c5372889f210f6f86237c0bf215fdaf80569fdd3cb19122477784aa3a"
 }
