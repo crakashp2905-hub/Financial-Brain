@@ -72,6 +72,33 @@ def cmd_learning_audit(args) -> int:
     return 0 if result["status"] == "READY" else 1
 
 
+def cmd_registry_compare(args: argparse.Namespace) -> int:
+    """Compare two registered policies from a frozen paired-session input file."""
+    from pathlib import Path
+
+    from .learning.policy_compare import PolicyComparisonError, compare_registered_policies
+
+    try:
+        report = compare_registered_policies(Path(args.registry), Path(args.comparison))
+        rendered = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False,
+                              allow_nan=False) + "\n"
+        if args.output:
+            output = Path(args.output)
+            if output.resolve() in {Path(args.registry).resolve(), Path(args.comparison).resolve()}:
+                raise ValueError("report output must not overwrite the registry or comparison input")
+            output.parent.mkdir(parents=True, exist_ok=True)
+            temporary = output.with_name(output.name + ".tmp")
+            temporary.write_text(rendered, encoding="utf-8", newline="\n")
+            temporary.replace(output)
+        else:
+            print(rendered, end="")
+        return 0
+    except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError,
+            PolicyComparisonError) as exc:
+        print(f"policy comparison failed: {exc}", file=sys.stderr)
+        return 2
+
+
 def cmd_trader_core(args) -> int:
     """Read-only integrated status of the trader's saved research artifacts."""
     from .interfaces.trader_core import status
@@ -3198,6 +3225,15 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--repo", default=".", help="repository root (default: current directory)")
     a.add_argument("--json", action="store_true", help="emit the full machine-readable audit result")
     a.set_defaults(fn=cmd_learning_audit)
+    g = sub.add_parser("registry", help="inspect registered learning-policy evidence")
+    registry_sub = g.add_subparsers(dest="registry_action", required=True)
+    compare = registry_sub.add_parser(
+        "compare", help="compare registered policies on a frozen paired cohort")
+    compare.add_argument("--registry", required=True, help="append-only policy registry SQLite path")
+    compare.add_argument("--comparison", required=True,
+                         help="fb.policy-comparison-input.v1 JSON with paired sessions and protocol")
+    compare.add_argument("--output", help="write the hashed evidence report without modifying inputs")
+    compare.set_defaults(fn=cmd_registry_compare)
     g = sub.add_parser("trader-core", help="read-only integrated trader research status")
     g.add_argument("--limit", type=int, default=20)
     g.set_defaults(fn=cmd_trader_core)
