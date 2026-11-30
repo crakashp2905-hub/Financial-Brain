@@ -19842,13 +19842,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "No conservative improvement gate compares lower confidence bounds against costs/evaluation error and falls back to champion/CASH."
+        "src/financial_brain/learning/conservative_improvement.py accepts a challenger only when its uncertainty-adjusted lower bound strictly exceeds cost plus evaluation-error bound; otherwise selects champion or CASH.",
+        "tests/test_conservative_improvement.py: 9 passed, including acceptance/rejection, equality, both fallback paths and invalid values.",
+        "docs/research/conservative-improvement-gate-v1.md documents the calculation and input provenance limitation.",
+        "docs/edge-program/SL-13-17-conservative-improvement-acceptance-2026-11-30.json records implementation and remaining integration."
       ],
-      "blocker": "No conservative policy evaluation gate.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "Estimate, standard error, cost and evaluation-error evidence are not independently calibrated/authenticated or connected to trainer/champion orchestration; no prospective market evaluation exists.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "d6aac50d8fb29de6626df8acc81d77f6b6c1f1e6",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_conservative_improvement.py -q --basetemp .pytest-sl13-17: 9 passed.",
+        "python -m ruff check src/financial_brain/learning/conservative_improvement.py tests/test_conservative_improvement.py: passed.",
+        "python -m mypy src/financial_brain/learning/conservative_improvement.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "c455e84507cb60a7368a6ad00a37ac0275698cfdb549f037eeabc0197ca3b80c",
+      "acceptance_artifacts": [
+        {
+          "sha256": "c455e84507cb60a7368a6ad00a37ac0275698cfdb549f037eeabc0197ca3b80c",
+          "path": "docs/edge-program/SL-13-17-conservative-improvement-acceptance-2026-11-30.json"
+        }
       ]
     },
     {
