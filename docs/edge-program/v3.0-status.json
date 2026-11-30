@@ -17560,12 +17560,32 @@
     {
       "id": "SL-09-06",
       "text": "Separate new information sources from new transforms of identical candle patterns; record whether marginal information actually exists.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "Feature lineage keeps raw source-manifest identity separate from transformation identity and classifies duplicate features, new transforms over the same source, and new information sources.",
+        "A paired incumbent-versus-candidate evaluator records marginal squared-error gain on chronological held-out folds with model training cutoff, decision, feature-availability, and outcome timestamps.",
+        "Evidence is hash-bound to outcome data, both model artifacts, and the frozen evaluation protocol; a Newey-West interval distinguishes EXISTS, NOT_DETECTED, and INCONCLUSIVE.",
+        "Temporal leakage and discontiguous folds are rejected. This is a predictive-information diagnostic, not a causal or profitability claim, and does not replace costs or multiple-testing gates.",
+        "Acceptance artifact: docs/edge-program/SL-09-06-marginal-information-acceptance-2026-11-30.json"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T02:59:52Z",
+      "commit": "13a3cabf161fdd00f5a49150c5530a6741f5787f",
+      "test_evidence": [
+        "python -m pytest -q tests/test_strategy_information_novelty.py: 4 passed in 2.62s",
+        "python -m ruff check src/financial_brain/research/strategy_information_novelty.py tests/test_strategy_information_novelty.py: passed",
+        "python -m mypy src/financial_brain/research/strategy_information_novelty.py: passed",
+        "git diff --check: passed"
+      ],
+      "test_result": "Chronological held-out paired loss evaluation is hash-bound and fail-closed on temporal leakage, with distinct positive, negative, and inconclusive states.",
+      "artifact_hash": "b672da567be9fbfedf3924a6596c3b396d1c4921cf3b91eb38552c2994bf1a2c",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-09-06-marginal-information-acceptance-2026-11-30.json",
+          "sha256": "b672da567be9fbfedf3924a6596c3b396d1c4921cf3b91eb38552c2994bf1a2c"
+        }
+      ]
     },
     {
       "id": "SL-09-07",
@@ -24596,7 +24616,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T02:53:19Z",
+    "as_of_utc": "2026-11-30T02:59:52Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25471,6 +25491,7 @@
       "SL-09-03",
       "SL-09-04",
       "SL-09-05",
+      "SL-09-06",
       "SL-10-01",
       "SL-10-02",
       "SL-10-03",
@@ -25784,15 +25805,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1185,
+    "audited_count": 1186,
     "status_counts": {
-      "UNASSESSED": 193,
-      "NOT_STARTED": 4,
+      "COMPLETE": 154,
       "PARTIAL": 1021,
-      "COMPLETE": 153,
-      "EXTERNAL_BLOCKED": 7
+      "UNASSESSED": 192,
+      "EXTERNAL_BLOCKED": 7,
+      "NOT_STARTED": 4
     },
-    "verified_complete_count": 153,
+    "verified_complete_count": 154,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -25991,12 +26012,12 @@
       "docs/edge-program/SL-09-04-family-search-budget-acceptance-2026-11-30.json",
       "docs/research/strategy-family-search-budget-v1.md"
     ],
-    "evidence_update": "Current snapshot: 1185 of 1378 items audited; 153 COMPLETE, 1021 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 193 UNASSESSED. SL-09-05 now enforces canonical source-family diversity across eight implemented domains; data coverage and point-in-time limits are documented."
+    "evidence_update": "Current snapshot: 1186 of 1378 items audited; 154 COMPLETE, 1021 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 192 UNASSESSED. SL-09-06 records raw-source versus transform novelty and evidence-bound incremental out-of-sample predictive information; it does not certify strategy profitability."
   },
   "counts_by_status": {
-    "COMPLETE": 153,
+    "COMPLETE": 154,
     "PARTIAL": 1021,
-    "UNASSESSED": 193,
+    "UNASSESSED": 192,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4
   }
