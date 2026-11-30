@@ -18151,15 +18151,29 @@
       "id": "SL-10-09",
       "text": "Implement deterministic buy/hold/sell threshold policy plus fixed stop/target/time-stop for exact apples-to-apples baseline.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Versioned exit rules and historical exit replay support stop/target/time behavior; no deterministic buy/hold/sell threshold policy benchmark is registered and run through a shared simulator."
+        "src/financial_brain/learning/baselines.py::BuyHoldSellStopBaseline implements deterministic buy/sell thresholds, fixed stop/target/time exits, exit precedence, explicit abstain/hold reasons, and long-only handling.",
+        "run_baseline_episode sends the policy through the shared caller-supplied simulator stepper; end-to-end test covers target entry/exit and after-cost reward on that interface.",
+        "docs/research/buy-hold-sell-stop-baseline-v1.md records frozen inputs, point-in-time constraints, exit precedence, shared-stepper cost responsibility, and limitations.",
+        "Acceptance artifact: docs/edge-program/SL-10-09-buy-hold-sell-fixed-exit-acceptance-2026-11-30.json (SHA-256 a1fc1312bf6e14635f4e3787aff996e8b1264abc53c4cc743084a256697369dc)"
       ],
-      "blocker": "No exact apples-to-apples policy baseline harness.",
-      "last_audited_at_utc": "2026-11-24T18:34:00Z",
-      "commit": "f86c6beb",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "1787988509f1d59437ef6a44f0fbbcbc11d19241",
       "test_evidence": [
-        "Source audit of forecasting nulls, walk-forward calibration, ensemble comparison, trade-admissibility and champion/trial governance; no baseline-wave integration test found."
+        "python -m pytest -q tests/test_learning_baselines.py: 7 passed in 3.11s.",
+        "python -m ruff check src/financial_brain/learning/baselines.py tests/test_learning_baselines.py: passed.",
+        "python -m mypy src/financial_brain/learning/baselines.py: passed.",
+        "git diff --check: passed."
+      ],
+      "test_result": "Deterministic threshold entry and fixed stop, target, time, and signal exits are validated, including an entry-to-target episode using the shared paper stepper. This is implementation evidence only; it does not establish profitable edge.",
+      "artifact_hash": "a1fc1312bf6e14635f4e3787aff996e8b1264abc53c4cc743084a256697369dc",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-10-09-buy-hold-sell-fixed-exit-acceptance-2026-11-30.json",
+          "sha256": "a1fc1312bf6e14635f4e3787aff996e8b1264abc53c4cc743084a256697369dc"
+        }
       ]
     },
     {
@@ -26139,13 +26153,13 @@
     ],
     "audited_count": 1198,
     "status_counts": {
-      "COMPLETE": 169,
+      "COMPLETE": 170,
+      "PARTIAL": 1017,
+      "UNASSESSED": 180,
       "EXTERNAL_BLOCKED": 7,
-      "NOT_STARTED": 4,
-      "PARTIAL": 1018,
-      "UNASSESSED": 180
+      "NOT_STARTED": 4
     },
-    "verified_complete_count": 169,
+    "verified_complete_count": 170,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -26344,11 +26358,11 @@
       "docs/edge-program/SL-09-04-family-search-budget-acceptance-2026-11-30.json",
       "docs/research/strategy-family-search-budget-v1.md"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 169 COMPLETE, 1018 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-10-08 now has a risk-gated threshold forecast paper baseline that defaults to cash."
+    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 170 COMPLETE, 1017 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-10-09 adds a deterministic fixed-exit policy on the shared paper stepper."
   },
   "counts_by_status": {
-    "COMPLETE": 169,
-    "PARTIAL": 1018,
+    "COMPLETE": 170,
+    "PARTIAL": 1017,
     "UNASSESSED": 180,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4

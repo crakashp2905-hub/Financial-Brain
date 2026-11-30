@@ -1,0 +1,25 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-10-09",
+  "assessment": "COMPLETE",
+  "feature_commit": "17879885",
+  "delivered": [
+    "Added a deterministic long-only buy/hold/sell threshold policy with fixed quantity, explicit point-in-time signal/price/entry/held-bar features, and versioned stop-loss, take-profit, time-stop, and sell-threshold exits.",
+    "Runs through the shared baseline episode/stepper interface; the end-to-end fixture enters and exits on a fixed target using the same simulator interface, with realized reward and costs supplied by the stepper.",
+    "Documented exit precedence, missing-data behavior, point-in-time inputs, cost responsibility, and the absence of profitability claims."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_learning_baselines.py",
+    "result": "7 passed in 3.11s",
+    "ruff": "python -m ruff check src/financial_brain/learning/baselines.py tests/test_learning_baselines.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/baselines.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Exercises threshold entry, cash/hold outcomes, fixed stop, target, time stop, sell threshold, typed exit validation, and entry-to-target lifecycle through the shared paper simulator stepper."
+  },
+  "file_sha256": {
+    "src/financial_brain/learning/baselines.py": "9ee8c0e403fff6a84246a87a913a41dcc10f2ad3034e6e06cf3ba421f86b3205",
+    "tests/test_learning_baselines.py": "5137cbb237ee0ca25ba8330da0d8609c8547c803afbe5389491e3b47c34faef2",
+    "docs/research/buy-hold-sell-stop-baseline-v1.md": "6ebc629b9f0c9ec0e861a14cbf77cbb62b4297c2bda4219724786baad42829fa"
+  },
+  "remaining": []
+}
