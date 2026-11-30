@@ -231,6 +231,31 @@ class PolicyRegistry:
                       occurred_at: datetime, artifact: tuple[str, str] | None) -> bool:
         self._con.execute("BEGIN IMMEDIATE")
         try:
+            prior_row = self._con.execute(
+                "SELECT event_json FROM policy_events WHERE event_id=?", [event_id]
+            ).fetchone()
+            if prior_row is not None:
+                try:
+                    prior_event = json.loads(prior_row[0])
+                except (TypeError, json.JSONDecodeError) as exc:
+                    raise PolicyRegistryError("existing event ID has an invalid journal body") from exc
+                same_request = all(prior_event.get(key) == value for key, value in {
+                    "event_id": event_id,
+                    "policy_id": policy_id,
+                    "status": status,
+                    "actor_id": actor_id,
+                    "actor_type": actor_type,
+                    "reason": reason,
+                    "evidence_sha256": evidence_sha256,
+                    "approval_sha256": approval_sha256,
+                    "occurred_at": occurred_at.isoformat(),
+                }.items())
+                if artifact is not None:
+                    same_request = same_request and prior_event.get("artifact_sha256") == artifact[0]
+                if same_request:
+                    self._con.rollback()
+                    return False
+                raise PolicyRegistryError("event ID is immutable and already belongs to another event")
             if artifact is not None:
                 existing = self._con.execute(
                     "SELECT artifact_sha256,artifact_json FROM policy_artifacts WHERE policy_id=?",

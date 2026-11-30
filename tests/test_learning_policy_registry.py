@@ -61,6 +61,19 @@ def test_state_machine_blocks_generator_promotion_and_requires_human_review(tmp_
         with pytest.raises(PolicyRegistryError, match="generators"):
             _transition(registry, "OOS_PASSED", event="e1", actor="agent:research", actor_type="GENERATOR")
         _transition(registry, "OOS_PASSED", event="e1")
+        retry = registry.transition(
+            "policy-1", status="OOS_PASSED", event_id="e1", actor_id="eval:1",
+            reason="record OOS_PASSED", actor_type="EVALUATOR", evidence_sha256=_hash(30),
+            occurred_at=NOW + timedelta(minutes=1),
+        )
+        assert retry is False
+        with pytest.raises(PolicyRegistryError, match="event ID is immutable"):
+            registry.transition(
+                "policy-1", status="OOS_PASSED", event_id="e1", actor_id="eval:1",
+                reason="changed retry", actor_type="EVALUATOR", evidence_sha256=_hash(30),
+                occurred_at=NOW + timedelta(minutes=1),
+            )
+        assert len(registry.events("policy-1")) == 2
         _transition(registry, "SHADOW", event="e2")
         _transition(registry, "FORWARD_UNPROVEN", event="e3")
         with pytest.raises(PolicyRegistryError, match="human reviewer"):
