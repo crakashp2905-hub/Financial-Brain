@@ -1,0 +1,25 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-08-09",
+  "assessment": "COMPLETE",
+  "feature_commit": "0e5714289bcf79b06309ee23f0853797a58c220b",
+  "delivered": [
+    "Added an effective-dated, market/instrument-scoped cost schedule with source hash, required per-side brokerage/exchange/regulatory/tax/spread/slippage/impact components and fixed fee bounds.",
+    "Computes a conservative two-sided cost upper bound, optimistic-horizon gross edge cap, minimum tradable bars, per-session maximum turnover rate, INR cost estimate and per-side ADV participation.",
+    "Rejects cost-dominated, capacity-breaching, too-fast-turnover and multiply-invalid concepts; missing or wrong-scope schedules remain INCOMPLETE_INPUTS.",
+    "No Indian fees/taxes are hard-coded; PASS_ASSUMPTIONS_ONLY does not claim fills, profitability or actual P&L."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_strategy_cost_preflight.py -q",
+    "result": "4 passed",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_cost_preflight.py tests/test_strategy_cost_preflight.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_cost_preflight.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_cost_preflight.py": "48e85b553595c446be45756744e376318a899c816e09c0df3944adf8d9318979",
+    "tests/test_strategy_cost_preflight.py": "d1263e2f0c62b70cf242f4c89e76c86169faf06ec8cc03ab73513f83612db5c1",
+    "docs/research/strategy-cost-preflight-v1.md": "733b9f238cc7e9800e6df1fe6ec88ec8f82731419a8b8ad95a0e4265b1b7db9a"
+  },
+  "remaining": []
+}
