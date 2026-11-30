@@ -19478,13 +19478,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "The deterministic Bellman module provides table operations only; separate value/policy/target/support modules, optimizer state and seeded gradient learner do not exist."
+        "src/financial_brain/learning/offline_rl_components.py separates value, target, support and policy types with typed gradients, Adam moments, global norm clipping, and deterministic seeded initialization.",
+        "tests/test_offline_rl_components.py verifies separation, action masks, policy support, Adam updates, clipping, deterministic initialization, and invalid states: 6 passed.",
+        "docs/research/offline-rl-component-boundaries-v1.md documents current component boundaries and lack of trainer integration.",
+        "docs/edge-program/SL-13-04-offline-rl-component-boundaries-acceptance-2026-11-30.json records verified implementation and remaining integration."
       ],
-      "blocker": "No trainable offline RL architecture.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "Tabular component types are not wired into IQL/target-Q trainers; neural module, optimizer, checkpoint, and market-data integration remain absent.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "9561cd930cbf95ead5ab9e9f2bba28249bb7ccbc",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_offline_rl_components.py -q --basetemp .pytest-sl13-04-recheck: 6 passed.",
+        "python -m ruff check src/financial_brain/learning/offline_rl_components.py tests/test_offline_rl_components.py: passed.",
+        "python -m mypy src/financial_brain/learning/offline_rl_components.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "fa1d47a158ebbf42dca50e523637c24224bc01843bbac0663009f9039d70bfba",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-13-04-offline-rl-component-boundaries-acceptance-2026-11-30.json",
+          "sha256": "fa1d47a158ebbf42dca50e523637c24224bc01843bbac0663009f9039d70bfba"
+        }
       ]
     },
     {
