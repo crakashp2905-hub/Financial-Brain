@@ -130,7 +130,8 @@ class DayEngine:
     def __init__(self, day: str, *, account: float = ACCOUNT_INR, risk: float = RISK_PER_TRADE,
                  costs: CostModel | None = None, strategies=STRATEGIES, half_spread: dict | None = None,
                  rules: dict[str, StrategyRule] | None = None,
-                 require_observed_quote: bool = False):
+                 require_observed_quote: bool = False, max_daily_loss_inr: float | None = None,
+                 max_drawdown_inr: float | None = None):
         self.day = day
         self.account = account
         self.risk = risk
@@ -138,6 +139,18 @@ class DayEngine:
         self.strategies = tuple(strategies)
         self.rules = dict(rules or {})
         self.require_observed_quote = require_observed_quote
+        for name, value in (("max_daily_loss_inr", max_daily_loss_inr),
+                            ("max_drawdown_inr", max_drawdown_inr)):
+            if value is not None and (not isinstance(value, (int, float)) or value <= 0
+                                      or not float(value) < float("inf")):
+                raise EngineError(f"{name} must be finite and positive")
+        if (max_daily_loss_inr is not None and max_drawdown_inr is not None
+                and max_daily_loss_inr > max_drawdown_inr):
+            raise EngineError("daily loss limit cannot exceed the drawdown limit")
+        self.max_daily_loss_inr = float(max_daily_loss_inr) if max_daily_loss_inr is not None else None
+        self.max_drawdown_inr = float(max_drawdown_inr) if max_drawdown_inr is not None else None
+        self.entries_halted_reason: str | None = None
+        self.entries_enabled = True
         unknown = set(self.strategies) - set(STRATEGIES) - set(self.rules)
         if unknown:
             raise EngineError(f"unregistered paper strategies: {', '.join(sorted(unknown))}")
@@ -188,8 +201,9 @@ class DayEngine:
             if why:
                 if self._close(t, ts, price, why):
                     changed.append(t)
+        self._update_loss_latch()
         clock = ts.time()
-        if OR_END <= clock <= TRIGGER_END:
+        if self.entries_enabled and self.entries_halted_reason is None and OR_END <= clock <= TRIGGER_END:
             for strat in self.strategies:
                 if strat in s.done:
                     continue
@@ -199,6 +213,38 @@ class DayEngine:
                     if t:
                         changed.append(t)
         return changed
+
+    def _update_loss_latch(self) -> None:
+        """Stop opening positions after the approved daily-loss or equity-drawdown cap is reached."""
+        if self.entries_halted_reason is not None:
+            return
+        closed = [trade for trade in self.trades if not trade.is_open]
+        realized = sum(trade.net_pnl for trade in closed)
+        if self.max_daily_loss_inr is not None and realized <= -self.max_daily_loss_inr:
+            self.entries_halted_reason = "APPROVED_DAILY_LOSS_LIMIT"
+            self.entries_enabled = False
+            return
+        if self.max_drawdown_inr is not None:
+            unrealized = 0.0
+            for trade in self.trades:
+                if not trade.is_open or trade.symbol not in self.last:
+                    continue
+                mark = self.last[trade.symbol]
+                sign = 1 if trade.side == "long" else -1
+                estimated_exit_cost = self.costs.round_trip(
+                    turnover=trade.entry_px * trade.qty, segment=Segment.INTRADAY,
+                    bucket=trade.bucket, include_impact=False)["total"]
+                unrealized += sign * (mark - trade.entry_px) * trade.qty - estimated_exit_cost
+            if realized + unrealized <= -self.max_drawdown_inr:
+                self.entries_halted_reason = "APPROVED_DRAWDOWN_LIMIT"
+                self.entries_enabled = False
+
+    def halt_entries(self, reason: str) -> None:
+        """Disable new entries while continuing to monitor and close existing positions."""
+        if not isinstance(reason, str) or not reason.strip():
+            raise EngineError("entry halt reason is required")
+        self.entries_enabled = False
+        self.entries_halted_reason = self.entries_halted_reason or reason
 
     def end_of_day(self, ts: datetime, prices: dict[str, float]) -> list[Trade]:
         out = []

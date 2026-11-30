@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import json
 import hashlib
+import inspect
 import logging
+import marshal
 import re
 import time as _time
 from datetime import date, datetime, time, timedelta, timezone
@@ -83,6 +85,95 @@ def cohort_path(base: Path, cohort: str | None, strategies, rules: dict[str, I.S
     if cohort is None:
         return base, fingerprint
     return base.with_name(f"{base.stem}-{cohort}-{fingerprint}{base.suffix}"), fingerprint
+
+
+def live_operational_context(*, day: str, n: int, poll: int, strategies, rules,
+                             cohort: str | None, permission, symbols: list[str],
+                             ledger_path: Path) -> dict[str, str]:
+    """Build exact source/config digests required by the legacy live-paper approval plan."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) or type(n) is not int or n < 1 \
+            or type(poll) is not int or poll < 1:
+        raise ValueError("live paper day, universe size, and poll interval are invalid")
+    rule_body = {}
+    for name, rule in sorted((rules or {}).items()):
+        code = getattr(rule.signal, "__code__", None)
+        if code is None:
+            try:
+                code_bytes = inspect.getsource(rule.signal).encode("utf-8")
+            except (OSError, TypeError) as exc:
+                raise ValueError(f"custom paper rule {name} has no hashable implementation") from exc
+        else:
+            code_bytes = marshal.dumps(code)
+        rule_body[name] = {"version": rule.version, "code_sha256": hashlib.sha256(code_bytes).hexdigest(),
+                           "requires": list(rule.requires)}
+    engine_code = Path(I.__file__).read_bytes()
+    runner_code = Path(__file__).read_bytes()
+    strategy_payload = {"engine_version": I.VERSION, "engine_source_sha256": hashlib.sha256(engine_code).hexdigest(),
+                        "strategies": list(strategies), "custom_rules": rule_body}
+    strategy_sha256 = hashlib.sha256(json.dumps(
+        strategy_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False).encode("utf-8")).hexdigest()
+    permission_body = {
+        "source_id": permission.source_id,
+        "use": permission.use.value,
+        "status": permission.status.value,
+        "effective_from": permission.effective_from.isoformat() if permission.effective_from else None,
+        "effective_through": permission.effective_through.isoformat() if permission.effective_through else None,
+        "evidence_ref": permission.evidence_ref,
+        "reviewer": permission.reviewer,
+    }
+    universe_sha256 = hashlib.sha256(json.dumps(sorted(set(symbols)), separators=(",", ":"),
+                                                 ensure_ascii=False).encode("utf-8")).hexdigest()
+    config_body = {
+        "schema": "fb.legacy_intraday_live_config.v1", "day": day, "n": n, "poll_seconds": poll,
+        "cohort": cohort, "cohort_fingerprint": cohort_path(ledger_path, cohort, strategies, rules)[1],
+        "strategy_sha256": strategy_sha256, "runner_source_sha256": hashlib.sha256(runner_code).hexdigest(),
+        "universe_sha256": universe_sha256, "data_permission": permission_body,
+        "cost_model": I.CostModel().as_dict(), "require_observed_quote": True,
+        "engine_account_default_inr": I.ACCOUNT_INR, "engine_risk_default_fraction": I.RISK_PER_TRADE,
+        "engine_max_weight": I.MAX_WEIGHT, "engine_max_gross": I.MAX_GROSS,
+    }
+    config_sha256 = hashlib.sha256(json.dumps(
+        config_body, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False).encode("utf-8")).hexdigest()
+    session_id = f"legacy-intraday-live:{day}:{config_body['cohort_fingerprint']}"
+    return {"session_id": session_id, "run_config_sha256": config_sha256,
+            "strategy_sha256": strategy_sha256, "universe_sha256": universe_sha256}
+
+
+def _authorize_legacy_live(plan, *, expected: dict[str, str], approval_path: Path | None,
+                           actor_keys, now: datetime) -> dict[str, str] | None:
+    from ..forward_edge.approvals import ApprovalReceiptStore
+    from ..forward_edge.operational_authorization import (
+        OperationalAuthorizationError, PaperOperationalPlan, authorize_paper_session,
+    )
+
+    if not isinstance(plan, PaperOperationalPlan) or approval_path is None or not actor_keys:
+        return None
+    plan_bindings = ("session_id", "run_config_sha256", "strategy_sha256")
+    if any(getattr(plan, key) != expected.get(key) for key in plan_bindings):
+        return None
+    if plan.capital_source_kind != "PAPER_LEDGER":
+        return None
+    if plan.session_start_utc.astimezone(IST).date().isoformat() != now.astimezone(IST).date().isoformat():
+        return None
+    if plan.session_end_utc.astimezone(IST).date().isoformat() != now.astimezone(IST).date().isoformat():
+        return None
+    if (plan.session_start_utc.astimezone(IST).time().replace(tzinfo=None) != OPEN
+            or plan.session_end_utc.astimezone(IST).time().replace(tzinfo=None) != CLOSE):
+        return None
+    store = ApprovalReceiptStore(approval_path, trusted_actor_keys=actor_keys)
+    try:
+        result = authorize_paper_session(plan, approvals=store, now=now)
+    except OperationalAuthorizationError:
+        return None
+    finally:
+        store.close()
+    if not result.authorized:
+        return None
+    return {"plan_id": plan.plan_id, "scope_sha256": result.scope_sha256,
+            "approval_actor_id": result.actor_id or "", "approval_expires_at_utc": result.approval_expires_at_utc or "",
+            "capital_source_sha256": result.capital_source_sha256}
 
 
 def ledger(path: Path = LEDGER):
@@ -222,10 +313,12 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
              sleep_fn=_time.sleep, path: Path = LEDGER, max_failures: int = 90, candles_fn=None,
              token_fn=None, daily_fn=None, strategies=I.STRATEGIES,
              rules: dict[str, I.StrategyRule] | None = None, cohort: str | None = None,
-             clock=None, data_permission=None) -> dict:
+             clock=None, data_permission=None, operational_plan=None,
+             operational_approval_path: Path | None = None, operational_actor_keys=None) -> dict:
     from ..providers import kite_data as kd
     from ..forward_edge.clock import ClockProvider, SystemClock
     from ..forward_edge.data_permissions import DataPermission, DataUse
+    from ..forward_edge.operational_authorization import OperationalAuthorizationError, PaperOperationalPlan
 
     if clock is not None and now_fn is not None:
         raise ValueError("pass either clock or legacy now_fn, not both")
@@ -249,9 +342,35 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
                 "reason": "a current KITE_CONNECT_READ_ONLY PAPER_SIMULATION permission is required",
                 "quote_requests": 0, "broker_orders": False}
     path, fingerprint = cohort_path(path, cohort, strategies, rules)
-    con = ledger(path)
     uni = universe(n)
     syms = [u["tradingsymbol"] for u in uni]
+    if isinstance(operational_plan, dict):
+        try:
+            operational_plan = PaperOperationalPlan.from_dict(operational_plan)
+        except OperationalAuthorizationError as exc:
+            return {"day": day, "status": "operational_authorization_blocked", "reason": str(exc),
+                    "quote_requests": 0, "broker_orders": False}
+    try:
+        operational_context = live_operational_context(
+            day=day, n=n, poll=poll, strategies=strategies, rules=rules, cohort=cohort,
+            permission=permission, symbols=syms, ledger_path=path)
+    except (TypeError, ValueError, OSError) as exc:
+        return {"day": day, "status": "operational_authorization_blocked", "reason": str(exc),
+                "quote_requests": 0, "broker_orders": False}
+    if not isinstance(operational_plan, PaperOperationalPlan):
+        return {"day": day, "status": "operational_authorization_blocked",
+                "reason": "a signed PAPER_SESSION_OPERATIONS plan is required for live-paper polling",
+                "required_context": operational_context, "quote_requests": 0, "broker_orders": False}
+    auth_clock = now if now >= operational_plan.session_start_utc else operational_plan.session_start_utc
+    operational_evidence = _authorize_legacy_live(
+        operational_plan, expected=operational_context, approval_path=operational_approval_path,
+        actor_keys=operational_actor_keys, now=auth_clock)
+    if operational_evidence is None:
+        return {"day": day, "status": "operational_authorization_blocked",
+                "reason": "exact-scope human approval, trusted actor key, or current capital evidence is missing",
+                "required_context": operational_context, "quote_requests": 0, "broker_orders": False}
+    assert operational_evidence is not None
+    con = ledger(path)
     from ..forward_edge.feed_health import FeedHealthMonitor
 
     feed_health = FeedHealthMonitor(tuple(f"NSE:{symbol}" for symbol in syms),
@@ -259,12 +378,20 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
                                     stale_after_seconds=max(90.0, float(poll) * 2))
 
     def feed_health_note(**extra) -> str:
-        body = {"feed_health": feed_health.snapshot(now=now_fn())}
+        body = {"feed_health": feed_health.snapshot(now=now_fn()),
+                "operational_authorization": {**(operational_evidence or {}),
+                                              "session_end_utc": operational_plan.session_end_utc.isoformat(),
+                                              "entries_halted_reason": eng.entries_halted_reason}}
         body.update(extra)
         return json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
     buckets = {u["tradingsymbol"]: bucket_for(u.get("adv")) for u in uni}
-    eng = I.DayEngine(day, strategies=strategies, rules=rules, require_observed_quote=True)
+    eng = I.DayEngine(
+        day, account=float(operational_plan.allocated_capital_inr),
+        risk=float(operational_plan.max_loss_per_trade_inr / operational_plan.allocated_capital_inr),
+        max_daily_loss_inr=float(operational_plan.max_daily_loss_inr),
+        max_drawdown_inr=float(operational_plan.max_drawdown_inr),
+        strategies=strategies, rules=rules, require_observed_quote=True)
     eng.daily_up = daily_up(date.fromisoformat(day))
     started = now.isoformat()
     daily, asof, rcon = daily_view() if daily_fn is None else daily_fn()
@@ -295,6 +422,7 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
     opened = False
     from .live_view import publish
     quote_at = None
+    revalidated_at_open = False
     publish(path, eng, now=now, status="Starting paper session", polls=polls)
     while True:
         now = now_fn()
@@ -304,6 +432,25 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
         if clock < OPEN:
             sleep_fn(min(60, (datetime.combine(now.date(), OPEN, IST) - now).total_seconds()))
             continue
+        if not revalidated_at_open:
+            operational_evidence = _authorize_legacy_live(
+                operational_plan, expected=operational_context, approval_path=operational_approval_path,
+                actor_keys=operational_actor_keys, now=now)
+            if operational_evidence is None:
+                record_run(con, day, "live", started=started, finished=now.isoformat(),
+                           status="authorization_blocked", symbols=len(syms), polls=polls,
+                           version=fingerprint,
+                           note=feed_health_note(reason="SIGNED_OPERATIONAL_APPROVAL_REVALIDATION_FAILED"))
+                con.close()
+                if qcon is not None:
+                    qcon.close()
+                return {"day": day, "status": "operational_authorization_blocked",
+                        "reason": "approval could not be revalidated at market open",
+                        "quote_requests": polls, "broker_orders": False}
+            revalidated_at_open = True
+        if now.astimezone(timezone.utc) >= operational_plan.session_end_utc.astimezone(timezone.utc):
+            # Keep monitoring and managing open positions after the approved new-entry window ends.
+            eng.halt_entries("APPROVED_SESSION_WINDOW_ENDED")
         feed_health.record_attempt(now)
         try:
             q = {}

@@ -481,6 +481,7 @@
         "agents.research_outcome_archive",
         "agents.research_strategy_dsl",
         "argparse",
+        "base64",
         "brief.render",
         "collections",
         "committee",
@@ -504,6 +505,7 @@
         "financial_brain.patterns.cli",
         "forward_edge.cli",
         "forward_edge.manual_paper_decisions",
+        "forward_edge.operational_authorization",
         "graph",
         "hashlib",
         "ingest",
@@ -559,7 +561,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "3de8ff4a6eaaeafaa77b8a420d393a6c914b4e4f5d9fa081c256d4bfc7bb4f1f",
+      "source_sha256": "3b7478578c0bf4512b841630633c39b025701706f9ab98ee0a676feac67b3cb1",
       "test_paths": [
         "tests/test_mf_decisions.py",
         "tests/test_oci_sandbox.py",
@@ -6342,7 +6344,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/operational_authorization.py",
-      "source_sha256": "3550a2d1b01c5786177d9c021c815ef7d31e6c7eb5dbb760df743455934492c7",
+      "source_sha256": "aef433515f6ae22fb01859fadb0389d21336ccd896a5480bc22f335a0e0318bb",
       "test_paths": []
     },
     {
@@ -13318,7 +13320,7 @@
       "owner_role_hint": "Paper",
       "parse_status": "ok",
       "source": "src/financial_brain/paper/intraday.py",
-      "source_sha256": "2d63bfb2f5efe220202a687b032e3e2c1635bb80b4640cd5eccc72fab6706192",
+      "source_sha256": "adbbbd367a5769307c2713867c2d69c6eb3cdf4215f55b37c78880bfc03d2473",
       "test_paths": []
     },
     {
@@ -13333,15 +13335,19 @@
         "costs.india",
         "datetime",
         "duckdb",
+        "forward_edge.approvals",
         "forward_edge.clock",
         "forward_edge.data_permissions",
         "forward_edge.feed_health",
         "forward_edge.market_data",
+        "forward_edge.operational_authorization",
         "hashlib",
         "ingest",
+        "inspect",
         "json",
         "live_view",
         "logging",
+        "marshal",
         "numpy",
         "opportunity",
         "pandas",
@@ -13355,7 +13361,7 @@
       "owner_role_hint": "Paper",
       "parse_status": "ok",
       "source": "src/financial_brain/paper/intraday_runner.py",
-      "source_sha256": "7e5b95ab5aa9525fbae58604bef76cc6b600ab0929ff170a19f2f9612939cf2c",
+      "source_sha256": "f0cbb01d93529c0305326953094e03a933b60e18ff041dbf46f635ef199e17c5",
       "test_paths": [
         "tests/test_forward_edge_cli.py",
         "tests/test_phase5_intraday_runner.py"

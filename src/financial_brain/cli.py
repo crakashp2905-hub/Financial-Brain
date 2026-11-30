@@ -2027,7 +2027,38 @@ def cmd_paper_intraday(args) -> int:
             except (OSError, json.JSONDecodeError) as exc:
                 print(json.dumps({"status": "rights_blocked", "reason": f"cannot load permission: {exc}"}))
                 return 2
-        out = IR.run_live(n=args.names, data_permission=permission)
+        operational_plan = None
+        if args.operational_plan_file:
+            try:
+                from .forward_edge.operational_authorization import PaperOperationalPlan
+
+                operational_plan = PaperOperationalPlan.from_dict(
+                    json.loads(Path(args.operational_plan_file).read_text(encoding="utf-8")))
+            except (OSError, json.JSONDecodeError, ValueError) as exc:
+                print(json.dumps({"status": "operational_authorization_blocked",
+                                  "reason": f"cannot load operational plan: {exc}"}))
+                return 2
+        actor_keys = None
+        if args.operational_actor_keys_file:
+            try:
+                import base64
+
+                key_document = json.loads(Path(args.operational_actor_keys_file).read_text(encoding="utf-8"))
+                if not isinstance(key_document, dict) or not key_document:
+                    raise ValueError("trusted actor keys must be a non-empty actor-id to base64 map")
+                actor_keys = {actor: base64.b64decode(encoded, validate=True)
+                              for actor, encoded in key_document.items()}
+                if any(not isinstance(actor, str) or not actor.strip() or len(key) != 32
+                       for actor, key in actor_keys.items()):
+                    raise ValueError("each trusted actor key must have an actor id and 32-byte Ed25519 key")
+            except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+                print(json.dumps({"status": "operational_authorization_blocked",
+                                  "reason": f"cannot load trusted actor keys: {exc}"}))
+                return 2
+        out = IR.run_live(n=args.names, data_permission=permission, operational_plan=operational_plan,
+                          operational_approval_path=(Path(args.operational_approval_db)
+                                                     if args.operational_approval_db else None),
+                          operational_actor_keys=actor_keys)
     print(out)
     return 0
 
@@ -3554,6 +3585,10 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--report", action="store_true")
     g.add_argument("--names", type=int, default=200)
     g.add_argument("--data-permission-file", help="reviewed source/use permission JSON required for live Kite quotes")
+    g.add_argument("--operational-plan-file", help="frozen PAPER_SESSION_OPERATIONS plan JSON for live paper")
+    g.add_argument("--operational-approval-db", help="signed operational approval receipt database")
+    g.add_argument("--operational-actor-keys-file",
+                   help="trusted actor public keys as JSON {actor_id: base64_ed25519_public_key}")
     g.set_defaults(fn=cmd_paper_intraday)
 
     g = sub.add_parser("paper-compare", help="read-only exact-day live/replay reconciliation")

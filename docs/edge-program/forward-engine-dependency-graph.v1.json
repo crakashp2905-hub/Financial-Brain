@@ -52,6 +52,7 @@
       "financial_brain.decisions",
       "financial_brain.decisions.net_alpha",
       "financial_brain.decisions.plan",
+      "financial_brain.forward_edge.approvals",
       "financial_brain.forward_edge.clock",
       "financial_brain.forward_edge.data_distribution",
       "financial_brain.forward_edge.data_permissions",
@@ -59,6 +60,7 @@
       "financial_brain.forward_edge.market_data",
       "financial_brain.forward_edge.market_events",
       "financial_brain.forward_edge.market_quality",
+      "financial_brain.forward_edge.operational_authorization",
       "financial_brain.forward_edge.quote_archive",
       "financial_brain.ingest",
       "financial_brain.ingest.kite_minute",
@@ -408,6 +410,10 @@
     },
     {
       "source": "financial_brain.paper.intraday_runner",
+      "target": "financial_brain.forward_edge.approvals"
+    },
+    {
+      "source": "financial_brain.paper.intraday_runner",
       "target": "financial_brain.forward_edge.clock"
     },
     {
@@ -421,6 +427,10 @@
     {
       "source": "financial_brain.paper.intraday_runner",
       "target": "financial_brain.forward_edge.market_data"
+    },
+    {
+      "source": "financial_brain.paper.intraday_runner",
+      "target": "financial_brain.forward_edge.operational_authorization"
     },
     {
       "source": "financial_brain.paper.intraday_runner",
@@ -503,15 +513,17 @@
   "scope": "Static Python import closure only; it does not prove runtime call order or data ownership.",
   "shared_modules": [
     "financial_brain.costs.india",
+    "financial_brain.forward_edge.approvals",
     "financial_brain.forward_edge.clock",
     "financial_brain.forward_edge.data_distribution",
     "financial_brain.forward_edge.data_permissions",
     "financial_brain.forward_edge.market_data",
     "financial_brain.forward_edge.market_events",
     "financial_brain.forward_edge.market_quality",
+    "financial_brain.forward_edge.operational_authorization",
     "financial_brain.forward_edge.quote_archive",
     "financial_brain.kernel.units"
   ],
   "source_count": 994,
-  "source_tree_sha256": "767971ee7a9a1c75e3e253836de24d2840eb2b4f8d1cf8b411795be42ecaa295"
+  "source_tree_sha256": "83bfe7f88bd57e058ea37ddd4c492e32ef6045943ce6e9ced28362b7dc503b8e"
 }

@@ -1,13 +1,21 @@
 from datetime import date, datetime, timedelta
+import base64
+from dataclasses import replace
 import tempfile
 from pathlib import Path
 
 import duckdb
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from financial_brain.paper import intraday_runner as R
 from financial_brain.providers import kite_data as KD
 from financial_brain.ingest import quote_archive as QA
+from financial_brain.forward_edge.approvals import Approval, ApprovalReceiptStore, approval_signed_payload
+from financial_brain.forward_edge.data_permissions import DataPermission
+from financial_brain.forward_edge.operational_authorization import (
+    PaperOperationalPlan, REQUIRED_EMERGENCY_ACTIONS,
+)
 
 
 class Clock:
@@ -117,8 +125,60 @@ def setup(monkeypatch, tmp_path):
                        "effective_through": None, "evidence_ref": "tests/synthetic-feed",
                        "reviewer": "test-fixture"}
 
+    private_key = Ed25519PrivateKey.from_private_bytes(b"\x23" * 32)
+    public_key = private_key.public_key().public_bytes_raw()
+
     def run_live_with_permission(*args, **kwargs):
         kwargs.setdefault("data_permission", test_permission)
+        now_fn = kwargs.get("now_fn") or getattr(kwargs.get("clock"), "now", None)
+        current = now_fn() if now_fn else datetime.now(R.IST)
+        if current.time() > R.CLOSE or current.weekday() >= 5:
+            return run_live(*args, **kwargs)
+        run_path = kwargs.get("path", R.LEDGER)
+        strategies = kwargs.get("strategies", R.I.STRATEGIES)
+        rules = kwargs.get("rules")
+        cohort = kwargs.get("cohort")
+        n = kwargs.get("n", R.UNIVERSE_SIZE)
+        poll = kwargs.get("poll", R.POLL_SECONDS)
+        selected_path, _fingerprint = R.cohort_path(run_path, cohort, strategies, rules)
+        universe_rows = R.universe(n)
+        symbols = [row["tradingsymbol"] for row in universe_rows]
+        permission = DataPermission.from_dict(kwargs["data_permission"])
+        context = R.live_operational_context(
+            day=current.date().isoformat(), n=n, poll=poll, strategies=strategies, rules=rules,
+            cohort=cohort, permission=permission, symbols=symbols, ledger_path=selected_path)
+        if "operational_plan" not in kwargs:
+            start = datetime.combine(current.date(), R.OPEN, R.IST)
+            end = datetime.combine(current.date(), R.CLOSE, R.IST)
+            plan = PaperOperationalPlan(
+                plan_id=f"test-plan-{context['session_id']}", session_id=context["session_id"],
+                run_config_sha256=context["run_config_sha256"], strategy_id="test-intraday",
+                strategy_sha256=context["strategy_sha256"], capital_source_kind="PAPER_LEDGER",
+                capital_source_id="test-capital", capital_source_sha256="b" * 64,
+                capital_available_inr=1_000_000, capital_evidence_available_at_utc=start - timedelta(hours=2),
+                capital_evidence_expires_at_utc=end + timedelta(hours=1), allocated_capital_inr=1_000_000,
+                max_loss_per_trade_inr=2_500, max_daily_loss_inr=10_000, max_drawdown_inr=50_000,
+                freeze_at_utc=start - timedelta(minutes=10), session_start_utc=start,
+                session_end_utc=end, emergency_runbook_id="test-runbook",
+                emergency_runbook_sha256="c" * 64, emergency_actions=REQUIRED_EMERGENCY_ACTIONS)
+            kwargs["operational_plan"] = plan
+        else:
+            plan = kwargs["operational_plan"]
+        approval_path = selected_path.with_name(f"{selected_path.stem}-operational-approvals.sqlite")
+        store = ApprovalReceiptStore(approval_path, trusted_actor_keys={"test-intraday-owner": public_key})
+        try:
+            if store.find(kind="PAPER_SESSION_OPERATIONS", subject=plan.plan_id,
+                          scope_sha256=plan.scope_sha256, now=max(current, plan.session_start_utc)) is None:
+                unsigned = Approval("PAPER_SESSION_OPERATIONS", plan.plan_id, plan.scope_sha256,
+                                    "test-intraday-owner", "human", plan.freeze_at_utc + timedelta(minutes=1),
+                                    plan.session_end_utc + timedelta(minutes=30), "TEST-INTRADAY-OPS")
+                signed = replace(unsigned, signature_b64=base64.b64encode(
+                    private_key.sign(approval_signed_payload(unsigned))).decode("ascii"))
+                store.append(signed, now=max(current, plan.session_start_utc))
+        finally:
+            store.close()
+        kwargs.setdefault("operational_approval_path", approval_path)
+        kwargs.setdefault("operational_actor_keys", {"test-intraday-owner": public_key})
         return run_live(*args, **kwargs)
 
     monkeypatch.setattr(R, "run_live", run_live_with_permission)
@@ -133,6 +193,23 @@ def test_live_kite_runner_blocks_missing_permission_before_quote_request(monkeyp
     assert result["status"] == "rights_blocked"
     assert result["quote_requests"] == 0 and requested == []
     assert result["broker_orders"] is False
+
+
+def test_live_kite_runner_requires_signed_ops_plan_before_creating_ledger_or_requesting_quotes(monkeypatch, tmp_path):
+    from financial_brain.forward_edge.data_permissions import DataPermission
+
+    monkeypatch.setattr(R, "universe", lambda n=200: [{"tradingsymbol": "X", "adv": 5e9}])
+    permission = DataPermission.from_dict({"source_id": "KITE_CONNECT_READ_ONLY", "use": "PAPER_SIMULATION",
+                                           "status": "USE_ALLOWED", "effective_from": "2026-01-01",
+                                           "effective_through": None, "evidence_ref": "test", "reviewer": "test"})
+    clock = Clock(datetime(2026, 10, 6, 9, 10, tzinfo=R.IST))
+    requested = []
+    ledger_path = tmp_path / "must-not-create.duckdb"
+    result = R.run_live(quote_fn=lambda *_args: requested.append(True), now_fn=clock.now,
+                        path=ledger_path, data_permission=permission)
+    assert result["status"] == "operational_authorization_blocked"
+    assert result["quote_requests"] == 0 and requested == []
+    assert not ledger_path.exists()
 
 
 def test_a_live_day_opens_on_the_breakout_takes_the_target_and_writes_the_ledger(setup):

@@ -129,6 +129,42 @@ class PaperOperationalPlan:
             "emergency_actions": list(self.emergency_actions),
         }
 
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "PaperOperationalPlan":
+        """Parse the canonical JSON plan emitted in an owner-reviewed authorization file."""
+        expected = {
+            "schema", "plan_id", "session_id", "run_config_sha256", "strategy_id", "strategy_sha256",
+            "capital_source_kind", "capital_source_id", "capital_source_sha256", "capital_available_inr",
+            "capital_evidence_available_at_utc", "capital_evidence_expires_at_utc", "allocated_capital_inr",
+            "max_loss_per_trade_inr", "max_daily_loss_inr", "max_drawdown_inr", "freeze_at_utc",
+            "session_start_utc", "session_end_utc", "emergency_runbook_id", "emergency_runbook_sha256",
+            "emergency_actions",
+        }
+        if not isinstance(value, dict) or set(value) != expected or value.get("schema") != "fb.paper_operational_authorization.v1":
+            raise OperationalAuthorizationError("operational plan fields or schema are invalid")
+        try:
+            return cls(
+                plan_id=value["plan_id"], session_id=value["session_id"],
+                run_config_sha256=value["run_config_sha256"], strategy_id=value["strategy_id"],
+                strategy_sha256=value["strategy_sha256"], capital_source_kind=value["capital_source_kind"],
+                capital_source_id=value["capital_source_id"], capital_source_sha256=value["capital_source_sha256"],
+                capital_available_inr=Decimal(str(value["capital_available_inr"])),
+                capital_evidence_available_at_utc=datetime.fromisoformat(value["capital_evidence_available_at_utc"]),
+                capital_evidence_expires_at_utc=datetime.fromisoformat(value["capital_evidence_expires_at_utc"]),
+                allocated_capital_inr=Decimal(str(value["allocated_capital_inr"])),
+                max_loss_per_trade_inr=Decimal(str(value["max_loss_per_trade_inr"])),
+                max_daily_loss_inr=Decimal(str(value["max_daily_loss_inr"])),
+                max_drawdown_inr=Decimal(str(value["max_drawdown_inr"])),
+                freeze_at_utc=datetime.fromisoformat(value["freeze_at_utc"]),
+                session_start_utc=datetime.fromisoformat(value["session_start_utc"]),
+                session_end_utc=datetime.fromisoformat(value["session_end_utc"]),
+                emergency_runbook_id=value["emergency_runbook_id"],
+                emergency_runbook_sha256=value["emergency_runbook_sha256"],
+                emergency_actions=tuple(value["emergency_actions"]),
+            )
+        except (KeyError, TypeError, ValueError, InvalidOperation) as exc:
+            raise OperationalAuthorizationError("operational plan values are invalid") from exc
+
     @property
     def scope_sha256(self) -> str:
         return approval_scope_sha256(self.scope())

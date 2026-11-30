@@ -112,6 +112,27 @@ def test_no_new_entries_after_11_and_everything_flat_at_15_15():
     assert out[0].exit_reason == "time"
 
 
+def test_daily_loss_latch_blocks_later_entries_after_stop_loss():
+    e = I.DayEngine("2026-10-06", strategies=("ORB",), max_daily_loss_inr=1.0, max_drawdown_inr=100.0)
+    for symbol in ("X", "Y"):
+        e.add_symbol(symbol, 100.0)
+        e.set_opening(symbol, open_px=100.0, or_hi=101.0, or_lo=99.0)
+    e.on_price("X", at(9, 40), 101.5)
+    stopped = e.on_price("X", at(9, 41), 98.9)[0]
+    assert stopped.exit_reason == "stop" and stopped.net_pnl < -1.0
+    assert e.entries_halted_reason == "APPROVED_DAILY_LOSS_LIMIT"
+    assert e.on_price("Y", at(9, 42), 101.5) == []
+
+
+def test_explicit_entry_halt_still_allows_existing_position_to_exit():
+    e = engine()
+    opened = e.on_price("X", at(9, 40), 101.5)[0]
+    e.halt_entries("APPROVED_SESSION_WINDOW_ENDED")
+    assert e.on_price("X", at(10, 30), 106.7) == [opened]
+    assert opened.exit_reason == "target" and not opened.is_open
+    assert e.on_price("X", at(10, 31), 101.5) == []
+
+
 def test_end_of_day_closes_what_is_left_and_stops_the_engine():
     e = engine()
     e.on_price("X", at(9, 40), 101.5)
