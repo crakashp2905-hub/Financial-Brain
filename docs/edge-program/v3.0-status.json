@@ -20202,7 +20202,7 @@
       ],
       "blocker": "Scenario vectors now bind shared dataset and cost-model identities, but the inputs remain caller supplied and are not authenticated/calibrated against licensed joint market paths or Indian execution costs.",
       "last_audited_at_utc": "2026-11-30T13:41:42Z",
-      "commit": "PENDING",
+      "commit": "7a3e22c253bda9e06f21a97065fefaa5a808fe54",
       "test_evidence": [
         "python -m pytest tests/test_fat_tail_risk_sizing.py -q: 5 passed.",
         "python -m ruff check src/financial_brain/learning/fat_tail_risk_sizing.py tests/test_fat_tail_risk_sizing.py: passed.",
