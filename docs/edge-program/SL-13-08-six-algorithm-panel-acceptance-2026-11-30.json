@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-08",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added a frozen six-algorithm panel for CQL/IQL/BC/FQI/contextual-bandit/deterministic baseline action comparison.",
+    "Requires identical ordered decisions, state hashes, feasible action support, distinct pre-frozen policy hashes, and rejects sequence/support gaps.",
+    "Reports pairwise action agreement and switch rates without claiming economic improvement or promotion."
+  ],
+  "remaining": [
+    "The panel consumes caller-supplied actions and is not connected to fitted policies or an authorized shared dataset.",
+    "CQL/IQL implementations and a market cohort are not complete; economic performance is not evaluated."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_offline_algorithm_panel.py -q --basetemp .pytest-sl13-08-recheck: 3 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/offline_algorithm_panel.py tests/test_offline_algorithm_panel.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/offline_algorithm_panel.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/offline_algorithm_panel.py": "61e79d32a272ddfeb29bc6266330eeefb459c4752074b98fa2eefde9bb2c8f6a",
+    "tests/test_offline_algorithm_panel.py": "a003e7d4a01280e798f22230e62b974af061ad080c4a515215533317fd69bf52",
+    "docs/research/offline-algorithm-action-panel-v1.md": "83b81fe2d678b862cec1acd2df09971feada693a6b959c0cdb0351ef4e3ab933"
+  },
+  "acceptance": "The identical-sample policy action panel is implemented and tested. Trained-policy execution, authorized sample data, and economic comparisons remain outstanding."
+}
