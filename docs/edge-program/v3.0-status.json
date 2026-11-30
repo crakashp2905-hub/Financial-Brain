@@ -14896,25 +14896,26 @@
       "status": "PARTIAL",
       "evidence": [
         "src/financial_brain/learning/lifecycle.py defines an append-only, hash-chained trial lifecycle with immutable trial identity and the exact requested HYPOTHESIS through RETIRED path.",
-        "Lifecycle transition validation and append now execute under one SQLite BEGIN IMMEDIATE transaction; a concurrent two-connection regression proves only one competing advance can commit.",
+        "Lifecycle transition validation and append execute under one SQLite BEGIN IMMEDIATE transaction; competing advances from one predecessor cannot both commit.",
+        "Trial identity lookup and initial event insertion now share BEGIN IMMEDIATE; concurrent identical trial creation produces exactly one commit and one idempotent no-op.",
         "Role-specific transitions, no skips/backdating/replay conflicts, human receipt on REVIEWED, terminal retirement, and full replay verification remain covered by focused tests.",
         "docs/research/learning-lifecycle-state-machine-v1.md records scope and the remaining PolicyRegistry/campaign/executor/paper-book integration gaps.",
-        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 5bff588304cc61e313608ef9467aa6c8550699287a38d4bf929f733016d0d9ec)"
+        "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json (SHA-256 d24b2d521d511f3d601ffe7ba2ef22517b05388ed48987ed7f0e50347ed7ea1b)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-30T18:12:36Z",
-      "commit": "b6b7abeddda641bb5579c253a7a8cc4c1ce3f165",
+      "last_audited_at_utc": "2026-11-30T18:52:49.703385Z",
+      "commit": null,
       "test_evidence": [
-        "python -m pytest -q tests/test_learning_lifecycle.py: 10 passed, including concurrent competing advances from independent SQLite connections.",
+        "python -m pytest -q tests/test_learning_lifecycle.py: 11 passed, including concurrent advances and concurrent identical trial creation across independent SQLite connections.",
         "python -m ruff check src/financial_brain/learning/lifecycle.py tests/test_learning_lifecycle.py: all checks passed.",
         "python -m mypy src/financial_brain/learning/lifecycle.py tests/test_learning_lifecycle.py --follow-imports=skip: success, no issues in 2 source files."
       ],
-      "test_result": "Concurrent workers cannot both append a transition from the same predecessor state. SL-03-02 remains PARTIAL because the lifecycle is not yet the sole source of truth integrated with PolicyRegistry, campaigns, execution/evaluation, and paper books.",
-      "artifact_hash": "5bff588304cc61e313608ef9467aa6c8550699287a38d4bf929f733016d0d9ec",
+      "test_result": "Concurrent identical trial creation is serialized and idempotent, and concurrent workers cannot both append the same next transition. SL-03-02 remains PARTIAL because PolicyRegistry, campaign, executor/evaluation, and paper-book integration gaps remain.",
+      "artifact_hash": "d24b2d521d511f3d601ffe7ba2ef22517b05388ed48987ed7f0e50347ed7ea1b",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-02-learning-lifecycle-acceptance-2026-11-29.json",
-          "sha256": "5bff588304cc61e313608ef9467aa6c8550699287a38d4bf929f733016d0d9ec"
+          "sha256": "d24b2d521d511f3d601ffe7ba2ef22517b05388ed48987ed7f0e50347ed7ea1b"
         }
       ]
     },

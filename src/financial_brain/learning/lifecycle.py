@@ -147,20 +147,29 @@ class LearningLifecycle:
         if actor_type not in {"RESEARCH_AGENT", "HUMAN_RESEARCHER"}:
             raise LearningLifecycleError("hypotheses require a research agent or human researcher")
         self._validate_common(event_id, actor_id, reason, evidence_sha256, occurred_at)
-        existing = self._con.execute("SELECT identity_sha256 FROM learning_trials WHERE trial_id=?",
-                                     [identity.trial_id]).fetchone()
-        if existing is not None:
-            if existing[0] != identity.sha256:
-                raise LearningLifecycleError("trial identity is immutable")
-            prior = self._con.execute("SELECT event_json FROM learning_events WHERE event_id=?",
-                                      [event_id]).fetchone()
-            if prior and self._body_matches(prior[0], trial_id=identity.trial_id, state="HYPOTHESIS",
-                    actor_id=actor_id, actor_type=actor_type, reason=reason,
-                    evidence_sha256=evidence_sha256, approval_sha256=None, occurred_at=occurred_at):
-                return False
-            raise LearningLifecycleError("trial already exists or event ID conflicts")
         self._con.execute("BEGIN IMMEDIATE")
         try:
+            # Serialize the existence check with insertion. Without the write lock,
+            # concurrent retries of the same create request can both observe absence
+            # and the loser leaks a raw SQLite uniqueness error.
+            existing = self._con.execute(
+                "SELECT identity_sha256 FROM learning_trials WHERE trial_id=?",
+                [identity.trial_id],
+            ).fetchone()
+            if existing is not None:
+                if existing[0] != identity.sha256:
+                    raise LearningLifecycleError("trial identity is immutable")
+                prior = self._con.execute(
+                    "SELECT event_json FROM learning_events WHERE event_id=?", [event_id]
+                ).fetchone()
+                if prior and self._body_matches(
+                    prior[0], trial_id=identity.trial_id, state="HYPOTHESIS",
+                    actor_id=actor_id, actor_type=actor_type, reason=reason,
+                    evidence_sha256=evidence_sha256, approval_sha256=None, occurred_at=occurred_at,
+                ):
+                    self._con.rollback()
+                    return False
+                raise LearningLifecycleError("trial already exists or event ID conflicts")
             self._con.execute("INSERT INTO learning_trials VALUES (?,?,?)",
                               [identity.trial_id, identity.sha256, _canonical(identity.body())])
             self._append(trial_id=identity.trial_id, identity_sha256=identity.sha256,

@@ -221,3 +221,40 @@ def test_concurrent_advances_from_same_predecessor_cannot_both_commit(tmp_path):
     assert [event["state"] for event in ledger.events("trial-1")] == ["HYPOTHESIS", "REGISTERED"]
     assert ledger.verify()
     ledger.close()
+
+
+def test_concurrent_identical_trial_creation_is_idempotent(tmp_path):
+    path = tmp_path / "learning.sqlite"
+    initialized = LearningLifecycle(path)
+    initialized.close()
+    barrier = Barrier(2)
+    outcomes = []
+
+    def create():
+        ledger = LearningLifecycle(path)
+        barrier.wait()
+        try:
+            outcomes.append(ledger.create_trial(
+                identity(), event_id="trial-1:hypothesis", actor_id="research-agent",
+                actor_type="RESEARCH_AGENT", reason="registered testable market mechanism",
+                evidence_sha256=H, occurred_at=NOW))
+        except Exception as exc:  # preserve concrete failure for an actionable assertion
+            outcomes.append(exc)
+        finally:
+            ledger.close()
+
+    threads = [Thread(target=create) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=10)
+
+    assert all(not thread.is_alive() for thread in threads)
+    assert outcomes.count(True) == 1
+    assert outcomes.count(False) == 1
+    assert not any(isinstance(value, Exception) for value in outcomes)
+    ledger = LearningLifecycle(path)
+    assert ledger.status("trial-1") == "HYPOTHESIS"
+    assert [event["state"] for event in ledger.events("trial-1")] == ["HYPOTHESIS"]
+    assert ledger.verify()
+    ledger.close()
