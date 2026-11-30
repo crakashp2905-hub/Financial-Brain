@@ -34,6 +34,7 @@ class LoggedReward:
     action_id: str
     features: tuple[float, ...]
     after_cost_reward_bps: float
+    regime_id: str = "GLOBAL"
 
     def __post_init__(self) -> None:
         if not isinstance(self.action_id, str) or not self.action_id.strip():
@@ -46,6 +47,8 @@ class LoggedReward:
                 or not isinstance(self.after_cost_reward_bps, (int, float))
                 or not math.isfinite(self.after_cost_reward_bps)):
             raise ContextualSelectionError("reward must be a finite after-cost value")
+        if not isinstance(self.regime_id, str) or not self.regime_id.strip():
+            raise ContextualSelectionError("reward regime ID must be a nonblank frozen label")
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,7 +138,8 @@ def _posterior(
             vector = np.asarray(row.features, dtype=float)
             matrix += np.outer(vector, vector)
             target += vector * row.after_cost_reward_bps
-            model_material.append((row.action_id, row.features, row.after_cost_reward_bps))
+            model_material.append((row.action_id, row.features, row.after_cost_reward_bps,
+                                   row.regime_id))
         inverse = np.linalg.inv(matrix)
         theta = inverse @ target
         vector = np.asarray(action.features, dtype=float)
