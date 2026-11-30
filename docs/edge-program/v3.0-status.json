@@ -20273,7 +20273,7 @@
         "src/financial_brain/forward_edge/fixtures.py",
         "docs/edge-program/SL-14-14-tail-risk-manifest-acceptance-2026-11-30.md"
       ],
-      "blocker": "PARTIAL: production forward-session runner does not yet calculate calibrated tail loss and uncertainty or supply estimator-backed evidence to approved manifests.",
+      "blocker": "PARTIAL: expected tail loss and uncertainty are required in the older custody manifest, but the production forward-session canonical decision manifest and runner risk verdict are not yet required to bind the same estimator-backed values.",
       "last_audited_at_utc": "2026-11-30T00:00:00Z",
       "commit": "1790e3149dd6de77345327632e40cc03fa7b84b7",
       "test_evidence": [
@@ -20282,7 +20282,7 @@
         "mypy src/financial_brain/forward_edge/decision_custody.py src/financial_brain/forward_edge/pipeline.py: passed.",
         "git diff --check: passed."
       ],
-      "test_result": "The canonical manifest requires bounded expected tail-loss and uncertainty fractions and binds both into the canonical SHA-256; local pipeline replay and validation pass. Estimator-to-runner calibration remains outstanding.",
+      "test_result": "Custody-manifest validation and fixture replays pass with bounded tail-loss estimate and uncertainty fields. Production runner manifests still lack these fields and do not yet bind them to the runtime risk-model evidence.",
       "acceptance_artifacts": [
         {
           "sha256": "6741a74e87a90e8c6eb9af69534fa8e8504e54e4470b1a07a101daf82b560626",
