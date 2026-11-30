@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-18",
+  "assessment": "PARTIAL",
+  "feature_commit": "2f20215838b4bf0ec0db9f6d39d23e1239523d1f",
+  "delivered": [
+    "Research campaign finalization emits NO_NEW_EDGE_FOUND only when every unique candidate has an explicit NO_EDGE_FOUND evaluation.",
+    "Any rejected-before-trial or review-requested candidate yields SEARCH_INCOMPLETE; empty, duplicate, malformed, or unsupported candidate sets fail closed.",
+    "The aggregate is hash-trace-recorded and never selects a winner or grants promotion."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_research_campaign.py",
+    "result": "11 passed in 3.32s",
+    "ruff": "python -m ruff check src/financial_brain/agents/research_campaign.py tests/test_research_campaign.py: passed",
+    "mypy": "python -m mypy src/financial_brain/agents/research_campaign.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests cover all-failed output, rejection/review incomplete states, no-winner/no-promotion guarantees, empty/duplicate/malformed inputs, and trace integrity."
+  },
+  "file_sha256": {
+    "src/financial_brain/agents/research_campaign.py": "71985b4c15051cfd812f9b3aa92f532a8160411f6e3faebf53ad5c6c902f6a00",
+    "tests/test_research_campaign.py": "7cd26c5c92c3b66bac2b5ebc811786a13a4caa6eb6f2017b386feac063d4edbc"
+  },
+  "remaining": [
+    "The campaign implementation remains a fixture-only control-plane rehearsal; production research schedulers and real trial result aggregation do not yet call this finalizer."
+  ]
+}
