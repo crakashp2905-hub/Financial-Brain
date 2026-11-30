@@ -12,16 +12,17 @@
   ],
   "verification": {
     "command": "pytest -q tests/test_strategy_idea_proposal.py tests/test_strategy_baselines.py tests/test_strategy_hypothesis_audit.py tests/test_strategy_preregistration.py tests/test_strategy_redundancy.py tests/test_strategy_budget.py tests/test_strategy_interpreter.py tests/test_strategy_grammar.py tests/test_strategy_identity.py tests/test_strategy_cost_preflight.py tests/test_strategy_authorization.py tests/test_strategy_metamorphic.py",
-    "result": "70 passed",
+    "result": "71 passed in the updated combined proposal/registration validation; the original SL-09-01 acceptance run had 70 passed.",
     "ruff": "python -m ruff check src/financial_brain/research/strategy_idea_proposal.py src/financial_brain/research/strategy_baselines.py tests/test_strategy_idea_proposal.py tests/test_strategy_baselines.py: passed",
     "mypy": "python -m mypy src/financial_brain/research/strategy_idea_proposal.py src/financial_brain/research/strategy_baselines.py tests/test_strategy_idea_proposal.py tests/test_strategy_baselines.py: passed",
-    "diff_check": "git diff --check: passed"
+    "diff_check": "git diff --check: passed",
+    "follow_up": "SL-09-02 adds proposal-only source classification without weakening the SL-09-01 proposal completeness and preregistration controls."
   },
   "file_sha256": {
-    "src/financial_brain/research/strategy_idea_proposal.py": "b25fe84bf76e2aa70d389c378b76339ee83ea06c64e32e142202b5623ef6ad7f",
-    "src/financial_brain/research/strategy_baselines.py": "bc24176a871cd86e579da3761a7527f832a8cbfe82d22bca8364a379234b04b8",
-    "tests/test_strategy_idea_proposal.py": "c6866a9be518e2088a2db7fb5bb730a29f46e6c1432a97c02f5c1f581949932e",
-    "tests/test_strategy_baselines.py": "09601e9505bba87581f14fd8da2bdbabea0f77c8e8024d3844c05750c3d6944b",
+    "src/financial_brain/research/strategy_idea_proposal.py": "544a49381a78a1b602962b531ed0d22304b8876db763022e9adff81a47502085",
+    "src/financial_brain/research/strategy_baselines.py": "0f8dd9010d4eccd50a9aae284aa1e5d19ab7f17956ccdd11972ae888a18d34f5",
+    "tests/test_strategy_idea_proposal.py": "cc363c87bbaaefb7988e1eff381e7cb7f0f0373b401dcf89f6e516d39ab5832c",
+    "tests/test_strategy_baselines.py": "f6bbabf5956e1ba9423bb03fde4f6eb6522247f62f0ac0feefb0612c1e8c0038",
     "docs/research/strategy-idea-proposal-v1.md": "7fb7f6362ab39bd92e39c3bcbe643585a1370934a936fbf498c0031633b1e8ba"
   },
   "remaining": []

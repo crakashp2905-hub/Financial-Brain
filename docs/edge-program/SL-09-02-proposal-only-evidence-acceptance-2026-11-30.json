@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-02",
+  "assessment": "COMPLETE",
+  "feature_commit": "06694fce722ac2664103eb11379a541856f12045",
+  "delivered": [
+    "Added typed proposal-material references for the self-generated DSL candidate and cited literature notes; both carry content hashes and literature notes require a citation.",
+    "The only serialized evidence role for proposal materials is PROPOSAL_ONLY, and the proposal explicitly states that its materials do not supply return evidence.",
+    "Candidate-source content hash must equal the canonical DSL candidate hash; candidate manifest reads fail closed on unsupported schemas, reclassified materials, or a proposal-level return-evidence claim.",
+    "Research candidates and literature notes remain inputs to hypothesis formation; empirical performance must come from separately authorized evaluation.",
+    "This is an application-level boundary and does not authenticate external citations or establish profitability."
+  ],
+  "verification": {
+    "command": "pytest -q tests/test_strategy_idea_proposal.py tests/test_strategy_baselines.py tests/test_strategy_hypothesis_audit.py tests/test_strategy_preregistration.py tests/test_strategy_redundancy.py tests/test_strategy_budget.py tests/test_strategy_interpreter.py tests/test_strategy_grammar.py tests/test_strategy_identity.py tests/test_strategy_cost_preflight.py tests/test_strategy_authorization.py tests/test_strategy_metamorphic.py",
+    "result": "71 passed in 22.94s",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_idea_proposal.py src/financial_brain/research/strategy_baselines.py tests/test_strategy_idea_proposal.py tests/test_strategy_baselines.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_idea_proposal.py src/financial_brain/research/strategy_baselines.py tests/test_strategy_idea_proposal.py tests/test_strategy_baselines.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_idea_proposal.py": "544a49381a78a1b602962b531ed0d22304b8876db763022e9adff81a47502085",
+    "src/financial_brain/research/strategy_baselines.py": "0f8dd9010d4eccd50a9aae284aa1e5d19ab7f17956ccdd11972ae888a18d34f5",
+    "tests/test_strategy_idea_proposal.py": "cc363c87bbaaefb7988e1eff381e7cb7f0f0373b401dcf89f6e516d39ab5832c",
+    "tests/test_strategy_baselines.py": "f6bbabf5956e1ba9423bb03fde4f6eb6522247f62f0ac0feefb0612c1e8c0038",
+    "docs/research/strategy-idea-proposal-v2.md": "da57fb978b8f201ddfa5c5634b159978541a0d0af0ca87b2c83ec8465649ea8b"
+  },
+  "remaining": []
+}
