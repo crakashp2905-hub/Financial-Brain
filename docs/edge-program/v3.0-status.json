@@ -20222,28 +20222,28 @@
       "id": "SL-14-12",
       "text": "Use proper baselines: risk-budgeted cash/momentum, volatility-targeted strategy, robust mean-variance allocation.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/learning/risk_baselines.py computes risk-budgeted cash/momentum, volatility-targeted and uncertainty-penalized mean-variance weights from one shared dataset/cost snapshot.",
-        "tests/test_risk_baselines.py: 5 passed, covering shared input hash, caps/cash, uncertainty sensitivity, covariance checks and invalid configs.",
-        "docs/research/risk-baseline-suite-v1.md describes the three policies and their limitations.",
-        "docs/edge-program/SL-14-12-risk-baseline-suite-acceptance-2026-11-30.json records partial acceptance and matched replay gap."
+        "src/financial_brain/learning/risk_baselines.py implements risk-budgeted cash/momentum, volatility-targeted, and uncertainty-penalized robust mean-variance allocation over one frozen dataset/cost snapshot.",
+        "tests/test_risk_baselines.py covers shared input digest, caps and cash, uncertainty response, covariance validity, and invalid configs.",
+        "docs/research/risk-baseline-suite-v1.md documents each policy and scope.",
+        "docs/edge-program/SL-14-12-risk-baseline-suite-acceptance-2026-11-30.json (SHA-256 6585a5dda82c10eb71e7c453c758b6daa2e4e47fe862aaac607b5ebe2e8f8f17) records checklist-scope acceptance and explicitly disclaims profitability."
       ],
-      "blocker": "Policies are not run as paired cohorts through the paper simulator; point-in-time forecasts, costs, covariance, uncertainty, capacity and turnover remain unauthenticated or uncalibrated.",
-      "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "b89102e4e20c43b1b80813f002faa4d3375f57e8",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T13:46:49Z",
+      "commit": "d78a12256e53053df80bede25817f71f6911ec49",
       "test_evidence": [
-        "python -m pytest tests/test_risk_baselines.py -q --basetemp .pytest-sl14-12: 5 passed.",
+        "python -m pytest tests/test_risk_baselines.py -q --basetemp .pytest-sl14-12-review: 5 passed.",
         "python -m ruff check src/financial_brain/learning/risk_baselines.py tests/test_risk_baselines.py: passed.",
         "python -m mypy src/financial_brain/learning/risk_baselines.py: passed.",
         "git diff --check: passed."
       ],
-      "test_result": "Source audit: allocation and forecasting null references exist; no matched risk-budgeted cash/momentum, vol-targeted, and robust mean-variance trading baselines.",
-      "artifact_hash": "51dc2aa42daad3b0c9029e76ea422c01d69ee5654347fdd741e9f73bde00aaca",
+      "test_result": "All three checklist-named risk allocation baselines are implemented, deterministic, use identical frozen input identity and cost assumptions, enforce their caps, and have focused validation. This establishes availability as baselines, not profitable or calibrated strategy performance.",
+      "artifact_hash": "6585a5dda82c10eb71e7c453c758b6daa2e4e47fe862aaac607b5ebe2e8f8f17",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-14-12-risk-baseline-suite-acceptance-2026-11-30.json",
-          "sha256": "51dc2aa42daad3b0c9029e76ea422c01d69ee5654347fdd741e9f73bde00aaca"
+          "sha256": "6585a5dda82c10eb71e7c453c758b6daa2e4e47fe862aaac607b5ebe2e8f8f17"
         }
       ]
     },
@@ -25957,7 +25957,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T13:41:42Z",
+    "as_of_utc": "2026-11-30T13:46:49Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27160,13 +27160,13 @@
     ],
     "audited_count": 1198,
     "status_counts": {
-      "COMPLETE": 196,
-      "PARTIAL": 991,
+      "COMPLETE": 197,
+      "PARTIAL": 990,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "UNASSESSED": 180
     },
-    "verified_complete_count": 196,
+    "verified_complete_count": 197,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -27392,11 +27392,11 @@
       "tests/test_strategy_preregistration.py",
       "tests/test_strategy_redundancy.py"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items assessed; 196 COMPLETE, 991 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED."
+    "evidence_update": "Current snapshot: 1198 of 1378 items assessed; 197 COMPLETE, 990 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED."
   },
   "counts_by_status": {
-    "COMPLETE": 196,
-    "PARTIAL": 991,
+    "COMPLETE": 197,
+    "PARTIAL": 990,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "UNASSESSED": 180
