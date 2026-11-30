@@ -27,6 +27,8 @@ class CostedPnl:
     other_costs: float
     ledger_source_sha256: str
     cost_schedule_sha256: str
+    market_snapshot_sha256: str
+    refusal_rules_sha256: str
 
     def __post_init__(self) -> None:
         values = (self.allocated_capital, self.gross_pnl, self.slippage, self.fees,
@@ -38,8 +40,11 @@ class CostedPnl:
         if any(value < 0 for value in values[2:]):
             raise ChampionComparisonError("cost components must be non-negative")
         for name, digest in (("ledger", self.ledger_source_sha256),
-                             ("cost schedule", self.cost_schedule_sha256)):
-            if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+                             ("cost schedule", self.cost_schedule_sha256),
+                             ("market snapshot", self.market_snapshot_sha256),
+                             ("refusal rules", self.refusal_rules_sha256)):
+            if (not isinstance(digest, str) or len(digest) != 64
+                    or any(char not in "0123456789abcdef" for char in digest)):
                 raise ChampionComparisonError(f"{name} source must carry lowercase SHA-256")
 
     @property
@@ -81,6 +86,9 @@ class ChampionChallengerReport:
     minimum_sessions_met: bool
     promotion_allowed: bool
     status: str
+    market_snapshot_by_session: tuple[tuple[str, str], ...]
+    refusal_rules_sha256: str
+    cost_schedule_sha256: str
     report_hash: str
 
 
@@ -118,6 +126,8 @@ def compare_champion_to_frozen_family(*, champion_id: str,
     candidate_returns: dict[str, list[float]] = {candidate: [] for candidate in ordered_ids}
     capital_used: list[float] = []
     cost_hashes: set[str] = set()
+    refusal_hashes: set[str] = set()
+    market_snapshot_hashes: list[str] = []
     ledger_hashes: list[dict[str, object]] = []
     champion_series: list[float] = []
     challenger_series: dict[str, list[float]] = {candidate: [] for candidate in ordered_ids}
@@ -126,7 +136,19 @@ def compare_champion_to_frozen_family(*, champion_id: str,
             raise ChampionComparisonError("each session must cover the complete frozen challenger family")
         capital = row.champion.allocated_capital
         capital_used.append(capital)
-        cost_hashes.add(row.champion.cost_schedule_sha256)
+        all_pnl = (row.champion, *row.challengers.values())
+        session_snapshots = {pnl.market_snapshot_sha256 for pnl in all_pnl}
+        if len(session_snapshots) != 1:
+            raise ChampionComparisonError("all strategies must use the same market snapshot per session")
+        market_snapshot_hashes.append(next(iter(session_snapshots)))
+        session_refusal_hashes = {pnl.refusal_rules_sha256 for pnl in all_pnl}
+        if len(session_refusal_hashes) != 1:
+            raise ChampionComparisonError("all strategies must use identical refusal rules per session")
+        refusal_hashes.update(session_refusal_hashes)
+        session_cost_hashes = {pnl.cost_schedule_sha256 for pnl in all_pnl}
+        if len(session_cost_hashes) != 1:
+            raise ChampionComparisonError("all strategies must use the same cost schedule per session")
+        cost_hashes.update(session_cost_hashes)
         ledger_hashes.append({"session": row.session.isoformat(),
                               "champion": row.champion.ledger_source_sha256,
                               **{candidate: row.challengers[candidate].ledger_source_sha256
@@ -134,12 +156,16 @@ def compare_champion_to_frozen_family(*, champion_id: str,
         for candidate, pnl in row.challengers.items():
             if pnl.allocated_capital != capital:
                 raise ChampionComparisonError("champion and challengers must use equal capital each session")
-            cost_hashes.add(pnl.cost_schedule_sha256)
             candidate_returns[candidate].append(pnl.net_return)
             challenger_series[candidate].append(pnl.net_return)
         champion_series.append(row.champion.net_return)
         differences.append([row.challengers[candidate].net_return - row.champion.net_return
                             for candidate in ordered_ids])
+
+    if len(cost_hashes) != 1:
+        raise ChampionComparisonError("comparison cohort must use one frozen cost schedule")
+    if len(refusal_hashes) != 1:
+        raise ChampionComparisonError("comparison cohort must use one frozen refusal-rules identity")
 
     matrix = np.asarray(differences, dtype=float)
     means = matrix.mean(axis=0)
@@ -170,6 +196,11 @@ def compare_champion_to_frozen_family(*, champion_id: str,
                "sessions": [item.isoformat() for item in expected_sessions],
                "aligned_capital": True, "capital_per_session": capital_used,
                "cost_schedule_hashes": sorted(cost_hashes),
+               "market_snapshot_by_session": [
+                   {"session": row.session.isoformat(), "sha256": digest}
+                   for row, digest in zip(rows, market_snapshot_hashes, strict=True)
+               ],
+               "refusal_rules_sha256": next(iter(refusal_hashes)),
                "ledger_source_hashes": ledger_hashes,
                "champion_net_returns": champion_series,
                "challenger_net_returns": challenger_series,
@@ -184,4 +215,7 @@ def compare_champion_to_frozen_family(*, champion_id: str,
                                       allow_nan=False).encode()).hexdigest()
     return ChampionChallengerReport(champion_id, ordered_ids, n, True, results, observed_best,
                                     p_value, critical, expected_block_length, resamples,
-                                    sessions_met, False, status, digest)
+                                    sessions_met, False, status,
+                                    tuple((row.session.isoformat(), digest)
+                                          for row, digest in zip(rows, market_snapshot_hashes, strict=True)),
+                                    next(iter(refusal_hashes)), next(iter(cost_hashes)), digest)
