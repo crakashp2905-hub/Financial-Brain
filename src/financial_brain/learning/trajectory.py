@@ -43,6 +43,33 @@ class TransitionEvidence(StrEnum):
     INDEPENDENTLY_ATTESTED_FORWARD = "INDEPENDENTLY_ATTESTED_FORWARD"
 
 
+class RewardHorizonUnit(StrEnum):
+    BAR = "BAR"
+    EXCHANGE_SESSION = "EXCHANGE_SESSION"
+
+
+@dataclass(frozen=True, slots=True)
+class RewardHorizonSpec:
+    """Frozen arm-specific minimum maturity contract for one reward label."""
+
+    horizon_id: str
+    unit: RewardHorizonUnit
+    minimum_elapsed_units: int
+    minimum_delay_seconds: int
+    resolution_event: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.horizon_id, str) or not self.horizon_id.strip():
+            raise TrajectoryError("reward horizon ID is required")
+        if not isinstance(self.unit, RewardHorizonUnit):
+            raise TrajectoryError("reward horizon unit must be explicit")
+        if (type(self.minimum_elapsed_units) is not int or self.minimum_elapsed_units < 1
+                or type(self.minimum_delay_seconds) is not int or self.minimum_delay_seconds < 1):
+            raise TrajectoryError("reward horizon minimum units and delay must be positive integers")
+        if not isinstance(self.resolution_event, str) or not self.resolution_event.strip():
+            raise TrajectoryError("reward resolution event is required")
+
+
 def _aware(value: datetime, name: str) -> datetime:
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise TrajectoryError(f"{name} must be timezone-aware")
@@ -118,6 +145,10 @@ class Transition:
     source_event_sha256: str
     rejected_reason_codes: tuple[str, ...] = ()
     row_sha256: str = ""
+    reward_horizon: RewardHorizonSpec | None = None
+    reward_elapsed_units: int | None = None
+    reward_resolution_event: str | None = None
+    reward_matured_at: datetime | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.episode, EpisodeKey) or not self.decision_id.strip():
@@ -160,6 +191,30 @@ class Transition:
             raise TrajectoryError("next-state availability clock must match next-state resolution")
         if next_state_available is not None and next_state_available < fill:
             raise TrajectoryError("next state cannot be available before the first eligible fill clock")
+        matured_at = (None if self.reward_matured_at is None else
+                      _aware(self.reward_matured_at, "reward_matured_at"))
+        maturity_values = (self.reward_elapsed_units, self.reward_resolution_event, matured_at)
+        if self.reward_horizon is None:
+            if any(value is not None for value in maturity_values):
+                raise TrajectoryError("reward maturity fields require a frozen reward horizon")
+        else:
+            if not isinstance(self.reward_horizon, RewardHorizonSpec):
+                raise TrajectoryError("reward_horizon must be a typed frozen specification")
+            if self.reward is None:
+                if any(value is not None for value in maturity_values):
+                    raise TrajectoryError("unresolved reward cannot have maturity observations")
+            else:
+                if (type(self.reward_elapsed_units) is not int
+                        or self.reward_elapsed_units < self.reward_horizon.minimum_elapsed_units):
+                    raise TrajectoryError("resolved reward is below its frozen horizon units")
+                if self.reward_resolution_event != self.reward_horizon.resolution_event:
+                    raise TrajectoryError("reward resolution event differs from its frozen horizon")
+                if matured_at is None or matured_at < decision or matured_at < fill:
+                    raise TrajectoryError("reward maturity must follow decision and eligible fill")
+                if (matured_at - decision).total_seconds() < self.reward_horizon.minimum_delay_seconds:
+                    raise TrajectoryError("reward matured before its frozen minimum delay")
+                if next_state_available is None or next_state_available < matured_at:
+                    raise TrajectoryError("next state cannot become available before reward maturity")
         if self.done and self.reward is None:
             raise TrajectoryError("terminal transition needs a resolved reward")
         if self.fill is not None and self.outcome_status in {"NO_TRADE", "REJECTED", "ABSTAINED", "PENDING", "UNKNOWN"}:
@@ -178,6 +233,7 @@ class Transition:
         object.__setattr__(self, "state_available_at", state_available)
         object.__setattr__(self, "first_eligible_fill_ts", fill)
         object.__setattr__(self, "next_state_available_at", next_state_available)
+        object.__setattr__(self, "reward_matured_at", matured_at)
         # Freeze a canonical JSON-compatible snapshot so callers cannot mutate state after hashing.
         state = _freeze(_canonical(self.state))
         next_state = _freeze(_canonical(self.next_state)) if self.next_state is not None else None
@@ -221,6 +277,17 @@ class Transition:
             "provenance_sha256": self.provenance_sha256,
             "source_event_sha256": self.source_event_sha256,
             "rejected_reason_codes": self.rejected_reason_codes,
+            "reward_horizon": (None if self.reward_horizon is None else {
+                "horizon_id": self.reward_horizon.horizon_id,
+                "unit": self.reward_horizon.unit.value,
+                "minimum_elapsed_units": self.reward_horizon.minimum_elapsed_units,
+                "minimum_delay_seconds": self.reward_horizon.minimum_delay_seconds,
+                "resolution_event": self.reward_horizon.resolution_event,
+            }),
+            "reward_elapsed_units": self.reward_elapsed_units,
+            "reward_resolution_event": self.reward_resolution_event,
+            "reward_matured_at": (self.reward_matured_at.isoformat()
+                                   if self.reward_matured_at else None),
         }
 
 
@@ -411,6 +478,7 @@ def _episode_sort_key(episode: EpisodeKey) -> tuple[str, ...]:
 def build_trajectory_snapshot(
     transitions: tuple[Transition, ...], *,
     reward_eligibility: tuple[TransitionRewardEligibility, ...] = (),
+    require_reward_horizon: bool = False,
 ) -> TrajectorySnapshot:
     """Build deterministic, chronological JSON bytes from immutable transitions.
 
@@ -424,6 +492,8 @@ def build_trajectory_snapshot(
         raise TrajectoryError("trajectory snapshot needs a non-empty transition tuple")
     if any(not isinstance(row, Transition) for row in transitions):
         raise TrajectoryError("trajectory snapshot accepts only validated Transition rows")
+    if type(require_reward_horizon) is not bool:
+        raise TrajectoryError("require_reward_horizon must be boolean")
 
     ordered = sorted(transitions, key=lambda row: (
         _episode_sort_key(row.episode), row.action_decision_ts, row.decision_id,
@@ -471,6 +541,8 @@ def build_trajectory_snapshot(
                     raise TrajectoryError("adjacent state availability clocks must link exactly")
             if row.reward is None or row.next_state is None:
                 episode_blockers.append(f"UNRESOLVED_REWARD:{row.episode.episode_id}:{row.decision_id}")
+            elif require_reward_horizon and row.reward_horizon is None:
+                episode_blockers.append(f"REWARD_HORIZON_MISSING:{row.decision_id}")
             eligibility = evidence_by_decision.get(row.decision_id)
             if eligibility is None:
                 episode_blockers.append(f"REWARD_ELIGIBILITY_UNVERIFIED:{row.decision_id}")
@@ -800,7 +872,8 @@ def read_trajectory_parquet_snapshot(parquet_path: str | Path,
     return tuple(rows)
 
 
-__all__ = ["EpisodeKey", "PropensityStatus", "TrajectoryError", "TransitionRewardEligibility",
+__all__ = ["EpisodeKey", "PropensityStatus", "RewardHorizonSpec", "RewardHorizonUnit",
+           "TrajectoryError", "TransitionRewardEligibility",
            "ParquetTrajectorySnapshot", "TrajectorySnapshot", "Transition", "TransitionEvidence",
            "build_trajectory_snapshot", "evaluate_transition_reward_eligibility",
            "read_trajectory_parquet_snapshot", "verify_trajectory_parquet_snapshot",

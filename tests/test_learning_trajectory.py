@@ -10,6 +10,8 @@ from financial_brain.forward_edge.quote_archive import QuoteArchive
 from financial_brain.learning.trajectory import (
     EpisodeKey,
     PropensityStatus,
+    RewardHorizonSpec,
+    RewardHorizonUnit,
     TrajectoryError,
     Transition,
     TransitionEvidence,
@@ -334,3 +336,42 @@ def test_snapshot_rejects_duplicate_decisions_within_episode():
 
     with pytest.raises(TrajectoryError, match="unique within a dataset snapshot"):
         build_trajectory_snapshot((first, duplicate))
+
+
+def test_monthly_reward_cannot_mature_on_an_intraday_bar():
+    monthly = RewardHorizonSpec(
+        "monthly-book-v1", RewardHorizonUnit.EXCHANGE_SESSION, 15,
+        14 * 24 * 60 * 60, "MONTHLY_REBALANCE_CLOSE",
+    )
+    with pytest.raises(TrajectoryError, match="below its frozen horizon units"):
+        row(
+            outcome_status="RESOLVED", reward=1.0, next_state={"mid": 101.0},
+            next_state_available_at=T0 + timedelta(minutes=15), reward_horizon=monthly,
+            reward_elapsed_units=1, reward_resolution_event="INTRADAY_BAR_CLOSE",
+            reward_matured_at=T0 + timedelta(minutes=15),
+        )
+
+
+def test_monthly_reward_requires_period_resolution_and_snapshot_horizon_gate():
+    monthly = RewardHorizonSpec(
+        "monthly-book-v1", RewardHorizonUnit.EXCHANGE_SESSION, 15,
+        14 * 24 * 60 * 60, "MONTHLY_REBALANCE_CLOSE",
+    )
+    matured = T0 + timedelta(days=20)
+    resolved = row(
+        outcome_status="RESOLVED", reward=1.0, next_state={"mid": 101.0},
+        next_state_available_at=matured, reward_horizon=monthly,
+        reward_elapsed_units=16, reward_resolution_event="MONTHLY_REBALANCE_CLOSE",
+        reward_matured_at=matured,
+    )
+    assert resolved.reward_horizon == monthly
+    with pytest.raises(TrajectoryError, match="resolution event differs"):
+        row(
+            outcome_status="RESOLVED", reward=1.0, next_state={"mid": 101.0},
+            next_state_available_at=matured, reward_horizon=monthly,
+            reward_elapsed_units=16, reward_resolution_event="BAR_CLOSE",
+            reward_matured_at=matured,
+        )
+    missing = _resolved_pair()[0]
+    snapshot = build_trajectory_snapshot((missing,), require_reward_horizon=True)
+    assert any("REWARD_HORIZON_MISSING" in blocker for blocker in snapshot.blockers)
