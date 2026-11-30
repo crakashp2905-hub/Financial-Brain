@@ -1545,7 +1545,7 @@ class ForwardSessionRunner:
         effective_allowed = allowed
         effective_reasons = set(reason_codes)
         risk_guard_record: dict[str, Any] | None = None
-        if allowed:
+        if allowed or risk_model_evidence is not None:
             from financial_brain.learning.risk_model_guard import (
                 RiskModelEvidence, RiskModelGuardError, evaluate_risk_model_guard,
             )
@@ -1565,6 +1565,22 @@ class ForwardSessionRunner:
                     "evidence_sha256": guard.evidence_sha256,
                     "live_execution_allowed": False,
                 }
+                manifest_row = self._con.execute(
+                    "SELECT manifest_json FROM runner_decision_manifests WHERE session_id=? AND decision_id=?",
+                    [session_id, decision_id]).fetchone()
+                if manifest_row is None:
+                    raise RiskModelGuardError("approved risk verdict requires a persisted tail-risk decision manifest")
+                bound_manifest = json.loads(manifest_row[0])
+                numeric_bindings = (
+                    ("expected_tail_loss_fraction", risk_model_evidence.estimated_tail_loss_fraction),
+                    ("tail_loss_uncertainty_fraction",
+                     risk_model_evidence.estimated_tail_loss_uncertainty_fraction),
+                    ("risk_budget_fraction", risk_model_evidence.risk_budget_fraction),
+                )
+                if (any(Decimal(bound_manifest.get(key, "NaN")) != Decimal(str(value))
+                        for key, value in numeric_bindings)
+                        or bound_manifest.get("tail_risk_evidence_sha256") != guard.evidence_sha256):
+                    raise RiskModelGuardError("decision manifest tail-risk fields differ from the evaluated evidence")
                 if not guard.permitted_for_research_paper:
                     effective_allowed = False
                     effective_reasons.add("RISK_MODEL_GUARD_BLOCKED")
@@ -1633,8 +1649,8 @@ class ForwardSessionRunner:
         """Bind a strict canonical decision manifest to its journaled source events."""
         if self.state_store.state(session_id) is not SessionState.OPEN:
             raise ForwardSessionRunnerError("decision manifests are accepted only in an OPEN session")
-        if not isinstance(manifest, dict) or manifest.get("schema") != "fb.decision.v2":
-            raise ForwardSessionRunnerError("new session decisions require feature-complete manifest schema v2")
+        if not isinstance(manifest, dict) or manifest.get("schema") != "fb.decision.v3":
+            raise ForwardSessionRunnerError("new session decisions require tail-risk-complete manifest schema v3")
         try:
             canonical = canonical_bytes(manifest)
         except ManifestError as exc:
@@ -2517,6 +2533,12 @@ class ForwardSessionRunner:
                     or candidate_intent.get("quantity_unit") != quantity_unit
                     or candidate_reference_price != limit):
                 raise ForwardSessionRunnerError("paper order differs from its canonical candidate intent")
+        manifest_row = self._con.execute("SELECT manifest_sha256, manifest_json FROM runner_decision_manifests "
+                                         "WHERE session_id=? AND decision_id=?",
+                                         [session_id, decision_id]).fetchone()
+        if manifest_row is None:
+            raise ForwardSessionRunnerError("paper intent requires a canonical persisted decision manifest")
+        manifest = json.loads(manifest_row[1])
         risk = self._con.execute("SELECT allowed, record_json FROM runner_risk_verdicts "
                                   "WHERE session_id=? AND decision_id=?", [session_id, decision_id]).fetchone()
         if risk is None or risk[0] != 1:
@@ -2526,12 +2548,6 @@ class ForwardSessionRunner:
         risk_record = json.loads(risk[1])
         if simulated_at.astimezone(timezone.utc) < datetime.fromisoformat(risk_record["assessed_at"]):
             raise ForwardSessionRunnerError("simulated fill cannot precede the persisted risk assessment")
-        manifest_row = self._con.execute("SELECT manifest_sha256, manifest_json FROM runner_decision_manifests "
-                                         "WHERE session_id=? AND decision_id=?",
-                                         [session_id, decision_id]).fetchone()
-        if manifest_row is None:
-            raise ForwardSessionRunnerError("paper intent requires a canonical persisted decision manifest")
-        manifest = json.loads(manifest_row[1])
         if config.constraints.get("cost_schedule") is not None:
             if config.constraints.get("liquidity_bucket") not in {"mega", "large", "mid", "small", "micro"}:
                 raise ForwardSessionRunnerError(

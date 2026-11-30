@@ -17,7 +17,7 @@ from financial_brain.forward_edge.strategy_adapter import (
     StrategyAdapterError,
     adapt_candidate,
 )
-from financial_brain.learning.risk_model_guard import RiskModelEvidence
+from financial_brain.learning.risk_model_guard import RiskModelEvidence, evaluate_risk_model_guard
 from financial_brain.kernel.registry import StrategyEligibility, StrategySpec
 
 if TYPE_CHECKING:
@@ -115,11 +115,27 @@ def execute_candidate(
     if type(allowed) is not bool:
         raise StrategyPipelineError("risk verdict must contain an explicit boolean")
     reason_codes = tuple(str(code) for code in risk.get("reason_codes", ()))
+    risk_model_evidence = risk.get("risk_model_evidence")
+    if allowed and not isinstance(risk_model_evidence, RiskModelEvidence):
+        raise StrategyPipelineError("allowed candidate requires typed portfolio risk-model evidence")
+    if isinstance(risk_model_evidence, RiskModelEvidence):
+        guard = evaluate_risk_model_guard(risk_model_evidence)
+        bindings = (
+            ("expected_tail_loss_fraction", risk_model_evidence.estimated_tail_loss_fraction),
+            ("tail_loss_uncertainty_fraction",
+             risk_model_evidence.estimated_tail_loss_uncertainty_fraction),
+            ("risk_budget_fraction", risk_model_evidence.risk_budget_fraction),
+        )
+        if (manifest.get("tail_risk_evidence_sha256") != guard.evidence_sha256
+                or any(Decimal(str(manifest.get(key, "NaN"))) != Decimal(str(value))
+                       for key, value in bindings)):
+            raise StrategyPipelineError("decision manifest does not bind the candidate's evaluated tail-risk evidence")
+        if allowed and not guard.permitted_for_research_paper:
+            allowed = False
+            reason_codes = tuple(sorted({*reason_codes, "RISK_MODEL_GUARD_BLOCKED", *guard.reasons}))
     if not allowed and not reason_codes:
         raise StrategyPipelineError("risk rejection requires at least one reason code")
     if allowed:
-        if not isinstance(risk.get("risk_model_evidence"), RiskModelEvidence):
-            raise StrategyPipelineError("allowed candidate requires typed portfolio risk-model evidence")
         required_execution_fields = {
             "event_id", "limit_price", "tick_size", "freeze_limit", "slice_size",
             "adverse_slippage_bps", "latency_ms",
@@ -182,7 +198,7 @@ def execute_candidate(
         policy_sha256=str(risk.get("policy_sha256", "")),
         reason_codes=reason_codes,
         assessed_at=risk.get("assessed_at", decided_at),
-        risk_model_evidence=risk.get("risk_model_evidence"),
+        risk_model_evidence=risk_model_evidence,
     )
     if not allowed:
         return CandidateExecution(intent=intent, receipt=None)

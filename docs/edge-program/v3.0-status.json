@@ -20266,30 +20266,34 @@
       "id": "SL-14-14",
       "text": "Require expected tail loss estimates and their uncertainty in every approved policy decision manifest.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/forward_edge/decision_custody.py",
-        "src/financial_brain/forward_edge/pipeline.py",
-        "src/financial_brain/forward_edge/fixtures.py",
+        "src/financial_brain/evidence/decision_manifest.py: fb.decision.v3 requires tail-loss estimate, uncertainty, budget, and evidence hash in canonical bytes.",
+        "src/financial_brain/forward_edge/session_runner.py: new decisions require v3; risk approval reevaluates typed evidence, binds it to the persisted manifest, and denies missing, mismatched, malformed, or over-budget risk.",
+        "src/financial_brain/forward_edge/strategy_pipeline.py: candidate-to-paper path validates the same evidence binding before an order intent.",
+        "src/financial_brain/learning/risk_model_guard.py: fail-closed validation requires estimate and uncertainty and checks the upper risk bound against budget.",
+        "tests/test_decision_manifest.py, tests/test_risk_model_guard.py, tests/test_forward_edge_session_runner.py, tests/test_forward_edge_strategy_pipeline.py: schema, binding, rejection, and compatibility coverage.",
         "docs/edge-program/SL-14-14-tail-risk-manifest-acceptance-2026-11-30.md"
       ],
-      "blocker": "PARTIAL: expected tail loss and uncertainty are required in the older custody manifest, but the production forward-session canonical decision manifest and runner risk verdict are not yet required to bind the same estimator-backed values.",
-      "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "1790e3149dd6de77345327632e40cc03fa7b84b7",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T12:02:05Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "python -m pytest tests/test_forward_edge_f04.py tests/test_forward_edge_pipeline_compat.py -q: 33 passed.",
-        "ruff check src/financial_brain/forward_edge/decision_custody.py src/financial_brain/forward_edge/pipeline.py src/financial_brain/forward_edge/fixtures.py tests/test_forward_edge_f04.py: passed.",
-        "mypy src/financial_brain/forward_edge/decision_custody.py src/financial_brain/forward_edge/pipeline.py: passed.",
+        "python -m pytest tests/test_decision_manifest.py tests/test_risk_model_guard.py tests/test_forward_edge_strategy_pipeline.py -q: 56 passed.",
+        "python -m pytest tests/test_forward_edge_pipeline_compat.py -k historical_fixture_runs_through_runner_without_changing_legacy_contract -q: 8 passed.",
+        "python -m pytest tests/test_forward_edge_session_runner.py -q --basetemp .pytest-sl03-manifest-final-20261130: 144 passed in 718.43s.",
+        "Ruff check on all changed source and test modules: passed.",
+        "Mypy on decision_manifest, session_runner, strategy_pipeline, and risk_model_guard: passed.",
         "git diff --check: passed."
       ],
-      "test_result": "Custody-manifest validation and fixture replays pass with bounded tail-loss estimate and uncertainty fields. Production runner manifests still lack these fields and do not yet bind them to the runtime risk-model evidence.",
+      "test_result": "Production forward-session decisions require the tail-risk-complete v3 manifest. The runner and candidate pipeline match tail-loss estimate, uncertainty, budget, and canonical evidence digest against typed guard evidence before approval; missing, mismatched, invalid, or over-budget evidence is withheld. Unit, strategy, compatibility, and complete runner suites pass. This establishes manifest and approval enforcement; statistical calibration of caller-provided estimates is outside this checklist item and remains a separate validation requirement.",
       "acceptance_artifacts": [
         {
-          "sha256": "6741a74e87a90e8c6eb9af69534fa8e8504e54e4470b1a07a101daf82b560626",
-          "path": "docs/edge-program/SL-14-14-tail-risk-manifest-acceptance-2026-11-30.md"
+          "path": "docs/edge-program/SL-14-14-tail-risk-manifest-acceptance-2026-11-30.md",
+          "sha256": "7719857d797dc34e857290d38c7bf99f245e56e9da3690057cfa8e9b1400e835"
         }
       ],
-      "artifact_hash": "6741a74e87a90e8c6eb9af69534fa8e8504e54e4470b1a07a101daf82b560626"
+      "artifact_hash": "7719857d797dc34e857290d38c7bf99f245e56e9da3690057cfa8e9b1400e835"
     },
     {
       "id": "SL-14-15",
@@ -25931,7 +25935,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T00:00:00Z",
+    "as_of_utc": "2026-11-30T12:02:05Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27134,13 +27138,13 @@
     ],
     "audited_count": 1198,
     "status_counts": {
-      "UNASSESSED": 180,
+      "COMPLETE": 190,
+      "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 998,
-      "COMPLETE": 189,
-      "EXTERNAL_BLOCKED": 7
+      "PARTIAL": 997,
+      "UNASSESSED": 180
     },
-    "verified_complete_count": 189,
+    "verified_complete_count": 190,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -27366,13 +27370,13 @@
       "tests/test_strategy_preregistration.py",
       "tests/test_strategy_redundancy.py"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 189 COMPLETE, 998 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED."
+    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 190 COMPLETE, 997 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED."
   },
   "counts_by_status": {
     "UNASSESSED": 180,
     "NOT_STARTED": 4,
-    "PARTIAL": 998,
-    "COMPLETE": 189,
+    "PARTIAL": 997,
+    "COMPLETE": 190,
     "EXTERNAL_BLOCKED": 7
   }
 }

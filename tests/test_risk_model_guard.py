@@ -20,6 +20,7 @@ def _evidence(**changes: object) -> RiskModelEvidence:
         maximum_observed_correlation=0.55,
         maximum_allowed_correlation=0.8,
         estimated_tail_loss_fraction=0.04,
+        estimated_tail_loss_uncertainty_fraction=0.01,
         risk_budget_fraction=0.06,
     )
     return replace(base, **changes)
@@ -44,7 +45,9 @@ def test_complete_healthy_evidence_is_paper_eligible_but_never_live_eligible() -
         ({"maximum_observed_correlation": 0.81}, "UNEXPECTED_POSITION_CORRELATION"),
         ({"maximum_observed_correlation": None}, "CORRELATION_ESTIMATE_MISSING"),
         ({"estimated_tail_loss_fraction": None}, "TAIL_LOSS_ESTIMATE_MISSING"),
-        ({"estimated_tail_loss_fraction": 0.061}, "TAIL_RISK_BUDGET_BREACHED"),
+        ({"estimated_tail_loss_uncertainty_fraction": None}, "TAIL_LOSS_UNCERTAINTY_MISSING"),
+        ({"estimated_tail_loss_fraction": 0.05,
+          "estimated_tail_loss_uncertainty_fraction": 0.02}, "TAIL_RISK_BUDGET_BREACHED"),
         ({"model_errors": ("covariance solver failed",)}, "RISK_MODEL_ERROR:covariance solver failed"),
     ],
 )
@@ -62,6 +65,7 @@ def test_multiple_failures_are_reported_together_with_stable_evidence_hash() -> 
         observed_observations=70,
         maximum_observed_correlation=0.95,
         estimated_tail_loss_fraction=0.2,
+        estimated_tail_loss_uncertainty_fraction=0.01,
         model_errors=("matrix not positive semidefinite",),
     )
 
@@ -89,6 +93,7 @@ def test_multiple_failures_are_reported_together_with_stable_evidence_hash() -> 
         {"maximum_observed_correlation": float("inf")},
         {"risk_budget_fraction": 0.0},
         {"estimated_tail_loss_fraction": -0.1},
+        {"estimated_tail_loss_uncertainty_fraction": -0.1},
         {"model_errors": (" ",)},
     ],
 )

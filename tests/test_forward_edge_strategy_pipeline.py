@@ -11,7 +11,7 @@ from financial_brain.forward_edge.strategy_pipeline import (
     StrategyPipelineError,
     execute_candidate,
 )
-from financial_brain.learning.risk_model_guard import RiskModelEvidence
+from financial_brain.learning.risk_model_guard import RiskModelEvidence, evaluate_risk_model_guard
 from financial_brain.kernel.registry import StrategyEligibility, StrategySpec
 
 
@@ -92,6 +92,7 @@ class _Runner:
 
 
 def _kwargs(*, allowed: bool = True) -> dict[str, Any]:
+    risk_model_evidence = RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.01, 0.08)
     return {
         "session_id": "session-1",
         "spec": _spec(),
@@ -103,10 +104,14 @@ def _kwargs(*, allowed: bool = True) -> dict[str, Any]:
             "selections": [{"symbol": "INFY", "quantity": 10}],
             "feature_ids": ["orb.range_position"],
             "feature_schema_sha256": _FEATURE_SCHEMA_SHA256,
+            "expected_tail_loss_fraction": "0.02",
+            "tail_loss_uncertainty_fraction": "0.01",
+            "risk_budget_fraction": "0.08",
+            "tail_risk_evidence_sha256": evaluate_risk_model_guard(risk_model_evidence).evidence_sha256,
         },
         "risk": {
             "allowed": allowed,
-            "risk_model_evidence": RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.08),
+            "risk_model_evidence": risk_model_evidence,
             "verdict_id": "risk-1",
             "policy_id": "risk-v1",
             "policy_sha256": "c" * 64,
@@ -158,6 +163,26 @@ def test_allowed_candidate_requires_typed_portfolio_risk_evidence() -> None:
     with pytest.raises(StrategyPipelineError, match="typed portfolio risk-model evidence"):
         execute_candidate(runner, **kwargs)  # type: ignore[arg-type]
     assert runner.calls == []
+
+
+def test_tail_budget_breach_is_journaled_as_withheld_before_oms():
+    runner = _Runner()
+    kwargs = _kwargs()
+    evidence = RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.07, 0.02, 0.08)
+    kwargs["risk"]["risk_model_evidence"] = evidence
+    kwargs["manifest"].update({
+        "expected_tail_loss_fraction": "0.07",
+        "tail_loss_uncertainty_fraction": "0.02",
+        "risk_budget_fraction": "0.08",
+        "tail_risk_evidence_sha256": evaluate_risk_model_guard(evidence).evidence_sha256,
+    })
+
+    result = execute_candidate(runner, **kwargs)  # type: ignore[arg-type]
+
+    assert result.receipt is None
+    assert [name for name, _ in runner.calls] == ["decide", "manifest", "risk"]
+    assert runner.calls[0][1]["outcome"] == "WITHHELD"
+    assert "TAIL_RISK_BUDGET_BREACHED" in runner.calls[0][1]["reason_codes"]
 
 
 def test_candidate_requires_matching_frozen_paper_eligibility() -> None:

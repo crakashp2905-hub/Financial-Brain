@@ -43,7 +43,7 @@ from financial_brain.forward_edge.session_state import (
     SessionState,
 )
 from financial_brain.forward_edge.venue_calendar import Session as VenueSession, VenueCalendar
-from financial_brain.learning.risk_model_guard import RiskModelEvidence
+from financial_brain.learning.risk_model_guard import RiskModelEvidence, evaluate_risk_model_guard
 
 
 NOW = datetime(2026, 11, 13, 4, 45, tzinfo=timezone.utc)
@@ -55,7 +55,7 @@ READY_PREFLIGHT = {name: True for name in (
 
 def _healthy_risk_model_evidence() -> RiskModelEvidence:
     """Synthetic test fixture only; production callers must supply observed model evidence."""
-    return RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.08)
+    return RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.01, 0.08)
 
 
 _DEFAULT_RISK_EVIDENCE = object()
@@ -1290,8 +1290,12 @@ def trade_setup(tmp_path, *, risk_allowed=True, include_manifest=True, quote=Non
     signal_event = normalize_kite_quote("NSE:INFY", quote, received_at=NOW)
     runner.ingest("s", config, [signal_event])
     decided = NOW + timedelta(milliseconds=decision_offset_ms)
+    selected_risk_evidence = (_healthy_risk_model_evidence()
+                              if risk_model_evidence is _DEFAULT_RISK_EVIDENCE
+                              else risk_model_evidence)
     manifest = record_manifest(runner, session_id="s", decision_id="trade-1", event=signal_event,
-                               decided_at=decided, quantity=11, persist=False)
+                               decided_at=decided, quantity=11, persist=False,
+                               risk_model_evidence=selected_risk_evidence)
     decision_payload = None
     if config.mode == "LIVE_PAPER":
         decision_payload = {"feature_ids": manifest["feature_ids"],
@@ -1313,9 +1317,7 @@ def trade_setup(tmp_path, *, risk_allowed=True, include_manifest=True, quote=Non
                                allowed=risk_allowed, policy_id="test-risk-v1", policy_sha256="a" * 64,
                                reason_codes=() if risk_allowed else ("DAILY_LOSS_LIMIT",),
                                assessed_at=decided + timedelta(milliseconds=risk_assessment_offset_ms),
-                               risk_model_evidence=(_healthy_risk_model_evidence()
-                                                    if risk_model_evidence is _DEFAULT_RISK_EVIDENCE
-                                                    else risk_model_evidence))
+                               risk_model_evidence=selected_risk_evidence)
     fill_event = normalize_kite_quote("NSE:INFY", quote, received_at=decided + timedelta(milliseconds=100))
     runner.ingest("s", config, [fill_event], ingest_metadata={
         fill_event.event_id: (fill_event.available_at + timedelta(milliseconds=1), "TEST_FILL_QUOTE_CLOCK")})
@@ -1324,7 +1326,7 @@ def trade_setup(tmp_path, *, risk_allowed=True, include_manifest=True, quote=Non
 
 def record_manifest(runner, *, session_id, decision_id, event, decided_at, quantity,
                     cost_model_sha256="6" * 64, day="2026-11-13", holding_sessions=1,
-                    selection_lineage=None, persist=True):
+                    selection_lineage=None, persist=True, risk_model_evidence=None):
     event_sha = runner._con.execute("SELECT event_sha256 FROM runner_events "
                                     "WHERE session_id=? AND event_id=?",
                                     [session_id, event.event_id]).fetchone()[0]
@@ -1338,8 +1340,10 @@ def record_manifest(runner, *, session_id, decision_id, event, decided_at, quant
         "source_hashes": [{"source_id": event.event_id, "sha256": event_sha}],
         "missing_reason": None,
     }]
+    tail_risk = (risk_model_evidence if isinstance(risk_model_evidence, RiskModelEvidence)
+                 else _healthy_risk_model_evidence())
     manifest = {
-        "schema": "fb.decision.v2", "day": day, "decision_id": decision_id,
+        "schema": "fb.decision.v3", "day": day, "decision_id": decision_id,
         "author": "test-runner", "strategy_sha256": "1" * 64, "model_sha256": "2" * 64,
         "data_sha256": event_sha, "universe_sha256": "3" * 64, "picks_sha256": "4" * 64,
         "calendar_sha256": "5" * 64, "cost_model_sha256": cost_model_sha256,
@@ -1362,6 +1366,10 @@ def record_manifest(runner, *, session_id, decision_id, event, decided_at, quant
         "feature_ids": ["test.signal_strength"],
         "feature_schema_sha256": feature_schema_digest(feature_evidence),
         "feature_evidence": feature_evidence,
+        "expected_tail_loss_fraction": str(tail_risk.estimated_tail_loss_fraction),
+        "tail_loss_uncertainty_fraction": str(tail_risk.estimated_tail_loss_uncertainty_fraction),
+        "risk_budget_fraction": str(tail_risk.risk_budget_fraction),
+        "tail_risk_evidence_sha256": evaluate_risk_model_guard(tail_risk).evidence_sha256,
         "no_trade_reasons": [],
     }
     session_config = runner.state_store.config(session_id)
@@ -2309,15 +2317,15 @@ def test_paper_intent_requires_an_explicit_allowed_risk_verdict(tmp_path):
     "evidence, blocker",
     [
         (None, "RISK_MODEL_EVIDENCE_INVALID"),
-        (RiskModelEvidence(False, 100, 100, 80, 0.4, 0.8, 0.02, 0.08),
+        (RiskModelEvidence(False, 100, 100, 80, 0.4, 0.8, 0.02, 0.01, 0.08),
          "COVARIANCE_MODEL_UNAVAILABLE"),
-        (RiskModelEvidence(True, 100, 99, 80, 0.4, 0.8, 0.02, 0.08),
+        (RiskModelEvidence(True, 100, 99, 80, 0.4, 0.8, 0.02, 0.01, 0.08),
          "RISK_OBSERVATIONS_MISSING"),
-        (RiskModelEvidence(True, 100, 100, 80, 0.95, 0.8, 0.02, 0.08),
+        (RiskModelEvidence(True, 100, 100, 80, 0.95, 0.8, 0.02, 0.01, 0.08),
          "UNEXPECTED_POSITION_CORRELATION"),
-        (RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.09, 0.08),
+        (RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.09, 0.01, 0.08),
          "TAIL_RISK_BUDGET_BREACHED"),
-        (RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.08,
+        (RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.01, 0.08,
                            ("covariance solver failed",)),
          "RISK_MODEL_ERROR:covariance solver failed"),
     ],
@@ -2427,7 +2435,7 @@ def test_new_session_capture_rejects_historical_v1_manifest(tmp_path):
     manifest["schema"] = "fb.decision.v1"
     for field in ("feature_ids", "feature_schema_sha256", "feature_evidence"):
         manifest.pop(field)
-    with pytest.raises(ForwardSessionRunnerError, match="require feature-complete manifest schema v2"):
+    with pytest.raises(ForwardSessionRunnerError, match="require tail-risk-complete manifest schema v3"):
         runner.record_decision_manifest(session_id="s", decision_id="trade-1", manifest=manifest)
 
 

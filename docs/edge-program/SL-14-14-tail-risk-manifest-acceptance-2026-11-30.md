@@ -1,18 +1,17 @@
 # SL-14-14 tail-risk decision manifest acceptance
 
-## Implemented contract
+## Decision contract
 
-The forward decision custody manifest now requires two decimal-string fields: `expected_tail_loss_fraction` and `tail_loss_uncertainty_half_width`. Both must be finite bounded fractions, and their sum cannot exceed one. They are part of the canonical field list and manifest digest, so editing either value changes the signed identity. Missing or malformed values cannot construct a manifest.
+New forward-session decisions require canonical `fb.decision.v3` manifests. Each v3 manifest includes the expected tail-loss fraction, its uncertainty fraction, the configured risk budget, and a SHA-256 digest of the typed risk evidence. The canonical digest covers these fields. Legacy v1/v2 manifests remain readable for historical compatibility, but the production runner rejects them for new decisions.
 
-The local historical fixture pipeline carries explicitly synthetic values for its synthetic fixture sessions. These values are test data; they are not estimates for actual market sessions.
+Before a paper approval is recorded, the runner re-evaluates typed risk evidence. It requires both tail-loss values, compares the estimate, uncertainty, and risk budget to the manifest, verifies the evidence digest, and forces a denial when evidence is missing, malformed, mismatched, or over budget. The strategy-to-paper adapter applies the same binding before it can submit an intent. A rejected decision is journaled as withheld and cannot create a paper order.
+
+Synthetic fixture decisions explicitly carry synthetic risk evidence; those values are test fixtures, not market estimates. This change enforces the manifest and approval invariant. It does not claim that upstream tail-loss estimation is statistically calibrated or prospectively validated.
 
 ## Verification
 
-- `python -m pytest tests/test_forward_edge_f04.py tests/test_forward_edge_pipeline_compat.py -q`: 33 passed.
-- `ruff check src/financial_brain/forward_edge/decision_custody.py src/financial_brain/forward_edge/pipeline.py src/financial_brain/forward_edge/fixtures.py tests/test_forward_edge_f04.py`: passed.
-- `mypy src/financial_brain/forward_edge/decision_custody.py src/financial_brain/forward_edge/pipeline.py`: passed.
-- Canonical fixture signatures were regenerated after the intentional manifest schema change.
-
-## Remaining limitation
-
-The production forward-session runner does not yet calculate calibrated expected tail loss and uncertainty or supply them to the approved decision manifest. This change makes those fields mandatory in the custody schema; it does not fabricate them or establish calibration. The checklist item remains **PARTIAL** until estimator-to-runner integration and calibration evidence exist.
+- `python -m pytest tests/test_decision_manifest.py tests/test_risk_model_guard.py tests/test_forward_edge_strategy_pipeline.py -q`: 56 passed.
+- `python -m pytest tests/test_forward_edge_pipeline_compat.py -k historical_fixture_runs_through_runner_without_changing_legacy_contract -q`: 8 passed.
+- `python -m pytest tests/test_forward_edge_session_runner.py -q --basetemp .pytest-sl03-manifest-final-20261130`: 144 passed.
+- Ruff and mypy pass on the changed source and test modules.
+- `git diff --check` passes.

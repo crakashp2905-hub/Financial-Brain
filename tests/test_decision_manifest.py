@@ -112,6 +112,43 @@ def test_revising_universe_or_picks_changes_digest():
     assert digest(revised) != digest(value)
 
 
+def test_v3_manifest_requires_and_binds_expected_tail_risk_and_uncertainty():
+    value = sample()
+    value.update({
+        "schema": "fb.decision.v3",
+        "expected_tail_loss_fraction": "0.04",
+        "tail_loss_uncertainty_fraction": "0.01",
+        "risk_budget_fraction": "0.08",
+        "tail_risk_evidence_sha256": "c" * 64,
+    })
+    encoded = canonical_bytes(value)
+    for field in ("expected_tail_loss_fraction", "tail_loss_uncertainty_fraction",
+                  "risk_budget_fraction", "tail_risk_evidence_sha256"):
+        changed = deepcopy(value)
+        changed[field] = "0.02" if field != "tail_risk_evidence_sha256" else "d" * 64
+        assert canonical_bytes(changed) != encoded
+
+
+@pytest.mark.parametrize("change", [
+    lambda x: x.pop("expected_tail_loss_fraction"),
+    lambda x: x.update(tail_loss_uncertainty_fraction="NaN"),
+    lambda x: x.update(risk_budget_fraction="0"),
+    lambda x: x.update(tail_risk_evidence_sha256="bad"),
+])
+def test_v3_manifest_rejects_missing_or_invalid_tail_risk_fields(change):
+    value = sample()
+    value.update({
+        "schema": "fb.decision.v3",
+        "expected_tail_loss_fraction": "0.04",
+        "tail_loss_uncertainty_fraction": "0.01",
+        "risk_budget_fraction": "0.08",
+        "tail_risk_evidence_sha256": "c" * 64,
+    })
+    change(value)
+    with pytest.raises(ManifestError):
+        canonical_bytes(value)
+
+
 def test_missing_feature_requires_explicit_availability_record():
     value = sample()
     feature = value["feature_evidence"][0]

@@ -23,7 +23,7 @@ from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 from financial_brain.forward_edge.session_runner import ForwardSessionRunner
 from financial_brain.forward_edge.session_state import ForwardRunConfig, ForwardSessionStore, SessionState
 from financial_brain.evidence.decision_manifest import feature_schema_digest
-from financial_brain.learning.risk_model_guard import RiskModelEvidence
+from financial_brain.learning.risk_model_guard import RiskModelEvidence, evaluate_risk_model_guard
 
 IST = ZoneInfo("Asia/Kolkata")
 FIXTURE_PROVENANCE: dict[str, str | None] = {
@@ -37,7 +37,7 @@ FIXTURE_PROVENANCE: dict[str, str | None] = {
 
 def _fixture_risk_model_evidence() -> RiskModelEvidence:
     """Explicit synthetic-only risk inputs for deterministic fixture playback."""
-    return RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.08)
+    return RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.01, 0.08)
 
 def _fixture_cost_schedule(day, fee_bps: str) -> tuple[dict[str, Any], str]:
     fee_rate = float(Decimal(fee_bps) / Decimal(10_000))
@@ -96,8 +96,10 @@ def _manifest(*, runner: ForwardSessionRunner, session_id: str, decision_id: str
     selected_row = [{"lineage": instrument, "symbol": instrument, "weight_fraction": "0.01",
                      "quantity": quantity}] if selected else []
     feature_evidence = _feature_evidence(source, source_sha, decision_at)
+    risk_evidence = _fixture_risk_model_evidence()
+    risk_evidence_sha256 = evaluate_risk_model_guard(risk_evidence).evidence_sha256
     return {
-        "schema": "fb.decision.v2", "day": decision_at.astimezone(IST).date().isoformat(),
+        "schema": "fb.decision.v3", "day": decision_at.astimezone(IST).date().isoformat(),
         "decision_id": decision_id, "author": "offline-fixture-adapter",
         "strategy_sha256": strategy_sha256, "model_sha256": risk_sha256,
         "data_sha256": source_sha,
@@ -122,6 +124,10 @@ def _manifest(*, runner: ForwardSessionRunner, session_id: str, decision_id: str
         "feature_ids": ["fixture.quote_mid"],
         "feature_schema_sha256": feature_schema_digest(feature_evidence),
         "feature_evidence": feature_evidence,
+        "expected_tail_loss_fraction": str(risk_evidence.estimated_tail_loss_fraction),
+        "tail_loss_uncertainty_fraction": str(risk_evidence.estimated_tail_loss_uncertainty_fraction),
+        "risk_budget_fraction": str(risk_evidence.risk_budget_fraction),
+        "tail_risk_evidence_sha256": risk_evidence_sha256,
         "no_trade_reasons": [] if selected else ["FIXTURE_NO_TRADE"],
     }
 

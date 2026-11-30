@@ -20,6 +20,7 @@ class RiskModelEvidence:
     maximum_observed_correlation: float | None
     maximum_allowed_correlation: float
     estimated_tail_loss_fraction: float | None
+    estimated_tail_loss_uncertainty_fraction: float | None
     risk_budget_fraction: float
     model_errors: tuple[str, ...] = ()
 
@@ -46,7 +47,8 @@ def evaluate_risk_model_guard(evidence: RiskModelEvidence) -> RiskModelGuardDeci
     if any(type(value) is not int or value < 0 for value in counts) or evidence.expected_observations == 0:
         raise RiskModelGuardError("observation counts must be valid and expected count positive")
     numeric = (evidence.maximum_allowed_correlation, evidence.risk_budget_fraction)
-    optional = (evidence.maximum_observed_correlation, evidence.estimated_tail_loss_fraction)
+    optional = (evidence.maximum_observed_correlation, evidence.estimated_tail_loss_fraction,
+                evidence.estimated_tail_loss_uncertainty_fraction)
     if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
            for value in numeric) or any(value is not None and (
                isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value))
@@ -58,6 +60,8 @@ def evaluate_risk_model_guard(evidence: RiskModelEvidence) -> RiskModelGuardDeci
                 and not -1 <= evidence.maximum_observed_correlation <= 1)
             or (evidence.estimated_tail_loss_fraction is not None
                 and not 0 <= evidence.estimated_tail_loss_fraction <= 1)
+            or (evidence.estimated_tail_loss_uncertainty_fraction is not None
+                and not 0 <= evidence.estimated_tail_loss_uncertainty_fraction <= 1)
             or evidence.observed_observations > evidence.expected_observations
             or not isinstance(evidence.model_errors, tuple)
             or any(not isinstance(error, str) or not error.strip() for error in evidence.model_errors)):
@@ -81,9 +85,16 @@ def evaluate_risk_model_guard(evidence: RiskModelEvidence) -> RiskModelGuardDeci
             reasons.append("UNEXPECTED_POSITION_CORRELATION")
     if evidence.estimated_tail_loss_fraction is None:
         reasons.append("TAIL_LOSS_ESTIMATE_MISSING")
+    if evidence.estimated_tail_loss_uncertainty_fraction is None:
+        reasons.append("TAIL_LOSS_UNCERTAINTY_MISSING")
     else:
-        budget_excess = max(0.0, evidence.estimated_tail_loss_fraction - evidence.risk_budget_fraction)
-        if budget_excess > 0:
+        if evidence.estimated_tail_loss_fraction is None:
+            budget_excess = None
+        else:
+            budget_excess = max(0.0, evidence.estimated_tail_loss_fraction
+                                + evidence.estimated_tail_loss_uncertainty_fraction
+                                - evidence.risk_budget_fraction)
+        if budget_excess is not None and budget_excess > 0:
             reasons.append("TAIL_RISK_BUDGET_BREACHED")
     reasons.extend(f"RISK_MODEL_ERROR:{error}" for error in evidence.model_errors)
     body = {"schema": "fb.learning.risk_model_guard.v1",
