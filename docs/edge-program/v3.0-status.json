@@ -13374,22 +13374,22 @@
       "evidence": [
         "Paper champion transitions preserve a separate immutable live-release SHA-256 pin. Rollback enters SAFE_HOLD and blocks champion changes pending terminal order outcomes.",
         "New dispatch path connects staged paper order IDs to the durable paper OMS; verifies journal, trips account paper kill switch, resolves unknowns by client tag, requests cancels and confirms terminal broker-polled state.",
-        "Acceptance artifact: docs/edge-program/PA-18-14-staged-rollback-acceptance-2026-11-30.json (SHA-256 de5a646de79a000d6fba326725ba9a597d98fd1590e684fc5974eb161cd0abfe)."
+        "Acceptance artifact: docs/edge-program/PA-18-14-staged-rollback-acceptance-2026-11-30.json (SHA-256 0f7685c9f112ef4c36e67b1301a12f518b416621ed55b7f99fcff4ed0d249e20)."
       ],
       "blocker": "Drift/outage/accounting monitors do not automatically invoke rollback; the in-process protocol does not authenticate OMS identity independently; forward-process crash/restart drills remain outstanding.",
-      "last_audited_at_utc": "2026-11-30T16:05:20Z",
-      "commit": "pending package commit",
+      "last_audited_at_utc": "2026-11-30T16:06:55Z",
+      "commit": "f31f4d01",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_champion_governance.py tests/test_oms.py -q --basetemp .pytest-rollback-full: 47 passed.",
         "Ruff and mypy passed on modified source, tests, and capability ownership code.",
         "Capability ownership (39 contracts, 738 modules), 993-file source inventory, dependency graph and diff checks passed."
       ],
       "test_result": "Staged rollback dispatch cancels paper OMS orders and only completes when broker polling records terminal outcomes. Kill switch stays latched; live release pin is unchanged. Automated trigger wiring and independent OMS authentication are not implemented.",
-      "artifact_hash": "de5a646de79a000d6fba326725ba9a597d98fd1590e684fc5974eb161cd0abfe",
+      "artifact_hash": "0f7685c9f112ef4c36e67b1301a12f518b416621ed55b7f99fcff4ed0d249e20",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/PA-18-14-staged-rollback-acceptance-2026-11-30.json",
-          "sha256": "de5a646de79a000d6fba326725ba9a597d98fd1590e684fc5974eb161cd0abfe"
+          "sha256": "0f7685c9f112ef4c36e67b1301a12f518b416621ed55b7f99fcff4ed0d249e20"
         }
       ]
     },

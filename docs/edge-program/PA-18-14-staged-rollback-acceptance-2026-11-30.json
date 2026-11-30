@@ -2,7 +2,7 @@
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "PA-18-14",
   "assessment": "PARTIAL",
-  "commit": "pending package commit",
+  "commit": "f31f4d01",
   "delivered": [
     "Paper champion state is stored in an immutable hash chain; the independently pinned live-account release SHA-256 remains unchanged by paper transitions.",
     "Rollback enters SAFE_HOLD, disables entries/live execution, and stages every active or unknown paper order for cancellation/reconciliation.",
