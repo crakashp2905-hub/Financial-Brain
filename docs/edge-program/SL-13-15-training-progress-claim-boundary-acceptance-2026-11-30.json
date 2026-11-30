@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-15",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added hash-bound training-objective traces with explicit minimization/maximization direction and monotone step identities.",
+    "Receipt interpretation is fixed to OPTIMIZATION_PROGRESS_ONLY; market-performance claims and promotion authorization are hard-coded false.",
+    "Tests verify both objective directions, non-market semantics, and rejection of invalid traces and identities."
+  ],
+  "remaining": [
+    "The receipt is not wired to an actual learner training run and does not authenticate dataset identity.",
+    "Independent market-evaluation reports remain a separate evidence path and are not produced by this module."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_training_progress.py -q --basetemp .pytest-sl13-15: 6 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/training_progress.py tests/test_training_progress.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/training_progress.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/training_progress.py": "0528b59652196b7530e2f58d332264cfbec23e74ce5c05f14dfedbce95fce628",
+    "tests/test_training_progress.py": "6c6d7d10bc1921b3e5b59148e1d6fcd52b234413110403f365761dc039a45922",
+    "docs/research/training-progress-claim-boundary-v1.md": "f24caae51e463b838002438f4aada5f021cda8867af656d4256ec48156925386"
+  },
+  "acceptance": "The evidence contract prevents interpreting optimization progress as market performance; trainer integration and independent evaluation remain open."
+}
