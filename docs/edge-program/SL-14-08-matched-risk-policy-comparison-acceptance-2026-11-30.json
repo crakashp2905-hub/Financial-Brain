@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-14-08",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added matched-episode comparison for mean-return, mean-variance, CVaR, and downside-utility objectives.",
+    "Every policy must provide gross return and costs on every identical episode; net returns are compared under shared dataset and cost-model identities.",
+    "Reports mean, variance, empirical lower-tail return, downside semivariance, and objective score; malformed or unmatched cohorts are rejected."
+  ],
+  "remaining": [
+    "No replay runner supplies or authenticates the cohort/cost-model hashes; realistic Indian transaction cost schedules and market episodes are not connected.",
+    "Objective penalties are caller-supplied; multiplicity adjustment, forward evaluation, and promotion gates remain open."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_risk_policy_comparison.py -q --basetemp .pytest-sl14-08: 4 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/risk_policy_comparison.py tests/test_risk_policy_comparison.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/risk_policy_comparison.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/risk_policy_comparison.py": "e7a30b443ac79a7133fc1ad6cf954dbd5b5c85d63da0936caffc615108683d55",
+    "tests/test_risk_policy_comparison.py": "736b32a3b960c0027a3a76cae0ff5a210ffe314e3d8022ffe148015eacf36b04",
+    "docs/research/matched-risk-policy-comparison-v1.md": "4d798dbe31486ec0003c670f159d366ff30aa0b49fd520a8c1e65d66953ffc2b"
+  },
+  "acceptance": "Matched-sample after-cost objective comparison is implemented and tested; replay integration and real-data verification remain open."
+}
