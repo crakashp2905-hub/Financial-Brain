@@ -102,6 +102,30 @@ def test_missing_stale_forged_or_wrong_scope_approval_rejects_change():
             trusted_actor_public_keys={"owner-42": public})
 
 
+def test_automated_training_cannot_raise_risk_limits_without_signed_human_approval():
+    private_key = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+    public = private_key.public_key().public_bytes(serialization.Encoding.Raw,
+                                                   serialization.PublicFormat.Raw)
+    conservative = RiskLimitConfiguration.create({"max_daily_loss_inr": 800,
+                                                   "max_gross_inr": 10_000})
+    higher_exposure = RiskLimitConfiguration.create({"max_daily_loss_inr": 1_000,
+                                                      "max_gross_inr": 15_000})
+    state = start_risk_limit_training(training_id="risk-increase", initial_limits=conservative,
+                                      started_at=T0)
+    with pytest.raises(RiskLimitFreezeError, match="requires separately signed human approval"):
+        record_risk_limits_for_epoch(state, epoch=0, configuration=higher_exposure,
+                                     occurred_at=T0 + timedelta(seconds=1))
+
+    approval = _signed_change(training_id="risk-increase", previous_sha=conservative.sha256,
+                              new_sha=higher_exposure.sha256, epoch=0, private_key=private_key)
+    changed = record_risk_limits_for_epoch(
+        state, epoch=0, configuration=higher_exposure, occurred_at=T0 + timedelta(seconds=2),
+        approval=approval, trusted_actor_public_keys={"owner-42": public})
+    assert changed.current == higher_exposure
+    assert verify_risk_limit_training_state(
+        changed, trusted_actor_public_keys={"owner-42": public})
+
+
 def test_training_state_verifier_detects_event_tampering_and_bad_epoch_order():
     limits = RiskLimitConfiguration.create({"max_loss": 1000})
     state = start_risk_limit_training(training_id="train-4", initial_limits=limits, started_at=T0)
