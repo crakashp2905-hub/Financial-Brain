@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-10",
+  "assessment": "PARTIAL",
+  "feature_commit": "081972d2",
+  "delivered": [
+    "Added deterministic replay of frozen bandit actions using decision-time support and immutable policy receipts.",
+    "Compared after-cost policy net returns with equal-weight and best-past-arm controls under a pinned cost-schedule hash.",
+    "Best-past-arm selection uses only outcomes matured by the current decision time, defaults to CASH without positive past mean, and cannot inspect current/future outcomes.",
+    "Reports include per-decision comparisons and a deterministic SHA-256. Historical replay, synthetic, unquoted, incomplete-support, and mixed-cost inputs fail closed."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_bandit_shadow.py tests/test_bandit_policies.py -q --basetemp .pytest-sl11-10",
+    "result": "11 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/bandit_shadow.py tests/test_bandit_shadow.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/bandit_shadow.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Deterministic repeated report hash, gross-minus-cost returns, delayed-maturity no-lookahead control, best-past arm selection, prospective/quote-backed evidence, complete arm outcomes, and frozen cost schedule."
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/bandit_shadow.py": "ae0b385ceeba8abfb64fcc41b67e1377c9b70c3854d70e8b31f7b758345409da",
+    "tests/test_bandit_shadow.py": "ce16c7a8e504706297002d534f018a315902a7a2192d46fd09b3725fe3cf894b",
+    "docs/research/bandit-frozen-shadow-v1.md": "eccfa341290d58bb7dff352f9f8ddbae5c54b4da53f2c3788dc86884a8aee72f"
+  },
+  "remaining": [
+    "Feed frozen decisions and fully observed prospective virtual-arm outcomes from the production paper/shadow runner and persist the report with session evidence."
+  ]
+}

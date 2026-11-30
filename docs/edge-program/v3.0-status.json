@@ -18642,13 +18642,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Replay, paired paper and champion comparison utilities exist separately; no deterministic bandit replay against equal-weight and best-past-arm baselines."
+        "src/financial_brain/learning/bandit_shadow.py replays frozen actions against equal-weight and best-past-arm controls using prospective quote-backed outcomes and explicit costs.",
+        "Best-past selection only reads outcomes mature by each decision time; deterministic report hash supports reproducible replay.",
+        "Design and production integration boundary: docs/research/bandit-frozen-shadow-v1.md.",
+        "Acceptance artifact: docs/edge-program/SL-11-10-frozen-bandit-shadow-acceptance-2026-11-30.json."
       ],
-      "blocker": "Bandit shadow evaluator absent.",
-      "last_audited_at_utc": "2026-11-24T21:50:00Z",
-      "commit": "da650a11",
+      "blocker": "The production paper/shadow runner does not yet feed its frozen receipts and complete prospective virtual-arm outcomes to the evaluator or persist its report in session evidence.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "081972d2",
       "test_evidence": [
-        "Source audit of IPS helper, trajectory contract, trade-admissibility, evidence statistics, paired-paper and risk/capital allocation modules; no contextual-bandit pipeline found."
+        "python -m pytest tests/test_bandit_shadow.py tests/test_bandit_policies.py -q --basetemp .pytest-sl11-10: 11 passed.",
+        "python -m ruff check src/financial_brain/learning/bandit_shadow.py tests/test_bandit_shadow.py: passed.",
+        "python -m mypy src/financial_brain/learning/bandit_shadow.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "cf67f670961d74a0a61c05e5afe7d35692b7deb60175ddf5631f7e5c8b91aceb",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-11-10-frozen-bandit-shadow-acceptance-2026-11-30.json",
+          "sha256": "cf67f670961d74a0a61c05e5afe7d35692b7deb60175ddf5631f7e5c8b91aceb"
+        }
       ]
     },
     {
