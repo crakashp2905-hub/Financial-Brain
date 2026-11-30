@@ -20336,7 +20336,7 @@
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-30T12:24:31Z",
-      "commit": "PENDING",
+      "commit": "6dba963e",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_runner_risk_report.py tests/test_forward_edge_performance_report.py tests/test_forward_edge_trader_dashboard.py -q: 22 passed.",
         "python -m ruff check changed performance report, runner, dashboard, and test modules: passed.",
