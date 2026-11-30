@@ -91,14 +91,15 @@ def resolve_episode_boundary(value: EpisodeBoundaryInput) -> EpisodeBoundary:
 
 def resolve_episode_boundary_from_runner_report(
     report: dict[str, Any], *, starting_equity: float, ruin_equity_floor: float = 0.0,
-    scheduled_end: bool = False, forced_liquidation: bool = False,
+    scheduled_end: bool = False,
 ) -> EpisodeBoundary:
     """Resolve a boundary from a digest-verified ForwardSessionRunner close report.
 
     Complete runner reports must have reconciled cash, inventory and fees. An incomplete
     report is preserved as a data truncation and cannot be used as a terminal reward.
-    ``forced_liquidation`` must come from the upstream risk/exit event, not be inferred
-    from a missing mark or an unresolved position.
+    Forced liquidation is derived only from a runner-produced event that binds its
+    risk verdict, close decision, order intent, observed fill, and source-market event.
+    A caller cannot set a Boolean to turn an ordinary close into liquidation.
     """
     if not isinstance(report, dict):
         raise EpisodeTerminalError("runner close report object is required")
@@ -110,6 +111,42 @@ def resolve_episode_boundary_from_runner_report(
         raise EpisodeTerminalError("runner close report digest is invalid")
     if report.get("status") not in {"CLOSED", "INCOMPLETE"}:
         raise EpisodeTerminalError("runner report must describe a closed or incomplete paper session")
+    raw_liquidations = report.get("forced_liquidation_events", [])
+    if not isinstance(raw_liquidations, list):
+        raise EpisodeTerminalError("runner forced-liquidation events must be a list")
+    liquidation_ids: set[str] = set()
+    forced_liquidation = False
+    for event in raw_liquidations:
+        if not isinstance(event, dict):
+            raise EpisodeTerminalError("runner forced-liquidation event must be an object")
+        event_digest = event.get("event_sha256")
+        event_body = {key: value for key, value in event.items() if key != "event_sha256"}
+        expected_event_digest = hashlib.sha256(json.dumps(
+            event_body, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode()).hexdigest()
+        required_hashes = ("decision_sha256", "risk_verdict_sha256", "policy_sha256",
+                           "order_intent_sha256", "fill_receipt_sha256", "source_event_sha256")
+        if (event.get("schema") != "fb.forward.forced-liquidation-event.v1"
+                or event.get("session_id") != report.get("session_id")
+                or not isinstance(event.get("decision_id"), str) or not event["decision_id"]
+                or not isinstance(event.get("order_id"), str) or not event["order_id"]
+                or not isinstance(event.get("instrument_id"), str) or not event["instrument_id"]
+                or type(event.get("filled_quantity")) is not int or event["filled_quantity"] < 1
+                or any(not isinstance(event.get(key), str)
+                       or len(event[key]) != 64
+                       or any(char not in "0123456789abcdef" for char in event[key])
+                       for key in required_hashes)
+                or not isinstance(event_digest, str) or event_digest != expected_event_digest):
+            raise EpisodeTerminalError("runner forced-liquidation event evidence is invalid")
+        event_id = event["decision_id"]
+        if event_id in liquidation_ids:
+            raise EpisodeTerminalError("runner forced-liquidation decision is duplicated")
+        liquidation_ids.add(event_id)
+        if reconciliation := report.get("day_end_reconciliation"):
+            positions = reconciliation.get("positions") if isinstance(reconciliation, dict) else None
+            if not isinstance(positions, dict) or positions.get(event["instrument_id"], 0) != 0:
+                raise EpisodeTerminalError("runner forced liquidation did not reconcile the instrument flat")
+        forced_liquidation = True
     reconciliation = report.get("day_end_reconciliation")
     if not isinstance(reconciliation, dict):
         raise EpisodeTerminalError("runner close report lacks day-end accounting evidence")
@@ -149,6 +186,7 @@ def resolve_episode_boundary_from_runner_report(
     body = {"schema": "fb.learning.runner_episode_boundary.v1",
             "runner_report_sha256": digest,
             "reconciliation_sha256": reconciliation_hash,
+            "forced_liquidation_events": [event.get("event_sha256") for event in raw_liquidations],
             "boundary_sha256": result.receipt_sha256,
             "reason": result.reason.value,
             "terminal": result.terminal, "truncated": result.truncated,

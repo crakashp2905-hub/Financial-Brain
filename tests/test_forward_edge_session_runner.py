@@ -1293,8 +1293,11 @@ def trade_setup(tmp_path, *, risk_allowed=True, include_manifest=True, quote=Non
     selected_risk_evidence = (_healthy_risk_model_evidence()
                               if risk_model_evidence is _DEFAULT_RISK_EVIDENCE
                               else risk_model_evidence)
+    cost_model_sha256 = (runner._resolved_cost_schedule("s").digest()
+                         if config.constraints.get("cost_schedule") is not None else "6" * 64)
     manifest = record_manifest(runner, session_id="s", decision_id="trade-1", event=signal_event,
-                               decided_at=decided, quantity=11, persist=False,
+                               decided_at=decided, quantity=11, cost_model_sha256=cost_model_sha256,
+                               persist=False,
                                risk_model_evidence=selected_risk_evidence)
     decision_payload = None
     if config.mode == "LIVE_PAPER":
@@ -2131,6 +2134,79 @@ def test_paper_accounting_replays_sell_inventory_and_gross_realized_pnl(tmp_path
     assert after["realized_gross_pnl_inr"] == "-0.70"
     assert after["cash_inr"] == after["ledger_cash_inr"] == "99999.30"
     assert after["ledger_balanced"] and after["cash_reconciled"]
+    runner.close()
+
+
+def test_forced_liquidation_terminal_requires_runner_risk_and_fully_filled_close_receipts(tmp_path):
+    from financial_brain.costs.india import CostModel
+
+    config = make_config_with_constraints({
+        "liquidity_bucket": "large",
+        "cost_schedule": {
+            "schedule_id": "test-india", "version": "v1", "effective_from": "2026-01-01",
+            "effective_to": None, "segment": "delivery", "model": CostModel().as_dict(),
+            "source_ref": "test tariff fixture", "source_sha256": "c" * 64,
+        },
+    })
+    runner, entry_quote, entry_decided = trade_setup(tmp_path, config=config)
+    buy = execute(runner, entry_quote, entry_decided)
+    assert buy["status"] == "FILLED"
+    assert runner.records("s")["accounting"]["positions"] == {"NSE:INFY": 2}
+
+    close_decided = entry_quote.available_at + timedelta(seconds=1)
+    close_decision_id = "paper-book-exit:forced-fixture:s"
+    manifest = record_manifest(
+        runner, session_id="s", decision_id=close_decision_id, event=entry_quote,
+        decided_at=close_decided, quantity=2,
+        cost_model_sha256=runner._resolved_cost_schedule("s").digest(), persist=False,
+    )
+    runner.decide(
+        session_id="s", strategy_id="forced-risk-exit", decision_id=close_decision_id,
+        outcome="CLOSE_POSITION", input_event_ids=(entry_quote.event_id,),
+        decided_at=close_decided, reason_codes=("FORCED_LIQUIDATION",),
+        payload={"adapter": "paper-book-horizon-v1", "signal_id": "forced-fixture",
+                 "instrument_id": "NSE:INFY", "side": "SELL", "shares": 2,
+                 "exit_reason": "FORCED_LIQUIDATION"},
+    )
+    runner.record_decision_manifest(session_id="s", decision_id=close_decision_id, manifest=manifest)
+    runner.record_risk_verdict(
+        session_id="s", decision_id=close_decision_id, verdict_id="forced-risk-verdict",
+        allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
+        reason_codes=("FORCED_LIQUIDATION",), assessed_at=close_decided,
+        risk_model_evidence=_healthy_risk_model_evidence(),
+    )
+    fill_at = close_decided + timedelta(milliseconds=200)
+    sell_quote = append_fill_quote(
+        runner, config, entry_quote, event_id="forced-liquidation-fill-quote",
+        available_at=fill_at,
+    )
+    receipt = runner.execute_paper_intent(
+        session_id="s", order_id="forced-liquidation-order", decision_id=close_decision_id,
+        event_id=sell_quote.event_id, side="SELL", quantity=2,
+        limit_price=Decimal("99.90"), tick_size=Decimal("0.05"), freeze_limit=10,
+        slice_size=10, adverse_slippage_bps=Decimal("0"), latency_ms=100,
+        simulated_at=fill_at + timedelta(milliseconds=100),
+    )
+    assert receipt["status"] == "FILLED" and receipt["filled_quantity"] == 2
+    assert runner.records("s")["accounting"]["positions"] == {}
+
+    from financial_brain.learning.episode_terminal import (
+        EpisodeTerminalError, TerminalReason, resolve_episode_boundary_from_runner_report,
+    )
+    report = runner.close_session("s", complete=True, now=fill_at + timedelta(seconds=1))
+    assert len(report["forced_liquidation_events"]) == 1
+    boundary = resolve_episode_boundary_from_runner_report(report, starting_equity=100_000)
+    assert boundary.reason is TerminalReason.FORCED_LIQUIDATION
+    assert boundary.terminal and not boundary.bootstrap_allowed
+
+    mutated = json.loads(json.dumps(report))
+    mutated["forced_liquidation_events"][0]["filled_quantity"] = 1
+    unsigned = {key: value for key, value in mutated.items() if key != "report_sha256"}
+    mutated["report_sha256"] = hashlib.sha256(json.dumps(
+        unsigned, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode()).hexdigest()
+    with pytest.raises(EpisodeTerminalError, match="forced-liquidation event evidence is invalid"):
+        resolve_episode_boundary_from_runner_report(mutated, starting_equity=100_000)
     runner.close()
 
 

@@ -3,28 +3,29 @@
   "checklist_item": "SL-14-06",
   "assessment": "PARTIAL",
   "delivered": [
-    "Added explicit CONTINUES, SCHEDULED_END, RUIN, FORCED_LIQUIDATION, and MISSING_DATA_TRUNCATION outcomes.",
-    "Ruin and forced liquidation are terminal and cannot bootstrap; after-cost ending equity determines the recorded net episode return and loss fraction.",
-    "Missing data is visible as truncation, retains the known loss, and cannot bootstrap through an absent successor observation.",
-    "Tests cover ruin, liquidation, missing data, scheduled closure, continuation, conflicts and invalid financial inputs.",
-    "Added a hash-verified adapter from ForwardSessionRunner close reports and day-end reconciliation into explicit episode boundaries; actual runner sessions now test this integration.",
-    "Added terminal_episode_return_target, which accepts only fully observed terminal results and rejects continuation or missing-data truncation."
+    "Ruin and forced liquidation remain terminal after-cost states; missing-data truncation and continuing episodes cannot become terminal training targets.",
+    "ForwardSessionRunner close reports now derive forced-liquidation events from an allowed durable risk verdict, matching CLOSE_POSITION decision, one SELL intent, fully filled receipt/order event, same-instrument quote, and reconciled flat inventory.",
+    "The event binds canonical decision, risk-verdict, order-intent, fill-receipt and source-quote hashes; partial fills or open inventory do not create terminal liquidation evidence.",
+    "The episode resolver validates the report and reconciliation digests, validates the liquidation-event digest and flat inventory, and no longer accepts a caller-supplied forced_liquidation Boolean.",
+    "End-to-end test uses a configured cost schedule and verifies full liquidation and that tampering with fill quantity is rejected."
   ],
   "remaining": [
-    "The paper runner does not yet attest a forced-liquidation risk/exit event automatically; its boolean input remains caller-supplied and cannot be treated as authenticated execution evidence.",
-    "Missing-data truncation preserves the last reported accounting equity; unresolved position market value cannot be labeled as a fully observed terminal liquidation outcome."
+    "The risk verdict policy hash is locally persisted but its publisher identity/signature is not checked against an externally managed trust root; independent risk-policy authorization remains unproven.",
+    "This is paper-simulation evidence and does not claim production liquidation reliability or profitability."
   ],
   "verification": {
-    "pytest": "python -m pytest tests/test_episode_terminal.py tests/test_forward_edge_runner_risk_report.py -q: 10 passed",
-    "ruff": "python -m ruff check src/financial_brain/learning/episode_terminal.py tests/test_episode_terminal.py tests/test_forward_edge_runner_risk_report.py: passed",
-    "mypy": "python -m mypy src/financial_brain/learning/episode_terminal.py: passed",
-    "diff_check": "git diff --check: passed"
+    "pytest": "python -m pytest tests/test_forward_edge_session_runner.py::test_forced_liquidation_terminal_requires_runner_risk_and_fully_filled_close_receipts -q: 1 passed; python -m pytest tests/test_episode_terminal.py tests/test_forward_edge_runner_risk_report.py -q: 10 passed; broader existing session-runner suite: 154 passed.",
+    "ruff": "python -m ruff check src/financial_brain/forward_edge/session_runner.py src/financial_brain/learning/episode_terminal.py tests/test_forward_edge_session_runner.py: passed.",
+    "mypy": "python -m mypy src/financial_brain/forward_edge/session_runner.py src/financial_brain/learning/episode_terminal.py: passed.",
+    "diff_check": "git diff --check: passed."
   },
   "files_sha256": {
-    "src/financial_brain/learning/episode_terminal.py": "39566e5db6a7aad19e7d79acf3f636dae0ff94a2474c98824a7a218af4183f49",
+    "src/financial_brain/forward_edge/session_runner.py": "8c1b90ba92cba3cf61f79531a0abe0943c5851407eaab4d881bf0868f48985f8",
+    "src/financial_brain/learning/episode_terminal.py": "1532a2ce144cf4d6db6aa829a709cc765c12d39dc40deb75f8cabd68c62874b4",
+    "tests/test_forward_edge_session_runner.py": "18dee4f0bb391cdecb43bd690d3ef01c695fbdf3bf38b4f82e158b97f646212a",
     "tests/test_episode_terminal.py": "0e28863ac89fca5cee9d8dc6111bb0fe1ab3488716bab530a5a2e305d070ade2",
-    "tests/test_forward_edge_runner_risk_report.py": "732579c7447e26bcb47904addec906b510af99694e15b1b3b7c14fc22dd31aa9",
-    "docs/research/financial-episode-terminal-v1.md": "6ab507fa5e9148fc75092deead96d560699900a1c0da122d004ef6aad1c33a07"
+    "tests/test_forward_edge_runner_risk_report.py": "a1c1d9ce4d5fcf0e48558c129b5eb0beca21700cd4b45027f5f5c221611d8c1a",
+    "docs/research/financial-episode-terminal-v1.md": "7d49ab84159185a268da831c92ca15ee3d57c9fa3799e506a9740e1a498c532f"
   },
-  "acceptance": "Reconciled runner close reports now feed explicit terminal outcomes, and truncated/continuing episodes cannot be silently treated as realized terminal returns. SL-14-06 remains PARTIAL until a forced-liquidation event is authenticated end to end."
+  "acceptance": "Forced liquidation now has an end-to-end hash-bound paper event and cannot be asserted by a caller Boolean. SL-14-06 remains PARTIAL pending trusted risk-policy publisher authentication and prospective reliability evidence."
 }

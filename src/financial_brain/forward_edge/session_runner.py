@@ -1357,14 +1357,17 @@ class ForwardSessionRunner:
             raise ForwardSessionRunnerError("decision payload must be an object")
         if outcome == "CLOSE_POSITION":
             required_close_fields = ("signal_id", "instrument_id", "shares", "exit_reason")
+            exit_reason = decision_payload.get("exit_reason")
+            expected_exit_reason = ("FORCED_LIQUIDATION" if exit_reason == "FORCED_LIQUIDATION"
+                                    else f"POSITION_EXIT_{exit_reason}")
             if (decision_payload.get("adapter") != "paper-book-horizon-v1"
                     or decision_payload.get("side") != "SELL"
                     or any(decision_payload.get(key) in (None, "") for key in required_close_fields)
                     or type(decision_payload.get("shares")) is not int
                     or decision_payload.get("shares", 0) < 1
-                    or decision_payload.get("exit_reason") not in {"STOP", "TIME"}
+                    or exit_reason not in {"STOP", "TIME", "FORCED_LIQUIDATION"}
                     or decision_id != f"paper-book-exit:{decision_payload.get('signal_id')}:{session_id}"
-                    or tuple(sorted(set(reason_codes))) != (f"POSITION_EXIT_{decision_payload.get('exit_reason')}",)):
+                    or tuple(sorted(set(reason_codes))) != (expected_exit_reason,)):
                 raise ForwardSessionRunnerError(
                     "CLOSE_POSITION requires a paper-book position identity, SELL side, quantity and exit reason"
                 )
@@ -1618,6 +1621,7 @@ class ForwardSessionRunner:
             "BROKER_STATE_UNKNOWN": "BROKER_STATE_UNKNOWN",
             "RISK_LIMIT_BREACH": "RISK_LIMIT_BREACH",
             "RISK_MODEL_GUARD_BLOCKED": "RISK_LIMIT_BREACH",
+            "FORCED_LIQUIDATION": "RISK_LIMIT_BREACH",
         }
         if not effective_allowed:
             for reason_code in sorted(effective_reasons):
@@ -1814,6 +1818,100 @@ class ForwardSessionRunner:
         result["operating_mode_events"] = self.operating_modes.events(session_id)
         result["handler_recovery_events"] = self.recovery.events(session_id)
         return result
+
+    def _forced_liquidation_events(self, session_id: str,
+                                   records: dict[str, Any]) -> list[dict[str, Any]]:
+        """Derive only fully filled, policy-authorized close events from durable runner rows."""
+        decisions = {row["decision_id"]: row for row in records["decisions"]}
+        risks = {row["decision_id"]: row for row in records["risk_verdicts"]}
+        intents_by_decision: dict[str, list[dict[str, Any]]] = {}
+        for intent in records["intents"]:
+            intents_by_decision.setdefault(intent["decision_id"], []).append(intent)
+        receipts = {row["order_id"]: row for row in records["execution_receipts"]}
+        order_events = {row["paper_order_id"]: row for row in records["order_events"]
+                        if row.get("paper_order_id") and row.get("state") == "FILLED"}
+        output: list[dict[str, Any]] = []
+        for decision_id, decision in sorted(decisions.items()):
+            payload = decision.get("payload", {})
+            if (decision.get("outcome") != "CLOSE_POSITION" or not isinstance(payload, dict)
+                    or payload.get("exit_reason") != "FORCED_LIQUIDATION"):
+                continue
+            risk = risks.get(decision_id)
+            if (risk is None or risk.get("allowed") is not True
+                    or "FORCED_LIQUIDATION" not in risk.get("reason_codes", [])):
+                continue
+            intents = intents_by_decision.get(decision_id, [])
+            if len(intents) != 1:
+                continue
+            intent = intents[0]
+            receipt = receipts.get(intent.get("order_id"))
+            order_event = order_events.get(intent.get("order_id"))
+            quantity = payload.get("shares")
+            instrument = payload.get("instrument_id")
+            if receipt is None:
+                continue
+            receipt_sha256 = hashlib.sha256(json.dumps(
+                receipt, sort_keys=True, separators=(",", ":"), allow_nan=False
+            ).encode("utf-8")).hexdigest()
+            if (intent.get("side") != "SELL" or intent.get("quantity") != quantity
+                    or intent.get("instrument_id") != instrument
+                    or receipt.get("status") != "FILLED"
+                    or receipt.get("side") != "SELL" or receipt.get("filled_quantity") != quantity
+                    or receipt.get("requested_quantity") != quantity
+                    or order_event is None or order_event.get("filled_quantity") != quantity
+                    or order_event.get("fill_evidence_id") != receipt_sha256
+                    or records["accounting"].get("positions", {}).get(instrument, 0) != 0):
+                continue
+            market_event, market_event_sha256 = self.source_event(session_id, intent["event_id"])
+            if market_event.instrument_id != instrument or market_event.sha256() != market_event_sha256:
+                continue
+            risk_row = self._con.execute(
+                "SELECT record_sha256 FROM runner_risk_verdicts WHERE session_id=? AND decision_id=?",
+                [session_id, decision_id]).fetchone()
+            decision_row = self._con.execute(
+                "SELECT record_sha256 FROM runner_decisions WHERE session_id=? AND decision_id=?",
+                [session_id, decision_id]).fetchone()
+            stored_receipt = self._con.execute(
+                "SELECT receipt_sha256 FROM paper_execution_receipts WHERE session_id=? AND order_id=?",
+                [session_id, intent["order_id"]]).fetchone()
+            intent_row = self._con.execute(
+                "SELECT request_sha256 FROM paper_intents WHERE session_id=? AND order_id=?",
+                [session_id, intent["order_id"]]).fetchone()
+            if (risk_row is None or decision_row is None or intent_row is None or stored_receipt is None
+                    or decision_row[0] != hashlib.sha256(json.dumps(
+                        decision, sort_keys=True, separators=(",", ":"), allow_nan=False
+                    ).encode("utf-8")).hexdigest()
+                    or risk_row[0] != hashlib.sha256(json.dumps(
+                        risk, sort_keys=True, separators=(",", ":"), allow_nan=False
+                    ).encode("utf-8")).hexdigest()
+                    or intent_row[0] != hashlib.sha256(json.dumps(
+                        intent, sort_keys=True, separators=(",", ":"), allow_nan=False
+                    ).encode("utf-8")).hexdigest()
+                    or stored_receipt[0] != receipt_sha256):
+                continue
+            body = {
+                "schema": "fb.forward.forced-liquidation-event.v1",
+                "session_id": session_id,
+                "decision_id": decision_id,
+                "decision_sha256": hashlib.sha256(json.dumps(
+                    decision, sort_keys=True, separators=(",", ":"), allow_nan=False
+                ).encode("utf-8")).hexdigest(),
+                "risk_verdict_id": risk["verdict_id"],
+                "risk_verdict_sha256": risk_row[0],
+                "policy_sha256": risk["policy_sha256"],
+                "order_id": intent["order_id"],
+                "order_intent_sha256": intent_row[0],
+                "fill_receipt_sha256": receipt_sha256,
+                "source_event_id": intent["event_id"],
+                "source_event_sha256": market_event_sha256,
+                "instrument_id": instrument,
+                "filled_quantity": quantity,
+                "occurred_at_utc": receipt["simulated_at"],
+            }
+            output.append(body | {"event_sha256": hashlib.sha256(json.dumps(
+                body, sort_keys=True, separators=(",", ":"), allow_nan=False
+            ).encode("utf-8")).hexdigest()})
+        return output
 
     def build_long_horizon_risk_report_from_ledger(
         self, *, ledger_id: str, benchmark_id: str, expected_sessions: tuple[date, ...],
@@ -3598,6 +3696,7 @@ class ForwardSessionRunner:
                 "event_count": len(records["events"]), "decision_count": len(records["decisions"]),
                 "intent_count": len(records["intents"]),
                 "execution_receipt_count": len(records["execution_receipts"]),
+                "forced_liquidation_events": self._forced_liquidation_events(session_id, records),
                 "position_dispositions": position_dispositions,
                 "day_end_reconciliation": day_end,
                 "unresolved_exposures": records["unresolved_exposures"],
