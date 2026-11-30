@@ -73,7 +73,8 @@ def assert_schedule_unchanged(schedule: CohortSchedule, pinned_sha256: str, *, o
 
 MANIFEST_FIELDS = ("session_id", "strategy_version_sha256", "snapshot_sha256", "decision_at_utc",
                    "entry_earliest_at_utc", "side", "instrument_id", "intended_quantity", "risk_policy_sha256",
-                   "benchmark_id", "evidence_tier")
+                   "benchmark_id", "evidence_tier", "expected_tail_loss_fraction",
+                   "tail_loss_uncertainty_half_width")
 SIDES = frozenset({"BUY", "SELL", "NONE"})
 TIERS = frozenset({"SHADOW", "LOCAL_PAPER", "INDEPENDENT_FORWARD"})
 
@@ -91,6 +92,8 @@ class DecisionManifest:
     risk_policy_sha256: str
     benchmark_id: str
     evidence_tier: str
+    expected_tail_loss_fraction: str
+    tail_loss_uncertainty_half_width: str
 
     def __post_init__(self) -> None:
         for name in ("strategy_version_sha256", "snapshot_sha256", "risk_policy_sha256"):
@@ -102,6 +105,13 @@ class DecisionManifest:
             raise CustodyError("unknown evidence tier")
         if type(self.intended_quantity) is not int or self.intended_quantity < 0:
             raise CustodyError("quantity must be a non-negative integer (no floats in manifests)")
+        tail_loss = _fraction(self.expected_tail_loss_fraction, "expected tail-loss fraction")
+        tail_uncertainty = _fraction(self.tail_loss_uncertainty_half_width,
+                                     "tail-loss uncertainty half-width")
+        if not 0 <= tail_loss <= 1 or not 0 <= tail_uncertainty <= 1:
+            raise CustodyError("tail-loss estimate and uncertainty must be fractions in [0, 1]")
+        if tail_loss + tail_uncertainty > 1:
+            raise CustodyError("tail-loss estimate plus uncertainty cannot exceed one")
         d = _utc(datetime.fromisoformat(self.decision_at_utc), "decision")
         e = _utc(datetime.fromisoformat(self.entry_earliest_at_utc), "entry")
         if d >= e:
@@ -120,6 +130,24 @@ class DecisionManifest:
     @property
     def entry_utc(self) -> datetime:
         return _utc(datetime.fromisoformat(self.entry_earliest_at_utc), "entry")
+
+
+_FRACTION = re.compile(r"^(?:0(?:\.[0-9]+)?|1(?:\.0+)?)$")
+
+
+def _fraction(value: str, label: str):
+    """Parse bounded risk fractions without floating-point serialization drift."""
+    from decimal import Decimal, InvalidOperation
+
+    if not isinstance(value, str) or not _FRACTION.fullmatch(value):
+        raise CustodyError(f"{label} must be a decimal fraction string in [0, 1]")
+    try:
+        parsed = Decimal(value)
+    except InvalidOperation as exc:
+        raise CustodyError(f"invalid {label}") from exc
+    if not parsed.is_finite() or not 0 <= parsed <= 1:
+        raise CustodyError(f"{label} must be finite and in [0, 1]")
+    return parsed
 
 
 # ---- FE-0048 record before entry, FE-0049 persist every session outcome ----

@@ -9,6 +9,8 @@ BASE = {
     "entry_earliest_utc": "2027-01-04T04:00:00+00:00",
     "side": "BUY", "instrument": "INE009A01021", "quantity": 10, "tick": "0.05",
     "strategy_sha256": "a" * 64, "snapshot_sha256": "b" * 64, "risk_sha256": "c" * 64, "benchmark_id": "FIXTURE_CASH",
+    # Synthetic-only risk values. Production policy decisions must use an estimator-backed result.
+    "expected_tail_loss_fraction": "0.04", "tail_loss_uncertainty_half_width": "0.01",
     "quotes": [{"offset_ms": 300, "bid": "1500.00", "ask": "1500.05", "bid_qty": 100, "ask_qty": 100}],
     "latency_ms": 200, "max_wait_ms": 5000, "fee_bps": "3", "close_price": "1520.00",
     "feed": {"ok": True, "reasons": []},
