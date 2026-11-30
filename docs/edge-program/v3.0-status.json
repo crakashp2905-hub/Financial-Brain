@@ -13313,24 +13313,26 @@
       "status": "PARTIAL",
       "evidence": [
         "Exact-scope signed approval binds frozen paper authorization to source-hashed capital, loss caps, session times, and hashed emergency runbook independently of strategy validation scores.",
-        "ForwardSessionRunner requires this approval for LIVE_PAPER start/restart and new TRADE decisions/orders; it persists proof in preflight, validates exact session/config/strategy/capital binding, and expires the process-local latch at the approved session end. Monitoring and position-close decisions remain available without new-entry authorization.",
-        "Full forward-session and operational-authorization suites: 153 passed; Ruff/mypy and generated inventories passed.",
-        "Acceptance artifact: docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json (SHA-256 92b3988d729ae6cfbf4c53094a27a71ca2394b17ae2d61d310bd4c612f189ca0)."
+        "ForwardSessionRunner requires approval for LIVE_PAPER start/restart and new trade decisions/orders; it persists preflight proof, validates exact session/config/strategy/capital binding, and expires the entry latch at session end while preserving monitoring and closes.",
+        "Legacy Kite paper-intraday now requires the same signed exact-scope approval before ledger creation or quote requests; it binds the source/config/strategy/universe/data-permission/cohort context, revalidates at 09:15 IST, applies approved capital and loss caps, and stops new entries at approved session end while continuing exits.",
+        "Legacy CLI accepts reviewed permission, plan, signed approval store, and trusted Ed25519 actor-key files. Physical broker orders remain disabled.",
+        "Acceptance artifact: docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json (SHA-256 2f5971348e2be086873cfb5629bd47aa672c16163df1504c4620c941970560be)."
       ],
-      "blocker": "Legacy/options paper entry paths remain unwired; capital-source and emergency-runbook content are not independently authenticated; emergency actions are recorded, not fully executed/drilled; deployed human identity/key lifecycle remains external.",
-      "last_audited_at_utc": "2026-11-30T17:09:44Z",
-      "commit": "415f5d33",
+      "blocker": "Options paper entry paths remain unwired; capital-source and emergency-runbook content are not independently authenticated; emergency actions are not fully executed/drilled; deployed human identity/key lifecycle remains external.",
+      "last_audited_at_utc": "2026-11-30T17:44:03Z",
+      "commit": "7978fc34",
       "test_evidence": [
-        "python -m pytest tests/test_forward_edge_session_runner.py tests/test_operational_authorization.py -q --basetemp .pytest-session-operational-final2: 153 passed.",
-        "Ruff and mypy passed on runner, authorization, approval, and tests.",
-        "Capability ownership (40 contracts, 739 modules), 994-file source inventory, dependency graph and diff checks passed."
+        "python -m pytest tests/test_phase5_intraday_runner.py tests/test_phase5_intraday_paper.py -q --basetemp .pytest-pa18-legacy-final-run: 40 passed.",
+        "Ruff check passed for operational authorization, legacy paper engine/runner, CLI, and tests; mypy passed on the three changed core source modules.",
+        "paper-intraday --help exposes plan, approval database, and trusted actor key options; capability ownership (40 contracts/739 modules), 994-file source inventory, dependency graph, and strict completion gate verified.",
+        "git diff --check passed; package pushed to codex/sl-03-02-learning-state-machine-20261129 at 7978fc34."
       ],
-      "test_result": "LIVE_PAPER begin rejects missing/mismatched human operational approval; the exact plan and signature are recorded durably. After restart, new trade decisions are blocked until resume revalidates the signed plan, and the process-local latch expires at session end. Monitoring and position exits remain available. Legacy/options paths are not yet covered.",
-      "artifact_hash": "92b3988d729ae6cfbf4c53094a27a71ca2394b17ae2d61d310bd4c612f189ca0",
+      "test_result": "Both ForwardSessionRunner and legacy Kite intraday paper require signed operational authorization before new entries. Legacy paper blocks before ledger creation/quote polling when approval is absent, revalidates at market open, applies signed capital and loss caps, and blocks entries at session end while retaining position exits. Options integration and independently authenticated sources/emergency/identity operations remain open.",
+      "artifact_hash": "2f5971348e2be086873cfb5629bd47aa672c16163df1504c4620c941970560be",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json",
-          "sha256": "92b3988d729ae6cfbf4c53094a27a71ca2394b17ae2d61d310bd4c612f189ca0"
+          "sha256": "2f5971348e2be086873cfb5629bd47aa672c16163df1504c4620c941970560be"
         }
       ]
     },
@@ -27553,5 +27555,6 @@
     "NOT_STARTED": 4,
     "PARTIAL": 991,
     "UNASSESSED": 173
-  }
+  },
+  "evidence_update": "Current snapshot: 1205 of 1378 items assessed; 203 COMPLETE, 991 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 173 UNASSESSED."
 }
