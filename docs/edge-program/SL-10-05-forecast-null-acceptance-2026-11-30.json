@@ -1,0 +1,23 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-10-05",
+  "assessment": "COMPLETE",
+  "feature_commit": "4ec8a1a36934124284185a71c856ecf217f8027c",
+  "delivered": [
+    "Forecasting includes deterministic seeded distributional random-walk and drift nulls plus a stationary block-bootstrap climatology null.",
+    "The chronological walk-forward runner evaluates candidate and all three nulls on exactly the same successful instrument/session cohort; it pairs realized outcomes and records null distributions.",
+    "The nulls preserve appropriate volatility/drift/autocorrelation controls, use configured seeds, and are directly exercised by walk-forward and forecast tests."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_phase5_walkforward.py tests/test_phase5_forecasting.py",
+    "result": "41 passed in 42.04s",
+    "ruff": "Existing forecasting modules are part of the repository lint gate; no code changed for this audit.",
+    "coverage": "Focused tests verify seeded distribution nulls, stationary block behavior, and same-sample candidate/null pairing in the chronological walk-forward."
+  },
+  "file_sha256": {
+    "src/financial_brain/forecasting/null.py": "8f58f118037ceffab89c4e1d5e870fd04fd14407fa09768f6227cbe4c4f904f4",
+    "src/financial_brain/forecasting/walkforward.py": "35c48478777c0e238426f2fd10aa9caa4a5b4a3df25e5aefcd2059da880888c5",
+    "tests/test_phase5_walkforward.py": "f90fde6726fe1c23a262588d03c6361e1d2c8ee21537ea7b907d9d8c4b404fff"
+  },
+  "remaining": []
+}
