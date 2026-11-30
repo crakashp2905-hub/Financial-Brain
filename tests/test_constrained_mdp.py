@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import pytest
 
 from financial_brain.learning.constrained_mdp import (
@@ -9,6 +11,17 @@ from financial_brain.learning.constrained_mdp import (
     fit_constrained_tabular_iql,
     update_lagrange_multiplier,
 )
+from financial_brain.learning.risk_limit_freeze import (
+    RiskLimitConfiguration, start_risk_limit_training,
+)
+
+
+def _risk_state(value=0.0):
+    return start_risk_limit_training(
+        training_id="constrained-iql-test",
+        initial_limits=RiskLimitConfiguration.create({"risk_limit": value}),
+        started_at=datetime(2026, 11, 30, 9, tzinfo=timezone.utc),
+    )
 
 
 def test_lagrangian_penalizes_constraint_violation_only_for_research_objective():
@@ -59,9 +72,11 @@ def test_constrained_iql_trains_on_penalized_reward_but_hard_gate_filters_indepe
     )
     gate = {("s", "high-return-high-risk"): (), ("s", "lower-risk"): ()}
     economic = fit_constrained_tabular_iql(rows, hard_risk_reasons=gate,
-                                           lagrange_multiplier=0.0, iterations=2)
+                                           lagrange_multiplier=0.0, iterations=2,
+                                           risk_limit_training_state=_risk_state())
     constrained = fit_constrained_tabular_iql(rows, hard_risk_reasons=gate,
-                                              lagrange_multiplier=5.0, iterations=2)
+                                              lagrange_multiplier=5.0, iterations=2,
+                                              risk_limit_training_state=_risk_state())
     assert economic.learner.q_values[("s", "high-return-high-risk")] == pytest.approx(10.0)
     assert constrained.learner.q_values[("s", "high-return-high-risk")] == pytest.approx(0.0)
     assert constrained.learner.q_values[("s", "lower-risk")] == pytest.approx(2.0)
@@ -75,7 +90,7 @@ def test_constrained_iql_trains_on_penalized_reward_but_hard_gate_filters_indepe
     blocked = fit_constrained_tabular_iql(
         rows, hard_risk_reasons={("s", "high-return-high-risk"): ("DAILY_LOSS_LIMIT",),
                                  ("s", "lower-risk"): ()},
-        lagrange_multiplier=0.0, iterations=2,
+        lagrange_multiplier=0.0, iterations=2, risk_limit_training_state=_risk_state(),
     )
     assert blocked.learner.q_values[("s", "high-return-high-risk")] == pytest.approx(10.0)
     assert blocked.permitted_action_probabilities["s"] == {"lower-risk": 1.0}
@@ -84,4 +99,18 @@ def test_constrained_iql_trains_on_penalized_reward_but_hard_gate_filters_indepe
 def test_constrained_iql_fails_closed_when_independent_gate_evidence_is_incomplete():
     rows = (ConstrainedIQLTransition("s", "A", 1.0, 0.0, 0.0, None, True),)
     with pytest.raises(ConstrainedMDPError, match="required for every logged action"):
-        fit_constrained_tabular_iql(rows, hard_risk_reasons={}, lagrange_multiplier=1.0)
+        fit_constrained_tabular_iql(rows, hard_risk_reasons={}, lagrange_multiplier=1.0,
+                                    risk_limit_training_state=_risk_state())
+
+
+def test_constrained_iql_requires_the_frozen_limit_and_rejects_row_level_changes():
+    rows = (ConstrainedIQLTransition("s", "A", 1.0, 0.0, 0.0, None, True),)
+    with pytest.raises(ConstrainedMDPError, match="state is mandatory"):
+        fit_constrained_tabular_iql(rows, hard_risk_reasons={("s", "A"): ()},
+                                    lagrange_multiplier=1.0)
+    with pytest.raises(ConstrainedMDPError, match="change the frozen risk limit"):
+        fit_constrained_tabular_iql(
+            (ConstrainedIQLTransition("s", "A", 1.0, 0.0, 0.5, None, True),),
+            hard_risk_reasons={("s", "A"): ()}, lagrange_multiplier=1.0,
+            risk_limit_training_state=_risk_state(0.0),
+        )

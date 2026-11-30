@@ -306,6 +306,27 @@ def verify_risk_limit_training_state(
     return True
 
 
+def risk_limit_training_state_sha256(
+    state: RiskLimitTrainingState, *,
+    trusted_actor_public_keys: Mapping[str, bytes] | None = None,
+) -> str:
+    """Verify and hash the exact limit state that a training report must retain."""
+    verify_risk_limit_training_state(
+        state, trusted_actor_public_keys=trusted_actor_public_keys,
+    )
+    body = {
+        "training_id": state.training_id,
+        "anchor_sha256": state.anchor_sha256,
+        "initial_limits_sha256": state.initial_limits_sha256,
+        "current_limits_sha256": state.current.sha256,
+        "last_event_sha256": state.last_event_sha256,
+        "event_count": len(state.events),
+    }
+    return hashlib.sha256(json.dumps(
+        body, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode()).hexdigest()
+
+
 def _serialize_training_state(state: RiskLimitTrainingState) -> dict[str, object]:
     events: list[dict[str, object]] = []
     for event in state.events:
@@ -405,4 +426,5 @@ def _utc(value: datetime) -> datetime:
 
 __all__ = ["RiskLimitConfiguration", "RiskLimitFreezeError", "RiskLimitTrainingEvent",
            "RiskLimitTrainingState", "RiskLimitTrainingStateStore", "record_risk_limits_for_epoch",
-           "start_risk_limit_training", "verify_risk_limit_training_state"]
+           "risk_limit_training_state_sha256", "start_risk_limit_training",
+           "verify_risk_limit_training_state"]

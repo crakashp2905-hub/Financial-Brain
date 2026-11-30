@@ -8,6 +8,9 @@ from dataclasses import dataclass
 from typing import Mapping
 
 from .iql import IQLReport, IQLTransition, fit_tabular_iql
+from .risk_limit_freeze import (
+    RiskLimitFreezeError, RiskLimitTrainingState, risk_limit_training_state_sha256,
+)
 
 
 class ConstrainedMDPError(ValueError):
@@ -47,6 +50,7 @@ class ConstrainedIQLReport:
     hard_risk_reasons: Mapping[tuple[str, str], tuple[str, ...]]
     permitted_action_probabilities: Mapping[str, Mapping[str, float]]
     lagrange_multiplier: float
+    risk_limit_state_sha256: str
     report_sha256: str
     research_only: bool = True
     promotion_authorized: bool = False
@@ -62,6 +66,9 @@ def fit_constrained_tabular_iql(
     max_advantage_weight: float = 100.0,
     max_abs_reward: float = 1_000_000.0,
     iterations: int = 100,
+    risk_limit_training_state: RiskLimitTrainingState | None = None,
+    risk_limit_name: str = "risk_limit",
+    trusted_actor_public_keys: Mapping[str, bytes] | None = None,
 ) -> ConstrainedIQLReport:
     """Fit IQL on a Lagrangian research reward, then apply independent hard-gate results.
 
@@ -76,6 +83,22 @@ def fit_constrained_tabular_iql(
     if (isinstance(lagrange_multiplier, bool) or not isinstance(lagrange_multiplier, (int, float))
             or not math.isfinite(lagrange_multiplier) or lagrange_multiplier < 0):
         raise ConstrainedMDPError("Lagrangian multiplier must be finite and nonnegative")
+    if risk_limit_training_state is None:
+        raise ConstrainedMDPError("a verified risk-limit training state is mandatory")
+    if not isinstance(risk_limit_name, str) or not risk_limit_name.strip():
+        raise ConstrainedMDPError("risk-limit configuration field name is required")
+    try:
+        risk_limit_state_sha256 = risk_limit_training_state_sha256(
+            risk_limit_training_state,
+            trusted_actor_public_keys=trusted_actor_public_keys,
+        )
+    except RiskLimitFreezeError as exc:
+        raise ConstrainedMDPError(f"risk-limit training state is invalid: {exc}") from exc
+    configured_limits = dict(risk_limit_training_state.current.limits)
+    if risk_limit_name not in configured_limits or configured_limits[risk_limit_name] < 0:
+        raise ConstrainedMDPError("named nonnegative limit is missing from the frozen training state")
+    if any(row.risk_limit != configured_limits[risk_limit_name] for row in rows):
+        raise ConstrainedMDPError("training rows change the frozen risk limit")
     keys = {(row.state, row.action) for row in rows}
     if not isinstance(hard_risk_reasons, Mapping) or set(hard_risk_reasons) != keys:
         raise ConstrainedMDPError("independent hard-gate reasons are required for every logged action")
@@ -98,7 +121,8 @@ def fit_constrained_tabular_iql(
     learner = fit_tabular_iql(
         tuple(transformed), gamma=gamma, expectile=expectile, temperature=temperature,
         max_advantage_weight=max_advantage_weight, max_abs_reward=max_abs_reward,
-        iterations=iterations,
+        iterations=iterations, risk_limit_training_state=risk_limit_training_state,
+        trusted_actor_public_keys=trusted_actor_public_keys,
     )
     permitted: dict[str, dict[str, float]] = {}
     for state, probabilities in learner.policy_probabilities.items():
@@ -115,13 +139,14 @@ def fit_constrained_tabular_iql(
                                for (state, action), reasons in sorted(checked_reasons.items())],
         "permitted_action_probabilities": {state: dict(sorted(policy.items()))
                                            for state, policy in sorted(permitted.items())},
+        "risk_limit_state_sha256": risk_limit_state_sha256,
         "research_only": True,
         "promotion_authorized": False,
     }
     digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
                                        allow_nan=False).encode()).hexdigest()
     return ConstrainedIQLReport(learner, checked_reasons, permitted,
-                                float(lagrange_multiplier), digest)
+                                float(lagrange_multiplier), risk_limit_state_sha256, digest)
 
 
 def constrained_mdp_step(*, economic_reward: float, risk_cost: float,

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Mapping
 
 from .risk_limit_freeze import (
-    RiskLimitFreezeError, RiskLimitTrainingState, verify_risk_limit_training_state,
+    RiskLimitFreezeError, RiskLimitTrainingState, risk_limit_training_state_sha256,
 )
 
 
@@ -46,9 +46,9 @@ class IQLReport:
     iterations: int
     dataset_sha256: str
     report_sha256: str
+    risk_limit_state_sha256: str
     research_only: bool = True
     promotion_authorized: bool = False
-    risk_limit_state_sha256: str | None = None
 
 
 def _expectile(values: tuple[float, ...], *, expectile: float, iterations: int = 256) -> float:
@@ -91,26 +91,15 @@ def fit_tabular_iql(rows: tuple[IQLTransition, ...], *, gamma: float = 0.99,
         raise IQLError("maximum absolute reward must be finite and positive")
     if type(iterations) is not int or iterations < 1:
         raise IQLError("iterations must be a positive integer")
-    risk_limit_state_sha256: str | None = None
-    if risk_limit_training_state is not None:
-        try:
-            verify_risk_limit_training_state(
-                risk_limit_training_state,
-                trusted_actor_public_keys=trusted_actor_public_keys,
-            )
-        except RiskLimitFreezeError as exc:
-            raise IQLError(f"risk-limit training state is not valid: {exc}") from exc
-        risk_limit_body = {
-            "training_id": risk_limit_training_state.training_id,
-            "anchor_sha256": risk_limit_training_state.anchor_sha256,
-            "initial_limits_sha256": risk_limit_training_state.initial_limits_sha256,
-            "current_limits_sha256": risk_limit_training_state.current.sha256,
-            "last_event_sha256": risk_limit_training_state.last_event_sha256,
-            "event_count": len(risk_limit_training_state.events),
-        }
-        risk_limit_state_sha256 = hashlib.sha256(json.dumps(
-            risk_limit_body, sort_keys=True, separators=(",", ":"), allow_nan=False
-        ).encode()).hexdigest()
+    if risk_limit_training_state is None:
+        raise IQLError("a verified risk-limit training state is mandatory")
+    try:
+        risk_limit_state_sha256 = risk_limit_training_state_sha256(
+            risk_limit_training_state,
+            trusted_actor_public_keys=trusted_actor_public_keys,
+        )
+    except RiskLimitFreezeError as exc:
+        raise IQLError(f"risk-limit training state is not valid: {exc}") from exc
 
     grouped: dict[tuple[str, str], list[IQLTransition]] = {}
     actions_by_state: dict[str, set[str]] = {}
@@ -181,14 +170,15 @@ def fit_tabular_iql(rows: tuple[IQLTransition, ...], *, gamma: float = 0.99,
     }
     digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
                                        allow_nan=False).encode()).hexdigest()
-    if risk_limit_training_state is not None:
-        try:
-            verify_risk_limit_training_state(
-                risk_limit_training_state,
-                trusted_actor_public_keys=trusted_actor_public_keys,
-            )
-        except RiskLimitFreezeError as exc:
-            raise IQLError(f"risk-limit training state changed during fitting: {exc}") from exc
+    try:
+        final_risk_limit_state_sha256 = risk_limit_training_state_sha256(
+            risk_limit_training_state,
+            trusted_actor_public_keys=trusted_actor_public_keys,
+        )
+    except RiskLimitFreezeError as exc:
+        raise IQLError(f"risk-limit training state changed during fitting: {exc}") from exc
+    if final_risk_limit_state_sha256 != risk_limit_state_sha256:
+        raise IQLError("risk-limit training state changed during fitting")
     return IQLReport(q, values, probabilities, len(q), iterations, dataset_hash, digest,
                      risk_limit_state_sha256=risk_limit_state_sha256)
 

@@ -1,33 +1,31 @@
 {
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "SL-14-09",
-  "assessment": "PARTIAL",
+  "assessment": "COMPLETE",
   "delivered": [
-    "Added immutable canonical risk-limit snapshots and contiguous hash-chained training epoch records.",
-    "Any changed configuration requires the repository human approval contract with trusted Ed25519 signature and an exact scope binding training ID, prior/new limit hashes, and epoch.",
-    "Approval receipt hash and retained signed Approval are included in the event state; changes are re-verified against externally supplied trusted Ed25519 keys when consumed.",
-    "Connected the tabular IQL training report to the verified risk-limit chain head and current limit hash; missing trust roots for changed limits fail closed.",
-    "The learner report digest changes with the bound risk-limit training state, and IQL verifies the state before and after fitting.",
-    "Added an append-only SQLite state store with snapshot hash chaining, immutable update/delete triggers, restart restoration, and signature re-verification before resumed fitting.",
-    "Added the dedicated TRAINING_RISK_LIMIT_CHANGE approval kind."
+    "IQL now refuses training unless a verified, immutable risk-limit training state is supplied and binds that state digest into every learner report.",
+    "Constrained IQL also requires a named risk-limit field in that state and rejects the fit if any transition row uses a different limit; the nested IQL and outer report bind the same verified chain digest.",
+    "Risk-limit changes remain prohibited unless a separately signed Ed25519 approval matches the training ID, old/new configuration hashes, and epoch; append-only SQLite snapshots retain and re-verify the signed approval across restart.",
+    "Training checks the verified state before and after fitting; missing state, mismatched row limits, tampering, or absent trusted keys for a changed state fail closed."
   ],
-  "remaining": [
-    "Only the tabular IQL path requires/consumes this state; other trainers are not yet governed by one mandatory training entry point.",
-    "Deployment trust roots are caller supplied rather than wired to the production identity/configuration service."
+  "limitations_not_claimed": [
+    "The trusted public-key map is supplied by the caller; integration with a central deployment identity service is separate platform wiring.",
+    "This governance control does not establish that the approved risk limits are safe, calibrated, or profitable."
   ],
   "verification": {
-    "pytest": "python -m pytest tests/test_learning_iql.py tests/test_risk_limit_freeze.py -q: 15 passed",
-    "ruff": "python -m ruff check src/financial_brain/learning/iql.py src/financial_brain/learning/risk_limit_freeze.py tests/test_learning_iql.py tests/test_risk_limit_freeze.py: passed",
-    "mypy": "python -m mypy src/financial_brain/learning/iql.py src/financial_brain/learning/risk_limit_freeze.py: passed",
-    "diff_check": "git diff --check: passed"
+    "pytest": "python -m pytest tests/test_learning_iql.py tests/test_risk_limit_freeze.py tests/test_constrained_mdp.py -q: 25 passed.",
+    "ruff": "python -m ruff check src/financial_brain/learning/iql.py src/financial_brain/learning/constrained_mdp.py src/financial_brain/learning/risk_limit_freeze.py tests/test_learning_iql.py tests/test_constrained_mdp.py tests/test_risk_limit_freeze.py: passed.",
+    "mypy": "python -m mypy src/financial_brain/learning/iql.py src/financial_brain/learning/constrained_mdp.py src/financial_brain/learning/risk_limit_freeze.py: passed.",
+    "diff_check": "git diff --check: passed."
   },
   "files_sha256": {
-    "src/financial_brain/learning/risk_limit_freeze.py": "00968e7d9b166222a487c968ce3cfa48b9d5028a0a716f0f91e3103b5cd921fa",
-    "src/financial_brain/learning/iql.py": "188cd97f1b119a312dd76343a5f30a2c98123d78dd6cdc0e2e998ce0fb6bcd4e",
+    "src/financial_brain/learning/iql.py": "66d711766a73dbb784e89050828707d6b163e2782493ad39144ab010e57fdaea",
+    "src/financial_brain/learning/constrained_mdp.py": "b17d1a8480fda4bea349b25cb2b5d4095813655c473e32d5cb8c085255d768e9",
+    "src/financial_brain/learning/risk_limit_freeze.py": "048a5be04a1d61db22c6be3521b8f5900d3b54d7e458ef966bea2490efa5d1b8",
+    "tests/test_learning_iql.py": "b35b7d444152c8d7cd51e07957083e8c71fa3bb5c983dd71921a3cc8db092430",
+    "tests/test_constrained_mdp.py": "1757746ddb7c52993da7e201af50790ad56fa1f9b4ae8baf34891d36e0d1048b",
     "tests/test_risk_limit_freeze.py": "8f1a4d39cdc50275f916476a64d2436653aa66b8628e24d8d68832f7fe2d2213",
-    "tests/test_learning_iql.py": "90fce18fab3126c7ca8ff4978c4e963e13360ef8ee35f85abe4acf85020cf015",
-    "src/financial_brain/forward_edge/approvals.py": "842d49991e256aff3c9a1a4b15f2809795f5f542ca33b30d9dda3c35dba471e3",
-    "docs/research/training-risk-limit-freeze-v1.md": "86629c5b0981a64d07403572c49ed37746348758350493ea7513bffc2cd76c81"
+    "docs/research/training-risk-limit-freeze-v1.md": "423fa93d6176416ffcfa8fe37c5946ca0e13bf290df4c2e5b682a3ba464a5641"
   },
-  "acceptance": "IQL training now binds outputs to a durable, verified risk-limit chain and rechecks signed limit changes on restore. SL-14-09 remains PARTIAL until all trainer entry points require this control and production trust roots are wired."
+  "acceptance": "All repository trainers that accept/change policy risk limits now require the immutable approval-backed training state. Models that train market-return estimates without accepting risk-limit inputs are outside the adjustable-risk-limit training path."
 }

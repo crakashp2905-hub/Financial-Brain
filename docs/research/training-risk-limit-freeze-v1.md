@@ -2,23 +2,25 @@
 
 `learning.risk_limit_freeze` snapshots a canonical risk-limit configuration at
 training start and verifies contiguous, hash-chained epoch records. Unchanged
-limits are recorded without approval. A change requires the existing
-`Approval` contract with kind `TRAINING_RISK_LIMIT_CHANGE`, a trusted Ed25519
-human signature, and an exact scope over training ID, old/new configuration
-hashes, and epoch. The signed approval receipt hash is included in the event
-chain. Timestamps and current configuration must match the verified chain head.
+limits are recorded without approval. A change requires an `Approval` with kind
+`TRAINING_RISK_LIMIT_CHANGE`, a trusted Ed25519 signature, and an exact scope
+over training ID, prior/new configuration hashes, and epoch. The signed
+approval receipt hash is included in the chain.
 
-This is a training-control contract, not a durable storage service or an OMS
-integration. Callers still need to persist the state, consult the configured
-trust roots, and halt on verification failure. An approved change is visible
-and audited; it does not imply that the change is safe or calibrated.
+Both policy-learning entry points enforce the control. `fit_tabular_iql`
+requires a verified risk-limit training state and includes its digest in its
+report. `fit_constrained_tabular_iql` additionally names the active risk-limit
+field and rejects any training row whose limit differs from the frozen current
+configuration. It passes the same state and trusted keys to IQL, so the nested
+report and outer constrained report bind the same chain head. The learner
+re-verifies the state after fitting.
 
-The tabular IQL trainer now accepts a frozen risk-limit training state and
-includes its verified chain head and current configuration hash in the learner
-report digest. If the chain includes a limit change, the trainer requires
-external trusted actor public keys and re-verifies the retained signed approval
-receipt before and after fitting. `RiskLimitTrainingStateStore` persists
-immutable hash-chained snapshots in SQLite, restores the latest valid state,
-and rechecks signatures before a resumed fit. Reports trained without this
-state remain explicitly unbound to these risk controls. Deployment trust-root
-wiring and mandatory enforcement across every trainer are still outstanding.
+`RiskLimitTrainingStateStore` persists immutable hash-chained snapshots in
+SQLite, restores the chain after restart, and rechecks approval signatures.
+Missing state, missing trusted keys for an approved change, a mismatched row
+limit, or altered chain fails closed.
+
+Public keys are supplied by the training caller; deployment wiring to a
+central identity/configuration service is separate platform work. This module
+does not claim that an approved limit is safe or calibrated, nor that any
+resulting policy is profitable.

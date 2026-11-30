@@ -17,8 +17,17 @@ def toy_rows():
     )
 
 
+def training_state(training_id="iql-test"):
+    limits = RiskLimitConfiguration.create({"risk_budget": 1.0})
+    return start_risk_limit_training(
+        training_id=training_id, initial_limits=limits,
+        started_at=datetime(2026, 11, 30, 9, tzinfo=timezone.utc),
+    )
+
+
 def test_iql_uses_dataset_actions_expectile_values_and_terminal_targets():
-    report = fit_tabular_iql(toy_rows(), gamma=0.5, expectile=0.75, iterations=8)
+    report = fit_tabular_iql(toy_rows(), gamma=0.5, expectile=0.75, iterations=8,
+                             risk_limit_training_state=training_state())
     assert report.q_values[("s1", "A")] == pytest.approx(2.0)
     assert report.q_values[("s1", "B")] == pytest.approx(0.0)
     assert report.state_values["s1"] == pytest.approx(1.5)
@@ -31,8 +40,10 @@ def test_iql_uses_dataset_actions_expectile_values_and_terminal_targets():
 
 
 def test_iql_is_deterministic_and_never_invents_actions():
-    first = fit_tabular_iql(toy_rows(), gamma=0.9, iterations=4)
-    second = fit_tabular_iql(tuple(reversed(toy_rows())), gamma=0.9, iterations=4)
+    state = training_state()
+    first = fit_tabular_iql(toy_rows(), gamma=0.9, iterations=4, risk_limit_training_state=state)
+    second = fit_tabular_iql(tuple(reversed(toy_rows())), gamma=0.9, iterations=4,
+                             risk_limit_training_state=state)
     assert first.report_sha256 == second.report_sha256
     assert set(first.q_values) == {(row.state, row.action) for row in toy_rows()}
     assert all(set(actions) <= {row.action for row in toy_rows() if row.state == state}
@@ -50,7 +61,7 @@ def test_iql_is_deterministic_and_never_invents_actions():
 ])
 def test_iql_rejects_invalid_frozen_parameters(kwargs, message):
     with pytest.raises(IQLError, match=message):
-        fit_tabular_iql(toy_rows(), **kwargs)
+        fit_tabular_iql(toy_rows(), risk_limit_training_state=training_state(), **kwargs)
 
 
 def test_iql_rejects_invalid_transitions_and_nonfinite_targets():
@@ -59,7 +70,13 @@ def test_iql_rejects_invalid_transitions_and_nonfinite_targets():
     with pytest.raises(IQLError, match="next state"):
         IQLTransition("s", "A", 1.0, None, False)
     with pytest.raises(IQLError, match="numerical bound"):
-        fit_tabular_iql((IQLTransition("s", "A", 1e308, None, True),), iterations=2)
+        fit_tabular_iql((IQLTransition("s", "A", 1e308, None, True),), iterations=2,
+                        risk_limit_training_state=training_state())
+
+
+def test_iql_refuses_to_train_without_a_frozen_risk_limit_state():
+    with pytest.raises(IQLError, match="risk-limit training state is mandatory"):
+        fit_tabular_iql(toy_rows())
 
 
 def test_iql_report_binds_verified_immutable_risk_limit_snapshot():
