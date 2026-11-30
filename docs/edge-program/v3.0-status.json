@@ -20115,7 +20115,7 @@
       ],
       "blocker": "The replay runner still does not authenticate source cohort or cost-model outcomes; no forward four-policy comparison exists.",
       "last_audited_at_utc": "2026-11-30T13:21:28Z",
-      "commit": "PENDING",
+      "commit": "f90a2b320b1d62d575e3a905928e695c15db37ed",
       "test_evidence": [
         "python -m pytest tests/test_risk_policy_comparison.py -q: 5 passed.",
         "python -m ruff check src/financial_brain/learning/risk_policy_comparison.py tests/test_risk_policy_comparison.py: passed.",
