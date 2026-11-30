@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 from financial_brain.forecasting.index_journal import ForecastIssue
 from financial_brain.forward_edge.market_events import EventKind
+from financial_brain.forward_edge.index_option_monitor import IndexOptionMonitorError, OptionExitPolicy
 from financial_brain.forward_edge.strategy_adapter import CandidateSignal
 from financial_brain.forward_edge.strategy_pipeline import (
     CandidateExecution,
@@ -199,6 +200,14 @@ def execute_index_forecast_candidate(
             signal.signal_payload.get("forecast_payload_sha256") != payload_sha256 or \
             signal.signal_payload.get("forecast_model_sha256") != payload["model_sha256"]:
         raise IndexForecastRouteError("candidate signal does not bind the exact issued forecast")
+    try:
+        exit_policy = OptionExitPolicy.from_dict(signal.signal_payload.get("option_exit_policy", {}))
+    except (IndexOptionMonitorError, TypeError) as exc:
+        raise IndexForecastRouteError(f"candidate requires a valid frozen option exit policy: {exc}") from exc
+    if (exit_policy.position_id != signal.decision_id or exit_policy.instrument_id != signal.symbol or
+            exit_policy.underlying_index_id != payload["index_id"] or exit_policy.expiry != expiry or
+            exit_policy.quantity != signal.quantity or exit_policy.lot_size != quote["lot_size"]):
+        raise IndexForecastRouteError("frozen option exit policy differs from forecast contract or order size")
     forecast_source = {"source_id": f"index-forecast:{forecast_id}", "sha256": payload_sha256}
     sources = manifest.get("sources")
     if (not isinstance(sources, list) or not any(

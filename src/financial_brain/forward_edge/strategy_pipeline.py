@@ -19,6 +19,7 @@ from financial_brain.forward_edge.strategy_adapter import (
 )
 from financial_brain.learning.risk_model_guard import RiskModelEvidence, evaluate_risk_model_guard
 from financial_brain.kernel.registry import StrategyEligibility, StrategySpec
+from financial_brain.forward_edge.index_option_monitor import IndexOptionMonitorError, OptionExitPolicy
 
 if TYPE_CHECKING:
     from financial_brain.forward_edge.session_runner import ForwardSessionRunner
@@ -159,6 +160,18 @@ def execute_candidate(
             "spec_sha256": eligibility.spec_sha256,
         },
     }
+    raw_exit_policy = signal.signal_payload.get("option_exit_policy")
+    if raw_exit_policy is not None:
+        try:
+            exit_policy = OptionExitPolicy.from_dict(raw_exit_policy)
+        except (IndexOptionMonitorError, TypeError) as exc:
+            raise StrategyPipelineError(f"candidate option exit policy is invalid: {exc}") from exc
+        if (exit_policy.position_id != signal.decision_id or
+                exit_policy.instrument_id != signal.symbol or exit_policy.quantity != signal.quantity or
+                exit_policy.quantity_unit != signal.quantity_unit):
+            raise StrategyPipelineError("candidate option exit policy differs from candidate identity or size")
+        decision_payload["option_exit_policy"] = exit_policy.as_dict()
+        decision_payload["option_exit_policy_sha256"] = exit_policy.sha256
     forecast_fields = {"decision_at_utc", "predicted_return_fraction", "predicted_cost_fraction",
                        "forecast", "model_sha256", "cost_model_sha256"}
     if forecast_fields.issubset(manifest):

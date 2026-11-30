@@ -12,6 +12,7 @@ from financial_brain.forward_edge.index_forecast_adapter import (
     IndexForecastRouteError,
     execute_index_forecast_candidate,
 )
+from financial_brain.forward_edge.index_option_monitor import OptionExitPolicy
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 from financial_brain.forward_edge.strategy_adapter import CandidateSignal
 from financial_brain.kernel.registry import StrategyEligibility, StrategySpec
@@ -119,6 +120,12 @@ def _route(runner: _Runner, journal, forecast_id: str,
         "c" * 64, "approved for paper only", spec.hash(),
     )
     risk_evidence = RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.01, 0.08)
+    exit_policy = OptionExitPolicy(
+        position_id="decision-1", instrument_id=INSTRUMENT, underlying_index_id="NIFTY_50",
+        expiry=date(2026, 12, 31), quantity=25, lot_size=25, quantity_unit="OPTION_CONTRACTS",
+        time_exit_at=datetime(2026, 11, 25, 15, 20, tzinfo=IST), max_quote_age_ms=1500,
+        stop_bid=Decimal("70"), target_bid=Decimal("150"),
+    )
     manifest: dict[str, Any] = {
         "decision_id": "decision-1", "decision_at_utc": decision_at.isoformat(),
         "selections": [{"symbol": INSTRUMENT, "quantity": 25}],
@@ -138,7 +145,7 @@ def _route(runner: _Runner, journal, forecast_id: str,
         decision_at.isoformat(), Decimal("101"),
         {"feature_ids": ["index.direction"], "feature_schema_sha256": "4" * 64,
          "forecast_id": forecast_id, "forecast_payload_sha256": "PLACEHOLDER",
-         "forecast_model_sha256": MODEL_SHA},
+         "forecast_model_sha256": MODEL_SHA, "option_exit_policy": exit_policy.as_dict()},
         quantity_unit="OPTION_CONTRACTS",
     )
     # The hash and source binding are read from the canonical journal row just as the adapter does.

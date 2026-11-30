@@ -1603,20 +1603,50 @@ class ForwardSessionRunner:
         if not isinstance(decision_payload, dict):
             raise ForwardSessionRunnerError("decision payload must be an object")
         if outcome == "CLOSE_POSITION":
-            required_close_fields = ("signal_id", "instrument_id", "shares", "exit_reason")
             exit_reason = decision_payload.get("exit_reason")
-            expected_exit_reason = ("FORCED_LIQUIDATION" if exit_reason == "FORCED_LIQUIDATION"
-                                    else f"POSITION_EXIT_{exit_reason}")
-            if (decision_payload.get("adapter") != "paper-book-horizon-v1"
+            adapter = decision_payload.get("adapter")
+            if adapter == "paper-book-horizon-v1":
+                close_quantity = decision_payload.get("shares")
+                close_reasons = {"STOP", "TIME", "FORCED_LIQUIDATION"}
+                expected_decision_id = f"paper-book-exit:{decision_payload.get('signal_id')}:{session_id}"
+                expected_reason = ("FORCED_LIQUIDATION" if exit_reason == "FORCED_LIQUIDATION"
+                                   else f"POSITION_EXIT_{exit_reason}")
+                valid_unit = True
+            elif adapter == "index-option-position-v1":
+                close_quantity = decision_payload.get("position_quantity")
+                close_reasons = {"STOP", "TAKE_PROFIT", "TIME", "EXPIRY", "INVALIDATION"}
+                expected_decision_id = (f"index-option-exit:{decision_payload.get('position_id')}:{session_id}:"
+                                        f"{decision_payload.get('trigger_event_id')}")
+                expected_reason = f"OPTION_POSITION_EXIT_{exit_reason}"
+                valid_unit = (decision_payload.get("quantity_unit") == "OPTION_CONTRACTS"
+                              and type(decision_payload.get("lot_size")) is int
+                              and decision_payload.get("lot_size", 0) > 0
+                              and type(close_quantity) is int
+                              and close_quantity % decision_payload.get("lot_size", 1) == 0
+                              and re.fullmatch(r"[0-9a-f]{64}", str(
+                                  decision_payload.get("exit_policy_sha256", ""))) is not None)
+            else:
+                close_quantity = None
+                close_reasons = set()
+                expected_decision_id = ""
+                expected_reason = ""
+                valid_unit = False
+            required_close_fields = (
+                ("signal_id", "instrument_id", "exit_reason")
+                if adapter == "paper-book-horizon-v1" else
+                ("signal_id", "position_id", "instrument_id", "position_quantity", "quantity_unit",
+                 "lot_size", "exit_policy_sha256", "trigger_event_id", "exit_reason")
+            )
+            if (adapter not in {"paper-book-horizon-v1", "index-option-position-v1"}
                     or decision_payload.get("side") != "SELL"
                     or any(decision_payload.get(key) in (None, "") for key in required_close_fields)
-                    or type(decision_payload.get("shares")) is not int
-                    or decision_payload.get("shares", 0) < 1
-                    or exit_reason not in {"STOP", "TIME", "FORCED_LIQUIDATION"}
-                    or decision_id != f"paper-book-exit:{decision_payload.get('signal_id')}:{session_id}"
-                    or tuple(sorted(set(reason_codes))) != (expected_exit_reason,)):
+                    or type(close_quantity) is not int or close_quantity < 1 or not valid_unit
+                    or exit_reason not in close_reasons or decision_id != expected_decision_id
+                    or (adapter == "index-option-position-v1" and
+                        decision_payload.get("signal_id") != decision_payload.get("position_id"))
+                    or tuple(sorted(set(reason_codes))) != (expected_reason,)):
                 raise ForwardSessionRunnerError(
-                    "CLOSE_POSITION requires a paper-book position identity, SELL side, quantity and exit reason"
+                    "CLOSE_POSITION requires a valid frozen position identity, SELL quantity/unit and exit reason"
                 )
         raw_forecast = decision_payload.get("expected_value_forecast")
         is_candidate = outcome == "TRADE" or isinstance(decision_payload.get("candidate_intent"), dict)
@@ -3040,9 +3070,14 @@ class ForwardSessionRunner:
         decision_payload = decision.get("payload", {})
         is_position_close = decision_row[0] == "CLOSE_POSITION"
         if is_position_close:
-            if (not isinstance(decision_payload, dict)
-                    or side != "SELL" or quantity != decision_payload.get("shares")
-                    or decision_payload.get("side") != "SELL"):
+            close_quantity_key = ("position_quantity" if isinstance(decision_payload, dict) and
+                                  decision_payload.get("adapter") == "index-option-position-v1" else "shares")
+            close_quantity_unit = (decision_payload.get("quantity_unit")
+                                   if isinstance(decision_payload, dict) else None)
+            if (not isinstance(decision_payload, dict) or side != "SELL"
+                    or quantity != decision_payload.get(close_quantity_key)
+                    or decision_payload.get("side") != "SELL"
+                    or (close_quantity_key == "position_quantity" and quantity_unit != close_quantity_unit)):
                 raise ForwardSessionRunnerError(
                     "position-close execution must sell exactly the frozen open-position quantity"
                 )
@@ -3181,7 +3216,8 @@ class ForwardSessionRunner:
             raise ForwardSessionRunnerError(str(exc)) from exc
         if freeze_limit > rule.freeze_quantity:
             raise ForwardSessionRunnerError("requested freeze limit exceeds the effective instrument rule")
-        if (rule.quantity_unit in {"OPTION_CONTRACTS", "FUTURES_CONTRACTS"}
+        if (not is_position_close and
+                rule.quantity_unit in {"OPTION_CONTRACTS", "FUTURES_CONTRACTS"}
                 and rule.expiry == config.exchange_date):
             expiry_policy = config.constraints.get("expiry_day_order_policy")
             if (not isinstance(expiry_policy, str)

@@ -3144,6 +3144,71 @@ def test_expiring_option_position_is_reported_separately_and_blocks_complete_clo
     runner.close()
 
 
+def test_option_position_close_on_expiry_day_ignores_entry_rejection_policy(tmp_path):
+    config = make_config()
+    expiry = config.exchange_date + timedelta(days=1)
+    rules = fixture_rule_book("NSE:INFY", quantity_unit="OPTION_CONTRACTS",
+                              expiry=expiry)
+    config = replace(config, constraints={**config.constraints, "instrument_rules": rules,
+                                          "expiry_day_order_policy": "REJECT",
+                                          "position_accounting": {"NSE:INFY": {
+                                              "asset_class": "OPTION", "currency": "INR",
+                                              "multiplier": "1"}}})
+    runner, entry_quote, entry_decided = trade_setup(tmp_path, config=config)
+    buy = execute(runner, entry_quote, entry_decided, order_id="expiry-day-entry", qty=2)
+    assert buy["filled_quantity"] == 2
+
+    expiry_config = replace(config, exchange_date=expiry)
+    session_start = NOW + timedelta(days=1)
+    assert runner.begin("s2", expiry_config, now=session_start,
+                        preflight={**READY_PREFLIGHT, "risk_policy_loaded": True}) is SessionState.OPEN
+    expiry_quote = MarketEvent(
+        "expiry-trigger-quote", EventKind.QUOTE, entry_quote.venue, entry_quote.instrument_id,
+        session_start + timedelta(seconds=1), session_start + timedelta(seconds=1),
+        session_start + timedelta(seconds=1), entry_quote.payload, entry_quote.source,
+        evidence_id=entry_quote.evidence_id or "f" * 64)
+    runner.ingest("s2", expiry_config, [expiry_quote], ingest_metadata={
+        expiry_quote.event_id: (expiry_quote.available_at + timedelta(milliseconds=1),
+                                "TEST_EXPIRY_QUOTE_CLOCK")})
+    close_at = expiry_quote.available_at + timedelta(milliseconds=100)
+    close_id = f"index-option-exit:expiry-position:s2:{expiry_quote.event_id}"
+    close_payload = {
+        "adapter": "index-option-position-v1", "position_id": "expiry-position",
+        "signal_id": "expiry-position", "instrument_id": "NSE:INFY",
+        "position_quantity": 2, "quantity_unit": "OPTION_CONTRACTS", "lot_size": 1,
+        "side": "SELL", "exit_reason": "EXPIRY", "trigger_event_id": expiry_quote.event_id,
+        "exit_policy_sha256": "d" * 64,
+    }
+    manifest = record_manifest(runner, session_id="s2", decision_id=close_id, event=expiry_quote,
+                               decided_at=close_at, quantity=2, day=expiry.isoformat(), persist=False)
+    runner.decide(session_id="s2", strategy_id="index-option-position-monitor",
+                  decision_id=close_id, outcome="CLOSE_POSITION",
+                  input_event_ids=(expiry_quote.event_id,), decided_at=close_at,
+                  reason_codes=("OPTION_POSITION_EXIT_EXPIRY",), payload=close_payload)
+    runner.record_decision_manifest(session_id="s2", decision_id=close_id, manifest=manifest)
+    runner.record_risk_verdict(session_id="s2", decision_id=close_id, verdict_id="expiry-close-risk",
+                               allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
+                               reason_codes=("EXPIRY_CLOSE",), assessed_at=close_at,
+                               risk_model_evidence=_healthy_risk_model_evidence())
+    fill_at = close_at + timedelta(milliseconds=200)
+    fill_quote = MarketEvent("expiry-close-fill", EventKind.QUOTE, expiry_quote.venue,
+                             expiry_quote.instrument_id, fill_at, fill_at, fill_at,
+                             expiry_quote.payload, expiry_quote.source,
+                             evidence_id=expiry_quote.evidence_id)
+    runner.ingest("s2", expiry_config, [fill_quote], ingest_metadata={
+        fill_quote.event_id: (fill_at + timedelta(milliseconds=1), "TEST_EXPIRY_FILL_CLOCK")})
+    sell = runner.execute_paper_intent(
+        session_id="s2", order_id="expiry-day-close", decision_id=close_id,
+        event_id=fill_quote.event_id, side="SELL", quantity=2,
+        quantity_unit="OPTION_CONTRACTS", limit_price=Decimal("99.90"),
+        tick_size=Decimal("0.05"), freeze_limit=10, slice_size=10,
+        adverse_slippage_bps=Decimal("0"), latency_ms=100,
+        simulated_at=fill_at + timedelta(milliseconds=100))
+    assert sell["filled_quantity"] == 2
+    assert runner.records("s2")["accounting"]["positions"] == {}
+    runner.close()
+
+
 def test_paper_book_adapter_records_qualified_horizon_and_abstains_on_uncalibrated_factor(
         tmp_path):
     exchange_day = date(2026, 11, 16)
