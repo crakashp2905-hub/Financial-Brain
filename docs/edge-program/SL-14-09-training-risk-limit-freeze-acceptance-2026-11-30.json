@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-14-09",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added immutable canonical risk-limit snapshots and contiguous hash-chained training epoch records.",
+    "Any changed configuration requires the repository human approval contract with trusted Ed25519 signature and an exact scope binding training ID, prior/new limit hashes, and epoch.",
+    "Approval receipt hash is included in the event chain; stale, forged, absent, or tampered approvals/events are rejected.",
+    "Added the dedicated TRAINING_RISK_LIMIT_CHANGE approval kind."
+  ],
+  "remaining": [
+    "The training pipeline does not yet call or durably persist this snapshot state; production trust-root configuration is not wired.",
+    "No end-to-end interruption/restart verification proves the learner cannot continue after a blocked risk-limit change."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_risk_limit_freeze.py -q --basetemp .pytest-sl14-09: 4 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/risk_limit_freeze.py tests/test_risk_limit_freeze.py src/financial_brain/forward_edge/approvals.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/risk_limit_freeze.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/risk_limit_freeze.py": "5e50b67f9ee611a18ed5ee37458f161cba305e96ea1542b4ecdc23bf5af061f0",
+    "tests/test_risk_limit_freeze.py": "38bf294f65a2ad8073617112e1d74f6f7ea73fa2f5e178ffb3b52abf41316ac9",
+    "src/financial_brain/forward_edge/approvals.py": "842d49991e256aff3c9a1a4b15f2809795f5f542ca33b30d9dda3c35dba471e3",
+    "docs/research/training-risk-limit-freeze-v1.md": "ab424f9239b4f635703efd30e93c82fbe31890dfa527b7025fd2d7b357ea69d3"
+  },
+  "acceptance": "Signed, hash-bound training-time limit change control is implemented and tested; trainer persistence/integration remains open."
+}
