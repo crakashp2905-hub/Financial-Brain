@@ -19702,13 +19702,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "No multi-seed, multi-period conservative RL comparison is implemented."
+        "src/financial_brain/learning/offline_rl_seeded_periods.py freezes multi-algorithm, multi-seed and multi-period result cells and reports per-period seed means, withholding any period with a failed seed.",
+        "tests/test_offline_rl_seeded_periods.py: 6 passed, including full matrix, adverse period, failed-seed withholding and incomplete/duplicate rejection.",
+        "docs/research/offline-rl-seeded-periods-v1.md documents protocol and verification limitations.",
+        "docs/edge-program/SL-13-12-seeded-period-protocol-acceptance-2026-11-30.json records partial acceptance and empirical work remaining."
       ],
-      "blocker": "Learners and environments absent.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "Trainer integration and chronological period authentication are absent; no empirical multi-seed, multi-period market cohort with realistic costs has been run.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "1423e101d63fe11b08205e9c75a865d36b59f1cd",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_offline_rl_seeded_periods.py -q --basetemp .pytest-sl13-12: 6 passed.",
+        "python -m ruff check src/financial_brain/learning/offline_rl_seeded_periods.py tests/test_offline_rl_seeded_periods.py: passed.",
+        "python -m mypy src/financial_brain/learning/offline_rl_seeded_periods.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "b7202fc65adb1a8f2d188c3594f8798b5b589b4f62d69a9f65ca43afe4862640",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-13-12-seeded-period-protocol-acceptance-2026-11-30.json",
+          "sha256": "b7202fc65adb1a8f2d188c3594f8798b5b589b4f62d69a9f65ca43afe4862640"
+        }
       ]
     },
     {
