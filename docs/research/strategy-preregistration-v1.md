@@ -1,0 +1,7 @@
+# Protected strategy preregistration v1
+
+`ProtectedBacktestSpec` freezes the exact grammar hash and semantic trial identity together with dataset/split manifest hashes, execution-model hash, evaluation-protocol hash, environment hash, effective cost schedule hash, evaluation window, random seed and required metrics. Candidate registration refuses a spec that does not match the DSL and cost bundle.
+
+`BaselineTrialLedger.register_candidate` appends the complete DSL manifest and spec to its SQLite hash chain before returning. `authorize_protected_backtest` can issue one permit only after a valid registration, with a strictly later ledger clock. The permit binds the registration event and spec hash. `evaluate_protected_strategy` verifies the live ledger chain, exact candidate grammar, dataset and protocol identities, permit timestamp, and declared decision window before evaluating the as-of intent. The general outcome-access permit is unavailable until protected-backtest authorization exists.
+
+Registration is machine-checkable, but this local ledger does not provide an external trusted timestamp or prevent an operator from running an unprotected local calculation through the lower-level pure interpreter. Protected candidate pipelines must use `evaluate_protected_strategy` and retain the SQLite event chain. The caller is responsible for authenticating dataset, split, execution, protocol and environment hashes; their presence does not independently prove source authenticity or backtest correctness.

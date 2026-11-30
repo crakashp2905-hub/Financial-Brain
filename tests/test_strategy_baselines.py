@@ -15,6 +15,8 @@ from financial_brain.research.strategy_baselines import (
 from financial_brain.research.strategy_budget import SearchLimits, StrategyBudgetError
 from financial_brain.research.strategy_redundancy import FeatureSeries, analyze_strategy_redundancy
 from financial_brain.research.strategy_interpreter import FeaturePoint
+from financial_brain.research.strategy_preregistration import ProtectedBacktestSpec
+from financial_brain.research.strategy_identity import semantic_strategy_sha256
 from test_strategy_grammar import _grammar
 
 
@@ -52,6 +54,12 @@ def _manifest_kwargs(grammar=None, **overrides):
             8.0,
         ),
         "redundancy_report": redundancy,
+        "backtest_spec": ProtectedBacktestSpec(
+            semantic_strategy_sha256(candidate), candidate.sha256(), "a" * 64, "b" * 64,
+            "c" * 64, "f" * 64, "e" * 64, "d" * 64,
+            datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 12, 31, tzinfo=UTC),
+            20261130, ("net_return", "max_drawdown", "turnover"),
+        ),
     }
     values.update(overrides)
     return values
@@ -82,7 +90,8 @@ def test_every_semantic_candidate_gets_the_same_complete_predeclared_null_suite(
 
 
 def test_append_only_ledger_requires_registration_before_authorized_result(tmp_path):
-    times = iter((datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 1, 1, 0, 0, 1, tzinfo=UTC)))
+    times = iter((datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 1, 1, 0, 0, 1, tzinfo=UTC),
+                  datetime(2026, 1, 1, 0, 0, 2, tzinfo=UTC)))
     ledger = BaselineTrialLedger(tmp_path / "baseline.sqlite", clock=lambda: next(times))
     try:
         suite, registration_hash = ledger.register_candidate(
@@ -97,6 +106,7 @@ def test_append_only_ledger_requires_registration_before_authorized_result(tmp_p
         assert manifest["economic_rationale"]
         assert manifest["cost_estimate"]["cost_schedule_bundle_sha256"] == "d" * 64
         assert manifest["redundancy_report"]["effective_idea_count"] == 1
+        ledger.authorize_protected_backtest(suite.semantic_trial_sha256)
         permit = ledger.authorize_outcome_access(suite.semantic_trial_sha256)
         result_event = ledger.record_outcome_result(permit, result_sha256="d" * 64)
 
@@ -128,8 +138,8 @@ def test_unregistered_or_same_clock_outcome_access_is_rejected(tmp_path):
             _grammar(), candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
             **_admission_kwargs(), **_manifest_kwargs(),
         )
-        with pytest.raises(BaselineRegistrationError, match="strictly after"):
-            same_time_ledger.authorize_outcome_access(suite.semantic_trial_sha256)
+        with pytest.raises(BaselineRegistrationError, match="must follow preregistration"):
+            same_time_ledger.authorize_protected_backtest(suite.semantic_trial_sha256)
     finally:
         same_time_ledger.close()
 
@@ -188,7 +198,7 @@ def test_outcome_access_fails_closed_when_redundancy_report_is_incomplete(tmp_pa
             **_admission_kwargs(), **_manifest_kwargs(grammar, redundancy_report=incomplete),
         )
         with pytest.raises(BaselineRegistrationError, match="coverage is incomplete"):
-            ledger.authorize_outcome_access(suite.semantic_trial_sha256)
+            ledger.authorize_protected_backtest(suite.semantic_trial_sha256)
     finally:
         ledger.close()
 
@@ -217,7 +227,7 @@ def test_outcome_access_fails_closed_for_redundant_momentum_filters(tmp_path):
             **_admission_kwargs(), **_manifest_kwargs(grammar, redundancy_report=redundant),
         )
         with pytest.raises(BaselineRegistrationError, match="invalid redundant momentum filters"):
-            ledger.authorize_outcome_access(suite.semantic_trial_sha256)
+            ledger.authorize_protected_backtest(suite.semantic_trial_sha256)
     finally:
         ledger.close()
 
@@ -235,6 +245,7 @@ def test_result_permit_is_ledger_bound_and_hash_chain_detects_tampering(tmp_path
         _grammar(), candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
         **_admission_kwargs(), **_manifest_kwargs(),
     )
+    ledger.authorize_protected_backtest(suite.semantic_trial_sha256)
     permit = ledger.authorize_outcome_access(suite.semantic_trial_sha256)
     ledger.close()
 

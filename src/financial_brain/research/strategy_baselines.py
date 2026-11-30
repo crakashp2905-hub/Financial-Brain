@@ -20,6 +20,10 @@ from financial_brain.research.strategy_budget import (
     admit_search_candidate,
 )
 from financial_brain.research.strategy_redundancy import StrategyRedundancyReport
+from financial_brain.research.strategy_preregistration import (
+    ProtectedBacktestPermit,
+    ProtectedBacktestSpec,
+)
 
 GENESIS = "0" * 64
 MAX_RESEARCH_PROMPT_BYTES = 32_768
@@ -217,6 +221,7 @@ def build_baseline_suite(
 class OutcomePermit:
     semantic_trial_sha256: str
     registration_event_hash: str
+    protected_backtest_event_hash: str
     authorization_event_hash: str
     authorized_at: datetime
 
@@ -241,6 +246,8 @@ class BaselineTrialLedger:
             event_hash TEXT NOT NULL UNIQUE)""")
         self._con.execute("CREATE UNIQUE INDEX IF NOT EXISTS baseline_trial_one_registration "
                           "ON baseline_trial_events(trial_sha256) WHERE event_type='TRIAL_REGISTERED'")
+        self._con.execute("CREATE UNIQUE INDEX IF NOT EXISTS baseline_trial_one_protected_backtest "
+                          "ON baseline_trial_events(trial_sha256) WHERE event_type='PROTECTED_BACKTEST_AUTHORIZED'")
 
     def close(self) -> None:
         self._con.close()
@@ -278,6 +285,7 @@ class BaselineTrialLedger:
         economic_rationale: str,
         cost_estimate: CandidateCostEstimate,
         redundancy_report: StrategyRedundancyReport,
+        backtest_spec: ProtectedBacktestSpec,
     ) -> tuple[BaselineSuite, str]:
         """Persist the complete baseline suite before returning a registration receipt."""
         _sha(candidate_code_sha256, "candidate code hash")
@@ -301,6 +309,11 @@ class BaselineTrialLedger:
                 or not redundancy_report.verify_hash()
                 or redundancy_report.semantic_trial_sha256 != semantic_strategy_sha256(grammar)):
             raise BaselineRegistrationError("candidate requires a valid hash-bound redundancy/effective-idea report")
+        if (not isinstance(backtest_spec, ProtectedBacktestSpec)
+                or backtest_spec.semantic_trial_sha256 != semantic_strategy_sha256(grammar)
+                or backtest_spec.grammar_sha256 != grammar.sha256()
+                or backtest_spec.cost_schedule_bundle_sha256 != cost_schedule_bundle_sha256):
+            raise BaselineRegistrationError("protected backtest spec must bind exact DSL, semantic trial and costs")
         suite = build_baseline_suite(
             grammar, cost_schedule_bundle_sha256=cost_schedule_bundle_sha256,
             search_limits=search_limits, generation_size=generation_size,
@@ -337,6 +350,8 @@ class BaselineTrialLedger:
                     "cost_estimate": cost_estimate.body(),
                     "redundancy_report": redundancy_report.body(),
                     "redundancy_report_sha256": redundancy_report.report_sha256,
+                    "protected_backtest_spec": backtest_spec.body(),
+                    "protected_backtest_spec_sha256": backtest_spec.sha256(),
                 },
                 "baseline_suite_sha256": suite.sha256(),
                 "baseline_suite": suite.body(),
@@ -381,7 +396,141 @@ class BaselineTrialLedger:
         ).encode("utf-8")).hexdigest()
         if redundancy_digest != manifest.get("redundancy_report_sha256"):
             raise BaselineRegistrationError("candidate redundancy report hash does not match")
+        backtest_spec = manifest.get("protected_backtest_spec")
+        if not isinstance(backtest_spec, dict):
+            raise BaselineRegistrationError("protected backtest specification is missing")
+        backtest_digest = hashlib.sha256(json.dumps(
+            backtest_spec, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")).hexdigest()
+        if backtest_digest != manifest.get("protected_backtest_spec_sha256"):
+            raise BaselineRegistrationError("protected backtest specification hash does not match")
         return manifest
+
+    def authorize_protected_backtest(self, semantic_trial_sha256: str) -> ProtectedBacktestPermit:
+        """Issue one backtest permit only after a complete hash-chained DSL preregistration."""
+        _sha(semantic_trial_sha256, "semantic trial identity")
+        self._con.execute("BEGIN IMMEDIATE")
+        try:
+            if not self.verify_chain():
+                raise BaselineRegistrationError("candidate manifest ledger hash chain is invalid")
+            row = self._con.execute(
+                "SELECT payload_json,event_hash FROM baseline_trial_events "
+                "WHERE trial_sha256=? AND event_type='TRIAL_REGISTERED'",
+                (semantic_trial_sha256,),
+            ).fetchone()
+            if row is None:
+                raise BaselineRegistrationError("protected DSL preregistration must precede backtest authorization")
+            registration = json.loads(row[0])
+            manifest = registration.get("research_manifest", {})
+            if not isinstance(manifest, dict):
+                raise BaselineRegistrationError("protected DSL preregistration manifest is invalid")
+            spec = manifest.get("protected_backtest_spec")
+            spec_sha = manifest.get("protected_backtest_spec_sha256")
+            if not isinstance(spec, dict) or not isinstance(spec_sha, str):
+                raise BaselineRegistrationError("protected backtest specification is required")
+            actual_spec_sha = hashlib.sha256(json.dumps(
+                spec, sort_keys=True, separators=(",", ":"), allow_nan=False,
+            ).encode()).hexdigest()
+            if actual_spec_sha != spec_sha:
+                raise BaselineRegistrationError("protected backtest specification hash does not match")
+            redundancy = manifest.get("redundancy_report", {})
+            if not isinstance(redundancy, dict) or redundancy.get("uncovered_feature_ids"):
+                raise BaselineRegistrationError("candidate feature-history redundancy coverage is incomplete")
+            if redundancy.get("redundant_filter_pairs"):
+                raise BaselineRegistrationError("candidate contains invalid redundant momentum filters")
+            existing_backtest = self._con.execute(
+                "SELECT 1 FROM baseline_trial_events "
+                "WHERE trial_sha256=? AND event_type='PROTECTED_BACKTEST_AUTHORIZED'",
+                (semantic_trial_sha256,),
+            ).fetchone()
+            if existing_backtest:
+                raise BaselineRegistrationError("protected candidate backtest has already been authorized")
+            registered_at = _utc(datetime.fromisoformat(registration["registered_at"]), "registration time")
+            authorized_at = self._now()
+            if authorized_at <= registered_at:
+                raise BaselineRegistrationError("protected backtest authorization must follow preregistration")
+            payload = {
+                "authorized_at": authorized_at.isoformat(),
+                "registration_event_sha256": row[1],
+                "backtest_spec_sha256": spec_sha,
+            }
+            event_hash = self._append(semantic_trial_sha256, "PROTECTED_BACKTEST_AUTHORIZED", payload)
+            self._con.execute("COMMIT")
+            return ProtectedBacktestPermit(semantic_trial_sha256, row[1], spec_sha, event_hash, authorized_at)
+        except Exception:
+            self._con.execute("ROLLBACK")
+            raise
+
+    def verify_protected_backtest_permit(
+        self,
+        permit: ProtectedBacktestPermit,
+        grammar: StrategyGrammar,
+        *,
+        dataset_manifest_sha256: str,
+        evaluation_protocol_sha256: str,
+        decision_at: datetime,
+    ) -> bool:
+        """Verify the durable permit, exact DSL, data/protocol identities and declared window."""
+        if not isinstance(permit, ProtectedBacktestPermit) or not isinstance(grammar, StrategyGrammar):
+            raise BaselineRegistrationError("protected evaluation requires typed permit and DSL")
+        if not self.verify_chain():
+            raise BaselineRegistrationError("candidate manifest ledger hash chain is invalid")
+        for value, name in (
+            (permit.semantic_trial_sha256, "semantic trial identity"),
+            (permit.registration_event_sha256, "registration event hash"),
+            (permit.backtest_spec_sha256, "backtest specification hash"),
+            (permit.authorization_event_sha256, "backtest authorization event hash"),
+            (dataset_manifest_sha256, "dataset manifest hash"),
+            (evaluation_protocol_sha256, "evaluation protocol hash"),
+        ):
+            _sha(value, name)
+        _utc(permit.authorized_at, "backtest authorization time")
+        _utc(decision_at, "protected decision time")
+        auth = self._con.execute(
+            "SELECT event_type,payload_json FROM baseline_trial_events WHERE event_hash=? AND trial_sha256=?",
+            (permit.authorization_event_sha256, permit.semantic_trial_sha256),
+        ).fetchone()
+        if auth is None or auth[0] != "PROTECTED_BACKTEST_AUTHORIZED":
+            raise BaselineRegistrationError("protected backtest permit is not present in this ledger")
+        authorization = json.loads(auth[1])
+        if authorization.get("registration_event_sha256") != permit.registration_event_sha256:
+            raise BaselineRegistrationError("backtest permit is not bound to the registered DSL spec")
+        if authorization.get("backtest_spec_sha256") != permit.backtest_spec_sha256:
+            raise BaselineRegistrationError("backtest permit spec hash differs from the authorization event")
+        if _utc(datetime.fromisoformat(authorization["authorized_at"]), "backtest authorization time") != _utc(
+            permit.authorized_at, "backtest permit time",
+        ):
+            raise BaselineRegistrationError("backtest permit time does not match the ledger event")
+        registration = self._con.execute(
+            "SELECT payload_json FROM baseline_trial_events WHERE event_hash=? AND trial_sha256=?",
+            (permit.registration_event_sha256, permit.semantic_trial_sha256),
+        ).fetchone()
+        if registration is None:
+            raise BaselineRegistrationError("registered candidate event is missing")
+        registration_payload = json.loads(registration[0])
+        if _utc(datetime.fromisoformat(authorization["authorized_at"]), "backtest authorization time") <= _utc(
+            datetime.fromisoformat(registration_payload["registered_at"]), "registration time",
+        ):
+            raise BaselineRegistrationError("backtest authorization did not follow DSL preregistration")
+        manifest = registration_payload.get("research_manifest", {})
+        spec = manifest.get("protected_backtest_spec", {}) if isinstance(manifest, dict) else {}
+        if not isinstance(spec, dict):
+            raise BaselineRegistrationError("protected backtest spec is missing from registration")
+        if (spec.get("semantic_trial_sha256") != semantic_strategy_sha256(grammar)
+                or spec.get("grammar_sha256") != grammar.sha256()
+                or spec.get("dataset_manifest_sha256") != dataset_manifest_sha256
+                or spec.get("evaluation_protocol_sha256") != evaluation_protocol_sha256):
+            raise BaselineRegistrationError("protected backtest DSL, data or protocol differs from preregistration")
+        if permit.backtest_spec_sha256 != hashlib.sha256(json.dumps(
+            spec, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode()).hexdigest():
+            raise BaselineRegistrationError("protected backtest spec hash differs from registration")
+        start = _utc(datetime.fromisoformat(spec["window_start"]), "preregistered window start")
+        end = _utc(datetime.fromisoformat(spec["window_end"]), "preregistered window end")
+        at = _utc(decision_at, "protected decision time")
+        if at < start or at > end:
+            raise BaselineRegistrationError("protected decision time is outside the preregistered evaluation window")
+        return True
 
     def authorize_outcome_access(self, semantic_trial_sha256: str) -> OutcomePermit:
         """Create the required pre-return authorization event and receipt."""
@@ -406,6 +555,13 @@ class BaselineTrialLedger:
                 raise BaselineRegistrationError("candidate feature-history redundancy coverage is incomplete")
             if redundancy.get("redundant_filter_pairs"):
                 raise BaselineRegistrationError("candidate contains invalid redundant momentum filters")
+            backtest_row = self._con.execute(
+                "SELECT event_hash FROM baseline_trial_events "
+                "WHERE trial_sha256=? AND event_type='PROTECTED_BACKTEST_AUTHORIZED'",
+                (semantic_trial_sha256,),
+            ).fetchone()
+            if backtest_row is None:
+                raise BaselineRegistrationError("protected candidate must be preregistered and authorized before backtesting")
             registered_at = _utc(datetime.fromisoformat(registration["registered_at"]), "registration time")
             authorized_at = self._now()
             if authorized_at <= registered_at:
@@ -413,11 +569,12 @@ class BaselineTrialLedger:
             payload = {
                 "authorized_at": authorized_at.isoformat(),
                 "registration_event_hash": row[2],
+                "protected_backtest_event_hash": backtest_row[0],
                 "baseline_suite_sha256": registration["baseline_suite_sha256"],
             }
             event_hash = self._append(semantic_trial_sha256, "OUTCOME_ACCESS_AUTHORIZED", payload)
             self._con.execute("COMMIT")
-            return OutcomePermit(semantic_trial_sha256, row[2], event_hash, authorized_at)
+            return OutcomePermit(semantic_trial_sha256, row[2], backtest_row[0], event_hash, authorized_at)
         except Exception:
             self._con.execute("ROLLBACK")
             raise
@@ -431,6 +588,7 @@ class BaselineTrialLedger:
             raise BaselineRegistrationError("outcome result requires a valid ledger permit")
         _sha(permit.semantic_trial_sha256, "permit semantic trial identity")
         _sha(permit.registration_event_hash, "permit registration event hash")
+        _sha(permit.protected_backtest_event_hash, "permit protected backtest event hash")
         _sha(permit.authorization_event_hash, "permit authorization event hash")
         _utc(permit.authorized_at, "permit authorization time")
         row = self._con.execute(
@@ -442,6 +600,8 @@ class BaselineTrialLedger:
         payload = json.loads(row[1])
         if payload.get("registration_event_hash") != permit.registration_event_hash:
             raise BaselineRegistrationError("outcome permit is not bound to the registered baseline suite")
+        if payload.get("protected_backtest_event_hash") != permit.protected_backtest_event_hash:
+            raise BaselineRegistrationError("outcome permit is not bound to its protected backtest authorization")
         if _utc(datetime.fromisoformat(payload["authorized_at"]), "authorization time") != _utc(
             permit.authorized_at, "permit authorization time",
         ):
@@ -467,5 +627,6 @@ class BaselineTrialLedger:
 
 __all__ = [
     "BaselineHypothesis", "BaselineKind", "BaselineRegistrationError", "BaselineSuite",
-    "BaselineTrialLedger", "OutcomePermit", "build_baseline_suite",
+    "BaselineTrialLedger", "CandidateCostEstimate", "OutcomePermit", "ProtectedBacktestPermit",
+    "ProtectedBacktestSpec", "build_baseline_suite",
 ]
