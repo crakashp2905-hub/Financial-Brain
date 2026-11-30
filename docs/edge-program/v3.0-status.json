@@ -19339,13 +19339,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Protected trial governance and paper-only broker boundary exist; no offline-RL policy lifecycle is wired to research/shadow-only status."
+        "src/financial_brain/learning/offline_rl_gate.py requires independent OOS evidence, then cost-reconciled prospective forward evidence, while never granting live execution.",
+        "tests/test_offline_rl_gate.py verifies research/shadow/review stages, missing/failed gates, evidence requirements, and permanent live denial.",
+        "docs/research/offline-rl-promotion-gate-v1.md documents the gate and registry integration boundary.",
+        "docs/edge-program/SL-12-17-offline-rl-promotion-gate-acceptance-2026-11-30.json records verified implementation and remaining registry/empirical gaps."
       ],
-      "blocker": "Policy registry and shadow adapter absent.",
-      "last_audited_at_utc": "2026-11-24T22:35:00Z",
-      "commit": "PENDING",
+      "blocker": "The gate is not enforced by PolicyRegistry or every offline-RL policy consumer; no qualifying independent OOS and prospective forward cohort exists.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "6ad46916e84d258eb4fd75e96ec659e7f68f0a56",
       "test_evidence": [
-        "tests/test_learning_bellman.py: hand-derived two-step/three-step Bellman/FQI contracts; 6 passed. tests/test_learning_trajectory.py: 7 passed. Ruff and mypy passed for learning package."
+        "python -m pytest tests/test_offline_rl_gate.py -q --basetemp .pytest-sl12-17: 6 passed.",
+        "python -m ruff check src/financial_brain/learning/offline_rl_gate.py tests/test_offline_rl_gate.py: passed.",
+        "python -m mypy src/financial_brain/learning/offline_rl_gate.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "8ee813a035c0c78cf5bcb3a900b71efce6f63c96aeaa92a202d58d780755b17e",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-12-17-offline-rl-promotion-gate-acceptance-2026-11-30.json",
+          "sha256": "8ee813a035c0c78cf5bcb3a900b71efce6f63c96aeaa92a202d58d780755b17e"
+        }
       ]
     },
     {
