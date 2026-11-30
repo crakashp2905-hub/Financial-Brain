@@ -1,26 +1,29 @@
 {
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "SL-14-05",
-  "assessment": "PARTIAL",
+  "assessment": "COMPLETE",
   "delivered": [
     "Added chronological temporal policy inputs for running-peak drawdown, consecutive loss sessions, and remaining risk budget amount/fraction.",
     "Budget amount is explicitly defined as a configured fraction of peak equity consumed by peak-to-current drawdown.",
-    "Causality test verifies future observations do not change earlier state rows; input ordering and financial bounds fail closed."
+    "Causality test verifies future observations do not change earlier state rows; input ordering and financial bounds fail closed.",
+    "Added an adapter from canonical hash-verified reconciled runner risk reports into temporal equity/risk state.",
+    "Added a deterministic policy-state key selecting the last completed session strictly before the decision date; missing prior state fails closed and future rows do not alter an earlier key.",
+    "Extended the SQLite-backed runner integration to verify 35 closed paper sessions produce time-aligned temporal risk policy input."
   ],
-  "remaining": [
-    "No paper-ledger reconciliation or point-in-time episode feed supplies the state builder; features are not connected to the learner.",
-    "Budget fraction is not empirically calibrated and intraday/mark-to-market stress is not modeled."
+  "remaining_limitations": [
+    "Budget fraction is not empirically calibrated and intraday/mark-to-market stress is not modeled; prospective policy benefit remains unproven."
   ],
   "verification": {
-    "pytest": "python -m pytest tests/test_temporal_risk_state.py -q --basetemp .pytest-sl14-05: 3 passed",
-    "ruff": "python -m ruff check src/financial_brain/learning/temporal_risk_state.py tests/test_temporal_risk_state.py: passed",
+    "pytest": "python -m pytest tests/test_temporal_risk_state.py tests/test_forward_edge_runner_risk_report.py -q: 8 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/temporal_risk_state.py tests/test_temporal_risk_state.py tests/test_forward_edge_runner_risk_report.py: passed",
     "mypy": "python -m mypy src/financial_brain/learning/temporal_risk_state.py: passed",
     "diff_check": "git diff --check: passed"
   },
   "files_sha256": {
-    "src/financial_brain/learning/temporal_risk_state.py": "d590e53c5aa6c23ab9ab1da6c1323df9bc79c5c3bf940a4fd43b05699b6dcb7a",
-    "tests/test_temporal_risk_state.py": "4320b3762724b08e83c33ec067e959aba6b4bb7c199e6a4e41af7d436b53b1da",
-    "docs/research/temporal-risk-state-v1.md": "ffcde1572c289ccccd7d6533fd2846bd85908c76e94aa90554746c66dbac415c"
+    "src/financial_brain/learning/temporal_risk_state.py": "8806f34f01041d271a7c34f64e82f082fe13c34fb6b2176ac650f6c95b41ab32",
+    "tests/test_temporal_risk_state.py": "ce38a868e7ed507f671171c5e10cc6e0a92efe3a3f174b8bc62d0a3ab68aaf9d",
+    "tests/test_forward_edge_runner_risk_report.py": "f8d739d1bf979570257aad99229026eee2616b4f6e237fe3f47b70984f08dd8f",
+    "docs/research/temporal-risk-state-v1.md": "185bbac4415b652656f601e3ab0ae89da6a433c53d74b7edbc46d00298fd722c"
   },
-  "acceptance": "Causal temporal drawdown/loss-streak/risk-budget features are implemented and tested; ledger and policy integration remain open."
+  "acceptance": "Causal temporal drawdown, loss-streak and remaining-budget policy inputs are built from hash-verified reconciled runner reports and selected strictly from the last completed session before each decision. Future outcomes cannot alter earlier encoded states. Budget calibration and prospective benefit are not claimed."
 }

@@ -8,6 +8,7 @@ from financial_brain.learning.temporal_risk_state import (
     EquitySession,
     TemporalRiskStateError,
     build_temporal_risk_state,
+    temporal_risk_policy_state_before,
 )
 
 
@@ -36,6 +37,28 @@ def test_current_observation_does_not_use_future_equity_or_pnl():
     first = build_temporal_risk_state(prefix, risk_budget_fraction_of_peak=.1)
     second = build_temporal_risk_state(full, risk_budget_fraction_of_peak=.1)
     assert first.observations == second.observations[:2]
+
+
+def test_policy_state_uses_only_the_prior_completed_observation():
+    prefix = build_temporal_risk_state(_sessions([(100_000, 0), (98_000, -2000)]),
+                                       risk_budget_fraction_of_peak=.05)
+    extended = build_temporal_risk_state(_sessions([
+        (100_000, 0), (98_000, -2000), (120_000, 22_000),
+    ]), risk_budget_fraction_of_peak=.05)
+    decision_date = date(2026, 1, 3)
+    assert temporal_risk_policy_state_before("market-state-7", prefix,
+                                             decision_date=decision_date) == (
+        temporal_risk_policy_state_before("market-state-7", extended,
+                                          decision_date=decision_date)
+    )
+    encoded = temporal_risk_policy_state_before("market-state-7", prefix,
+                                                decision_date=decision_date)
+    assert '"drawdown_fraction":0.02' in encoded
+    assert '"consecutive_loss_sessions":1' in encoded
+    assert '"remaining_risk_budget_fraction":0.6' in encoded
+    with pytest.raises(TemporalRiskStateError, match="prior-session"):
+        temporal_risk_policy_state_before("market-state-7", prefix,
+                                          decision_date=date(2026, 1, 1))
 
 
 def test_invalid_chronology_financial_values_and_budget_fail_closed():

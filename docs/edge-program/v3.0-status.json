@@ -20016,28 +20016,30 @@
       "id": "SL-14-05",
       "text": "Add time-varying drawdown state, loss-streak stress and remaining risk budget to policy input.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/learning/temporal_risk_state.py builds causal running drawdown, consecutive losses and remaining peak-equity drawdown budget with hash-bound input/output.",
-        "tests/test_temporal_risk_state.py: 3 passed, including future-data noninterference, numeric semantics and fail-closed date/equity validation.",
-        "docs/research/temporal-risk-state-v1.md defines the budget calculation and current integration limits.",
-        "docs/edge-program/SL-14-05-temporal-risk-state-acceptance-2026-11-30.json records partial acceptance."
+        "src/financial_brain/learning/temporal_risk_state.py builds time-varying peak drawdown, consecutive loss streak and remaining risk-budget features.",
+        "temporal_risk_state_from_risk_report validates the canonical runner risk-report digest and source-bound reconciled portfolio episodes before deriving closing equity and net P&L.",
+        "temporal_risk_policy_state_before selects the last completed session strictly before a decision date and encodes the risk features as a deterministic logged-policy state; missing prior close fails closed and appending future data cannot alter an earlier key.",
+        "tests/test_forward_edge_runner_risk_report.py verifies 35 SQLite-backed closed paper sessions flow through the reconciled report into temporal risk observations and a decision-date policy state.",
+        "tests/test_temporal_risk_state.py covers drawdown/budget arithmetic, loss streak, chronology and policy-state noninterference.",
+        "docs/research/temporal-risk-state-v1.md defines the source, time alignment and limitations."
       ],
-      "blocker": "No reconciled paper-ledger source or learner observation integration exists; budget calibration and mark-to-market stress remain open.",
-      "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "6b5b165df68a053e7bae887ab938b5f4eb58ef42",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T13:01:19Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "python -m pytest tests/test_temporal_risk_state.py -q --basetemp .pytest-sl14-05: 3 passed.",
-        "python -m ruff check src/financial_brain/learning/temporal_risk_state.py tests/test_temporal_risk_state.py: passed.",
+        "python -m pytest tests/test_temporal_risk_state.py tests/test_forward_edge_runner_risk_report.py -q: 8 passed.",
+        "python -m ruff check src/financial_brain/learning/temporal_risk_state.py tests/test_temporal_risk_state.py tests/test_forward_edge_runner_risk_report.py: passed.",
         "python -m mypy src/financial_brain/learning/temporal_risk_state.py: passed.",
         "git diff --check: passed."
       ],
-      "test_result": "Source audit: portfolio risk metrics and transition schema are not assembled into a time-varying RL observation.",
-      "artifact_hash": "a16cc56a5db18d24cc52d512609d79b2f41d040b86dce5796a5a7405649aecb0",
+      "test_result": "Source-bound temporal policy features now originate from reconciled closed paper sessions, and policy lookup uses only the latest prior close. The risk budget remains caller configured; intraday exposure and prospective policy benefit are not claimed.",
+      "artifact_hash": "8c3da2228ab97b57886a8883dfc8bc04fc52568ecffa62beb5d1f9b329d4d788",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-14-05-temporal-risk-state-acceptance-2026-11-30.json",
-          "sha256": "a16cc56a5db18d24cc52d512609d79b2f41d040b86dce5796a5a7405649aecb0"
+          "sha256": "8c3da2228ab97b57886a8883dfc8bc04fc52568ecffa62beb5d1f9b329d4d788"
         }
       ]
     },
@@ -25953,7 +25955,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T12:56:45Z",
+    "as_of_utc": "2026-11-30T13:01:19Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27156,13 +27158,13 @@
     ],
     "audited_count": 1198,
     "status_counts": {
-      "COMPLETE": 195,
-      "PARTIAL": 992,
+      "COMPLETE": 196,
+      "PARTIAL": 991,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "UNASSESSED": 180
     },
-    "verified_complete_count": 195,
+    "verified_complete_count": 196,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -27388,11 +27390,11 @@
       "tests/test_strategy_preregistration.py",
       "tests/test_strategy_redundancy.py"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items assessed; 195 COMPLETE, 992 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED."
+    "evidence_update": "Current snapshot: 1198 of 1378 items assessed; 196 COMPLETE, 991 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED."
   },
   "counts_by_status": {
-    "COMPLETE": 195,
-    "PARTIAL": 992,
+    "COMPLETE": 196,
+    "PARTIAL": 991,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "UNASSESSED": 180

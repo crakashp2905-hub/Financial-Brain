@@ -20,6 +20,9 @@ from financial_brain.learning.risk_distribution import (
 from financial_brain.learning.quantile_critic import (
     fit_chronological_quantile_critic, quantile_training_rows_from_risk_report,
 )
+from financial_brain.learning.temporal_risk_state import (
+    temporal_risk_policy_state_before, temporal_risk_state_from_risk_report,
+)
 
 
 class _FakeStore:
@@ -200,6 +203,12 @@ def test_real_forward_runner_cash_sessions_flow_into_auditable_long_horizon_repo
     cvar = chronological_block_cvar_with_uncertainty(
         episodes, tail_probability=0.1, bootstrap_samples=200, block_size=5, seed=7,
     )
+    temporal_state = temporal_risk_state_from_risk_report(
+        report, risk_budget_fraction_of_peak=.05,
+    )
+    policy_state = temporal_risk_policy_state_before(
+        "market-regime-1", temporal_state, decision_date=expected[-1] + timedelta(days=1),
+    )
     targets = build_distributional_path_targets(
         episodes, horizons_sessions=(1, 2), minimum_paths=2,
     )
@@ -217,6 +226,9 @@ def test_real_forward_runner_cash_sessions_flow_into_auditable_long_horizon_repo
     assert cvar.episode_count == 35 and cvar.tail_episode_count == 4
     assert cvar.lower_cvar_loss <= cvar.cvar_loss <= cvar.upper_cvar_loss
     assert cvar.method == "circular_moving_block:5"
+    assert temporal_state.observations[-1].session_date == expected[-1]
+    assert '"observation_date":"2026-02-08"' in policy_state
+    assert '"remaining_risk_budget_amount"' in policy_state
     assert critic.research_only and critic.promotion_authorized is False
     assert validation["training_rows"] == 2
     assert validation["validation_rows"] == len(training_rows) - 2

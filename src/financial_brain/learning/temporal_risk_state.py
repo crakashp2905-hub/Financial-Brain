@@ -6,6 +6,9 @@ import json
 import math
 from dataclasses import dataclass
 from datetime import date
+from typing import Mapping
+
+from .risk_distribution import portfolio_episodes_from_risk_report
 
 
 class TemporalRiskStateError(ValueError):
@@ -39,6 +42,66 @@ class TemporalRiskStateReport:
     report_sha256: str
     research_only: bool = True
     promotion_authorized: bool = False
+
+
+def temporal_risk_state_from_risk_report(
+    report: dict[str, object], *, risk_budget_fraction_of_peak: float,
+) -> TemporalRiskStateReport:
+    """Build causal risk features from the canonical reconciled paper-ledger report."""
+    episodes = portfolio_episodes_from_risk_report(report)
+    evidence = report.get("input_evidence")
+    assert isinstance(evidence, list)
+    sessions: list[EquitySession] = []
+    for sequence, (episode, row) in enumerate(zip(episodes, evidence, strict=True)):
+        if not isinstance(row, dict):
+            raise TemporalRiskStateError("runner risk-report evidence row is malformed")
+        opening = row.get("opening_equity")
+        if (isinstance(opening, bool) or not isinstance(opening, (int, float))
+                or not math.isfinite(opening) or opening <= 0):
+            raise TemporalRiskStateError("runner risk report lacks positive opening equity")
+        closing = float(opening) * (1.0 + episode.net_return)
+        pnl = closing - float(opening)
+        if not math.isfinite(closing) or closing <= 0 or not math.isfinite(pnl):
+            raise TemporalRiskStateError("runner risk report implies invalid closing equity or P&L")
+        sessions.append(EquitySession(sequence, episode.session_date, closing, pnl))
+    return build_temporal_risk_state(tuple(sessions),
+                                     risk_budget_fraction_of_peak=risk_budget_fraction_of_peak)
+
+
+def temporal_risk_policy_state_before(
+    base_state: str, state_report: TemporalRiskStateReport, *, decision_date: date,
+) -> str:
+    """Encode the last completed risk observation strictly before a policy decision date.
+
+    The first date has no prior-close risk state and fails closed. This representation
+    can be used as the state key for logged-support tabular policy learners.
+    """
+    if not isinstance(base_state, str) or not base_state.strip():
+        raise TemporalRiskStateError("base policy state is required")
+    if not isinstance(state_report, TemporalRiskStateReport) or type(decision_date) is not date:
+        raise TemporalRiskStateError("typed risk-state report and decision date are required")
+    prior = [row for row in state_report.observations if row.session_date < decision_date]
+    if not prior:
+        raise TemporalRiskStateError("no completed prior-session risk state is available")
+    observation = prior[-1]
+    observation_body = {
+        "observation_date": observation.session_date.isoformat(),
+        "peak_equity": observation.peak_equity,
+        "drawdown_fraction": observation.drawdown_fraction,
+        "consecutive_loss_sessions": observation.consecutive_loss_sessions,
+        "remaining_risk_budget_fraction": observation.remaining_risk_budget_fraction,
+        "remaining_risk_budget_amount": observation.remaining_risk_budget_amount,
+    }
+    observation_hash = hashlib.sha256(json.dumps(
+        observation_body, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode()).hexdigest()
+    body: Mapping[str, object] = {
+        "schema": "fb.learning.temporal_risk_policy_state.v1",
+        "base_state": base_state,
+        "risk_observation_sha256": observation_hash,
+        **observation_body,
+    }
+    return json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
 def build_temporal_risk_state(sessions: tuple[EquitySession, ...], *,
@@ -91,4 +154,5 @@ def build_temporal_risk_state(sessions: tuple[EquitySession, ...], *,
 
 
 __all__ = ["EquitySession", "TemporalRiskObservation", "TemporalRiskStateError",
-           "TemporalRiskStateReport", "build_temporal_risk_state"]
+           "TemporalRiskStateReport", "build_temporal_risk_state",
+           "temporal_risk_policy_state_before", "temporal_risk_state_from_risk_report"]

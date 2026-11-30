@@ -4,10 +4,17 @@
 equity and net session P&L. Each point reports drawdown from the running peak,
 consecutive loss sessions, and remaining drawdown budget where the configured
 budget is a fixed fraction of peak equity. It hashes the complete input and
-output receipt. Earlier state rows depend only on values available through that
-session; future observations do not rewrite prior states.
+output receipt. `temporal_risk_state_from_risk_report` accepts only the canonical
+hash-verified, reconciled ForwardSessionRunner risk report and derives close
+equity from its opening-equity and net-return observations.
 
-This builder does not reconcile equity/P&L to a paper ledger, model intraday
-drawdown or mark-to-market risk, or source point-in-time episodes. The risk
-budget fraction is caller-provided and uncalibrated, and the resulting features
-are not wired to a learner yet.
+`temporal_risk_policy_state_before` selects only the last completed session
+strictly before the decision date and encodes drawdown, loss streak, and
+remaining risk budget as a deterministic policy-state key. It fails closed if
+no prior close exists. The encoded key hashes only that prior observation, so
+appending future outcomes cannot alter an earlier policy input.
+
+The builder does not model intraday drawdown or mark-to-market risk. The risk
+budget fraction remains caller-provided and uncalibrated. The state key is
+available to logged-support learners, but policy performance and budget
+calibration require prospective paper evidence.
