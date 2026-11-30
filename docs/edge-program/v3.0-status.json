@@ -17143,12 +17143,31 @@
     {
       "id": "SL-08-10",
       "text": "Generate a baseline/null hypothesis paired with every new candidate before any return series is computed.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "Baseline suite generates three outcome-free null hypotheses per semantic candidate and binds scope, horizon, direction, turnover and the cost schedule bundle.",
+        "The register-before-outcome ledger creates a permit only after a registered baseline suite; outcomes must reference the same ledger permit.",
+        "This is a local registration boundary, not independent custody or retroactive protection for unrelated backtest entry points.",
+        "Acceptance artifact: docs/edge-program/SL-08-10-baseline-preregistration-acceptance-2026-11-30.json"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T00:43:42Z",
+      "commit": "d7fbf9557dc45ad15c189d101dd15bbbeeb215b2",
+      "test_evidence": [
+        "python -m pytest tests/test_strategy_baselines.py -q: 4 passed.",
+        "python -m ruff check src/financial_brain/research/strategy_baselines.py tests/test_strategy_baselines.py: passed",
+        "python -m mypy src/financial_brain/research/strategy_baselines.py: passed",
+        "git diff --check: passed"
+      ],
+      "test_result": "Four tests cover complete deterministic null pairing, register-before-access ordering, duplicate prevention, same-clock refusal, permit binding and tamper detection.",
+      "artifact_hash": "a5c8830ae9ac5371cde930f53fbd97d8b5b6798f020e4ea1186ef0afadd88e22",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-08-10-baseline-preregistration-acceptance-2026-11-30.json",
+          "sha256": "a5c8830ae9ac5371cde930f53fbd97d8b5b6798f020e4ea1186ef0afadd88e22"
+        }
+      ]
     },
     {
       "id": "SL-08-11",
@@ -24319,7 +24338,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T00:36:28Z",
+    "as_of_utc": "2026-11-30T00:43:42Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25180,6 +25199,7 @@
       "SL-08-07",
       "SL-08-08",
       "SL-08-09",
+      "SL-08-10",
       "SL-10-01",
       "SL-10-02",
       "SL-10-03",
@@ -25493,15 +25513,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1171,
+    "audited_count": 1172,
     "status_counts": {
-      "COMPLETE": 139,
+      "COMPLETE": 140,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 1021,
-      "UNASSESSED": 207
+      "UNASSESSED": 206
     },
-    "verified_complete_count": 139,
+    "verified_complete_count": 140,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -25656,13 +25676,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-08-09 adds a sourced cost upper-bound and minimum-horizon preflight with cost, turnover and capacity rejection; all results remain conditional on explicit supplied assumptions."
+    "evidence_update": "SL-08-10 adds outcome-free matched null suites and a local hash-chained register-before-outcome permit boundary keyed by semantic strategy identity."
   },
   "counts_by_status": {
-    "COMPLETE": 139,
+    "COMPLETE": 140,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 1021,
-    "UNASSESSED": 207
+    "UNASSESSED": 206
   }
 }
