@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-15",
+  "assessment": "PARTIAL",
+  "feature_commit": "dd07614b",
+  "delivered": [
+    "Added an authorization gate before shadow randomization, scoped to PAPER account identity, experiment, allowed arms, frozen policy, reviewer, rationale, and expected sample.",
+    "Required effective-dated PAPER_SIMULATION and PROSPECTIVE_PAPER_CAPTURE permissions for every declared market-data source on the India session date.",
+    "Missing, unknown, denied, expired, future-reviewed, or out-of-scope permission/arms fail closed.",
+    "Decision returns an observation candidate only, includes permission and policy receipt hashes, and never emits a tradable selected arm or live-execution authorization."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_shadow_authorization.py tests/test_bandit_policies.py tests/test_bandit_arms.py -q --basetemp .pytest-sl11-15",
+    "result": "14 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/shadow_authorization.py tests/test_shadow_authorization.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/shadow_authorization.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests cover effective permission acceptance, missing/unknown rights, expired or future review, unauthorized arms, passive-only outputs, behavior-probability logging, and no physical execution authorization."
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/shadow_authorization.py": "32ce9ebfe57b8fe73c293e7972ee90061486a11fda5101bd4e9e7629162cb003",
+    "tests/test_shadow_authorization.py": "0675d839555b82a26c85f6b003ecd4509b35e500b56aa5eab3133b0ec19bcca5",
+    "docs/research/shadow-exploration-authorization-v1.md": "33f428bb36aa1ab766bdb9826944c3b8933416c10380db089195ce0bfafa8411"
+  },
+  "remaining": [
+    "Connect the production session runner to the authorization check and durably persist every shadow candidate, permission receipt, observation, and terminal outcome. Externally supplied permission attestations still require accountable review."
+  ]
+}

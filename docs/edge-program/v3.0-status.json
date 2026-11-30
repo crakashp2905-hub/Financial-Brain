@@ -18782,13 +18782,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "No observation-only shadow randomization/logging mechanism exists; there is no legal permission or safety gate for exploration."
+        "src/financial_brain/learning/shadow_authorization.py requires a reviewed, effective PAPER-scope experiment authorization and effective data permissions for paper simulation and prospective capture before randomization.",
+        "The gate binds reviewer, approval reference, allowed arms, data-source permissions, policy, and paper account; it emits observation-only candidates, never executable selections.",
+        "Design and externally attested permission boundary: docs/research/shadow-exploration-authorization-v1.md.",
+        "Acceptance artifact: docs/edge-program/SL-11-15-shadow-exploration-authorization-acceptance-2026-11-30.json."
       ],
-      "blocker": "Needs shadow policy plus data-use authorization.",
-      "last_audited_at_utc": "2026-11-24T21:50:00Z",
-      "commit": "da650a11",
+      "blocker": "The production session runner does not yet enforce/persist authorization and observation receipts; external rights attestations remain caller-supplied and need accountable review.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "dd07614b",
       "test_evidence": [
-        "Source audit of IPS helper, trajectory contract, trade-admissibility, evidence statistics, paired-paper and risk/capital allocation modules; no contextual-bandit pipeline found."
+        "python -m pytest tests/test_shadow_authorization.py tests/test_bandit_policies.py tests/test_bandit_arms.py -q --basetemp .pytest-sl11-15: 14 passed.",
+        "python -m ruff check src/financial_brain/learning/shadow_authorization.py tests/test_shadow_authorization.py: passed.",
+        "python -m mypy src/financial_brain/learning/shadow_authorization.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "05dab3b892592c258d57a1c31f2ba60e25d43206c8b2806120fc71979bc79132",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-11-15-shadow-exploration-authorization-acceptance-2026-11-30.json",
+          "sha256": "05dab3b892592c258d57a1c31f2ba60e25d43206c8b2806120fc71979bc79132"
+        }
       ]
     },
     {
