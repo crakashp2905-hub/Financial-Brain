@@ -6,11 +6,15 @@ import sqlite3
 import pytest
 
 from financial_brain.agents.research_budget import (
+    LEGACY_REQUEST_SCHEMA,
+    LEGACY_SCHEMA,
     ResearchBudgetConflict,
     ResearchBudgetError,
     ResearchBudgetLedger,
     REQUEST_SCHEMA,
+    _build_report,
     _canonical,
+    _request,
     _sha256,
 )
 
@@ -25,7 +29,21 @@ def proposal(hypothesis_id: str, family_id: str, mechanism_id: str, *, prior: fl
         "prior_evidence_strength": prior,
         "expected_information_gain": information,
         "resource_units": units,
-        "evidence_refs": [{"source_id": f"evidence-{hypothesis_id}", "sha256": "a" * 64}],
+        "evidence_refs": [
+            {"source_id": f"evidence-{hypothesis_id}", "sha256": "a" * 64},
+            {"source_id": f"plausibility-{hypothesis_id}", "sha256": "d" * 64},
+            {"source_id": f"novelty-{hypothesis_id}", "sha256": "e" * 64},
+            {"source_id": f"sample-{hypothesis_id}", "sha256": "c" * 64},
+            {"source_id": f"cost-{hypothesis_id}", "sha256": "b" * 64},
+        ],
+        "economic_plausibility_score": 0.8,
+        "available_sample_observations": 100,
+        "estimated_round_trip_cost_bps": 10.0,
+        "novelty_score": 0.8,
+        "economic_plausibility_evidence_id": f"plausibility-{hypothesis_id}",
+        "novelty_evidence_id": f"novelty-{hypothesis_id}",
+        "sample_evidence_id": f"sample-{hypothesis_id}",
+        "execution_cost_evidence_id": f"cost-{hypothesis_id}",
         "evaluation_contract": {
             "baseline_hypothesis_id": "cash-baseline-v1",
             "cost_model_sha256": "b" * 64,
@@ -62,6 +80,9 @@ def test_underfunded_family_wins_tie_without_using_in_sample_performance(tmp_pat
     assert [row["hypothesis_id"] for row in allocation["allocations"]] == ["b1"]
     priorities = {row["hypothesis_id"]: row["priority_score"] for row in allocation["decisions"]}
     assert priorities["b1"] > priorities["a3"]
+    multipliers = {row["hypothesis_id"]: row["under_testing_multiplier"] for row in allocation["decisions"]}
+    assert multipliers["a3"] == pytest.approx(1 / (1 + 4) ** 0.5)
+    assert multipliers["b1"] == 1.0
     assert allocation["policy"]["in_sample_performance_used"] is False
     assert allocation["execution_allowed"] is False
     assert allocation["market_access"] is False
@@ -155,10 +176,109 @@ def test_in_sample_metrics_are_not_valid_proposal_fields(tmp_path) -> None:
     assert not (tmp_path / "allocation.sqlite").exists()
 
 
+def test_acquisition_priority_uses_plausibility_sample_cost_novelty_information_and_history(tmp_path) -> None:
+    ledger = ResearchBudgetLedger(tmp_path / "allocation.sqlite")
+    expensive = proposal("expensive", "family-a", "mechanism-expensive")
+    expensive["estimated_round_trip_cost_bps"] = 100.0
+    low_sample = proposal("low-sample", "family-a", "mechanism-low-sample")
+    low_sample["available_sample_observations"] = 10
+    implausible = proposal("implausible", "family-a", "mechanism-implausible")
+    implausible["economic_plausibility_score"] = 0.1
+    stale_claim = proposal("low-novelty", "family-a", "mechanism-low-novelty")
+    stale_claim["novelty_score"] = 0.1
+    low_information = proposal("low-information", "family-a", "mechanism-low-information")
+    low_information["expected_information_gain"] = 0.1
+    low_prior = proposal("low-prior", "family-a", "mechanism-low-prior")
+    low_prior["prior_evidence_strength"] = 0.5
+    strong = proposal("strong", "family-a", "mechanism-strong")
+    result = ledger.allocate(request("wave-1", "q1", 1, 1.0,
+                                     [expensive, low_sample, implausible, stale_claim,
+                                      low_information, low_prior, strong]))
+    scores = {row["hypothesis_id"]: row["priority_score"] for row in result["decisions"]}
+    assert result["allocations"][0]["hypothesis_id"] == "strong"
+    assert scores["strong"] > scores["expensive"]
+    assert scores["strong"] > scores["low-sample"]
+    assert scores["strong"] > scores["implausible"]
+    assert scores["strong"] > scores["low-novelty"]
+    assert scores["strong"] > scores["low-information"]
+    assert scores["strong"] > scores["low-prior"]
+    assert result["policy"]["selection_inputs"] == [
+        "economic_plausibility_score", "available_sample_observations",
+        "estimated_round_trip_cost_bps", "novelty_score", "expected_information_gain",
+        "prior_evidence_strength", "historical_family_resource_units",
+    ]
+    assert result["policy"]["declared_priority_inputs_empirically_verified"] is False
+    assert result["execution_allowed"] is False
+
+
+def test_legacy_v1_ledger_is_readable_but_new_allocations_require_v2(tmp_path) -> None:
+    path = tmp_path / "allocation.sqlite"
+    ledger = ResearchBudgetLedger(path)
+    legacy_proposal = proposal("legacy-h1", "family-legacy", "legacy-m1")
+    for key in ("economic_plausibility_score", "available_sample_observations",
+                "estimated_round_trip_cost_bps", "novelty_score",
+                "economic_plausibility_evidence_id", "novelty_evidence_id",
+                "sample_evidence_id", "execution_cost_evidence_id"):
+        legacy_proposal.pop(key)
+    legacy_request = request("legacy-plan", "q1", 2, 1.0, [legacy_proposal])
+    legacy_request["schema"] = LEGACY_REQUEST_SCHEMA
+    normalized = _request(legacy_request, allow_legacy=True)
+    report = _build_report(normalized, [])
+    previous = "0" * 64
+    record = {
+        "schema": LEGACY_SCHEMA,
+        "sequence": 0,
+        "plan_id": normalized["plan_id"],
+        "request_sha256": _sha256(_canonical(normalized)),
+        "request": normalized,
+        "report": report,
+        "recorded_at_utc": "2026-01-01T00:00:00Z",
+        "previous_sha256": previous,
+    }
+    digest = _sha256(_canonical({key: value for key, value in record.items()
+                                 if key != "previous_sha256"}) + "\nprevious=" + previous)
+    record["record_sha256"] = digest
+    con = ledger._connect()
+    try:
+        con.execute(
+            "INSERT INTO research_budget_plans "
+            "(sequence, plan_id, record_sha256, previous_sha256, record_json) VALUES (?, ?, ?, ?, ?)",
+            (0, "legacy-plan", digest, previous, _canonical(record)),
+        )
+    finally:
+        con.close()
+    assert ledger.verify()
+    with pytest.raises(ResearchBudgetError, match="read-only"):
+        ledger.allocate(legacy_request)
+    upgraded = ledger.allocate(request("new-plan", "q2", 2, 1.0,
+                                       [proposal("new-h1", "family-new", "new-m1")]))
+    assert upgraded["created"] is True
+    assert ledger.verify()
+
+
 def test_family_share_must_allow_at_least_one_whole_unit(tmp_path) -> None:
     with pytest.raises(ResearchBudgetError, match="at least one whole"):
         ResearchBudgetLedger(tmp_path / "allocation.sqlite").allocate(
             request("wave-1", "q1", 2, 0.4, [proposal("h1", "family-a", "m1")])
+        )
+    assert not (tmp_path / "allocation.sqlite").exists()
+
+
+@pytest.mark.parametrize("mutation", [
+    lambda p: p.update(economic_plausibility_score=1.01),
+    lambda p: p.update(available_sample_observations=0),
+    lambda p: p.update(estimated_round_trip_cost_bps=-0.1),
+    lambda p: p.update(novelty_score=-0.1),
+    lambda p: p.update(novelty_evidence_id="unreferenced"),
+    lambda p: p["evidence_refs"][-2].update(sha256="f" * 64),
+    lambda p: p["evidence_refs"][-1].update(sha256="f" * 64),
+])
+def test_acquisition_priority_inputs_require_bounded_scores_and_bound_sources(tmp_path, mutation) -> None:
+    item = proposal("h1", "family-a", "m1")
+    mutation(item)
+    with pytest.raises(ResearchBudgetError):
+        ResearchBudgetLedger(tmp_path / "allocation.sqlite").allocate(
+            request("wave-1", "q1", 2, 1.0, [item])
         )
     assert not (tmp_path / "allocation.sqlite").exists()
 
@@ -230,7 +350,7 @@ def test_checked_in_budget_example_runs_as_planning_only(capsys, tmp_path) -> No
 
     from financial_brain.cli import main
 
-    example = Path("docs/research/examples/research-budget-allocation.v1.json")
+    example = Path("docs/research/examples/research-budget-allocation.v2.json")
     assert main(["research-campaign", "allocate-budget", "--request", str(example),
                  "--ledger", str(tmp_path / "example.sqlite")]) == 0
     report = json.loads(capsys.readouterr().out)

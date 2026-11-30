@@ -1,5 +1,9 @@
 # Prospective research budget allocation v1
 
+This page describes the historical v1 scoring policy. V1 requests are now read-only for
+ledger verification; new allocations must use the v2 contract in
+`budget-allocation-v2.md`. Existing v1 ledger entries remain verifiable.
+
 `fb research-campaign allocate-budget` assigns abstract research units to sealed,
 source-linked hypotheses. It is an experiment-planning control: it does not execute code,
 run a backtest, use market feeds, or authorize capital or orders.
@@ -38,7 +42,7 @@ chain after editing an allocation does not make the altered decision valid.
 
 ```text
 fb research-campaign allocate-budget \
-  --request docs/research/examples/research-budget-allocation.v1.json \
+  --request docs/research/examples/research-budget-allocation.v2.json \
   --ledger .financial-brain/research-budget.sqlite \
   --output research-budget-report.json
 ```

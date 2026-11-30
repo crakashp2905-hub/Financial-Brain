@@ -2,8 +2,8 @@
 
 The planner allocates abstract research units only. It never runs a strategy, reads market
 data, or places orders. Historical performance metrics are deliberately absent from the
-proposal schema: priority uses preregistered evidence strength, expected information gain,
-and the allocator's own append-only allocation history.
+proposal schema. New plans rank declared economic plausibility, available sample, execution
+cost, novelty, expected information gain, prior evidence and prior family allocation.
 """
 from __future__ import annotations
 
@@ -19,10 +19,13 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA = "fb.research-budget-plan.v1"
-REQUEST_SCHEMA = "fb.research-budget-request.v1"
+LEGACY_SCHEMA = "fb.research-budget-plan.v1"
+SCHEMA = "fb.research-budget-plan.v2"
+LEGACY_REQUEST_SCHEMA = "fb.research-budget-request.v1"
+REQUEST_SCHEMA = "fb.research-budget-request.v2"
 LEDGER_TABLE = "research_budget_plans"
 MIN_PRIOR_EVIDENCE = 0.5
+COST_SCALE_BPS = 25.0
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _CONTRACT_FIELDS = frozenset({
@@ -82,14 +85,29 @@ class ResearchBudgetProposal:
     resource_units: int
     evidence_refs: tuple[dict[str, str], ...]
     evaluation_contract: dict[str, Any]
+    economic_plausibility_score: float | None = None
+    available_sample_observations: int | None = None
+    estimated_round_trip_cost_bps: float | None = None
+    novelty_score: float | None = None
+    economic_plausibility_evidence_id: str | None = None
+    novelty_evidence_id: str | None = None
+    sample_evidence_id: str | None = None
+    execution_cost_evidence_id: str | None = None
 
     @classmethod
-    def from_dict(cls, raw: dict[str, Any]) -> ResearchBudgetProposal:
+    def from_dict(cls, raw: dict[str, Any], *, legacy: bool = False) -> ResearchBudgetProposal:
         expected = {
             "hypothesis_id", "parent_hypothesis_id", "family_id", "mechanism_id",
             "prior_evidence_strength", "expected_information_gain", "resource_units",
             "evidence_refs", "evaluation_contract",
         }
+        if not legacy:
+            expected |= {
+                "economic_plausibility_score", "available_sample_observations",
+                "estimated_round_trip_cost_bps", "novelty_score",
+                "economic_plausibility_evidence_id", "novelty_evidence_id",
+                "sample_evidence_id", "execution_cost_evidence_id",
+            }
         if not isinstance(raw, dict) or set(raw) != expected:
             raise ResearchBudgetError("proposal must contain exactly the supported preregistration fields")
         if not isinstance(raw["evidence_refs"], (list, tuple)) or not isinstance(raw["evaluation_contract"], dict):
@@ -104,11 +122,19 @@ class ResearchBudgetProposal:
             resource_units=raw["resource_units"],
             evidence_refs=tuple(raw["evidence_refs"]),
             evaluation_contract=raw["evaluation_contract"],
+            economic_plausibility_score=raw.get("economic_plausibility_score"),
+            available_sample_observations=raw.get("available_sample_observations"),
+            estimated_round_trip_cost_bps=raw.get("estimated_round_trip_cost_bps"),
+            novelty_score=raw.get("novelty_score"),
+            economic_plausibility_evidence_id=raw.get("economic_plausibility_evidence_id"),
+            novelty_evidence_id=raw.get("novelty_evidence_id"),
+            sample_evidence_id=raw.get("sample_evidence_id"),
+            execution_cost_evidence_id=raw.get("execution_cost_evidence_id"),
         )
-        proposal.validate()
+        proposal.validate(legacy=legacy)
         return proposal
 
-    def validate(self) -> None:
+    def validate(self, *, legacy: bool = False) -> None:
         for name in ("hypothesis_id", "parent_hypothesis_id", "family_id", "mechanism_id"):
             _identifier(getattr(self, name), name)
         if self.hypothesis_id == self.parent_hypothesis_id:
@@ -135,6 +161,25 @@ class ResearchBudgetProposal:
                 raise ResearchBudgetError("evidence source_id values must be unique")
             seen_refs.add(source_id)
 
+        if not legacy:
+            _unit_interval(self.economic_plausibility_score, "economic_plausibility_score")
+            _unit_interval(self.novelty_score, "novelty_score")
+            sample = self.available_sample_observations
+            if isinstance(sample, bool) or not isinstance(sample, int) or sample < 1:
+                raise ResearchBudgetError("available_sample_observations must be a positive integer")
+            cost = self.estimated_round_trip_cost_bps
+            if (isinstance(cost, bool) or not isinstance(cost, (int, float))
+                    or not math.isfinite(cost) or cost < 0):
+                raise ResearchBudgetError("estimated_round_trip_cost_bps must be finite and non-negative")
+            plausibility_ref = _identifier(self.economic_plausibility_evidence_id,
+                                           "economic_plausibility_evidence_id")
+            novelty_ref = _identifier(self.novelty_evidence_id, "novelty_evidence_id")
+            sample_ref = _identifier(self.sample_evidence_id, "sample_evidence_id")
+            cost_ref = _identifier(self.execution_cost_evidence_id, "execution_cost_evidence_id")
+            priority_refs = {plausibility_ref, novelty_ref, sample_ref, cost_ref}
+            if len(priority_refs) != 4 or not priority_refs.issubset(seen_refs):
+                raise ResearchBudgetError("each acquisition score must use a distinct source-linked evidence reference")
+
         contract = self.evaluation_contract
         if not isinstance(contract, dict) or set(contract) != _CONTRACT_FIELDS:
             raise ResearchBudgetError(
@@ -144,6 +189,12 @@ class ResearchBudgetProposal:
         _identifier(contract["baseline_hypothesis_id"], "baseline_hypothesis_id")
         _check_sha(contract["cost_model_sha256"], "cost_model_sha256")
         _check_sha(contract["data_manifest_sha256"], "data_manifest_sha256")
+        if not legacy:
+            evidence_hashes = {row["source_id"]: row["sha256"] for row in self.evidence_refs}
+            if evidence_hashes[sample_ref] != contract["data_manifest_sha256"]:
+                raise ResearchBudgetError("available sample evidence must match the preregistered data manifest")
+            if evidence_hashes[cost_ref] != contract["cost_model_sha256"]:
+                raise ResearchBudgetError("execution cost evidence must match the preregistered cost model")
         cutoff = contract["data_cutoff_utc"]
         if not isinstance(cutoff, str):
             raise ResearchBudgetError("data_cutoff_utc must be an ISO-8601 UTC timestamp")
@@ -163,10 +214,16 @@ class ResearchBudgetProposal:
         except (TypeError, ValueError) as exc:
             raise ResearchBudgetError("proposal contains non-canonical JSON values") from exc
 
-    def as_json(self) -> dict[str, Any]:
-        self.validate()
+    def as_json(self, *, legacy: bool = False) -> dict[str, Any]:
+        self.validate(legacy=legacy)
         result = asdict(self)
         result["evidence_refs"] = [dict(ref) for ref in self.evidence_refs]
+        if legacy:
+            for key in ("economic_plausibility_score", "available_sample_observations",
+                        "estimated_round_trip_cost_bps", "novelty_score",
+                        "economic_plausibility_evidence_id", "novelty_evidence_id",
+                        "sample_evidence_id", "execution_cost_evidence_id"):
+                result.pop(key)
         return result
 
     @property
@@ -174,11 +231,14 @@ class ResearchBudgetProposal:
         return _sha256(_canonical(self.as_json()))
 
 
-def _request(raw: dict[str, Any]) -> dict[str, Any]:
+def _request(raw: dict[str, Any], *, allow_legacy: bool = False) -> dict[str, Any]:
     expected = {"schema", "plan_id", "period_id", "period_budget_units", "max_family_share", "proposals"}
     if not isinstance(raw, dict) or set(raw) != expected:
-        raise ResearchBudgetError("request must contain exactly the supported v1 fields")
-    if raw["schema"] != REQUEST_SCHEMA:
+        raise ResearchBudgetError("request must contain exactly the supported budget fields")
+    legacy = raw["schema"] == LEGACY_REQUEST_SCHEMA
+    if legacy and not allow_legacy:
+        raise ResearchBudgetError("legacy v1 requests are read-only; new plans require research-budget-request.v2")
+    if raw["schema"] not in {REQUEST_SCHEMA, LEGACY_REQUEST_SCHEMA}:
         raise ResearchBudgetError("unsupported research budget request schema")
     request = dict(raw)
     _identifier(request["plan_id"], "plan_id")
@@ -197,21 +257,22 @@ def _request(raw: dict[str, Any]) -> dict[str, Any]:
     proposals = request["proposals"]
     if not isinstance(proposals, list) or not proposals or len(proposals) > 1000:
         raise ResearchBudgetError("proposals must be a non-empty list of at most 1000 candidates")
-    parsed = [ResearchBudgetProposal.from_dict(item) for item in proposals]
+    parsed = [ResearchBudgetProposal.from_dict(item, legacy=legacy) for item in proposals]
     ids = [item.hypothesis_id for item in parsed]
     if len(ids) != len(set(ids)):
         raise ResearchBudgetError("proposal hypothesis_id values must be unique within a plan")
     return {
-        "schema": REQUEST_SCHEMA,
+        "schema": LEGACY_REQUEST_SCHEMA if legacy else REQUEST_SCHEMA,
         "plan_id": request["plan_id"],
         "period_id": request["period_id"],
         "period_budget_units": budget,
         "max_family_share": format(share.normalize(), "f"),
-        "proposals": [item.as_json() for item in parsed],
+        "proposals": [item.as_json(legacy=legacy) for item in parsed],
     }
 
 
 def _build_report(request: dict[str, Any], prior_records: list[dict[str, Any]]) -> dict[str, Any]:
+    legacy = request["schema"] == LEGACY_REQUEST_SCHEMA
     period = request["period_id"]
     period_budget = request["period_budget_units"]
     family_share = Decimal(request["max_family_share"])
@@ -255,7 +316,7 @@ def _build_report(request: dict[str, Any], prior_records: list[dict[str, Any]]) 
     if spent_period > period_budget:
         raise ResearchBudgetConflict("verified allocation history exceeds the period budget")
     remaining = period_budget - spent_period
-    proposals = [ResearchBudgetProposal.from_dict(item) for item in request["proposals"]]
+    proposals = [ResearchBudgetProposal.from_dict(item, legacy=legacy) for item in request["proposals"]]
     proposed_family = {proposal.hypothesis_id: proposal.family_id for proposal in proposals}
     historical_family_trials = dict(family_trial_counts)
     proposed_parent_family: dict[str, str] = {}
@@ -287,24 +348,61 @@ def _build_report(request: dict[str, Any], prior_records: list[dict[str, Any]]) 
     for proposal in proposals:
         family_usage = family_spent_lifetime.get(proposal.family_id, 0)
         family_trials = historical_family_trials.get(proposal.family_id, 0)
-        prior_score = proposal.prior_evidence_strength * proposal.expected_information_gain
-        under_testing_multiplier = 1.0 / math.sqrt(1.0 + family_trials)
-        rows[proposal.hypothesis_id] = {
+        under_testing_history = family_trials if legacy else family_usage
+        under_testing_multiplier = 1.0 / math.sqrt(1.0 + under_testing_history)
+        row: dict[str, Any] = {
             "hypothesis_id": proposal.hypothesis_id,
             "family_id": proposal.family_id,
             "mechanism_id": proposal.mechanism_id,
-            "proposal_sha256": proposal.proposal_sha256,
+            "proposal_sha256": _sha256(_canonical(proposal.as_json(legacy=legacy))),
             "resource_units": proposal.resource_units,
             "prior_evidence_strength": proposal.prior_evidence_strength,
             "expected_information_gain": proposal.expected_information_gain,
-            "prior_score": round(prior_score, 12),
             "under_testing_multiplier": round(under_testing_multiplier, 12),
-            "priority_score": round(prior_score * under_testing_multiplier, 12),
             "historical_family_resource_units": family_usage,
             "historical_family_trial_count": family_trials,
             "decision": "NOT_SELECTED",
             "reason": None,
         }
+        if legacy:
+            prior_score = proposal.prior_evidence_strength * proposal.expected_information_gain
+            row["prior_score"] = round(prior_score, 12)
+            row["priority_score"] = round(prior_score * under_testing_multiplier, 12)
+        else:
+            assert proposal.economic_plausibility_score is not None
+            assert proposal.available_sample_observations is not None
+            assert proposal.estimated_round_trip_cost_bps is not None
+            assert proposal.novelty_score is not None
+            sample_factor = min(
+                proposal.available_sample_observations / proposal.evaluation_contract["minimum_observations"],
+                1.0,
+            )
+            cost_factor = 1.0 / (1.0 + proposal.estimated_round_trip_cost_bps / COST_SCALE_BPS)
+            priority = math.prod((
+                proposal.economic_plausibility_score,
+                sample_factor,
+                proposal.novelty_score,
+                proposal.expected_information_gain,
+                proposal.prior_evidence_strength,
+                cost_factor,
+                under_testing_multiplier,
+            ))
+            row.update({
+                "economic_plausibility_score": proposal.economic_plausibility_score,
+                "available_sample_observations": proposal.available_sample_observations,
+                "minimum_observations": proposal.evaluation_contract["minimum_observations"],
+                "sample_sufficiency_factor": round(sample_factor, 12),
+                "estimated_round_trip_cost_bps": proposal.estimated_round_trip_cost_bps,
+                "cost_scale_bps": COST_SCALE_BPS,
+                "cost_efficiency_factor": round(cost_factor, 12),
+                "novelty_score": proposal.novelty_score,
+                "economic_plausibility_evidence_id": proposal.economic_plausibility_evidence_id,
+                "novelty_evidence_id": proposal.novelty_evidence_id,
+                "sample_evidence_id": proposal.sample_evidence_id,
+                "execution_cost_evidence_id": proposal.execution_cost_evidence_id,
+                "priority_score": round(priority, 12),
+            })
+        rows[proposal.hypothesis_id] = row
 
     eligible = sorted(
         proposals,
@@ -356,7 +454,10 @@ def _build_report(request: dict[str, Any], prior_records: list[dict[str, Any]]) 
                 row["reason"] = reason
                 continue
             row["decision"] = "ALLOCATED"
-            row["reason"] = "ranked by prior evidence, information gain, and under-testing"
+            row["reason"] = (
+                "ranked by preregistered acquisition factors and under-testing history"
+                if not legacy else "ranked by prior evidence, information gain, and under-testing"
+            )
             row["allocation_round"] = 2
             selected_ids.add(candidate.hypothesis_id)
             selected_mechanisms.add(mechanism_key)
@@ -370,8 +471,33 @@ def _build_report(request: dict[str, Any], prior_records: list[dict[str, Any]]) 
         (row for row in decisions if row["decision"] == "ALLOCATED"),
         key=lambda row: (row["allocation_round"], -row["priority_score"], row["family_id"], row["hypothesis_id"]),
     )
+    policy: dict[str, Any] = {
+        "minimum_prior_evidence_strength": MIN_PRIOR_EVIDENCE,
+        "selection_inputs": (
+            ["prior_evidence_strength", "expected_information_gain",
+             "historical_family_resource_units"] if legacy else
+            ["economic_plausibility_score", "available_sample_observations",
+             "estimated_round_trip_cost_bps", "novelty_score", "expected_information_gain",
+             "prior_evidence_strength", "historical_family_resource_units"]
+        ),
+        "in_sample_performance_used": False,
+        "family_share_cap_enforced": True,
+        "one_candidate_per_family_in_first_pass": True,
+        "one_funded_mechanism_per_family_across_ledger": True,
+        "descendants_inherit_parent_family_and_trial_history": True,
+    }
+    if not legacy:
+        policy.update({
+            "priority_formula": (
+                "economic_plausibility * min(available_sample/minimum_observations,1) * novelty "
+                "* expected_information_gain * prior_evidence_strength "
+                "* 1/(1 + estimated_round_trip_cost_bps/25) / sqrt(1 + prior_family_resource_units)"
+            ),
+            "cost_scale_bps": COST_SCALE_BPS,
+            "declared_priority_inputs_empirically_verified": False,
+        })
     return {
-        "schema": SCHEMA,
+        "schema": LEGACY_SCHEMA if legacy else SCHEMA,
         "plan_id": request["plan_id"],
         "period_id": period,
         "period_budget_units": period_budget,
@@ -382,16 +508,7 @@ def _build_report(request: dict[str, Any], prior_records: list[dict[str, Any]]) 
         "allocations": allocations,
         "decisions": decisions,
         "family_trial_counts": dict(sorted(family_trial_counts.items())),
-        "policy": {
-            "minimum_prior_evidence_strength": MIN_PRIOR_EVIDENCE,
-            "selection_inputs": ["prior_evidence_strength", "expected_information_gain",
-                                 "historical_family_resource_units"],
-            "in_sample_performance_used": False,
-            "family_share_cap_enforced": True,
-            "one_candidate_per_family_in_first_pass": True,
-            "one_funded_mechanism_per_family_across_ledger": True,
-            "descendants_inherit_parent_family_and_trial_history": True,
-        },
+        "policy": policy,
         "execution_allowed": False,
         "market_access": False,
         "historical_coverage_claimed_complete": False,
@@ -468,7 +585,7 @@ class ResearchBudgetLedger:
             }
             if not isinstance(record, dict) or set(record) != expected_record_fields:
                 raise ResearchBudgetError(f"research budget ledger has malformed fields at row {expected_sequence}")
-            if record.get("schema") != SCHEMA:
+            if record.get("schema") not in {SCHEMA, LEGACY_SCHEMA}:
                 raise ResearchBudgetError(f"research budget ledger schema mismatch at row {expected_sequence}")
             if (row["sequence"] != expected_sequence or record.get("sequence") != expected_sequence
                     or row["plan_id"] != record.get("plan_id")
@@ -482,7 +599,10 @@ class ResearchBudgetLedger:
             raw_request = record.get("request")
             if not isinstance(raw_request, dict):
                 raise ResearchBudgetError(f"research budget request is malformed at row {expected_sequence}")
-            request = _request(raw_request)
+            request = _request(raw_request, allow_legacy=True)
+            expected_schema = LEGACY_SCHEMA if request["schema"] == LEGACY_REQUEST_SCHEMA else SCHEMA
+            if record["schema"] != expected_schema:
+                raise ResearchBudgetError(f"research budget request/ledger schema mismatch at row {expected_sequence}")
             if _sha256(_canonical(request)) != record.get("request_sha256"):
                 raise ResearchBudgetError(f"research budget request hash mismatch at row {expected_sequence}")
             expected_report = _build_report(request, records)

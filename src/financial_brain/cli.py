@@ -3195,7 +3195,7 @@ def main(argv: list[str] | None = None) -> int:
     budget = campaign_sub.add_parser(
         "allocate-budget", help="allocate bounded research units across preregistered hypotheses"
     )
-    budget.add_argument("--request", required=True, help="strict fb.research-budget-request.v1 JSON")
+    budget.add_argument("--request", required=True, help="strict fb.research-budget-request.v2 JSON")
     budget.add_argument("--ledger", required=True, help="append-only SQLite research allocation ledger")
     budget.add_argument("--output", help="write the allocation report without modifying inputs")
     budget.set_defaults(fn=cmd_research_campaign_allocate_budget)
