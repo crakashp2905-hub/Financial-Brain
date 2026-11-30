@@ -22,6 +22,7 @@ class BootstrapQObservation:
     net_q_estimate: float
     costs_reconciled: bool
     evidence_sha256: str
+    horizon_sessions: int
 
     def __post_init__(self) -> None:
         for field in ("episode_id", "state", "action"):
@@ -35,6 +36,8 @@ class BootstrapQObservation:
         if (not isinstance(self.evidence_sha256, str) or len(self.evidence_sha256) != 64
                 or any(ch not in "0123456789abcdef" for ch in self.evidence_sha256)):
             raise QUncertaintyError("evidence hash must be lowercase SHA-256")
+        if type(self.horizon_sessions) is not int or self.horizon_sessions < 1:
+            raise QUncertaintyError("holding horizon must be a positive session count")
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +62,7 @@ class QUncertaintyReport:
     seed: int
     minimum_lower_bound: float
     input_evidence_sha256: tuple[str, ...]
+    horizon_sessions: int
     action_support: Mapping[str, frozenset[str]]
     report_sha256: str
     promotion_authorized: bool = False
@@ -100,6 +104,10 @@ def bootstrap_q_uncertainty(*, observations: tuple[BootstrapQObservation, ...],
         raise QUncertaintyError("explicit per-state frozen action support is required")
     if any(row.action not in support.get(row.state, frozenset()) for row in observations):
         raise QUncertaintyError("Q uncertainty input contains an action outside frozen support")
+    horizons = {row.horizon_sessions for row in observations}
+    if len(horizons) != 1:
+        raise QUncertaintyError("all Q observations must use the same declared holding horizon")
+    horizon_sessions = horizons.pop()
 
     grouped: dict[tuple[str, str], dict[str, list[float]]] = {}
     cost_flags: dict[tuple[str, str], list[bool]] = {}
@@ -131,6 +139,7 @@ def bootstrap_q_uncertainty(*, observations: tuple[BootstrapQObservation, ...],
     body = {
         "schema": "fb.learning.q_episode_bootstrap_uncertainty.v1",
         "input_hashes": list(input_hashes),
+        "horizon_sessions": horizon_sessions,
         "support": {state: sorted(actions) for state, actions in frozen_support.items()},
         "confidence_level": confidence_level,
         "minimum_independent_episodes": minimum_independent_episodes,
@@ -144,7 +153,7 @@ def bootstrap_q_uncertainty(*, observations: tuple[BootstrapQObservation, ...],
                                        allow_nan=False).encode()).hexdigest()
     return QUncertaintyReport(MappingProxyType(result), confidence_level,
                               minimum_independent_episodes, resamples, seed,
-                              minimum_lower_bound, input_hashes, frozen_support, digest)
+                              minimum_lower_bound, input_hashes, horizon_sessions, frozen_support, digest)
 
 
 def verify_q_uncertainty_report(report: QUncertaintyReport) -> bool:
@@ -154,6 +163,7 @@ def verify_q_uncertainty_report(report: QUncertaintyReport) -> bool:
     body = {
         "schema": "fb.learning.q_episode_bootstrap_uncertainty.v1",
         "input_hashes": list(report.input_evidence_sha256),
+        "horizon_sessions": report.horizon_sessions,
         "support": {state: sorted(actions) for state, actions in sorted(report.action_support.items())},
         "confidence_level": report.confidence_level,
         "minimum_independent_episodes": report.minimum_independent_episodes,

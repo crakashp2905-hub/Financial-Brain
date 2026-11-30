@@ -66,7 +66,7 @@ def test_invalid_intervals_and_sizing_inputs_fail_closed(evidence):
 def _uncertainty_fixture(minimum_episodes=20):
     observations = tuple(BootstrapQObservation(
         f"episode-{index}", "state", "BUY", 0.04 + (index % 5) * .001,
-        True, f"{index + 1:064x}",
+        True, f"{index + 1:064x}", horizon_sessions=4,
     ) for index in range(20))
     bootstrap = bootstrap_q_uncertainty(
         observations=observations, support={"state": frozenset({"BUY"})},
@@ -77,7 +77,7 @@ def _uncertainty_fixture(minimum_episodes=20):
     ),))
     outcomes = tuple(PolicyStressOutcome(
         scenario.scenario_id, scenario.scenario_sha256,
-        -0.12 if scenario.kind == "CRASH" else -0.03, True,
+        -0.12 if scenario.kind == "CRASH" else -0.03, True, horizon_sessions=4,
     ) for scenario in family.scenarios)
     return bootstrap, family, outcomes
 
@@ -110,7 +110,7 @@ def test_missing_bootstrap_support_or_stress_cost_evidence_abstains():
 
     bootstrap, family, outcomes = _uncertainty_fixture()
     unaudited = tuple(PolicyStressOutcome(row.scenario_id, row.scenario_sha256,
-                                          row.gross_return, index != 0)
+                                          row.gross_return, index != 0, row.horizon_sessions)
                       for index, row in enumerate(outcomes))
     blocked = study_uncertainty_aware_policy_size(
         bootstrap_report=bootstrap, stress_family=family, stress_outcomes=unaudited,
@@ -130,7 +130,8 @@ def test_stress_family_outcomes_must_be_complete_and_hash_matched():
             remaining_risk_budget_fraction=.2, maximum_allocation_fraction=.5,
         )
     corrupted = (PolicyStressOutcome(outcomes[0].scenario_id, "b" * 64,
-                                    outcomes[0].gross_return, True), *outcomes[1:])
+                                    outcomes[0].gross_return, True,
+                                    outcomes[0].horizon_sessions), *outcomes[1:])
     with pytest.raises(UncertaintySizingError, match="scenario hash"):
         study_uncertainty_aware_policy_size(
             bootstrap_report=bootstrap, stress_family=family, stress_outcomes=corrupted,
@@ -143,4 +144,33 @@ def test_stress_family_outcomes_must_be_complete_and_hash_matched():
             stress_outcomes=outcomes, state="state", action="BUY",
             transaction_cost_fraction=.01, remaining_risk_budget_fraction=.2,
             maximum_allocation_fraction=.5,
+        )
+
+
+def test_bootstrap_stress_and_policy_outcome_horizons_must_match():
+    bootstrap, family, outcomes = _uncertainty_fixture()
+    short_horizon_bootstrap = bootstrap_q_uncertainty(
+        observations=tuple(BootstrapQObservation(
+            f"episode-{index}", "state", "BUY", .05, True, f"{index + 1:064x}",
+            horizon_sessions=3,
+        ) for index in range(20)),
+        support={"state": frozenset({"BUY"})}, minimum_independent_episodes=20,
+        resamples=200, seed=17,
+    )
+    with pytest.raises(UncertaintySizingError, match="horizons must match"):
+        study_uncertainty_aware_policy_size(
+            bootstrap_report=short_horizon_bootstrap, stress_family=family, stress_outcomes=outcomes,
+            state="state", action="BUY", transaction_cost_fraction=.01,
+            remaining_risk_budget_fraction=.2, maximum_allocation_fraction=.5,
+        )
+    bootstrap, family, outcomes = _uncertainty_fixture()
+    wrong_outcome = (PolicyStressOutcome(
+        outcomes[0].scenario_id, outcomes[0].scenario_sha256,
+        outcomes[0].gross_return, outcomes[0].costs_reconciled, horizon_sessions=3,
+    ), *outcomes[1:])
+    with pytest.raises(UncertaintySizingError, match="financial fields"):
+        study_uncertainty_aware_policy_size(
+            bootstrap_report=bootstrap, stress_family=family, stress_outcomes=wrong_outcome,
+            state="state", action="BUY", transaction_cost_fraction=.01,
+            remaining_risk_budget_fraction=.2, maximum_allocation_fraction=.5,
         )

@@ -44,6 +44,7 @@ class PolicyStressOutcome:
     scenario_sha256: str
     gross_return: float
     costs_reconciled: bool
+    horizon_sessions: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,6 +155,11 @@ def study_uncertainty_aware_policy_size(
     if (not isinstance(stress_family, StressScenarioFamily) or not stress_family.scenarios
             or not _valid_stress_family(stress_family)):
         raise UncertaintySizingError("typed nonempty stress scenario family is required")
+    scenario_horizons = {len(scenario.returns) for scenario in stress_family.scenarios}
+    if scenario_horizons != {bootstrap_report.horizon_sessions}:
+        raise UncertaintySizingError(
+            "bootstrap and stress scenario return horizons must match exactly"
+        )
     if not isinstance(state, str) or not state.strip() or not isinstance(action, str) or not action.strip():
         raise UncertaintySizingError("state and action identity are required")
     sizing_inputs = (transaction_cost_fraction, remaining_risk_budget_fraction,
@@ -178,6 +184,8 @@ def study_uncertainty_aware_policy_size(
                 or isinstance(outcome.gross_return, bool)
                 or not isinstance(outcome.gross_return, (int, float))
                 or not math.isfinite(outcome.gross_return)
+                or type(outcome.horizon_sessions) is not int
+                or outcome.horizon_sessions != bootstrap_report.horizon_sessions
                 or type(outcome.costs_reconciled) is not bool):
             raise UncertaintySizingError("stress outcome scenario hash or financial fields are invalid")
     stress_lower = min(float(row.gross_return) for row in stress_outcomes)
@@ -212,7 +220,8 @@ def study_uncertainty_aware_policy_size(
         "bootstrap_report_sha256": bootstrap_report.report_sha256,
         "stress_family_sha256": stress_family.family_sha256,
         "stress_outcomes": [[row.scenario_id, row.scenario_sha256, row.gross_return,
-                             row.costs_reconciled] for row in sorted(stress_outcomes,
+                             row.costs_reconciled, row.horizon_sessions]
+                            for row in sorted(stress_outcomes,
                                                                      key=lambda item: item.scenario_id)],
         "transaction_cost_fraction": transaction_cost_fraction,
         "remaining_risk_budget_fraction": remaining_risk_budget_fraction,

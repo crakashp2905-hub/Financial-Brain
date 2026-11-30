@@ -12,8 +12,11 @@ fraction by `risk_budget / stress_loss_per_unit` and the configured maximum.
 Missing bootstrap support, stale report hashes, incomplete scenarios, or
 unreconciled stress costs produce zero-size abstention.
 
-The calculation assumes bootstrap and strategy stress outcomes share the same
-return units and horizon; this relationship is recorded but still depends on
-the caller's policy-simulation contract. It does not account for portfolio
+Each bootstrap observation declares a positive holding horizon. A bootstrap
+report binds that horizon into its digest, and the sizing join rejects stress
+scenario paths or policy outcomes whose declared session horizon differs. This
+prevents accidental comparison of estimates covering different holding periods.
+The declaration still depends on caller-supplied evidence and does not prove a
+prospective matched study. The calculation does not account for portfolio
 correlation or discrete lots, connect to the capital allocator, or authorize
 trading. Prospective matched evaluation and input calibration remain necessary.

@@ -15,6 +15,7 @@ def observations(values, *, action="LONG", costs=True):
     return tuple(BootstrapQObservation(
         f"episode-{index}", "s", action, value, costs,
         hashlib.sha256(f"episode-{index}:{action}".encode()).hexdigest(),
+        1,
     ) for index, value in enumerate(values))
 
 
@@ -71,4 +72,13 @@ def test_unsupported_actions_and_invalid_inputs_fail_closed():
         bootstrap_q_uncertainty(observations=observations([0.1, 0.2]),
                                 support={"s": frozenset({"LONG"})}, resamples=10)
     with pytest.raises(QUncertaintyError, match="finite"):
-        BootstrapQObservation("e", "s", "A", float("nan"), True, "a" * 64)
+        BootstrapQObservation("e", "s", "A", float("nan"), True, "a" * 64, 1)
+
+
+def test_bootstrap_rejects_mixed_declared_horizons():
+    rows = (
+        BootstrapQObservation("e1", "s", "LONG", 0.1, True, "a" * 64, 1),
+        BootstrapQObservation("e2", "s", "LONG", 0.2, True, "b" * 64, 2),
+    )
+    with pytest.raises(QUncertaintyError, match="same declared holding horizon"):
+        bootstrap_q_uncertainty(observations=rows, support={"s": frozenset({"LONG"})})
