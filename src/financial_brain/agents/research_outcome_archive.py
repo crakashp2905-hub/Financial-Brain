@@ -9,8 +9,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from ..forward_edge.claim_tier import ClaimTier, TierEvidence, qualify_claim
+
 ARCHIVABLE = frozenset({"NO_EDGE_FOUND", "REJECTED"})
-SCHEMA = "fb.research-outcome-archive.v3"
+SCHEMA = "fb.research-outcome-archive.v4"
+LEGACY_V3_SCHEMA = "fb.research-outcome-archive.v3"
 LEGACY_V2_SCHEMA = "fb.research-outcome-archive.v2"
 LEGACY_V1_SCHEMA = "fb.research-outcome-archive.v1"
 
@@ -113,6 +116,35 @@ class ResearchOutcomeArchive:
                 or not any(isinstance(ref, dict) and ref.get("sha256") == gate_evidence_sha256
                            for ref in evidence_refs)):
             raise ValueError("typed research_outcome must reference the shared gate evidence digest")
+        claim = result.get("forward_edge_claim")
+        expected_tiers = {"FIXTURE": "FIXTURE", "REPLAY": "HISTORICAL",
+                          "LOCAL_PAPER": "LOCAL_PAPER", "ATTESTED_FORWARD": "INDEPENDENT_FORWARD"}
+        if not isinstance(claim, dict):
+            raise ValueError("campaign result requires a canonical forward_edge_claim")
+        adr_hashes = claim.get("adr_sha256")
+        tier_evidence = claim.get("tier_evidence")
+        if (claim.get("trial_id") != result["hypothesis_id"]
+                or claim.get("tier") != expected_tiers[outcome_record["evidence_tier"]]
+                or claim.get("qualification") != claim.get("tier")
+                or claim.get("outcome_sha256") != outcome_record.get("record_sha256")
+                or claim.get("promotion_allowed") is not False
+                or claim.get("release_authorized") is not False
+                or not isinstance(tier_evidence, dict)
+                or not isinstance(adr_hashes, dict)
+                or set(adr_hashes) != {"ADR-0004", "ADR-0005", "ADR-0006"}
+                or any(not isinstance(digest, str) or len(digest) != 64
+                       or any(char not in "0123456789abcdef" for char in digest)
+                       for digest in adr_hashes.values())):
+            raise ValueError("forward_edge_claim does not preserve the canonical outcome tier and limits")
+        try:
+            tier_label = qualify_claim(ClaimTier(claim["tier"]), TierEvidence(**tier_evidence))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"forward_edge_claim fails canonical claim-tier qualification: {exc}") from exc
+        claim_body = {"trial_id": claim["trial_id"], "tier": tier_label,
+                      "tier_evidence": tier_evidence, "adr_sha256": adr_hashes,
+                      "outcome_sha256": claim["outcome_sha256"]}
+        if hashlib.sha256(_canonical(claim_body).encode("utf-8")).hexdigest() != claim.get("claim_sha256"):
+            raise ValueError("forward_edge_claim digest is invalid")
         return {
             "schema": SCHEMA, "hypothesis_id": result["hypothesis_id"],
             "parent_hypothesis_id": result["parent_hypothesis_id"], "family_id": result["family_id"],
@@ -121,6 +153,7 @@ class ResearchOutcomeArchive:
             "research_gate_eligible": gate_eligible, "rejection_codes": rejection_codes,
             "gate_evidence_sha256": gate_evidence_sha256,
             "research_outcome": outcome_record,
+            "forward_edge_claim": claim,
             "critique": result.get("critique", []), "trace_sha256": result["trace_sha256"],
         }
 
@@ -184,6 +217,10 @@ class ResearchOutcomeArchive:
                     )
                     fields: tuple[str, ...]
                     if record.get("schema") == SCHEMA:
+                        fields = common[:8] + ("research_gate_eligible", "rejection_codes",
+                                               "gate_evidence_sha256", "research_outcome",
+                                               "forward_edge_claim") + common[8:]
+                    elif record.get("schema") == LEGACY_V3_SCHEMA:
                         fields = common[:8] + ("research_gate_eligible", "rejection_codes",
                                                "gate_evidence_sha256", "research_outcome") + common[8:]
                     elif record.get("schema") == LEGACY_V2_SCHEMA:

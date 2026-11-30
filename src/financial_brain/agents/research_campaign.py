@@ -2,8 +2,8 @@
 
 This is a control-plane rehearsal, not a sandbox for executing generated code. Candidate
 text and evaluator metrics are treated as untrusted; this module has no broker, network,
-filesystem, or subprocess capability. Production isolation and independent evaluation
-remain separate deployment requirements.
+or subprocess capability. It reads the three declared ADR files only to bind claim evidence.
+Production isolation and independent evaluation remain separate deployment requirements.
 """
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from .independent_reproduction import (
@@ -26,6 +27,8 @@ from .runtime_budget import ResearchRuntimeBudget, RuntimeBudgetError
 from .rejections import ResearchGateError, ResearchGateInputs, evaluate_research_gate
 from .contracts import EvidenceRef
 from .outcomes import OutcomeEvidenceTier, ResearchOutcome, ResearchOutcomeStatus
+from ..forward_edge.claim_tier import TierEvidence
+from ..learning.forward_edge_adapter import ForwardEdgeLearningAdapter
 
 
 ALLOWED_ACTIONS = frozenset({"PROPOSE_DSL", "WRITE_SCRATCH_CODE", "RUN_FIXTURE_BACKTEST", "REQUEST_HUMAN_REVIEW"})
@@ -193,6 +196,7 @@ class Campaign:
         if evidence.sha256 != gate.evidence_sha256:
             raise ValueError("typed outcome evidence must bind the shared research-gate evidence digest")
         outcome_record = None
+        adapted_claim = None
         if outcome in {"NO_EDGE_FOUND", "REJECTED"}:
             missing_map = {
                 "INSUFFICIENT_SAMPLE": "minimum_effective_sample",
@@ -210,7 +214,7 @@ class Campaign:
             else:
                 typed_status = ResearchOutcomeStatus.FAIL
                 reason_codes = tuple(code.value for code in gate.rejection_codes) or ("CAMPAIGN_REJECTED",)
-            outcome_record = ResearchOutcome(
+            typed_outcome = ResearchOutcome(
                 hypothesis_id=candidate.hypothesis_id,
                 status=typed_status,
                 evaluated_at_utc=evaluated_at,
@@ -218,7 +222,11 @@ class Campaign:
                 evidence_refs=(evidence,),
                 reason_codes=reason_codes,
                 missing_evidence=missing,
-            ).machine_record()
+            )
+            outcome_record = typed_outcome.machine_record()
+            repository_root = Path(__file__).resolve().parents[3]
+            adapted_claim = ForwardEdgeLearningAdapter(repository_root).adapt_outcome(
+                typed_outcome, tier_evidence=TierEvidence(deterministic_fixture=True))
         result = {"hypothesis_id": candidate.hypothesis_id, "family_id": candidate.family_id,
                   "parent_hypothesis_id": candidate.parent_hypothesis_id,
                   "contract_sha256": digest, "metrics": dict(metrics), "outcome": outcome,
@@ -227,6 +235,7 @@ class Campaign:
                   "rejection_codes": [code.value for code in gate.rejection_codes],
                   "gate_evidence_sha256": gate.evidence_sha256,
                   "research_outcome": outcome_record,
+                  "forward_edge_claim": adapted_claim.body() if adapted_claim is not None else None,
                   "execution_allowed": False}
         self._record("FIXTURE_EVALUATED", result)
         return result

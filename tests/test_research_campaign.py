@@ -58,6 +58,10 @@ def test_fixture_campaign_is_deterministic_and_traceable() -> None:
     assert result["execution_allowed"] is False
     assert result["hypothesis_id"] != result["parent_hypothesis_id"]
     assert result["critique"] == []
+    assert result["forward_edge_claim"]["tier"] == "FIXTURE"
+    assert result["forward_edge_claim"]["outcome_sha256"] == result["research_outcome"]["record_sha256"]
+    assert result["forward_edge_claim"]["promotion_allowed"] is False
+    assert result["forward_edge_claim"]["release_authorized"] is False
     assert campaign.verify_trace()
 
 

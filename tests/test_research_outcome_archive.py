@@ -127,7 +127,7 @@ def test_archive_verifier_detects_record_tampering(tmp_path) -> None:
     assert not archive.verify()
 
 
-@pytest.mark.parametrize("legacy_version", ["v1", "v2"])
+@pytest.mark.parametrize("legacy_version", ["v1", "v2", "v3"])
 def test_archive_verifier_keeps_legacy_records_readable(tmp_path, legacy_version: str) -> None:
     path = tmp_path / f"legacy-{legacy_version}-archive.sqlite"
     archive = ResearchOutcomeArchive(path)
@@ -137,16 +137,24 @@ def test_archive_verifier_keeps_legacy_records_readable(tmp_path, legacy_version
     row = con.execute("SELECT content_sha256, record_sha256, record_json FROM research_outcome_archive").fetchone()
     record = json.loads(row[2])
     record["schema"] = f"fb.research-outcome-archive.{legacy_version}"
-    record.pop("research_outcome")
     if legacy_version == "v1":
         record.pop("research_gate_eligible")
         record.pop("rejection_codes")
         record.pop("gate_evidence_sha256")
+        record.pop("research_outcome")
+    elif legacy_version == "v2":
+        record.pop("research_outcome")
+    else:
+        record.pop("forward_edge_claim")
     legacy_fields = ("schema", "hypothesis_id", "parent_hypothesis_id", "family_id", "outcome",
                      "contract_sha256", "fixture_sha256", "metrics", "critique", "trace_sha256")
     if legacy_version == "v2":
         legacy_fields = legacy_fields[:8] + (
             "research_gate_eligible", "rejection_codes", "gate_evidence_sha256") + legacy_fields[8:]
+    elif legacy_version == "v3":
+        legacy_fields = legacy_fields[:8] + (
+            "research_gate_eligible", "rejection_codes", "gate_evidence_sha256",
+            "research_outcome") + legacy_fields[8:]
     content = {key: record[key] for key in legacy_fields}
     content_json = json.dumps(content, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
                               allow_nan=False)
@@ -159,7 +167,7 @@ def test_archive_verifier_keeps_legacy_records_readable(tmp_path, legacy_version
     con.commit()
     con.close()
 
-    assert created["schema"] == "fb.research-outcome-archive.v3"
+    assert created["schema"] == "fb.research-outcome-archive.v4"
     assert archive.verify()
 
 

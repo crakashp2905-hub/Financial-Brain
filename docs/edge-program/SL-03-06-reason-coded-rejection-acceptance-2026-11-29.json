@@ -4,7 +4,7 @@
   "title": "Create reason-coded rejection paths for insufficient sample, leakage, stale data, missing rights, excessive cost and unsafe action",
   "status": "PARTIAL",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-30T18:32:32Z",
+  "verified_at_utc": "2026-11-30T18:45:00Z",
   "acceptance": [
     "A typed shared research gate emits stable codes for all six rejection classes.",
     "All simultaneous failures are returned deterministically and bind to an evidence SHA-256.",
@@ -13,22 +13,30 @@
     "GatedEvaluator implements the Evaluator protocol and converts all shared gate failures into a BLOCKED EvaluationResult with deterministic reason codes; non-completed runs are INCONCLUSIVE and skip gate evaluation.",
     "Fixture-only Campaign requires typed shared-gate inputs; any rejection becomes REJECTED with stable reason codes, and REJECTED cannot count as an evaluated NO_EDGE_FOUND result.",
     "Research outcome archive v2 retains gate eligibility, all rejection codes and the gate evidence digest while verifying legacy v1 records.",
-    "Fixture Campaign outcomes now include canonical, evidence-bound ResearchOutcome records; the durable archive v3 stores them and verifies legacy archive v1/v2 rows."
+    "Fixture Campaign outcomes now include canonical, evidence-bound ResearchOutcome records; the durable archive v3 stores them and verifies legacy archive v1/v2 rows.",
+    "Campaign outcomes pass through the strict canonical forward-edge claim adapter as FIXTURE only; the claim binds its ResearchOutcome digest and ADR hashes and cannot authorize promotion/release."
   ],
   "source_sha256": {
+    "src/financial_brain/forward_edge/claim_tier.py": "4af31bcfc068398103a9d468892e48725844cb63d859a82b1fcd3ec3a9b320ad",
+    "src/financial_brain/learning/forward_edge_adapter.py": "f5c2fc2d086ce3aa05fb403c0968b24068627f1f12777d6527ab56e4aa316a13",
+    "src/financial_brain/agents/research_campaign.py": "8691228150127bcbe88809153f845008c6350c3aa1b717b045f29993ce47e099",
+    "src/financial_brain/agents/research_outcome_archive.py": "4793be869c2ad4b771e7fba996f20f72a0912d99eba7c6c0e2e0d04cb1d22999",
+    "src/financial_brain/agents/outcomes.py": "ada02f2806ecdeac0a234b9869697bf6d4cb1c719e9e707c699430c61665cb0d",
+    "tests/test_forward_edge_claim_tier.py": "22db93c4b1d4555ae373695ad0850bdb587d610862e241bda988095d063b7313",
+    "tests/test_learning_forward_edge_adapter.py": "8ba1adde6fa51383cd92ed3c68b75d6b19cffeeb83699351a172b6c5d709d7dd",
+    "tests/test_research_campaign.py": "52aaee5ca714fc8ab0424b1e2edace2864d4cb3c01f7d670ce5598e8b129c1a1",
+    "tests/test_research_campaign_cli.py": "a4f1c418d4bca8574098d9971052c68f5484410359ee85408f34a566637d3961",
+    "tests/test_research_outcome_archive.py": "96e09b01f3f520f91680db81b9c39e8b562c3ea77627eb86c9915d809e46a70c",
+    "docs/research/learning-forward-edge-claim-adapter-v1.md": "fcaeb7ddf59f8fbc06e78fd5fe48179a42d0f06bcf85c58ef8a5d08e42f80a01",
+    "docs/research/agent-gated-evaluator-v1.md": "b846236b3f8a76a080ad2b9ae911ec809865db89775c340334b3d59b9943e5fc",
+    "docs/adr/0004-one-evidence-standard.md": "7bb21af726f7f056d3bd956c7f33a07093e5d077fd1c1ea89d3049826691d991",
+    "docs/adr/0005-broker-path-behind-stages.md": "2e1a0d2379c9f5eeac74f56ab3c51f9970e3ebff4a522290e6962b814195e4ac",
+    "docs/adr/0006-small-allocation-tier.md": "71d7db8a50ca0e31047fa264b08f6d03a0636cf14a67b41666aca9cfb727f05d",
     "src/financial_brain/agents/rejections.py": "3a596cdc86467fe1f47b134b3439006e4a71c3bd463cb0d65bbfd36955a41204",
     "src/financial_brain/agents/gated_evaluator.py": "a793c586eee8cfc8b32a1708347d1165a175b10a64abd2e1273c8f8cf9f6b163",
-    "src/financial_brain/agents/research_campaign.py": "07ab0b10427b8786eab4f41b44bc175ca744954c0584e616a72492937b9e1e5e",
-    "src/financial_brain/agents/research_outcome_archive.py": "c899b6a980e0636d90ac1a18102f270da783f4be62a121b0e5e7fb3a147dbf64",
-    "src/financial_brain/agents/outcomes.py": "ada02f2806ecdeac0a234b9869697bf6d4cb1c719e9e707c699430c61665cb0d",
     "tests/test_agent_rejections.py": "2e862108fe9edbd55b721afeb13567d6538856591fae02a73ea216358e851bab",
     "tests/test_agent_gated_evaluator.py": "0ae38b52e6b1535b2ea085852553920b71e535fe41028963370eed4971dd3b80",
-    "tests/test_research_campaign.py": "d5c39f08293f58ec43ed5183a48367ee441248e34f4144961d67702602c83126",
-    "tests/test_research_campaign_cli.py": "85f002d406bfea637f8e436cefee1774653e348a1b0b19b89a3a3e0311cd4807",
-    "tests/test_research_outcome_archive.py": "34728cfe6af814dbd79bdaae86468efaa0395a453806cd22a97da95e3c0b2a2c",
-    "docs/research/agent-rejection-gates-v1.md": "85119977106b5d4c4112966c6f869d9b78d24c985081bbfb3c7c80833f18d41e",
-    "docs/research/agent-gated-evaluator-v1.md": "f6df228684841816e48f6c9dfa4a9a62798a6600d666514b22d11ce8f3418b47",
-    "docs/research/examples/campaign-rehearsal.v1.json": "bbf87deeaf500c9c5aee17808745bc3aad9ef68e2741157c7b853bf0ad043991"
+    "docs/research/agent-rejection-gates-v1.md": "85119977106b5d4c4112966c6f869d9b78d24c985081bbfb3c7c80833f18d41e"
   },
   "verification": [
     {
@@ -80,6 +88,11 @@
       "command": "python -m pytest -q tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_research_outcomes.py tests/test_agent_gated_evaluator.py",
       "exit_code": 0,
       "result": "43 passed; typed outcome and archive integration verified."
+    },
+    {
+      "command": "python -m pytest -q tests/test_forward_edge_claim_tier.py tests/test_learning_forward_edge_adapter.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_research_outcomes.py",
+      "exit_code": 0,
+      "result": "49 passed; campaign adapters preserve fixture-only claim tier and gate rejection evidence."
     }
   ],
   "limitations": [
