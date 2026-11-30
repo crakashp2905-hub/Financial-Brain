@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-14-06",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added explicit CONTINUES, SCHEDULED_END, RUIN, FORCED_LIQUIDATION, and MISSING_DATA_TRUNCATION outcomes.",
+    "Ruin and forced liquidation are terminal and cannot bootstrap; after-cost ending equity determines the recorded net episode return and loss fraction.",
+    "Missing data is visible as truncation, retains the known loss, and cannot bootstrap through an absent successor observation.",
+    "Tests cover ruin, liquidation, missing data, scheduled closure, continuation, conflicts and invalid financial inputs."
+  ],
+  "remaining": [
+    "The resolver is not wired to the paper environment/OMS; authoritative ending equity, fill costs, and liquidation-event provenance are not supplied automatically.",
+    "No end-to-end episode test confirms the environment cannot omit a forced liquidation event."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_episode_terminal.py -q --basetemp .pytest-sl14-06: 5 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/episode_terminal.py tests/test_episode_terminal.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/episode_terminal.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/episode_terminal.py": "49653183b4b7d359423cc37444e7b1a2857dac9e98cda9e5135905557c0df142",
+    "tests/test_episode_terminal.py": "cb1e9f4c010c16e6ed552b254df7fa8d7dc4c9a07cfa8e2443eaca616adaa303",
+    "docs/research/financial-episode-terminal-v1.md": "b51fe3a79c6923f7174f695aa7fef3a70e02ef0be2150944b552c7e73b8cc2a8"
+  },
+  "acceptance": "Terminal ruin/liquidation semantics are implemented and tested; paper-environment integration remains open."
+}
