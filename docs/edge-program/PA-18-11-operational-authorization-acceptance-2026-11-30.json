@@ -2,7 +2,7 @@
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "PA-18-11",
   "assessment": "PARTIAL",
-  "commit": "pending runner-enforcement commit",
+  "commit": "415f5d33",
   "delivered": [
     "PaperOperationalPlan binds the exact session ID and ForwardRunConfig digest to strategy digest, capital-source evidence, allocated capital, loss ceilings, freeze/session times, and emergency runbook/actions.",
     "Exact-scope PAPER_SESSION_OPERATIONS Ed25519 human approval and fresh-through-session capital evidence are mandatory for LIVE_PAPER in ForwardSessionRunner.",

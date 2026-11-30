@@ -13315,22 +13315,22 @@
         "Exact-scope signed approval binds frozen paper authorization to source-hashed capital, loss caps, session times, and hashed emergency runbook independently of strategy validation scores.",
         "ForwardSessionRunner requires this approval for LIVE_PAPER start/restart and new TRADE decisions/orders; it persists proof in preflight, validates exact session/config/strategy/capital binding, and expires the process-local latch at the approved session end. Monitoring and position-close decisions remain available without new-entry authorization.",
         "Full forward-session and operational-authorization suites: 153 passed; Ruff/mypy and generated inventories passed.",
-        "Acceptance artifact: D:/Finance-Brain/.worktrees/v3-sl03-02-learning-state-machine-20261129/docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json (SHA-256 a9d35ee66f16e231182ba770c39aec0600f44c5a550d728e46e2ef9e3b2f16d4)."
+        "Acceptance artifact: docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json (SHA-256 92b3988d729ae6cfbf4c53094a27a71ca2394b17ae2d61d310bd4c612f189ca0)."
       ],
       "blocker": "Legacy/options paper entry paths remain unwired; capital-source and emergency-runbook content are not independently authenticated; emergency actions are recorded, not fully executed/drilled; deployed human identity/key lifecycle remains external.",
-      "last_audited_at_utc": "2026-11-30T17:08:34Z",
-      "commit": "pending runner-enforcement commit",
+      "last_audited_at_utc": "2026-11-30T17:09:44Z",
+      "commit": "415f5d33",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_session_runner.py tests/test_operational_authorization.py -q --basetemp .pytest-session-operational-final2: 153 passed.",
         "Ruff and mypy passed on runner, authorization, approval, and tests.",
         "Capability ownership (40 contracts, 739 modules), 994-file source inventory, dependency graph and diff checks passed."
       ],
       "test_result": "LIVE_PAPER begin rejects missing/mismatched human operational approval; the exact plan and signature are recorded durably. After restart, new trade decisions are blocked until resume revalidates the signed plan, and the process-local latch expires at session end. Monitoring and position exits remain available. Legacy/options paths are not yet covered.",
-      "artifact_hash": "a9d35ee66f16e231182ba770c39aec0600f44c5a550d728e46e2ef9e3b2f16d4",
+      "artifact_hash": "92b3988d729ae6cfbf4c53094a27a71ca2394b17ae2d61d310bd4c612f189ca0",
       "acceptance_artifacts": [
         {
-          "path": "D:/Finance-Brain/.worktrees/v3-sl03-02-learning-state-machine-20261129/docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json",
-          "sha256": "a9d35ee66f16e231182ba770c39aec0600f44c5a550d728e46e2ef9e3b2f16d4"
+          "path": "docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json",
+          "sha256": "92b3988d729ae6cfbf4c53094a27a71ca2394b17ae2d61d310bd4c612f189ca0"
         }
       ]
     },
