@@ -2,25 +2,27 @@
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "SL-11-07",
   "assessment": "PARTIAL",
-  "feature_commit": "b1db655e",
+  "feature_commit": "56671e3a",
   "delivered": [
     "Added a durable SQLite delayed-feedback queue binding decisions to immutable arm, receipt, and typed reward-horizon metadata.",
-    "Settlements require elapsed horizon units, minimum maturity time, matching resolution event, and source-event hash.",
-    "Settlement and score updates are atomic and idempotent; immutable journal tables and verify() check event links and recomputed score aggregates.",
-    "Focused tests cover pre-maturity rejection, settlement identity conflicts, exactly-once score updates, restart persistence, and ledger verification."
+    "Settlements require elapsed horizon units, minimum maturity time, matching resolution event, and source-event hash; atomic unique settlements update cumulative scores once.",
+    "ContextualOptionBandit can persist eligible decision receipts and baseline/prospective option rewards through the queue; an early queue rejection occurs before model mutation.",
+    "Immutable journal rows, event hash chaining, restart persistence, aggregate verification, and option-bandit integration behavior have focused test coverage."
   ],
   "verification": {
-    "command": "python -m pytest tests/test_delayed_feedback.py tests/test_learning_trajectory.py -q --basetemp .pytest-sl11-07",
-    "result": "25 passed",
+    "command": "python -m pytest tests/test_options_bandit.py tests/test_delayed_feedback.py tests/test_learning_trajectory.py -q --basetemp .pytest-sl11-07-integration",
+    "result": "39 passed",
     "ruff": "python -m ruff check src/financial_brain/learning/delayed_feedback.py tests/test_delayed_feedback.py src/financial_brain/learning/trajectory.py tests/test_learning_trajectory.py: passed",
     "mypy": "python -m mypy src/financial_brain/learning/delayed_feedback.py src/financial_brain/learning/trajectory.py: passed",
     "diff_check": "git diff --check: passed",
-    "coverage": "No score is available before maturity; elapsed units, resolution event, and minimum delay must all match. Exact duplicate settlement is idempotent; conflicting duplicate and second settlement are rejected. Restart restores the same score and a valid audit chain."
+    "coverage": "Tests reject pre-maturity outcomes before score/model mutation; verify elapsed units and resolution contract; enforce idempotent settlement, exactly-once updates, restart recovery, and ContextualOptionBandit baseline/prospective queue integration."
   },
   "files_sha256": {
     "src/financial_brain/learning/delayed_feedback.py": "55fddbfed46b3b957c3113d0ac8fb8a513442f88124c61aac0fdd801878dae53",
+    "src/financial_brain/learning/options_bandit.py": "e4d41774261bbf9f9d529b986b91c2f41ddaf049cd6a7190cf07ab00a10abf81",
     "tests/test_delayed_feedback.py": "40a3e0f3cc911e79cdd31772b7945122d248351410c77027cf3779e77510d981",
-    "docs/research/delayed-feedback-queue-v1.md": "407798b81abc13ab836edcb0962867bcadddc8302ad4b6858f3b48a8bf706512"
+    "tests/test_options_bandit.py": "49d729699101aa930f768864472f9c15456c802972c15835db100f8aef4ff16c",
+    "docs/research/delayed-feedback-queue-v1.md": "15c25ebf0ceae45c39bf15685f7b59110573e4004937de10310def08bce36c8f"
   },
   "remaining": [
     "Wire the queue into the production paper runner and bandit decision/outcome pipeline.",
