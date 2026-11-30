@@ -18297,13 +18297,27 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Portfolio/evaluation reports provide some drawdown, cost, turnover and risk measures; no single baseline scorecard includes annualized turnover, cost drag, maximum drawdown, tail risk, factor exposures and invested fraction."
+        "src/financial_brain/evaluation/baseline_scorecard.py::build_baseline_scorecard reports the requested turnover, cost drag, drawdown, downside CVaR, factor exposure, and time-invested metrics, with exact per-date gross/cost/net reconciliation.",
+        "Fixtures verify arithmetic and fail closed on incomplete or inconsistent inputs.",
+        "docs/research/baseline-financial-scorecard-v1.md documents input and interpretation limits.",
+        "Acceptance artifact: docs/edge-program/SL-10-14-financial-scorecard-acceptance-2026-11-30.json (SHA-256 413089d195e4b059323bdc8c6c630be22fc6da363a757fac46f3a80c1721cee5)"
       ],
-      "blocker": "No unified comparable financial baseline scorecard.",
-      "last_audited_at_utc": "2026-11-24T18:34:00Z",
-      "commit": "f86c6beb",
+      "blocker": "PARTIAL: the scorecard is not yet wired into every matched baseline report, and daily P&L/cost/factor evidence is supplied by caller rather than reconciled against the paper ledger and factor source.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "f4f55da06579046f5cf311a1db7fbf7e19d46d77",
       "test_evidence": [
-        "Source audit of forecasting nulls, walk-forward calibration, ensemble comparison, trade-admissibility and champion/trial governance; no baseline-wave integration test found."
+        "python -m pytest -q tests/test_baseline_scorecard.py: 3 passed in 2.98s.",
+        "python -m ruff check src/financial_brain/evaluation/baseline_scorecard.py tests/test_baseline_scorecard.py: passed.",
+        "python -m mypy src/financial_brain/evaluation/baseline_scorecard.py: passed.",
+        "git diff --check: passed."
+      ],
+      "test_result": "Unit fixtures validate all six financial diagnostics with strict cost reconciliation and stable source identity. Repository-wide reporting integration and source reconciliation remain open.",
+      "artifact_hash": "413089d195e4b059323bdc8c6c630be22fc6da363a757fac46f3a80c1721cee5",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-10-14-financial-scorecard-acceptance-2026-11-30.json",
+          "sha256": "413089d195e4b059323bdc8c6c630be22fc6da363a757fac46f3a80c1721cee5"
+        }
       ]
     },
     {
