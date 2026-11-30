@@ -18,7 +18,8 @@ NOW = datetime(2026, 11, 30, 10, tzinfo=timezone.utc)
 
 def _plan(**changes) -> PaperOperationalPlan:
     values = {
-        "plan_id": "paper-session-1", "strategy_id": "momentum-v2", "strategy_sha256": "a" * 64,
+        "plan_id": "paper-session-1", "session_id": "session-1", "run_config_sha256": "d" * 64,
+        "strategy_id": "momentum-v2", "strategy_sha256": "a" * 64,
         "capital_source_kind": "PAPER_LEDGER", "capital_source_id": "paper-account-1",
         "capital_source_sha256": "b" * 64, "capital_available_inr": Decimal("100000"),
         "capital_evidence_available_at_utc": NOW - timedelta(minutes=20),

@@ -1,8 +1,8 @@
 """Signed, strategy-score-independent operational authorization for a paper session.
 
 This gate binds source-backed capital, hard loss limits, a frozen session window and
-explicit emergency actions to one human approval. It produces no order and is not yet
-automatically enforced by every paper runner.
+explicit emergency actions to one human approval. ForwardSessionRunner enforces it for
+LIVE_PAPER entries; other paper entry paths remain separately scoped work.
 """
 from __future__ import annotations
 
@@ -46,6 +46,8 @@ def _utc(value: datetime, name: str) -> datetime:
 @dataclass(frozen=True, slots=True)
 class PaperOperationalPlan:
     plan_id: str
+    session_id: str
+    run_config_sha256: str
     strategy_id: str
     strategy_sha256: str
     capital_source_kind: str
@@ -66,11 +68,12 @@ class PaperOperationalPlan:
     emergency_actions: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        for name in ("plan_id", "strategy_id", "capital_source_id"):
+        for name in ("plan_id", "session_id", "strategy_id", "capital_source_id"):
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip() or value.strip() != value:
                 raise OperationalAuthorizationError(f"{name} is required")
-        for name in ("strategy_sha256", "capital_source_sha256", "emergency_runbook_sha256"):
+        for name in ("run_config_sha256", "strategy_sha256", "capital_source_sha256",
+                     "emergency_runbook_sha256"):
             if not isinstance(getattr(self, name), str) or not _SHA256.fullmatch(getattr(self, name)):
                 raise OperationalAuthorizationError(f"{name} must be lowercase SHA-256")
         if (not isinstance(self.emergency_runbook_id, str) or not self.emergency_runbook_id.strip()
@@ -107,6 +110,7 @@ class PaperOperationalPlan:
         """Canonical exact scope for the human signature; no validation score is accepted here."""
         return {
             "schema": "fb.paper_operational_authorization.v1", "plan_id": self.plan_id,
+            "session_id": self.session_id, "run_config_sha256": self.run_config_sha256,
             "strategy_id": self.strategy_id, "strategy_sha256": self.strategy_sha256,
             "capital_source_kind": self.capital_source_kind, "capital_source_id": self.capital_source_id,
             "capital_source_sha256": self.capital_source_sha256,
@@ -138,6 +142,7 @@ class OperationalAuthorization:
     reasons: tuple[str, ...]
     actor_id: str | None
     approval_expires_at_utc: str | None
+    approval_signature_sha256: str | None
     capital_source_sha256: str
     broker_orders: bool = False
 
@@ -173,20 +178,24 @@ def authorize_paper_session(plan: PaperOperationalPlan, *, approvals: ApprovalRe
         approval = None
     if approval is None:
         reasons.append("SIGNED_HUMAN_OPERATIONAL_APPROVAL_MISSING_OR_INVALID")
-    elif _utc(approval.expires_at_utc, "approval expiry") < end:
-        reasons.append("HUMAN_APPROVAL_EXPIRES_BEFORE_SESSION_END")
-    elif _utc(approval.approved_at_utc, "approval time") < frozen:
-        reasons.append("HUMAN_APPROVAL_PRECEDES_PLAN_FREEZE")
+    else:
+        if _utc(approval.expires_at_utc, "approval expiry") < end:
+            reasons.append("HUMAN_APPROVAL_EXPIRES_BEFORE_SESSION_END")
+        if _utc(approval.approved_at_utc, "approval time") < frozen:
+            reasons.append("HUMAN_APPROVAL_PRECEDES_PLAN_FREEZE")
     if reasons:
-        return OperationalAuthorization(False, plan.plan_id, plan.scope_sha256, tuple(reasons),
-                                        approval.actor_id if approval else None,
-                                        approval.expires_at_utc.astimezone(timezone.utc).isoformat()
-                                        if approval else None,
-                                        plan.capital_source_sha256)
-    assert approval is not None
-    return OperationalAuthorization(True, plan.plan_id, plan.scope_sha256, (), approval.actor_id,
-                                    approval.expires_at_utc.astimezone(timezone.utc).isoformat(),
-                                    plan.capital_source_sha256)
+        return OperationalAuthorization(
+            False, plan.plan_id, plan.scope_sha256, tuple(reasons), approval.actor_id if approval else None,
+            approval.expires_at_utc.astimezone(timezone.utc).isoformat() if approval else None,
+            hashlib.sha256(approval.signature_b64.encode("ascii")).hexdigest()
+            if approval is not None and approval.signature_b64 is not None else None,
+            plan.capital_source_sha256)
+    assert approval is not None and approval.signature_b64 is not None
+    return OperationalAuthorization(
+        True, plan.plan_id, plan.scope_sha256, (), approval.actor_id,
+        approval.expires_at_utc.astimezone(timezone.utc).isoformat(),
+        hashlib.sha256(approval.signature_b64.encode("ascii")).hexdigest(),
+        plan.capital_source_sha256)
 
 
 def verify_operational_authorization(receipt: OperationalAuthorization) -> bool:
@@ -198,7 +207,9 @@ def verify_operational_authorization(receipt: OperationalAuthorization) -> bool:
             or not _SHA256.fullmatch(receipt.capital_source_sha256)):
         return False
     if receipt.authorized:
-        return not receipt.reasons and bool(receipt.actor_id and receipt.approval_expires_at_utc)
+        return (not receipt.reasons and bool(receipt.actor_id and receipt.approval_expires_at_utc)
+                and isinstance(receipt.approval_signature_sha256, str)
+                and _SHA256.fullmatch(receipt.approval_signature_sha256) is not None)
     return bool(receipt.reasons)
 
 

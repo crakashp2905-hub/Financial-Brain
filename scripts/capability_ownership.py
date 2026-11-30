@@ -116,7 +116,7 @@ CAPABILITIES = [
      "owner_symbol": "authorize_paper_session",
      "implementations": ["src/financial_brain/forward_edge/approvals.py", "tests/test_operational_authorization.py",
                          "docs/edge-program/paper-operational-authorization-contract.md"],
-     "boundary": "Exact-scope signed human approval binds a frozen paper-session plan, hashed capital-source evidence, allocated capital, hard loss limits, session window and hashed emergency runbook, independently of strategy validation scores. Emits no broker order. It is not wired into every runner, does not independently authenticate source/runbook documents, and does not execute emergency procedures."},
+     "boundary": "Exact-scope signed human approval binds a frozen paper-session plan, hashed capital-source evidence, allocated capital, hard loss limits, session window and hashed emergency runbook, independently of strategy validation scores. ForwardSessionRunner enforces this for LIVE_PAPER start/restart and trade-entry decisions/orders with a process-local latch while allowing monitoring and exits. Emits no broker order. Legacy paper/options paths remain unwired; source/runbook documents are not independently authenticated and emergency procedures are not executed."},
     {"id": "paper_champion_staged_rollback", "category": "deployment",
      "owner": "src/financial_brain/forward_edge/champion_governance.py",
      "owner_symbol": "ChampionGovernanceStore",

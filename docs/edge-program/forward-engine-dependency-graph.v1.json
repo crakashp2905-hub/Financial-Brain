@@ -20,6 +20,7 @@
       "financial_brain.forward_edge.market_events",
       "financial_brain.forward_edge.market_quality",
       "financial_brain.forward_edge.operating_mode",
+      "financial_brain.forward_edge.operational_authorization",
       "financial_brain.forward_edge.order_journal",
       "financial_brain.forward_edge.paper_accounting",
       "financial_brain.forward_edge.performance_report",
@@ -142,6 +143,10 @@
       "target": "financial_brain.forward_edge.market_events"
     },
     {
+      "source": "financial_brain.forward_edge.operational_authorization",
+      "target": "financial_brain.forward_edge.approvals"
+    },
+    {
       "source": "financial_brain.forward_edge.paper_accounting",
       "target": "financial_brain.kernel.ledger"
     },
@@ -184,6 +189,10 @@
     {
       "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.execution.oms.oco"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.forward_edge.approvals"
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
@@ -240,6 +249,10 @@
     {
       "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.forward_edge.operating_mode"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.forward_edge.operational_authorization"
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
@@ -500,5 +513,5 @@
     "financial_brain.kernel.units"
   ],
   "source_count": 994,
-  "source_tree_sha256": "e612ef5c8e227c9fc145f6c4969a125a935a6f66afdcb09f19bfae9ac66c2f88"
+  "source_tree_sha256": "767971ee7a9a1c75e3e253836de24d2840eb2b4f8d1cf8b411795be42ecaa295"
 }

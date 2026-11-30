@@ -6342,7 +6342,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/operational_authorization.py",
-      "source_sha256": "4413f2d758044be83cc1fb348fc48d069d96a71e47b2efcfea2f2cb94d55861b",
+      "source_sha256": "3550a2d1b01c5786177d9c021c815ef7d31e6c7eb5dbb760df743455934492c7",
       "test_paths": []
     },
     {
@@ -7220,6 +7220,7 @@
         "financial_brain.costs.india",
         "financial_brain.evidence.decision_manifest",
         "financial_brain.execution.oms.oco",
+        "financial_brain.forward_edge.approvals",
         "financial_brain.forward_edge.clock",
         "financial_brain.forward_edge.cost_schedule",
         "financial_brain.forward_edge.data_distribution",
@@ -7234,6 +7235,7 @@
         "financial_brain.forward_edge.market_data",
         "financial_brain.forward_edge.market_events",
         "financial_brain.forward_edge.operating_mode",
+        "financial_brain.forward_edge.operational_authorization",
         "financial_brain.forward_edge.order_journal",
         "financial_brain.forward_edge.paper_accounting",
         "financial_brain.forward_edge.performance_report",
@@ -7266,7 +7268,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/session_runner.py",
-      "source_sha256": "8c1b90ba92cba3cf61f79531a0abe0943c5851407eaab4d881bf0868f48985f8",
+      "source_sha256": "8de07fc3e15a25fb5d12222dc53c56c6d94cd174a86cd832eccf348765abe5c5",
       "test_paths": [
         "tests/test_forward_edge_f00.py",
         "tests/test_forward_edge_session_runner.py"

@@ -11,7 +11,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import InvalidOperation, ROUND_CEILING, ROUND_HALF_EVEN, Decimal
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, Mapping
 from zoneinfo import ZoneInfo
 
 from financial_brain.evidence.decision_manifest import ManifestError, canonical_bytes
@@ -39,6 +39,10 @@ from financial_brain.forward_edge.session_recovery import (
 from financial_brain.forward_edge.data_permissions import DataPermission, DataUse
 from financial_brain.forward_edge.data_distribution import DistributionThresholds, compare_windows
 from financial_brain.forward_edge.instrument_rules import InstrumentRuleBook, InstrumentRuleError
+from financial_brain.forward_edge.approvals import ApprovalReceiptStore
+from financial_brain.forward_edge.operational_authorization import (
+    OperationalAuthorizationError, PaperOperationalPlan, authorize_paper_session, receipt_sha256,
+)
 from financial_brain.forward_edge.clock import ClockProvider, SystemClock, capture_local_time
 from financial_brain.forward_edge.intent_timing import create_timed_intent
 from financial_brain.forward_edge.incident_lifecycle import (
@@ -334,10 +338,17 @@ class ForwardSessionRunner:
     """
 
     def __init__(self, state: ForwardSessionStore, journal_path: Path, *,
-                 clock: ClockProvider | None = None) -> None:
+                 clock: ClockProvider | None = None,
+                 operational_actor_keys: Mapping[str, bytes] | None = None) -> None:
         self.state_store = state
         self.clock = clock or SystemClock()
+        self._authorized_live_sessions: dict[str, tuple[str, datetime]] = {}
         self.journal_path = Path(journal_path)
+        self.operational_approvals = None
+        if operational_actor_keys is not None:
+            self.operational_approvals = ApprovalReceiptStore(
+                self.journal_path.with_name(f"{self.journal_path.stem}-operational-approvals.sqlite"),
+                trusted_actor_keys=operational_actor_keys)
         self.provenance = repository_provenance(entry_point="ForwardSessionRunner")
         self.journal_path.parent.mkdir(parents=True, exist_ok=True)
         self._con = sqlite3.connect(str(self.journal_path))
@@ -456,6 +467,74 @@ class ForwardSessionRunner:
     def close(self) -> None:
         self.paper_kill_switch.close()
         self._con.close()
+        if self.operational_approvals is not None:
+            self.operational_approvals.close()
+
+    def _operational_authorization_record(self, session_id: str, config: ForwardRunConfig,
+                                          now: datetime, plan: PaperOperationalPlan | None
+                                          ) -> tuple[bool, dict[str, Any]]:
+        if config.mode != "LIVE_PAPER":
+            return True, {"required": False}
+        reasons: list[str] = []
+        if self.operational_approvals is None:
+            reasons.append("TRUSTED_OPERATIONAL_APPROVAL_STORE_NOT_CONFIGURED")
+        if not isinstance(plan, PaperOperationalPlan):
+            reasons.append("SIGNED_PAPER_OPERATIONAL_PLAN_MISSING")
+        if isinstance(plan, PaperOperationalPlan):
+            if plan.session_id != session_id:
+                reasons.append("OPERATIONAL_PLAN_SESSION_ID_MISMATCH")
+            if plan.run_config_sha256 != config.sha256():
+                reasons.append("OPERATIONAL_PLAN_RUN_CONFIG_MISMATCH")
+            if plan.strategy_sha256 != config.strategy_sha256:
+                reasons.append("OPERATIONAL_PLAN_STRATEGY_MISMATCH")
+            if plan.allocated_capital_inr != Decimal(config.capital):
+                reasons.append("OPERATIONAL_PLAN_CAPITAL_MISMATCH")
+        if reasons:
+            return False, {"required": True, "authorized": False, "reasons": reasons,
+                           "plan_scope": plan.scope() if plan is not None else None}
+        assert plan is not None and self.operational_approvals is not None
+        try:
+            receipt = authorize_paper_session(plan, approvals=self.operational_approvals, now=now)
+        except OperationalAuthorizationError as exc:
+            return False, {"required": True, "authorized": False,
+                           "reasons": ["OPERATIONAL_AUTHORIZATION_INVALID", str(exc)],
+                           "plan_scope": plan.scope()}
+        body = {"authorized": receipt.authorized, "plan_id": receipt.plan_id,
+                "scope_sha256": receipt.scope_sha256, "reasons": list(receipt.reasons),
+                "actor_id": receipt.actor_id,
+                "approval_expires_at_utc": receipt.approval_expires_at_utc,
+                "approval_signature_sha256": receipt.approval_signature_sha256,
+                "capital_source_sha256": receipt.capital_source_sha256,
+                "broker_orders": receipt.broker_orders,
+                "receipt_sha256": receipt_sha256(receipt),
+                "plan_scope": plan.scope()}
+        return receipt.authorized, {"required": True, **body}
+
+    def _require_live_operational_authorization(self, session_id: str, config: ForwardRunConfig,
+                                                now: datetime, plan: PaperOperationalPlan | None) -> None:
+        allowed, record = self._operational_authorization_record(session_id, config, now, plan)
+        if config.mode == "LIVE_PAPER" and not allowed:
+            self._authorized_live_sessions.pop(session_id, None)
+            reasons = ",".join(record.get("reasons", ()))
+            raise ForwardSessionRunnerError(f"LIVE_PAPER operational authorization rejected: {reasons}")
+        if config.mode == "LIVE_PAPER":
+            assert plan is not None
+            self._authorized_live_sessions[session_id] = (
+                config.sha256(), plan.session_end_utc.astimezone(timezone.utc))
+
+    def _require_live_session_latch(self, session_id: str, config: ForwardRunConfig,
+                                    at: datetime) -> None:
+        if config.mode != "LIVE_PAPER":
+            return
+        authorization = self._authorized_live_sessions.get(session_id)
+        if authorization is None or authorization[0] != config.sha256():
+            raise ForwardSessionRunnerError(
+                "LIVE_PAPER session requires begin/resume with a current signed operational authorization")
+        if at.tzinfo is None or at.utcoffset() is None:
+            raise ForwardSessionRunnerError("LIVE_PAPER authorization check needs an aware event clock")
+        if at.astimezone(timezone.utc) >= authorization[1]:
+            self._authorized_live_sessions.pop(session_id, None)
+            raise ForwardSessionRunnerError("LIVE_PAPER operational authorization session window has expired")
 
     def record_component_heartbeat(self, *, session_id: str, component: str, heartbeat_id: str,
                                   occurred_at: datetime | None = None,
@@ -639,7 +718,8 @@ class ForwardSessionRunner:
             raise ForwardSessionRunnerError(f"operating mode transition rejected: {exc}") from exc
 
     def begin(self, session_id: str, config: ForwardRunConfig, *, now: datetime | None = None,
-              preflight: dict[str, bool]) -> SessionState:
+              preflight: dict[str, bool],
+              operational_plan: PaperOperationalPlan | None = None) -> SessionState:
         """Create or resume a session, recording every preflight check before opening it."""
         try:
             self.incident_lifecycle.require_strategy_enabled(config.strategy_sha256)
@@ -652,6 +732,14 @@ class ForwardSessionRunner:
         except DataProfileError as exc:
             raise ForwardSessionRunnerError(f"invalid frozen instrument data profiles: {exc}") from exc
         now = now or capture_local_time(self.clock, label="session start")
+        operational_ok, operational_record = self._operational_authorization_record(
+            session_id, config, now, operational_plan)
+        if config.mode == "LIVE_PAPER" and not operational_ok:
+            self._authorized_live_sessions.pop(session_id, None)
+        elif config.mode == "LIVE_PAPER":
+            assert operational_plan is not None
+            self._authorized_live_sessions[session_id] = (
+                config.sha256(), operational_plan.session_end_utc.astimezone(timezone.utc))
         self.state_store.create(session_id, config, now=now)
         if config.mode == "LIVE_PAPER":
             try:
@@ -665,6 +753,9 @@ class ForwardSessionRunner:
         except OperatingModeError as exc:
             raise ForwardSessionRunnerError(f"operating mode initialization failed: {exc}") from exc
         state = self.state_store.state(session_id)
+        if state is SessionState.OPEN and config.mode == "LIVE_PAPER" and not operational_ok:
+            reasons = ",".join(operational_record.get("reasons", ()))
+            raise ForwardSessionRunnerError(f"LIVE_PAPER operational authorization rejected: {reasons}")
         if state in {SessionState.OPEN, SessionState.REJECTED, SessionState.CLOSED,
                      SessionState.NO_TRADE, SessionState.INCOMPLETE}:
             return state
@@ -676,19 +767,23 @@ class ForwardSessionRunner:
         # A caller may not omit a required gate and thereby turn absence into readiness.
         # Persist the complete fixed set, representing missing checks explicitly as false.
         checks = {**preflight, **{name: preflight.get(name) is True for name in REQUIRED_PREFLIGHT}}
+        if config.mode == "LIVE_PAPER":
+            checks["paper_operational_authorization"] = operational_ok
         if state is SessionState.PLANNED:
             self.state_store.transition(session_id, SessionState.PREFLIGHT, now=now)
         elif state is not SessionState.PREFLIGHT:
             raise ForwardSessionRunnerError(f"cannot resume preflight from {state.value}")
         record = {"session_id": session_id, "event": "PREFLIGHT", "occurred_at": now.astimezone(timezone.utc).isoformat(),
                   "checks": dict(sorted(checks.items())),
-                  "config_sha256": config.sha256()}
+                  "config_sha256": config.sha256(),
+                  "operational_authorization": operational_record}
         event_id = f"{session_id}:preflight"
         previous = self._con.execute("SELECT event_json FROM runner_events WHERE session_id=? AND event_id=?",
                                      [session_id, event_id]).fetchone()
         if previous:
             old = json.loads(previous[0])
-            if any(old.get(key) != record.get(key) for key in ("session_id", "event", "checks", "config_sha256")):
+            if any(old.get(key) != record.get(key) for key in (
+                    "session_id", "event", "checks", "config_sha256", "operational_authorization")):
                 raise ForwardSessionRunnerError("preflight evidence conflicts with the prior attempt")
         else:
             self._append_record("preflight", session_id, record)
@@ -709,7 +804,8 @@ class ForwardSessionRunner:
                        venue_calendar: VenueCalendar | None = None, venue: str | None = None,
                        on_close: Callable[["ForwardSessionRunner"], None] | None = None,
                        session_close_at: datetime | None = None,
-                       close_complete: bool = False) -> dict[str, Any]:
+                       close_complete: bool = False,
+                       operational_plan: PaperOperationalPlan | None = None) -> dict[str, Any]:
         """Run one restartable, deterministic session event loop.
 
         Events are made available one at a time in canonical time/sequence/ID order. The
@@ -768,12 +864,16 @@ class ForwardSessionRunner:
                 raise ForwardSessionRunnerError("venue is required with a sourced session calendar")
             state = self.plan_calendar_day(
                 session_id, config, venue=venue, calendar=venue_calendar,
-                now=session_open_at, preflight=preflight)
+                now=session_open_at, preflight=preflight, operational_plan=operational_plan)
         else:
             self.state_store.create(session_id, config, now=session_open_at)
             state = self.state_store.state(session_id)
             if state is SessionState.PLANNED:
-                state = self.begin(session_id, config, now=session_open_at, preflight=preflight)
+                state = self.begin(session_id, config, now=session_open_at, preflight=preflight,
+                                   operational_plan=operational_plan)
+            elif config.mode == "LIVE_PAPER" and operational_plan is not None:
+                self._require_live_operational_authorization(
+                    session_id, config, session_open_at, operational_plan)
         if state is not SessionState.OPEN:
             return {"session_id": session_id, "status": state.value, "processed_event_ids": [],
                     "persisted_event_ids": [], "close_report": None}
@@ -893,7 +993,8 @@ class ForwardSessionRunner:
 
     def plan_calendar_day(self, session_id: str, config: ForwardRunConfig, *, venue: str,
                           calendar: VenueCalendar, now: datetime, preflight: dict[str, bool],
-                          supported_session_types: frozenset[str] = frozenset({"NORMAL"})) -> SessionState:
+                          supported_session_types: frozenset[str] = frozenset({"NORMAL"}),
+                          operational_plan: PaperOperationalPlan | None = None) -> SessionState:
         """Turn a source-covered venue date into an open session, NO_TRADE, or INCOMPLETE."""
         if now.tzinfo is None or now.utcoffset() is None:
             raise ForwardSessionRunnerError("calendar planning clock must be timezone aware")
@@ -950,9 +1051,11 @@ class ForwardSessionRunner:
             self.state_store.transition(session_id, SessionState.NO_TRADE, now=now,
                                         reason=f"unsupported venue session type {session_type}")
             return SessionState.NO_TRADE
-        return self.begin(session_id, config, now=now, preflight=preflight)
+        return self.begin(session_id, config, now=now, preflight=preflight,
+                          operational_plan=operational_plan)
 
-    def resume(self, session_id: str, *, now: datetime | None = None) -> dict[str, Any]:
+    def resume(self, session_id: str, *, now: datetime | None = None,
+               operational_plan: PaperOperationalPlan | None = None) -> dict[str, Any]:
         """Reopen durable session context after a process restart without replaying side effects."""
         now = now or capture_local_time(self.clock, label="session resume")
         if now.tzinfo is None or now.utcoffset() is None:
@@ -961,13 +1064,16 @@ class ForwardSessionRunner:
         if self.state_store.config_sha256(session_id) != config.sha256():
             raise ForwardSessionRunnerError("stored session configuration hash does not match its contents")
         state = self.state_store.state(session_id)
+        if config.mode == "LIVE_PAPER" and state in {SessionState.PREFLIGHT, SessionState.OPEN}:
+            self._require_live_operational_authorization(session_id, config, now, operational_plan)
         records = self.records(session_id)
         if state is SessionState.PREFLIGHT:
             preflight = next((item.get("checks") for item in records["lifecycle"]
                               if item.get("event") == "PREFLIGHT"), None)
             if not isinstance(preflight, dict) or not preflight:
                 raise ForwardSessionRunnerError("cannot resume PREFLIGHT without durable preflight checks")
-            state = self.begin(session_id, config, preflight=preflight)
+            state = self.begin(session_id, config, preflight=preflight,
+                               operational_plan=operational_plan)
         elif state is SessionState.DRAINING:
             try:
                 self.close_session(session_id, complete=True, now=now)
@@ -1352,6 +1458,8 @@ class ForwardSessionRunner:
         if outcome != "TRADE" and not reason_codes:
             raise ForwardSessionRunnerError("non-trade decision requires a reason code")
         config = self.state_store.config(session_id)
+        if outcome == "TRADE":
+            self._require_live_session_latch(session_id, config, decided_at)
         decision_payload = payload or {}
         if not isinstance(decision_payload, dict):
             raise ForwardSessionRunnerError("decision payload must be an object")
@@ -2785,6 +2893,8 @@ class ForwardSessionRunner:
                 )
         candidate_intent = decision_payload.get("candidate_intent") if isinstance(decision_payload, dict) else None
         config = self.state_store.config(session_id)
+        if decision_row[0] == "TRADE":
+            self._require_live_session_latch(session_id, config, simulated_at)
         if not is_position_close:
             try:
                 self.incident_lifecycle.require_strategy_enabled(config.strategy_sha256)

@@ -1,6 +1,7 @@
 from datetime import date, datetime, time, timedelta, timezone
 from dataclasses import replace
 from decimal import Decimal
+import base64
 import hashlib
 import json
 import os
@@ -12,6 +13,7 @@ import sys
 
 import duckdb
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from financial_brain.evidence.decision_manifest import feature_schema_digest
 from financial_brain.forward_edge.market_data import KiteQuoteNormalizationError, normalize_kite_quote
@@ -41,6 +43,10 @@ from financial_brain.forward_edge.session_state import (
     ForwardSessionStore,
     SessionStateError,
     SessionState,
+)
+from financial_brain.forward_edge.approvals import Approval, approval_signed_payload
+from financial_brain.forward_edge.operational_authorization import (
+    PaperOperationalPlan, REQUIRED_EMERGENCY_ACTIONS,
 )
 from financial_brain.forward_edge.venue_calendar import Session as VenueSession, VenueCalendar
 from financial_brain.learning.risk_model_guard import RiskModelEvidence, evaluate_risk_model_guard
@@ -378,13 +384,106 @@ def test_completed_five_minute_bar_is_clock_checked_and_dispatched(tmp_path):
 
 
 def make_runner(tmp_path):
-    return ForwardSessionRunner(ForwardSessionStore(tmp_path / "state.sqlite"), tmp_path / "journal.sqlite")
+    key = Ed25519PrivateKey.from_private_bytes(b"\x17" * 32)
+    runner = ForwardSessionRunner(
+        ForwardSessionStore(tmp_path / "state.sqlite"), tmp_path / "journal.sqlite",
+        operational_actor_keys={"test-owner": key.public_key().public_bytes_raw()},
+    )
+    runner._test_operational_key = key
+    return runner
+
+
+def signed_live_operational_plan(runner, session_id, config, now=NOW):
+    plan = PaperOperationalPlan(
+        plan_id=f"{session_id}-operational-plan", session_id=session_id,
+        run_config_sha256=config.sha256(), strategy_id="test-strategy",
+        strategy_sha256=config.strategy_sha256, capital_source_kind="PAPER_LEDGER",
+        capital_source_id="test-paper-ledger", capital_source_sha256="b" * 64,
+        capital_available_inr=config.capital,
+        capital_evidence_available_at_utc=now - timedelta(minutes=20),
+        capital_evidence_expires_at_utc=now + timedelta(hours=8),
+        allocated_capital_inr=config.capital, max_loss_per_trade_inr=Decimal("100"),
+        max_daily_loss_inr=Decimal("500"), max_drawdown_inr=Decimal("1000"),
+        freeze_at_utc=now - timedelta(minutes=10), session_start_utc=now,
+        session_end_utc=now + timedelta(hours=6), emergency_runbook_id="test-exit-runbook",
+        emergency_runbook_sha256="c" * 64, emergency_actions=REQUIRED_EMERGENCY_ACTIONS)
+    if runner.operational_approvals.find(
+            kind="PAPER_SESSION_OPERATIONS", subject=plan.plan_id,
+            scope_sha256=plan.scope_sha256, now=now) is None:
+        unsigned = Approval("PAPER_SESSION_OPERATIONS", plan.plan_id, plan.scope_sha256,
+                            "test-owner", "human", now - timedelta(minutes=5),
+                            now + timedelta(hours=7), "TEST-OPS-APPROVAL")
+        approval = replace(unsigned, signature_b64=base64.b64encode(
+            runner._test_operational_key.sign(approval_signed_payload(unsigned))).decode("ascii"))
+        runner.operational_approvals.append(approval, now=now)
+    return plan
 
 
 def opened(runner, session_id="s", config=None):
-    return runner.begin(session_id, config or make_config(), now=NOW,
+    config = config or make_config()
+    plan = signed_live_operational_plan(runner, session_id, config) if config.mode == "LIVE_PAPER" else None
+    return runner.begin(session_id, config, now=NOW,
                         preflight={**READY_PREFLIGHT, "data_rights_configured": True,
-                                   "risk_policy_loaded": True})
+                                   "risk_policy_loaded": True}, operational_plan=plan)
+
+
+def test_live_paper_session_fails_closed_without_matching_operational_approval(tmp_path):
+    runner = make_runner(tmp_path)
+    config = make_live_paper_config(include_prospective_rights=True)
+    rejected = runner.begin("missing-operational-approval", config, now=NOW,
+                            preflight={**READY_PREFLIGHT, "data_rights_configured": True,
+                                       "risk_policy_loaded": True})
+    assert rejected is SessionState.REJECTED
+    preflight = runner.records("missing-operational-approval")["lifecycle"][0]
+    assert preflight["checks"]["paper_operational_authorization"] is False
+    assert "SIGNED_PAPER_OPERATIONAL_PLAN_MISSING" in preflight["operational_authorization"]["reasons"]
+    assert runner.records("missing-operational-approval")["events"] == []
+    runner.close()
+
+
+def test_live_paper_operational_plan_is_bound_to_session_config_strategy_and_capital(tmp_path):
+    runner = make_runner(tmp_path)
+    config = make_live_paper_config(include_prospective_rights=True)
+    plan = signed_live_operational_plan(runner, "bound-session", config)
+    changed = replace(config, benchmark="CHANGED_BENCHMARK")
+    rejected = runner.begin("bound-session", changed, now=NOW,
+                            preflight={**READY_PREFLIGHT, "data_rights_configured": True,
+                                       "risk_policy_loaded": True}, operational_plan=plan)
+    assert rejected is SessionState.REJECTED
+    record = runner.records("bound-session")["lifecycle"][0]
+    assert record["checks"]["paper_operational_authorization"] is False
+    assert "OPERATIONAL_PLAN_RUN_CONFIG_MISMATCH" in record["operational_authorization"]["reasons"]
+    runner.close()
+
+
+def test_live_paper_session_revalidates_signed_authorization_after_restart(tmp_path):
+    runner = make_runner(tmp_path)
+    config = make_live_paper_config(include_prospective_rights=True)
+    plan = signed_live_operational_plan(runner, "restart-session", config)
+    state = runner.begin("restart-session", config, now=NOW,
+                         preflight={**READY_PREFLIGHT, "data_rights_configured": True,
+                                    "risk_policy_loaded": True}, operational_plan=plan)
+    assert state is SessionState.OPEN
+    saved = runner.records("restart-session")["lifecycle"][0]["operational_authorization"]
+    assert saved["authorized"] is True
+    assert saved["scope_sha256"] == plan.scope_sha256
+    runner.close()
+
+    resumed = make_runner(tmp_path)
+    with pytest.raises(ForwardSessionRunnerError, match="operational authorization rejected"):
+        resumed.resume("restart-session", now=NOW + timedelta(minutes=1))
+    event = make_event(event_id="restart-without-authorization")
+    resumed.ingest("restart-session", config, [event])  # monitoring data remains available for safe exits
+    with pytest.raises(ForwardSessionRunnerError, match="requires begin/resume"):
+        resumed.decide(session_id="restart-session", strategy_id="momentum", decision_id="unauthorized-entry",
+                       outcome="TRADE", input_event_ids=(event.event_id,), decided_at=NOW + timedelta(seconds=2))
+    result = resumed.resume("restart-session", now=NOW + timedelta(minutes=1), operational_plan=plan)
+    assert result["state"] == SessionState.OPEN.value
+    with pytest.raises(ForwardSessionRunnerError, match="session window has expired"):
+        resumed.decide(session_id="restart-session", strategy_id="momentum", decision_id="late-entry",
+                       outcome="TRADE", input_event_ids=(event.event_id,),
+                       decided_at=NOW + timedelta(hours=7))
+    resumed.close()
 
 
 def test_active_strategy_incident_blocks_session_before_session_creation(tmp_path):
