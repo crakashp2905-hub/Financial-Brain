@@ -17740,12 +17740,32 @@
     {
       "id": "SL-09-12",
       "text": "Compute economic break-even spread or fee for each candidate; reject if required execution advantage is unattainable.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "Computed the maximum tolerable round-trip spread/slippage/impact from frozen gross-alpha evidence after fixed fees, statutory charges, borrow/carry, and minimum net-alpha requirement.",
+        "Matched execution evidence by instrument, notional band, participation ceiling, quote-to-receipt latency, and frozen cutoff; P90 costs are compared with the break-even ceiling.",
+        "Reports break-even fixed-fee budget, all-in P90 cost in INR, and expected net alpha in INR. A non-positive budget or costs above the ceiling are rejected; insufficient observations stay inconclusive.",
+        "Evidence manifests are hash-bound; future and late-received quotes cannot support feasibility.",
+        "Acceptance artifact: docs/edge-program/SL-09-12-break-even-execution-acceptance-2026-11-30.json"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T03:26:27Z",
+      "commit": "460f7b98a4ffe3926476f245957913a8cc37473f",
+      "test_evidence": [
+        "python -m pytest -q tests/test_strategy_break_even.py: 4 passed in 2.54s",
+        "python -m ruff check src/financial_brain/research/strategy_break_even.py tests/test_strategy_break_even.py: passed",
+        "python -m mypy src/financial_brain/research/strategy_break_even.py: passed",
+        "git diff --check: passed"
+      ],
+      "test_result": "Candidate break-even execution budget is compared with matched P90 observed execution costs and translates to per-trade INR cost/net alpha.",
+      "artifact_hash": "a1aff0e579c8c6cb2efcc61dfb3c3ffc0d4f2905d0b66101465b5d53799b02a7",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-09-12-break-even-execution-acceptance-2026-11-30.json",
+          "sha256": "a1aff0e579c8c6cb2efcc61dfb3c3ffc0d4f2905d0b66101465b5d53799b02a7"
+        }
+      ]
     },
     {
       "id": "SL-09-13",
@@ -24716,7 +24736,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T03:22:00Z",
+    "as_of_utc": "2026-11-30T03:26:27Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25597,6 +25617,7 @@
       "SL-09-09",
       "SL-09-10",
       "SL-09-11",
+      "SL-09-12",
       "SL-10-01",
       "SL-10-02",
       "SL-10-03",
@@ -25910,15 +25931,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1191,
+    "audited_count": 1192,
     "status_counts": {
-      "COMPLETE": 159,
+      "COMPLETE": 160,
       "PARTIAL": 1021,
-      "UNASSESSED": 187,
+      "UNASSESSED": 186,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4
     },
-    "verified_complete_count": 159,
+    "verified_complete_count": 160,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -26117,12 +26138,12 @@
       "docs/edge-program/SL-09-04-family-search-budget-acceptance-2026-11-30.json",
       "docs/research/strategy-family-search-budget-v1.md"
     ],
-    "evidence_update": "Current snapshot: 1191 of 1378 items audited; 159 COMPLETE, 1021 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 187 UNASSESSED. SL-09-11 reports turnover-adjusted residual alpha correlation separately from common market/sector factor overlap."
+    "evidence_update": "Current snapshot: 1192 of 1378 items audited; 160 COMPLETE, 1021 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 186 UNASSESSED. SL-09-12 calculates per-candidate cost headroom and rejects measured execution costs that exceed it."
   },
   "counts_by_status": {
-    "COMPLETE": 159,
+    "COMPLETE": 160,
     "PARTIAL": 1021,
-    "UNASSESSED": 187,
+    "UNASSESSED": 186,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4
   }

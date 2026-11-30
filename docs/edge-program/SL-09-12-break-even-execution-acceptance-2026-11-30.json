@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-12",
+  "assessment": "COMPLETE",
+  "feature_commit": "460f7b98a4ffe3926476f245957913a8cc37473f",
+  "delivered": [
+    "Computed the maximum tolerable round-trip spread/slippage/impact from frozen gross-alpha evidence after fixed fees, statutory charges, borrow/carry, and minimum net-alpha requirement.",
+    "Matched execution evidence by instrument, notional band, participation ceiling, quote-to-receipt latency, and frozen cutoff; P90 costs are compared with the break-even ceiling.",
+    "Reports break-even fixed-fee budget, all-in P90 cost in INR, and expected net alpha in INR. A non-positive budget or costs above the ceiling are rejected; insufficient observations stay inconclusive.",
+    "Evidence manifests are hash-bound; future and late-received quotes cannot support feasibility."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_strategy_break_even.py",
+    "result": "4 passed in 2.54s",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_break_even.py tests/test_strategy_break_even.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_break_even.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests validate break-even bps and INR arithmetic, matched observations, unattainable cost and zero budget, insufficient samples, future quotes, and receipt ordering."
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_break_even.py": "d062f3c50808015b8d6542d4795e63963907b8a95f2684c4b48a7abb7097a605",
+    "tests/test_strategy_break_even.py": "2374092f7967bf1b189a793c7eaaffca65ec57a31290767d3c6510f9334ab194",
+    "docs/research/strategy-break-even-execution-v1.md": "23422de601e1b5ae38dc5475e3400252929db3ac68a6706ac8e48a3bc07d4a7b"
+  },
+  "remaining": []
+}
