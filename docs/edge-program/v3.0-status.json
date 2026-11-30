@@ -18698,13 +18698,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "No bandit arm-performance confidence interval comparator with an ABSTAIN result for overlapping uncertainty."
+        "src/financial_brain/learning/contextual_selection.py implements confidence intervals for linear UCB/Thompson actions and CASH abstention when the top intervals overlap each other or CASH.",
+        "Abstentions carry explicit reason codes and deterministic receipts; separated intervals preserve the frozen selector distribution.",
+        "Design and remaining calibration/wiring limits: docs/research/bandit-confidence-abstention-v1.md.",
+        "Acceptance artifact: docs/edge-program/SL-11-12-confidence-abstention-acceptance-2026-11-30.json."
       ],
-      "blocker": "Confidence-based arm abstention absent.",
-      "last_audited_at_utc": "2026-11-24T21:50:00Z",
-      "commit": "da650a11",
+      "blocker": "Production selection paths do not yet call this function or persist interval evidence; empirical interval calibration and prospective coverage remain unverified.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "9f6ec4c1",
       "test_evidence": [
-        "Source audit of IPS helper, trajectory contract, trade-admissibility, evidence statistics, paired-paper and risk/capital allocation modules; no contextual-bandit pipeline found."
+        "python -m pytest tests/test_contextual_selection.py tests/test_bandit_policies.py -q --basetemp .pytest-sl11-12: 14 passed.",
+        "python -m ruff check src/financial_brain/learning/contextual_selection.py tests/test_contextual_selection.py: passed.",
+        "python -m mypy src/financial_brain/learning/contextual_selection.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "8778c94ea53c7859d7f032dd2d298795588987de93e1d9a6fc9855764e6368b2",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-11-12-confidence-abstention-acceptance-2026-11-30.json",
+          "sha256": "8778c94ea53c7859d7f032dd2d298795588987de93e1d9a6fc9855764e6368b2"
+        }
       ]
     },
     {
