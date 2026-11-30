@@ -23962,19 +23962,30 @@
       "id": "SL-25-08",
       "text": "Allow automatic *reduction* of risk or return to cash on degradation; no automatic increase in cash exposure limits.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Automatic rollback now selects the frozen safe strategy/model while clamping both risk and capital fractions to no more than the currently active champion values.",
-        "A regression test starts with a lower-risk approved champion than the frozen safe policy and proves rollback cannot raise either exposure ceiling."
+        "Champion automatic rollback selects the frozen safe model and clamps both max_risk_fraction and capital_fraction to no more than their active values; SAFE_HOLD disables new entries.",
+        "The repository audit found other risk-limit mutations require exact human approvals: champion risk/capital changes require separate CAPITAL approval, training limit changes require a trusted signed human TRAINING_RISK_LIMIT_CHANGE, and capital scaling remains pending separate deployment after approval.",
+        "Intraday paper loss-latch logic only disables new entries after daily loss or drawdown thresholds; options paper admission rejects risk that breaches frozen limits.",
+        "tests/test_forward_edge_champion_governance.py proves non-increasing rollback caps; tests/test_risk_limit_freeze.py rejects unauthenticated increase and verifies a signed human increase; tests/test_forward_edge_capital_scaling.py proves capital does not become active on approval; tests/test_phase5_intraday_paper.py covers the loss latch.",
+        "docs/research/policy-risk-monotonicity-audit-v1.md records reviewed mutation surfaces and audit limits.",
+        "docs/edge-program/SL-25-08-risk-monotonicity-acceptance-2026-11-30.json (SHA-256 6b76bbbbb92d512120d9a6ca405aa52c3524569a9f9662b5774662aad4bb363b)"
       ],
-      "blocker": "The monotonicity invariant covers champion automatic rollback; a repository-wide audit of every automated risk-policy mutation path remains open.",
-      "last_audited_at_utc": "2026-11-30T19:41:20Z",
-      "commit": "1b1b8ce6",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T19:55:32Z",
+      "commit": "dd8ec92a",
       "test_evidence": [
-        "python -m pytest -q --basetemp=.pytest-tmp-governance tests/test_forward_edge_champion_governance.py: 13 passed.",
-        "ruff check src/financial_brain/forward_edge/champion_governance.py tests/test_forward_edge_champion_governance.py: passed; mypy src/financial_brain/forward_edge/champion_governance.py: passed."
+        "python -m pytest -q --basetemp=.pytest-risk-monotonicity tests/test_forward_edge_champion_governance.py tests/test_risk_limit_freeze.py tests/test_forward_edge_capital_scaling.py tests/test_phase5_intraday_paper.py: 42 passed.",
+        "Ruff passed for all six affected source/test files; targeted mypy passed for champion_governance.py and risk_limit_freeze.py."
       ],
-      "test_result": "13 champion-governance tests passed; Ruff and targeted mypy passed."
+      "test_result": "42 governance, risk-limit, capital-scaling and intraday paper tests passed; Ruff and targeted mypy passed.",
+      "artifact_hash": "6b76bbbbb92d512120d9a6ca405aa52c3524569a9f9662b5774662aad4bb363b",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-25-08-risk-monotonicity-acceptance-2026-11-30.json",
+          "sha256": "6b76bbbbb92d512120d9a6ca405aa52c3524569a9f9662b5774662aad4bb363b"
+        }
+      ]
     },
     {
       "id": "SL-25-09",
@@ -26184,7 +26195,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T19:50:44Z",
+    "as_of_utc": "2026-11-30T19:55:32Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27394,13 +27405,13 @@
     ],
     "audited_count": 1205,
     "status_counts": {
-      "COMPLETE": 204,
+      "COMPLETE": 205,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 990,
+      "PARTIAL": 989,
       "UNASSESSED": 173
     },
-    "verified_complete_count": 204,
+    "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -27646,16 +27657,17 @@
       "src/financial_brain/paper/options_forward.py",
       "tests/test_paper_options_forward.py",
       "docs/edge-program/SL-25-07-08-financial-champion-rollback-acceptance-2026-11-30.json",
-      "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json"
+      "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json",
+      "docs/edge-program/SL-25-08-risk-monotonicity-acceptance-2026-11-30.json"
     ],
     "evidence_update": "Current snapshot: 1204 of 1378 items assessed; 203 COMPLETE, 990 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 174 UNASSESSED."
   },
   "counts_by_status": {
-    "COMPLETE": 204,
+    "COMPLETE": 205,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 990,
+    "PARTIAL": 989,
     "UNASSESSED": 173
   },
-  "evidence_update": "Current snapshot: 1205 of 1378 items assessed; 204 COMPLETE, 990 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 173 UNASSESSED."
+  "evidence_update": "Current snapshot: 1205 of 1378 items assessed; 205 COMPLETE, 989 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 173 UNASSESSED."
 }
