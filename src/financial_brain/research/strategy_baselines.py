@@ -19,6 +19,7 @@ from financial_brain.research.strategy_budget import (
     SearchLimits,
     admit_search_candidate,
 )
+from financial_brain.research.strategy_redundancy import StrategyRedundancyReport
 
 GENESIS = "0" * 64
 MAX_RESEARCH_PROMPT_BYTES = 32_768
@@ -276,6 +277,7 @@ class BaselineTrialLedger:
         parent_ids: tuple[str, ...],
         economic_rationale: str,
         cost_estimate: CandidateCostEstimate,
+        redundancy_report: StrategyRedundancyReport,
     ) -> tuple[BaselineSuite, str]:
         """Persist the complete baseline suite before returning a registration receipt."""
         _sha(candidate_code_sha256, "candidate code hash")
@@ -295,6 +297,10 @@ class BaselineTrialLedger:
             raise BaselineRegistrationError("candidate registration requires a typed cost estimate")
         if cost_estimate.cost_schedule_bundle_sha256 != cost_schedule_bundle_sha256:
             raise BaselineRegistrationError("manifest cost estimate must use the preregistered cost schedule bundle")
+        if (not isinstance(redundancy_report, StrategyRedundancyReport)
+                or not redundancy_report.verify_hash()
+                or redundancy_report.semantic_trial_sha256 != semantic_strategy_sha256(grammar)):
+            raise BaselineRegistrationError("candidate requires a valid hash-bound redundancy/effective-idea report")
         suite = build_baseline_suite(
             grammar, cost_schedule_bundle_sha256=cost_schedule_bundle_sha256,
             search_limits=search_limits, generation_size=generation_size,
@@ -305,6 +311,8 @@ class BaselineTrialLedger:
         trial_id = suite.semantic_trial_sha256
         self._con.execute("BEGIN IMMEDIATE")
         try:
+            if not self.verify_chain():
+                raise BaselineRegistrationError("candidate manifest ledger hash chain is invalid")
             existing = self._con.execute(
                 "SELECT 1 FROM baseline_trial_events WHERE trial_sha256=? AND event_type='TRIAL_REGISTERED'",
                 (trial_id,),
@@ -312,6 +320,9 @@ class BaselineTrialLedger:
             if existing:
                 raise BaselineRegistrationError("semantic trial identity is already registered; duplicates share its trial")
             registered_at = self._now()
+            report_cutoff = _utc(redundancy_report.decision_at, "redundancy report decision time")
+            if report_cutoff >= registered_at:
+                raise BaselineRegistrationError("redundancy feature evidence must be available before candidate registration")
             payload: dict[str, object] = {
                 "registered_at": registered_at.isoformat(),
                 "candidate_code_sha256": candidate_code_sha256,
@@ -324,6 +335,8 @@ class BaselineTrialLedger:
                     "generated_code_sha256": candidate_code_sha256,
                     "economic_rationale": economic_rationale,
                     "cost_estimate": cost_estimate.body(),
+                    "redundancy_report": redundancy_report.body(),
+                    "redundancy_report_sha256": redundancy_report.report_sha256,
                 },
                 "baseline_suite_sha256": suite.sha256(),
                 "baseline_suite": suite.body(),
@@ -360,6 +373,14 @@ class BaselineTrialLedger:
                                           allow_nan=False).encode("utf-8")).hexdigest()
         if digest != payload.get("research_manifest_sha256"):
             raise BaselineRegistrationError("candidate manifest content hash does not match")
+        redundancy = manifest.get("redundancy_report")
+        if not isinstance(redundancy, dict):
+            raise BaselineRegistrationError("candidate manifest redundancy report is missing")
+        redundancy_digest = hashlib.sha256(json.dumps(
+            redundancy, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")).hexdigest()
+        if redundancy_digest != manifest.get("redundancy_report_sha256"):
+            raise BaselineRegistrationError("candidate redundancy report hash does not match")
         return manifest
 
     def authorize_outcome_access(self, semantic_trial_sha256: str) -> OutcomePermit:
@@ -367,6 +388,8 @@ class BaselineTrialLedger:
         _sha(semantic_trial_sha256, "semantic trial identity")
         self._con.execute("BEGIN IMMEDIATE")
         try:
+            if not self.verify_chain():
+                raise BaselineRegistrationError("candidate manifest ledger hash chain is invalid")
             row = self._con.execute(
                 "SELECT sequence,payload_json,event_hash FROM baseline_trial_events "
                 "WHERE trial_sha256=? AND event_type='TRIAL_REGISTERED'",
@@ -374,14 +397,23 @@ class BaselineTrialLedger:
             ).fetchone()
             if row is None:
                 raise BaselineRegistrationError("candidate baseline suite must be registered before outcome access")
-            registered_at = _utc(datetime.fromisoformat(json.loads(row[1])["registered_at"]), "registration time")
+            registration = json.loads(row[1])
+            manifest = registration.get("research_manifest", {})
+            redundancy = manifest.get("redundancy_report", {}) if isinstance(manifest, dict) else {}
+            if not isinstance(redundancy, dict) or not redundancy:
+                raise BaselineRegistrationError("candidate redundancy report is required before outcome access")
+            if redundancy.get("uncovered_feature_ids"):
+                raise BaselineRegistrationError("candidate feature-history redundancy coverage is incomplete")
+            if redundancy.get("redundant_filter_pairs"):
+                raise BaselineRegistrationError("candidate contains invalid redundant momentum filters")
+            registered_at = _utc(datetime.fromisoformat(registration["registered_at"]), "registration time")
             authorized_at = self._now()
             if authorized_at <= registered_at:
                 raise BaselineRegistrationError("outcome access must occur strictly after baseline registration")
             payload = {
                 "authorized_at": authorized_at.isoformat(),
                 "registration_event_hash": row[2],
-                "baseline_suite_sha256": json.loads(row[1])["baseline_suite_sha256"],
+                "baseline_suite_sha256": registration["baseline_suite_sha256"],
             }
             event_hash = self._append(semantic_trial_sha256, "OUTCOME_ACCESS_AUTHORIZED", payload)
             self._con.execute("COMMIT")
@@ -393,6 +425,8 @@ class BaselineTrialLedger:
     def record_outcome_result(self, permit: OutcomePermit, *, result_sha256: str) -> str:
         """Link a computed result to a recorded authorization receipt."""
         _sha(result_sha256, "outcome result hash")
+        if not self.verify_chain():
+            raise BaselineRegistrationError("candidate manifest ledger hash chain is invalid")
         if not isinstance(permit, OutcomePermit):
             raise BaselineRegistrationError("outcome result requires a valid ledger permit")
         _sha(permit.semantic_trial_sha256, "permit semantic trial identity")

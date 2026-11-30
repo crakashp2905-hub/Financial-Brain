@@ -13,6 +13,8 @@ from financial_brain.research.strategy_baselines import (
     build_baseline_suite,
 )
 from financial_brain.research.strategy_budget import SearchLimits, StrategyBudgetError
+from financial_brain.research.strategy_redundancy import FeatureSeries, analyze_strategy_redundancy
+from financial_brain.research.strategy_interpreter import FeaturePoint
 from test_strategy_grammar import _grammar
 
 
@@ -29,7 +31,16 @@ def _admission_kwargs(**overrides):
     return values
 
 
-def _manifest_kwargs(**overrides):
+def _manifest_kwargs(grammar=None, **overrides):
+    candidate = grammar or _grammar()
+    start = datetime(2025, 12, 31, 9, 15, tzinfo=UTC)
+    series = FeatureSeries(candidate.feature_transforms[0].output_id,
+                           tuple(FeaturePoint(1 + index, start + timedelta(minutes=index))
+                                 for index in range(6)), "f" * 64)
+    redundancy = analyze_strategy_redundancy(
+        candidate, (series,), decision_at=series.points[-1].available_at,
+        correlation_threshold=0.95, minimum_observations=3,
+    )
     values = {
         "raw_researcher_prompt": "Study a point-in-time five-session momentum hypothesis.",
         "parent_ids": ("parent-trial-1", "parent-trial-2"),
@@ -40,6 +51,7 @@ def _manifest_kwargs(**overrides):
              ("taxes", 1.0), ("spread", 1.0), ("slippage", 1.0), ("market_impact", 1.0)),
             8.0,
         ),
+        "redundancy_report": redundancy,
     }
     values.update(overrides)
     return values
@@ -84,6 +96,7 @@ def test_append_only_ledger_requires_registration_before_authorized_result(tmp_p
         assert manifest["parent_ids"] == ["parent-trial-1", "parent-trial-2"]
         assert manifest["economic_rationale"]
         assert manifest["cost_estimate"]["cost_schedule_bundle_sha256"] == "d" * 64
+        assert manifest["redundancy_report"]["effective_idea_count"] == 1
         permit = ledger.authorize_outcome_access(suite.semantic_trial_sha256)
         result_event = ledger.record_outcome_result(permit, result_sha256="d" * 64)
 
@@ -155,9 +168,58 @@ def test_research_manifest_survives_reopen_and_binds_all_requested_fields(tmp_pa
         assert manifest["generated_code_sha256"] == "c" * 64
         assert manifest["economic_rationale"]
         assert manifest["cost_estimate"]
+        assert manifest["redundancy_report"]["effective_idea_count"] == 1
         assert reopened.verify_chain()
     finally:
         reopened.close()
+
+
+def test_outcome_access_fails_closed_when_redundancy_report_is_incomplete(tmp_path):
+    grammar = _grammar()
+    start = datetime(2026, 1, 1, 9, 15, tzinfo=UTC)
+    incomplete = analyze_strategy_redundancy(
+        grammar, (), decision_at=start, correlation_threshold=0.95, minimum_observations=3,
+    )
+    ledger = BaselineTrialLedger(tmp_path / "incomplete.sqlite",
+                                 clock=lambda: start + timedelta(minutes=10))
+    try:
+        suite, _ = ledger.register_candidate(
+            grammar, candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
+            **_admission_kwargs(), **_manifest_kwargs(grammar, redundancy_report=incomplete),
+        )
+        with pytest.raises(BaselineRegistrationError, match="coverage is incomplete"):
+            ledger.authorize_outcome_access(suite.semantic_trial_sha256)
+    finally:
+        ledger.close()
+
+
+def test_outcome_access_fails_closed_for_redundant_momentum_filters(tmp_path):
+    grammar = _grammar()
+    second = replace(grammar.feature_transforms[0], output_id="return_10d", lookback_bars=10)
+    grammar = replace(grammar, feature_transforms=(grammar.feature_transforms[0], second),
+                      event_trigger=replace(grammar.event_trigger, feature_id="return_10d"))
+    start = datetime(2026, 1, 1, 9, 15, tzinfo=UTC)
+    values = tuple(float(index) for index in range(12))
+    first_history = FeatureSeries("return_5d", tuple(
+        FeaturePoint(value, start + timedelta(minutes=index)) for index, value in enumerate(values)), "f" * 64)
+    second_history = FeatureSeries("return_10d", tuple(
+        FeaturePoint(value, start + timedelta(minutes=index)) for index, value in enumerate(values)), "e" * 64)
+    redundant = analyze_strategy_redundancy(
+        grammar, (first_history, second_history), decision_at=first_history.points[-1].available_at,
+        correlation_threshold=0.95, minimum_observations=10,
+    )
+    assert redundant.has_invalid_redundancy
+    ledger = BaselineTrialLedger(tmp_path / "redundant.sqlite",
+                                 clock=lambda: start + timedelta(minutes=20))
+    try:
+        suite, _ = ledger.register_candidate(
+            grammar, candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
+            **_admission_kwargs(), **_manifest_kwargs(grammar, redundancy_report=redundant),
+        )
+        with pytest.raises(BaselineRegistrationError, match="invalid redundant momentum filters"):
+            ledger.authorize_outcome_access(suite.semantic_trial_sha256)
+    finally:
+        ledger.close()
 
 
 def test_result_permit_is_ledger_bound_and_hash_chain_detects_tampering(tmp_path):
@@ -190,5 +252,7 @@ def test_result_permit_is_ledger_bound_and_hash_chain_detects_tampering(tmp_path
     audit = BaselineTrialLedger(path, clock=clock)
     try:
         assert not audit.verify_chain()
+        with pytest.raises(BaselineRegistrationError, match="hash chain is invalid"):
+            audit.authorize_outcome_access(permit.semantic_trial_sha256)
     finally:
         audit.close()
