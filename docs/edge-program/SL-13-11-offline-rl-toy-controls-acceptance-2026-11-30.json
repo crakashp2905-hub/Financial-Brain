@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-11",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added a deterministic seeded zero-alpha control whose return innovations are independent of the logged signal.",
+    "Added a seeded known-alpha control whose return contains a configured signal-conditioned component.",
+    "Both datasets are canonical-hash bound and unit tests verify reproducibility, null behavior, positive-effect recovery, and invalid configuration rejection."
+  ],
+  "remaining": [
+    "Controls are synthetic and do not run through the complete offline-RL training/evaluation pipeline.",
+    "No point-in-time market data, realistic costs, or real-market positive/negative controls have been evaluated."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_offline_rl_toy_controls.py -q --basetemp .pytest-sl13-11: 7 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/offline_rl_toy_controls.py tests/test_offline_rl_toy_controls.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/offline_rl_toy_controls.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/offline_rl_toy_controls.py": "c86ee58e1a4ab4f8d9674f18202d1cdec14facceb5d4f31ed19a80177d8fcaa8",
+    "tests/test_offline_rl_toy_controls.py": "20704fe2cd420780efbd2cce65976749441367ad73e70441acb8072a20ab25fa",
+    "docs/research/offline-rl-seeded-toy-controls-v1.md": "8a4d40bd99c3a6882992887d0995bc20dde33470eab43e933fdafab97ea91ffb"
+  },
+  "acceptance": "Synthetic seeded null and known-effect control generators are tested; full offline-RL pipeline integration and empirical market validation remain open."
+}
