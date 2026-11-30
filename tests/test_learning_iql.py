@@ -1,6 +1,11 @@
+from datetime import datetime, timezone
+
 import pytest
 
 from financial_brain.learning.iql import IQLError, IQLTransition, fit_tabular_iql
+from financial_brain.learning.risk_limit_freeze import (
+    RiskLimitConfiguration, start_risk_limit_training,
+)
 
 
 def toy_rows():
@@ -55,3 +60,32 @@ def test_iql_rejects_invalid_transitions_and_nonfinite_targets():
         IQLTransition("s", "A", 1.0, None, False)
     with pytest.raises(IQLError, match="numerical bound"):
         fit_tabular_iql((IQLTransition("s", "A", 1e308, None, True),), iterations=2)
+
+
+def test_iql_report_binds_verified_immutable_risk_limit_snapshot():
+    limits = RiskLimitConfiguration.create({"max_daily_loss_inr": 2500, "max_gross_inr": 100000})
+    state = start_risk_limit_training(
+        training_id="iql-risk-bound", initial_limits=limits,
+        started_at=datetime(2026, 11, 30, 9, tzinfo=timezone.utc),
+    )
+    first = fit_tabular_iql(toy_rows(), risk_limit_training_state=state, iterations=4)
+    second = fit_tabular_iql(toy_rows(), risk_limit_training_state=state, iterations=4)
+    assert first.risk_limit_state_sha256 is not None
+    assert first.risk_limit_state_sha256 == second.risk_limit_state_sha256
+    assert first.report_sha256 == second.report_sha256
+
+
+def test_iql_fails_closed_on_tampered_risk_limit_snapshot():
+    from dataclasses import replace
+
+    from financial_brain.learning.risk_limit_freeze import RiskLimitTrainingState
+
+    limits = RiskLimitConfiguration.create({"max_daily_loss_inr": 2500})
+    state = start_risk_limit_training(
+        training_id="iql-risk-tamper", initial_limits=limits,
+        started_at=datetime(2026, 11, 30, 9, tzinfo=timezone.utc),
+    )
+    tampered = replace(state, initial_limits_sha256="f" * 64)
+    assert isinstance(tampered, RiskLimitTrainingState)
+    with pytest.raises(IQLError, match="risk-limit training state is not valid"):
+        fit_tabular_iql(toy_rows(), risk_limit_training_state=tampered)

@@ -53,6 +53,7 @@ class RiskLimitTrainingEvent:
     approval_sha256: str | None
     previous_event_sha256: str
     event_sha256: str
+    approval: Approval | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,13 +126,16 @@ def record_risk_limits_for_epoch(
     digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
                                        allow_nan=False).encode()).hexdigest()
     event = RiskLimitTrainingEvent(epoch, stamp.isoformat(), previous_hash, current_hash,
-                                   approval_hash, state.last_event_sha256, digest)
+                                   approval_hash, state.last_event_sha256, digest, approval)
     return RiskLimitTrainingState(state.training_id, state.initial_limits_sha256,
                                   state.started_at_utc, state.anchor_sha256, configuration,
                                   (*state.events, event), digest, stamp)
 
 
-def verify_risk_limit_training_state(state: RiskLimitTrainingState) -> bool:
+def verify_risk_limit_training_state(
+    state: RiskLimitTrainingState, *,
+    trusted_actor_public_keys: Mapping[str, bytes] | None = None,
+) -> bool:
     if not isinstance(state, RiskLimitTrainingState):
         raise RiskLimitFreezeError("typed risk-limit training state is required")
     expected_anchor = hashlib.sha256(json.dumps({"training_id": state.training_id,
@@ -162,6 +166,33 @@ def verify_risk_limit_training_state(state: RiskLimitTrainingState) -> bool:
                                              allow_nan=False).encode()).hexdigest()
         if calculated != event.event_sha256:
             raise RiskLimitFreezeError("risk-limit event hash verification failed")
+        changed = event.previous_limits_sha256 != event.current_limits_sha256
+        if changed:
+            approval = event.approval
+            if (approval is None or trusted_actor_public_keys is None
+                    or event.approval_sha256 is None):
+                raise RiskLimitFreezeError("risk-limit change lacks verifiable signed human approval")
+            scope = {"training_id": state.training_id,
+                     "previous_limits_sha256": event.previous_limits_sha256,
+                     "new_limits_sha256": event.current_limits_sha256,
+                     "epoch": event.sequence}
+            try:
+                validate_approval(approval, kind="TRAINING_RISK_LIMIT_CHANGE",
+                                  subject=state.training_id,
+                                  scope_sha256=approval_scope_sha256(scope), now=occurred_at)
+                public_key = trusted_actor_public_keys.get(approval.actor_id)
+                if public_key is None:
+                    raise ApprovalError("approver has no externally trusted public key")
+                verify_approval_signature(approval, public_key=public_key)
+                approval_digest = hashlib.sha256(
+                    approval_signed_payload(approval) + (approval.signature_b64 or "").encode()
+                ).hexdigest()
+                if approval_digest != event.approval_sha256:
+                    raise ApprovalError("approval digest does not match training event")
+            except ApprovalError as exc:
+                raise RiskLimitFreezeError(str(exc)) from exc
+        elif event.approval is not None or event.approval_sha256 is not None:
+            raise RiskLimitFreezeError("unchanged risk-limit epoch must not carry an approval")
         previous_event, previous_limits, previous_time = event.event_sha256, event.current_limits_sha256, occurred_at
     if not state.events:
         if state.current.sha256 != state.initial_limits_sha256 or state.last_event_sha256 != state.anchor_sha256:

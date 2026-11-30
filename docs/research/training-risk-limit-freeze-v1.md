@@ -12,3 +12,11 @@ This is a training-control contract, not a durable storage service or an OMS
 integration. Callers still need to persist the state, consult the configured
 trust roots, and halt on verification failure. An approved change is visible
 and audited; it does not imply that the change is safe or calibrated.
+
+The tabular IQL trainer now accepts an optional frozen risk-limit training state
+and includes its verified chain head and current configuration hash in the
+learner report digest. If the chain includes a limit change, the trainer
+requires the external trusted actor public keys and re-verifies the retained
+signed approval receipt before and after fitting. Reports trained without this
+state remain explicitly unbound to these risk controls. Durable restart and
+production trust-root wiring are still outstanding.

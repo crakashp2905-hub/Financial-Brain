@@ -20137,26 +20137,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/learning/risk_limit_freeze.py snapshots limits at training start and hash-chains every epoch; limit changes require exact human-signed approval verified against trusted public keys.",
-        "src/financial_brain/forward_edge/approvals.py now recognizes TRAINING_RISK_LIMIT_CHANGE and supplies the existing signed approval validation contract.",
-        "tests/test_risk_limit_freeze.py: 4 passed, including unchanged snapshot, exact signed change, missing/wrong/forged approval and chain tampering.",
-        "docs/research/training-risk-limit-freeze-v1.md and docs/edge-program/SL-14-09-training-risk-limit-freeze-acceptance-2026-11-30.json document integration limits."
+        "src/financial_brain/learning/risk_limit_freeze.py retains the signed Approval on each changed-limit event and re-verifies changed epochs against externally trusted Ed25519 keys; absent or invalid trust fails closed.",
+        "src/financial_brain/learning/iql.py accepts a frozen risk-limit training state, verifies it before/after fitting, and binds the verified chain head/current limits digest into the IQL model report digest.",
+        "tests/test_learning_iql.py and tests/test_risk_limit_freeze.py verify report binding, deterministic hash, missing trust-root rejection, signed change acceptance, and tamper rejection.",
+        "docs/research/training-risk-limit-freeze-v1.md and docs/edge-program/SL-14-09-training-risk-limit-freeze-acceptance-2026-11-30.json document the implemented boundary and remaining persistence/restart gaps."
       ],
-      "blocker": "Trainer integration and durable state persistence are absent; runtime wiring to production trust roots and halt/restart behavior remains unverified.",
-      "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "f3549eb6ea7e117d4eea88271b75411860d9b532",
+      "blocker": "The learner now binds signed risk-limit state, but the state is not durably persisted, production trust roots are not wired, and restart/halt recovery is unverified.",
+      "last_audited_at_utc": "2026-11-30T13:29:04Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "python -m pytest tests/test_risk_limit_freeze.py -q --basetemp .pytest-sl14-09: 4 passed.",
-        "python -m ruff check src/financial_brain/learning/risk_limit_freeze.py tests/test_risk_limit_freeze.py src/financial_brain/forward_edge/approvals.py: passed.",
-        "python -m mypy src/financial_brain/learning/risk_limit_freeze.py: passed.",
+        "python -m pytest tests/test_learning_iql.py tests/test_risk_limit_freeze.py -q: 14 passed.",
+        "python -m ruff check src/financial_brain/learning/iql.py src/financial_brain/learning/risk_limit_freeze.py tests/test_learning_iql.py tests/test_risk_limit_freeze.py: passed.",
+        "python -m mypy src/financial_brain/learning/iql.py src/financial_brain/learning/risk_limit_freeze.py: passed.",
         "git diff --check: passed."
       ],
-      "test_result": "tests/test_forward_edge_champion_governance.py::test_champion_change_fails_without_external_custody_or_exact_human_approval; No training-time frozen risk-limit artifact or immutability check.",
-      "artifact_hash": "2f03db4f4c07f6960da22f2417e3a54994132866bffe65100f6b2dfb0c200576",
+      "test_result": "IQL model reports are bound to a verified risk-limit event chain; signed limit changes require external trust roots. Durable storage, production trust-root configuration and restart/halt drills are not established.",
+      "artifact_hash": "d5847dc1aa0fc7230b19c9e85b0814266c87db9a64aa7dc3e111fd639f3a4ade",
       "acceptance_artifacts": [
         {
-          "sha256": "2f03db4f4c07f6960da22f2417e3a54994132866bffe65100f6b2dfb0c200576",
-          "path": "docs/edge-program/SL-14-09-training-risk-limit-freeze-acceptance-2026-11-30.json"
+          "path": "docs/edge-program/SL-14-09-training-risk-limit-freeze-acceptance-2026-11-30.json",
+          "sha256": "d5847dc1aa0fc7230b19c9e85b0814266c87db9a64aa7dc3e111fd639f3a4ade"
         }
       ]
     },
@@ -25957,7 +25957,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T13:21:28Z",
+    "as_of_utc": "2026-11-30T13:29:04Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",

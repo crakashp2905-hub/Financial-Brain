@@ -20,6 +20,7 @@ from financial_brain.learning.risk_limit_freeze import (
     start_risk_limit_training,
     verify_risk_limit_training_state,
 )
+from financial_brain.learning.iql import IQLError, IQLTransition, fit_tabular_iql
 
 
 T0 = datetime(2026, 11, 30, 9, 0, tzinfo=timezone.utc)
@@ -62,7 +63,17 @@ def test_limit_change_requires_exact_signed_human_approval_and_is_hashed():
         trusted_actor_public_keys={"owner-42": public})
     assert state.current == new
     assert state.events[0].approval_sha256 is not None
-    assert verify_risk_limit_training_state(state)
+    assert verify_risk_limit_training_state(state, trusted_actor_public_keys={"owner-42": public})
+    with pytest.raises(RiskLimitFreezeError, match="verifiable signed human approval"):
+        verify_risk_limit_training_state(state)
+    learner_rows = (IQLTransition("s", "A", 1.0, None, True),)
+    learner = fit_tabular_iql(
+        learner_rows, iterations=2, risk_limit_training_state=state,
+        trusted_actor_public_keys={"owner-42": public},
+    )
+    assert learner.risk_limit_state_sha256 is not None
+    with pytest.raises(IQLError, match="risk-limit training state is not valid"):
+        fit_tabular_iql(learner_rows, iterations=2, risk_limit_training_state=state)
 
 
 def test_missing_stale_forged_or_wrong_scope_approval_rejects_change():

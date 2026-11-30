@@ -7,6 +7,10 @@ import math
 from dataclasses import dataclass
 from typing import Mapping
 
+from .risk_limit_freeze import (
+    RiskLimitFreezeError, RiskLimitTrainingState, verify_risk_limit_training_state,
+)
+
 
 class IQLError(ValueError):
     """Invalid IQL dataset, hyperparameters, or extracted action support."""
@@ -44,6 +48,7 @@ class IQLReport:
     report_sha256: str
     research_only: bool = True
     promotion_authorized: bool = False
+    risk_limit_state_sha256: str | None = None
 
 
 def _expectile(values: tuple[float, ...], *, expectile: float, iterations: int = 256) -> float:
@@ -68,7 +73,9 @@ def fit_tabular_iql(rows: tuple[IQLTransition, ...], *, gamma: float = 0.99,
                     expectile: float = 0.7, temperature: float = 3.0,
                     max_advantage_weight: float = 100.0,
                     max_abs_reward: float = 1_000_000.0,
-                    iterations: int = 100) -> IQLReport:
+                    iterations: int = 100,
+                    risk_limit_training_state: RiskLimitTrainingState | None = None,
+                    trusted_actor_public_keys: Mapping[str, bytes] | None = None) -> IQLReport:
     """Fit value/Q estimates and an advantage-weighted policy strictly on logged support."""
     if not isinstance(rows, tuple) or not rows or any(not isinstance(row, IQLTransition) for row in rows):
         raise IQLError("typed nonempty logged transition tuple is required")
@@ -84,6 +91,26 @@ def fit_tabular_iql(rows: tuple[IQLTransition, ...], *, gamma: float = 0.99,
         raise IQLError("maximum absolute reward must be finite and positive")
     if type(iterations) is not int or iterations < 1:
         raise IQLError("iterations must be a positive integer")
+    risk_limit_state_sha256: str | None = None
+    if risk_limit_training_state is not None:
+        try:
+            verify_risk_limit_training_state(
+                risk_limit_training_state,
+                trusted_actor_public_keys=trusted_actor_public_keys,
+            )
+        except RiskLimitFreezeError as exc:
+            raise IQLError(f"risk-limit training state is not valid: {exc}") from exc
+        risk_limit_body = {
+            "training_id": risk_limit_training_state.training_id,
+            "anchor_sha256": risk_limit_training_state.anchor_sha256,
+            "initial_limits_sha256": risk_limit_training_state.initial_limits_sha256,
+            "current_limits_sha256": risk_limit_training_state.current.sha256,
+            "last_event_sha256": risk_limit_training_state.last_event_sha256,
+            "event_count": len(risk_limit_training_state.events),
+        }
+        risk_limit_state_sha256 = hashlib.sha256(json.dumps(
+            risk_limit_body, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode()).hexdigest()
 
     grouped: dict[tuple[str, str], list[IQLTransition]] = {}
     actions_by_state: dict[str, set[str]] = {}
@@ -150,10 +177,20 @@ def fit_tabular_iql(rows: tuple[IQLTransition, ...], *, gamma: float = 0.99,
                                   for state, policy in sorted(probabilities.items())},
         "logged_state_action_count": len(q), "research_only": True,
         "promotion_authorized": False,
+        "risk_limit_state_sha256": risk_limit_state_sha256,
     }
     digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
                                        allow_nan=False).encode()).hexdigest()
-    return IQLReport(q, values, probabilities, len(q), iterations, dataset_hash, digest)
+    if risk_limit_training_state is not None:
+        try:
+            verify_risk_limit_training_state(
+                risk_limit_training_state,
+                trusted_actor_public_keys=trusted_actor_public_keys,
+            )
+        except RiskLimitFreezeError as exc:
+            raise IQLError(f"risk-limit training state changed during fitting: {exc}") from exc
+    return IQLReport(q, values, probabilities, len(q), iterations, dataset_hash, digest,
+                     risk_limit_state_sha256=risk_limit_state_sha256)
 
 
 __all__ = ["IQLReport", "IQLError", "IQLTransition", "fit_tabular_iql"]
