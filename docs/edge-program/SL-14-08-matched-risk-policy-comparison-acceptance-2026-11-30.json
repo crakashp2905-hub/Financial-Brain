@@ -7,22 +7,23 @@
     "Every policy must provide gross return and costs on every identical episode; net returns are compared under shared dataset and cost-model identities.",
     "Reports mean, variance, empirical lower-tail return, downside semivariance, and objective score; malformed or unmatched cohorts are rejected.",
     "Each episode now repeats the frozen cost-model identity, and comparison reports separately hash every gross-return and cost-fraction row actually scored.",
-    "MatchedRiskEpisode snapshots gross-return and cost mappings into immutable read-only copies, so caller dictionary mutation cannot change a constructed episode and direct mutation is rejected."
+    "MatchedRiskEpisode snapshots gross-return and cost mappings into immutable read-only copies, so caller dictionary mutation cannot change a constructed episode and direct mutation is rejected.",
+    "Added verify_matched_risk_policy_report to recompute the report receipt from frozen row hashes, cohort identities, objective parameters and metric values; tampering is rejected."
   ],
   "remaining": [
     "No replay runner supplies or authenticates the cohort/cost-model hashes; realistic Indian transaction cost schedules and market episodes are not connected.",
     "Objective penalties are caller-supplied; multiplicity adjustment, forward evaluation, and promotion gates remain open."
   ],
   "verification": {
-    "pytest": "python -m pytest tests/test_risk_policy_comparison.py -q: 6 passed",
+    "pytest": "python -m pytest tests/test_risk_policy_comparison.py -q: 7 passed",
     "ruff": "python -m ruff check src/financial_brain/learning/risk_policy_comparison.py tests/test_risk_policy_comparison.py: passed",
     "mypy": "python -m mypy src/financial_brain/learning/risk_policy_comparison.py: passed",
     "diff_check": "git diff --check: passed"
   },
   "files_sha256": {
-    "src/financial_brain/learning/risk_policy_comparison.py": "66b9416cf1295ae4c2a21687c6cc3c74e3ee071072adeef0ab8c52ed9ae7b671",
-    "tests/test_risk_policy_comparison.py": "05e7a4b5e92409223070230c3c85cbcc8f0ac7fbec7071776d8d069a487c72b1",
-    "docs/research/matched-risk-policy-comparison-v1.md": "9ec5c970de723e25b6e101bf0ed58284cbfee4738c2c361d47637ccfada2f6f1"
+    "src/financial_brain/learning/risk_policy_comparison.py": "b4a3360c50234de7c3308c72c62ad7d01cb072f97095dd5442efc1fb09dc30dd",
+    "tests/test_risk_policy_comparison.py": "bf6b0cc3aa366fd6e49e5e295ea3bd21c452f903a85f4cf0671690ba30bb3ed0",
+    "docs/research/matched-risk-policy-comparison-v1.md": "300cbd5ca773b5c312a6592a0fa5363a0366e105b796906f4096e5d2d0614abc"
   },
-  "acceptance": "Matched-sample after-cost objective comparison now binds its dataset/cost identities and scored rows, and protects each episode input against post-construction mutation. Authenticated replay inputs and real-data verification remain open."
+  "acceptance": "Matched-sample after-cost objective comparison protects episode rows from mutation and verifies its report digest against frozen input identities, parameters, and metric values. Authenticated replay inputs and real-data verification remain open."
 }

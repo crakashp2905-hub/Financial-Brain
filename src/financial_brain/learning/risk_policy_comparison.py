@@ -50,6 +50,9 @@ class MatchedRiskPolicyReport:
     episode_ids_sha256: str
     scored_returns_sha256: str
     scored_costs_sha256: str
+    tail_probability: float
+    mean_variance_penalty: float
+    downside_penalty: float
     metrics: tuple[RiskPolicyMetric, ...]
     report_sha256: str
     research_only: bool = True
@@ -125,7 +128,8 @@ def compare_matched_risk_policies(*, episodes: tuple[MatchedRiskEpisode, ...],
     ).encode()).hexdigest()
     body = {"schema": "fb.learning.matched_risk_policy_comparison.v1",
             "dataset_sha256": dataset_sha256, "cost_model_sha256": cost_model_sha256,
-            "episode_ids": episode_ids, "scored_returns_sha256": scored_returns_hash,
+            "episode_ids_sha256": ids_hash, "episode_count": len(episodes),
+            "scored_returns_sha256": scored_returns_hash,
             "scored_costs_sha256": scored_costs_hash,
             "tail_probability": tail_probability,
             "mean_variance_penalty": mean_variance_penalty, "downside_penalty": downside_penalty,
@@ -135,8 +139,43 @@ def compare_matched_risk_policies(*, episodes: tuple[MatchedRiskEpisode, ...],
                                        allow_nan=False).encode()).hexdigest()
     return MatchedRiskPolicyReport(dataset_sha256, cost_model_sha256, len(episodes),
                                    ids_hash, scored_returns_hash, scored_costs_hash,
+                                   tail_probability, mean_variance_penalty, downside_penalty,
                                    tuple(metrics), digest)
 
 
+def verify_matched_risk_policy_report(report: MatchedRiskPolicyReport) -> bool:
+    """Verify report integrity against its frozen identities, parameters, and metrics."""
+    if not isinstance(report, MatchedRiskPolicyReport):
+        return False
+    if (type(report.episode_count) is not int or report.episode_count < 20
+            or not isinstance(report.metrics, tuple)
+            or any(not isinstance(row, RiskPolicyMetric) for row in report.metrics)
+            or tuple(row.policy for row in report.metrics) != REQUIRED_RISK_POLICIES):
+        return False
+    body = {
+        "schema": "fb.learning.matched_risk_policy_comparison.v1",
+        "dataset_sha256": report.dataset_sha256,
+        "cost_model_sha256": report.cost_model_sha256,
+        "episode_ids_sha256": report.episode_ids_sha256,
+        "episode_count": report.episode_count,
+        "scored_returns_sha256": report.scored_returns_sha256,
+        "scored_costs_sha256": report.scored_costs_sha256,
+        "tail_probability": report.tail_probability,
+        "mean_variance_penalty": report.mean_variance_penalty,
+        "downside_penalty": report.downside_penalty,
+        "metrics": [{name: getattr(item, name) for name in item.__dataclass_fields__}
+                    for item in report.metrics],
+        "research_only": True,
+        "promotion_authorized": False,
+    }
+    try:
+        digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
+                                          allow_nan=False).encode()).hexdigest()
+    except (TypeError, ValueError):
+        return False
+    return digest == report.report_sha256
+
+
 __all__ = ["MatchedRiskEpisode", "MatchedRiskPolicyReport", "RiskPolicyComparisonError",
-           "RiskPolicyMetric", "REQUIRED_RISK_POLICIES", "compare_matched_risk_policies"]
+           "RiskPolicyMetric", "REQUIRED_RISK_POLICIES", "compare_matched_risk_policies",
+           "verify_matched_risk_policy_report"]

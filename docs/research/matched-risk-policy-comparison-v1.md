@@ -8,6 +8,10 @@ cost-model identity, which is checked against the cohort-level identity. Net
 returns are scored after costs. The report binds the shared dataset hash,
 cost-model hash, episode IDs, all scored gross returns, all scored cost
 fractions, and objective penalties using separate hashes.
+`verify_matched_risk_policy_report` recomputes the report receipt from those
+frozen identities, metric values, and declared objective parameters; it rejects
+tampered metrics, parameters, or scored-input identities. This verifies report
+integrity, not the authenticity of the upstream replay.
 
 This is a descriptive comparison contract, not a replay runner. The caller's
 data and cost-model IDs still need to be supplied by an authenticated historical

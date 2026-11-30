@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import pytest
+from dataclasses import replace
 
 from financial_brain.learning.risk_policy_comparison import (
     REQUIRED_RISK_POLICIES,
     MatchedRiskEpisode,
     RiskPolicyComparisonError,
     compare_matched_risk_policies,
+    verify_matched_risk_policy_report,
 )
 
 
@@ -35,6 +37,7 @@ def test_all_risk_policies_use_identical_episodes_and_after_cost_returns():
     assert mean.cvar_lower_tail_return < mean.mean_net_return
     assert report.research_only and not report.promotion_authorized
     assert len(report.scored_returns_sha256) == len(report.scored_costs_sha256) == 64
+    assert verify_matched_risk_policy_report(report)
 
 
 def test_policy_costs_change_net_metrics_and_cost_model_identity_is_frozen():
@@ -99,3 +102,14 @@ def test_episode_policy_outcomes_are_snapshotted_and_immutable():
     assert row.cost_fractions["MEAN_RETURN"] == pytest.approx(0.001)
     with pytest.raises(TypeError):
         row.gross_returns["MEAN_RETURN"] = 100.0
+
+
+def test_report_verifier_rejects_tampered_metrics_parameters_and_provenance():
+    report = compare_matched_risk_policies(episodes=_cohort(), dataset_sha256="a" * 64,
+                                           cost_model_sha256="b" * 64)
+    changed_metric = replace(report.metrics[0], mean_net_return=999.0)
+    assert not verify_matched_risk_policy_report(replace(
+        report, metrics=(changed_metric, *report.metrics[1:]),
+    ))
+    assert not verify_matched_risk_policy_report(replace(report, tail_probability=.1))
+    assert not verify_matched_risk_policy_report(replace(report, scored_costs_sha256="c" * 64))
