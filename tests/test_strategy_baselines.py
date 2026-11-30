@@ -1,6 +1,7 @@
 import sqlite3
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+import json
 
 import pytest
 
@@ -8,6 +9,7 @@ from financial_brain.research.strategy_baselines import (
     BaselineKind,
     BaselineRegistrationError,
     BaselineTrialLedger,
+    CandidateCostEstimate,
     build_baseline_suite,
 )
 from financial_brain.research.strategy_budget import SearchLimits, StrategyBudgetError
@@ -22,6 +24,22 @@ def _admission_kwargs(**overrides):
         "mutations_for_parent": 0,
         "evaluations_to_date": 0,
         "planned_portfolio_turnover_fraction": 0.25,
+    }
+    values.update(overrides)
+    return values
+
+
+def _manifest_kwargs(**overrides):
+    values = {
+        "raw_researcher_prompt": "Study a point-in-time five-session momentum hypothesis.",
+        "parent_ids": ("parent-trial-1", "parent-trial-2"),
+        "economic_rationale": "Gradual investor response may persist over the preregistered horizon.",
+        "cost_estimate": CandidateCostEstimate(
+            "d" * 64, "e" * 64, "conservative source-bound paper estimate", 100_000.0,
+            (("brokerage", 1.0), ("exchange_transaction", 1.0), ("regulatory", 0.5),
+             ("taxes", 1.0), ("spread", 1.0), ("slippage", 1.0), ("market_impact", 1.0)),
+            8.0,
+        ),
     }
     values.update(overrides)
     return values
@@ -57,8 +75,15 @@ def test_append_only_ledger_requires_registration_before_authorized_result(tmp_p
     try:
         suite, registration_hash = ledger.register_candidate(
             _grammar(), candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
-            **_admission_kwargs(),
+            **_admission_kwargs(), **_manifest_kwargs(),
         )
+        manifest = ledger.read_candidate_manifest(suite.semantic_trial_sha256)
+        assert manifest["raw_researcher_prompt"] == "Study a point-in-time five-session momentum hypothesis."
+        assert manifest["generated_code_sha256"] == "c" * 64
+        assert manifest["generated_ast"] == json.loads(_grammar().canonical_json())
+        assert manifest["parent_ids"] == ["parent-trial-1", "parent-trial-2"]
+        assert manifest["economic_rationale"]
+        assert manifest["cost_estimate"]["cost_schedule_bundle_sha256"] == "d" * 64
         permit = ledger.authorize_outcome_access(suite.semantic_trial_sha256)
         result_event = ledger.record_outcome_result(permit, result_sha256="d" * 64)
 
@@ -69,7 +94,7 @@ def test_append_only_ledger_requires_registration_before_authorized_result(tmp_p
         with pytest.raises(BaselineRegistrationError, match="already registered"):
             ledger.register_candidate(
                 _grammar(), candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
-                **_admission_kwargs(),
+                **_admission_kwargs(), **_manifest_kwargs(),
             )
     finally:
         ledger.close()
@@ -88,7 +113,7 @@ def test_unregistered_or_same_clock_outcome_access_is_rejected(tmp_path):
     try:
         suite, _ = same_time_ledger.register_candidate(
             _grammar(), candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
-            **_admission_kwargs(),
+            **_admission_kwargs(), **_manifest_kwargs(),
         )
         with pytest.raises(BaselineRegistrationError, match="strictly after"):
             same_time_ledger.authorize_outcome_access(suite.semantic_trial_sha256)
@@ -105,10 +130,34 @@ def test_candidate_cannot_enter_preregistered_trial_pool_above_turnover_budget(t
                 _grammar(), candidate_code_sha256="c" * 64,
                 cost_schedule_bundle_sha256="d" * 64,
                 **_admission_kwargs(planned_portfolio_turnover_fraction=0.51),
+                **_manifest_kwargs(),
             )
         assert ledger.verify_chain()
     finally:
         ledger.close()
+
+
+def test_research_manifest_survives_reopen_and_binds_all_requested_fields(tmp_path):
+    path = tmp_path / "manifest.sqlite"
+    ledger = BaselineTrialLedger(path, clock=lambda: datetime(2026, 1, 1, tzinfo=UTC))
+    suite, _ = ledger.register_candidate(
+        _grammar(), candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
+        **_admission_kwargs(), **_manifest_kwargs(),
+    )
+    ledger.close()
+
+    reopened = BaselineTrialLedger(path)
+    try:
+        manifest = reopened.read_candidate_manifest(suite.semantic_trial_sha256)
+        assert manifest["raw_researcher_prompt"]
+        assert manifest["generated_ast"]
+        assert manifest["parent_ids"]
+        assert manifest["generated_code_sha256"] == "c" * 64
+        assert manifest["economic_rationale"]
+        assert manifest["cost_estimate"]
+        assert reopened.verify_chain()
+    finally:
+        reopened.close()
 
 
 def test_result_permit_is_ledger_bound_and_hash_chain_detects_tampering(tmp_path):
@@ -122,7 +171,7 @@ def test_result_permit_is_ledger_bound_and_hash_chain_detects_tampering(tmp_path
     ledger = BaselineTrialLedger(path, clock=clock)
     suite, _ = ledger.register_candidate(
         _grammar(), candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
-        **_admission_kwargs(),
+        **_admission_kwargs(), **_manifest_kwargs(),
     )
     permit = ledger.authorize_outcome_access(suite.semantic_trial_sha256)
     ledger.close()

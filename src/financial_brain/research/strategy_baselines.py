@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import sqlite3
 import uuid
 from dataclasses import dataclass
@@ -20,10 +21,60 @@ from financial_brain.research.strategy_budget import (
 )
 
 GENESIS = "0" * 64
+MAX_RESEARCH_PROMPT_BYTES = 32_768
+MAX_ECONOMIC_RATIONALE_BYTES = 8_192
+MAX_PARENT_IDS = 32
+REQUIRED_COST_COMPONENTS = {
+    "brokerage", "exchange_transaction", "regulatory", "taxes", "spread", "slippage", "market_impact",
+}
 
 
 class BaselineRegistrationError(PermissionError):
     """Registration is missing, duplicated, premature, or the append-only chain is invalid."""
+
+
+@dataclass(frozen=True, slots=True)
+class CandidateCostEstimate:
+    cost_schedule_bundle_sha256: str
+    evidence_sha256: str
+    basis: str
+    round_trip_notional_inr: float
+    components_bps: tuple[tuple[str, float], ...]
+    upper_bound_round_trip_cost_bps: float
+
+    def __post_init__(self) -> None:
+        _sha(self.cost_schedule_bundle_sha256, "cost schedule bundle hash")
+        _sha(self.evidence_sha256, "cost estimate evidence hash")
+        if not isinstance(self.basis, str) or not self.basis.strip():
+            raise BaselineRegistrationError("cost estimate basis is required")
+        if (isinstance(self.round_trip_notional_inr, bool)
+                or not isinstance(self.round_trip_notional_inr, (int, float))
+                or not math.isfinite(self.round_trip_notional_inr) or self.round_trip_notional_inr <= 0):
+            raise BaselineRegistrationError("cost estimate round-trip notional must be finite and positive")
+        if not isinstance(self.components_bps, tuple) or any(
+            not isinstance(row, tuple) or len(row) != 2 or not isinstance(row[0], str)
+            or not row[0].strip() or isinstance(row[1], bool) or not isinstance(row[1], (int, float))
+            or not math.isfinite(row[1]) or row[1] < 0 for row in self.components_bps
+        ):
+            raise BaselineRegistrationError("cost estimate components must be named finite non-negative bps")
+        names = {name for name, _ in self.components_bps}
+        if len(names) != len(self.components_bps) or not REQUIRED_COST_COMPONENTS.issubset(names):
+            raise BaselineRegistrationError("cost estimate must include each named execution cost component")
+        total = self.upper_bound_round_trip_cost_bps
+        if (isinstance(total, bool) or not isinstance(total, (int, float)) or not math.isfinite(total)
+                or total < math.fsum(value for _, value in self.components_bps)):
+            raise BaselineRegistrationError("round-trip cost upper bound must cover all named components")
+
+    def body(self) -> dict[str, object]:
+        return {
+            "schema": "fb.candidate_cost_estimate.v1",
+            "cost_schedule_bundle_sha256": self.cost_schedule_bundle_sha256,
+            "evidence_sha256": self.evidence_sha256,
+            "basis": self.basis,
+            "round_trip_notional_inr": float(self.round_trip_notional_inr),
+            "components_bps": [[name, float(value)] for name, value in self.components_bps],
+            "upper_bound_round_trip_cost_bps": float(self.upper_bound_round_trip_cost_bps),
+        }
 
 
 class BaselineKind(StrEnum):
@@ -221,9 +272,29 @@ class BaselineTrialLedger:
         mutations_for_parent: int,
         evaluations_to_date: int,
         planned_portfolio_turnover_fraction: float,
+        raw_researcher_prompt: str,
+        parent_ids: tuple[str, ...],
+        economic_rationale: str,
+        cost_estimate: CandidateCostEstimate,
     ) -> tuple[BaselineSuite, str]:
         """Persist the complete baseline suite before returning a registration receipt."""
         _sha(candidate_code_sha256, "candidate code hash")
+        if not isinstance(raw_researcher_prompt, str) or not raw_researcher_prompt.strip():
+            raise BaselineRegistrationError("raw researcher prompt is required")
+        if len(raw_researcher_prompt.encode("utf-8")) > MAX_RESEARCH_PROMPT_BYTES:
+            raise BaselineRegistrationError("raw researcher prompt exceeds the append-only manifest limit")
+        if (not isinstance(parent_ids, tuple) or len(parent_ids) > MAX_PARENT_IDS
+                or len(parent_ids) != len(set(parent_ids))
+                or any(not isinstance(value, str) or not value.strip() for value in parent_ids)):
+            raise BaselineRegistrationError("parent IDs must be unique bounded non-empty strings")
+        if not isinstance(economic_rationale, str) or not economic_rationale.strip():
+            raise BaselineRegistrationError("economic rationale is required")
+        if len(economic_rationale.encode("utf-8")) > MAX_ECONOMIC_RATIONALE_BYTES:
+            raise BaselineRegistrationError("economic rationale exceeds the append-only manifest limit")
+        if not isinstance(cost_estimate, CandidateCostEstimate):
+            raise BaselineRegistrationError("candidate registration requires a typed cost estimate")
+        if cost_estimate.cost_schedule_bundle_sha256 != cost_schedule_bundle_sha256:
+            raise BaselineRegistrationError("manifest cost estimate must use the preregistered cost schedule bundle")
         suite = build_baseline_suite(
             grammar, cost_schedule_bundle_sha256=cost_schedule_bundle_sha256,
             search_limits=search_limits, generation_size=generation_size,
@@ -245,15 +316,51 @@ class BaselineTrialLedger:
                 "registered_at": registered_at.isoformat(),
                 "candidate_code_sha256": candidate_code_sha256,
                 "grammar_sha256": grammar.sha256(),
+                "research_manifest": {
+                    "schema": "fb.research_candidate_manifest.v1",
+                    "raw_researcher_prompt": raw_researcher_prompt,
+                    "generated_ast": json.loads(grammar.canonical_json()),
+                    "parent_ids": list(parent_ids),
+                    "generated_code_sha256": candidate_code_sha256,
+                    "economic_rationale": economic_rationale,
+                    "cost_estimate": cost_estimate.body(),
+                },
                 "baseline_suite_sha256": suite.sha256(),
                 "baseline_suite": suite.body(),
             }
+            manifest_body = payload["research_manifest"]
+            payload["research_manifest_sha256"] = hashlib.sha256(
+                json.dumps(manifest_body, sort_keys=True, separators=(",", ":"),
+                           allow_nan=False).encode("utf-8")
+            ).hexdigest()
             event_hash = self._append(trial_id, "TRIAL_REGISTERED", payload)
             self._con.execute("COMMIT")
             return suite, event_hash
         except Exception:
             self._con.execute("ROLLBACK")
             raise
+
+    def read_candidate_manifest(self, semantic_trial_sha256: str) -> dict[str, object]:
+        """Read the immutable registration manifest after verifying its event and content hashes."""
+        _sha(semantic_trial_sha256, "semantic trial identity")
+        if not self.verify_chain():
+            raise BaselineRegistrationError("candidate manifest ledger hash chain is invalid")
+        row = self._con.execute(
+            "SELECT payload_json FROM baseline_trial_events "
+            "WHERE trial_sha256=? AND event_type='TRIAL_REGISTERED'",
+            (semantic_trial_sha256,),
+        ).fetchone()
+        if row is None:
+            raise BaselineRegistrationError("candidate manifest is not present in this ledger")
+        payload = json.loads(row[0])
+        manifest = payload.get("research_manifest")
+        if not isinstance(manifest, dict):
+            raise BaselineRegistrationError("candidate manifest is missing or invalid")
+        digest = hashlib.sha256(json.dumps(manifest, sort_keys=True, separators=(",", ":"),
+                                          allow_nan=False).encode("utf-8")).hexdigest()
+        if digest != payload.get("research_manifest_sha256"):
+            raise BaselineRegistrationError("candidate manifest content hash does not match")
+        return manifest
 
     def authorize_outcome_access(self, semantic_trial_sha256: str) -> OutcomePermit:
         """Create the required pre-return authorization event and receipt."""
