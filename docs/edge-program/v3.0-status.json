@@ -19786,13 +19786,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Bellman module docs state these are math primitives, not market/edge evidence; no model claim or reward report is generated."
+        "src/financial_brain/learning/training_progress.py issues hash-bound optimization-only progress receipts, fixed to OPTIMIZATION_PROGRESS_ONLY with market-performance and promotion booleans false.",
+        "tests/test_training_progress.py: 6 passed, verifying MINIMIZE/MAXIMIZE progress, non-market interpretation, and fail-closed trace validation.",
+        "docs/research/training-progress-claim-boundary-v1.md documents separation from independent market evaluation.",
+        "docs/edge-program/SL-13-15-training-progress-claim-boundary-acceptance-2026-11-30.json records implementation and remaining integration."
       ],
-      "blocker": "Explicitly PENDING future trained learner evaluations.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "Actual learner trainer and authenticated training data are not integrated; independent market-evaluation evidence remains separate.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "83784dd7d38e9375910318bfa9dd41723aa60f5a",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_training_progress.py -q --basetemp .pytest-sl13-15: 6 passed.",
+        "python -m ruff check src/financial_brain/learning/training_progress.py tests/test_training_progress.py: passed.",
+        "python -m mypy src/financial_brain/learning/training_progress.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "48388e4b5d8771ff8a125ea13c24658eb75dc7eb64654f0e0214edd39595deb7",
+      "acceptance_artifacts": [
+        {
+          "sha256": "48388e4b5d8771ff8a125ea13c24658eb75dc7eb64654f0e0214edd39595deb7",
+          "path": "docs/edge-program/SL-13-15-training-progress-claim-boundary-acceptance-2026-11-30.json"
+        }
       ]
     },
     {
