@@ -6789,7 +6789,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/pnl_dashboard.py",
-      "source_sha256": "ba278b0c9371fde4b22cb9f4062e370242d0ab6bbab33dafca39a64e2f0a24a7",
+      "source_sha256": "be691c0c717769ffda962747c5de1d9259ff1de90b20ae48bb036da607dbec98",
       "test_paths": []
     },
     {
@@ -7577,7 +7577,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/trader_dashboard.py",
-      "source_sha256": "21022968e56d523a8903d182730b3990ecb8c44cd8dc55770c50b231ac2f1175",
+      "source_sha256": "0ca8f240fb87e32c31eb5583615ba0b087f91c24ef77df616950b5f383140ee1",
       "test_paths": []
     },
     {

@@ -66,6 +66,9 @@ def test_five_desk_snapshot_exposes_source_freshness_risk_cash_holdings_and_pnl(
     page = destination.read_text(encoding="utf-8")
     assert "Five-desk paper trader dashboard" in page
     assert "OBSERVED_MARKET_DATA" in page and "FIXTURE" in page
+    assert "Observed quotes only — not a trading result" in page
+    assert "Deterministic fixture — software behavior only" in page
+    assert "does not report real broker profit" in page
     assert "physical orders disabled" in page
 
 
@@ -160,6 +163,7 @@ def test_dashboard_reconciles_performance_and_renders_red_alerts_and_immutable_t
         trace=(signal, order), past_snapshot_sha256="d" * 64)
     page = render_trader_dashboard(report, tmp_path / "ops.html").read_text(encoding="utf-8")
     assert "Strategy and desk performance" in page and "PAPER_SHADOW" in page
+    assert "Paper/shadow simulation" in page and "does not report real broker profit" in page
     assert "RED OPERATIONAL ALERTS" in page and "MISSING_EXIT" in page
     assert "Signal → order → fill → exit trace" in page and "d" * 64 in page
     assert len(report["trace"][1]["event_sha256"]) == 64
@@ -169,10 +173,20 @@ def test_dashboard_refuses_unreconciled_performance_and_broken_trace_chain():
     with pytest.raises(TraderDashboardError, match="reconcile"):
         build_trader_dashboard(snapshots=_snapshots(), attribution=(PerformanceAttribution(
             "momentum-v2", "INTRADAY", 125, 20, 100, .01, "PAPER"),))
+    with pytest.raises(TraderDashboardError, match="non-broker claim label"):
+        build_trader_dashboard(snapshots=_snapshots(), attribution=(PerformanceAttribution(
+            "momentum-v2", "INTRADAY", 125, 25, 100, .01, "BROKER_PROFIT"),))
     signal = TraceEvent("s1", "SIGNAL", NOW, "a" * 64)
     bad_order = TraceEvent("o1", "ORDER", NOW + timedelta(seconds=1), "b" * 64, "f" * 64)
     with pytest.raises(TraderDashboardError, match="hash-linked"):
         build_trader_dashboard(snapshots=_snapshots(), trace=(signal, bad_order))
+
+
+def test_dashboard_renderer_rejects_tampered_claim_label(tmp_path):
+    report = build_trader_dashboard(snapshots=_snapshots())
+    report["desks"][0]["source_claim_label"] = "Broker profit"
+    with pytest.raises(TraderDashboardError, match="digest"):
+        render_trader_dashboard(report, tmp_path / "tampered.html")
 
 
 def test_conservative_alerts_report_new_conditions_once_and_never_place_orders(tmp_path):

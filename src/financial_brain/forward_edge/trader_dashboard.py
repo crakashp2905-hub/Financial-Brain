@@ -23,6 +23,22 @@ class ForwardSessionRecords(Protocol):
 DESKS = frozenset({"SWING", "INTRADAY", "OPTIONS", "ETF", "MUTUAL_FUND"})
 SOURCE_MODES = frozenset({"OBSERVED_MARKET_DATA", "FIXTURE", "HISTORICAL", "PAPER", "HYPOTHETICAL"})
 ACTION_STATES = frozenset({"BUY", "SELL_TO_CLOSE", "BUY_TO_COVER", "HOLD", "WATCH", "NO_TRADE", "REJECTED", "UNRESOLVED"})
+PERFORMANCE_EVIDENCE_LABELS = {
+    "HISTORICAL": "Historical backtest/replay",
+    "HISTORICAL_PAPER": "Historical paper simulation (not broker execution)",
+    "PAPER_SHADOW": "Paper/shadow simulation",
+    "LOCAL_PAPER": "Local paper simulation (not broker profit)",
+    "LOCAL_PROSPECTIVE": "Prospective local paper simulation",
+    "INDEPENDENT_FORWARD": "Independently attested forward paper evidence",
+    "INDEPENDENTLY_AUDITABLE_FORWARD": "Independently auditable forward paper evidence",
+}
+SOURCE_CLAIM_LABELS = {
+    "OBSERVED_MARKET_DATA": "Observed quotes only — not a trading result",
+    "FIXTURE": "Deterministic fixture — software behavior only",
+    "HISTORICAL": "Historical replay/backtest — assumption-dependent simulation",
+    "PAPER": "Local paper trading — simulated result, not broker profit",
+    "HYPOTHETICAL": "Hypothetical model output — not executed",
+}
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -239,8 +255,8 @@ class PerformanceAttribution:
         if self.fee_leakage_inr < 0 or not math.isclose(
                 self.gross_pnl_inr - self.fee_leakage_inr, self.net_pnl_inr, abs_tol=0.01):
             raise TraderDashboardError("attribution net P&L must reconcile to gross less fee leakage")
-        if not self.evidence_tier.strip():
-            raise TraderDashboardError("independent evidence tier must be explicit")
+        if self.evidence_tier not in PERFORMANCE_EVIDENCE_LABELS:
+            raise TraderDashboardError("performance evidence tier must use a supported non-broker claim label")
 
 
 @dataclass(frozen=True)
@@ -603,6 +619,7 @@ def build_trader_dashboard(*, snapshots: tuple[DeskDashboardSnapshot, ...],
             "desk": snapshot.desk,
             "as_of": snapshot.as_of.astimezone(timezone.utc).isoformat(),
             "source_mode": snapshot.source_mode,
+            "source_claim_label": SOURCE_CLAIM_LABELS[snapshot.source_mode],
             "source_sha256": snapshot.source_sha256,
             "quote_age_seconds": snapshot.newest_quote_age_seconds,
             "quote_health": snapshot.quote_health,
@@ -659,6 +676,7 @@ def build_trader_dashboard(*, snapshots: tuple[DeskDashboardSnapshot, ...],
             "fee_leakage_inr": row.fee_leakage_inr, "net_pnl_inr": row.net_pnl_inr,
             "risk_adjusted_benchmark_excess": row.risk_adjusted_benchmark_excess,
             "evidence_tier": row.evidence_tier,
+            "evidence_claim_label": PERFORMANCE_EVIDENCE_LABELS[row.evidence_tier],
         } for row in attribution],
         "operational_issues": [{"code": issue.code, "state": issue.state, "detail": issue.detail,
                                 "source_sha256": issue.source_sha256} for issue in operational_issues],
@@ -686,6 +704,13 @@ def render_trader_dashboard(report: dict[str, object], output: Path) -> Path:
     desks = report.get("desks")
     if report.get("schema") != "fb.trader_dashboard_snapshot.v1" or not isinstance(desks, list):
         raise TraderDashboardError("a validated five-desk dashboard snapshot is required")
+    claimed_digest = report.get("snapshot_sha256")
+    digest_body = {key: value for key, value in report.items() if key != "snapshot_sha256"}
+    actual_digest = hashlib.sha256(json.dumps(
+        digest_body, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode()).hexdigest()
+    if claimed_digest != actual_digest:
+        raise TraderDashboardError("dashboard snapshot digest does not match its claim labels and values")
     cards = []
     for row in desks:
         assert isinstance(row, dict)
@@ -697,9 +722,13 @@ def render_trader_dashboard(report: dict[str, object], output: Path) -> Path:
                            + f"{float(item['market_value_inr']):,.2f}; unrealized INR "
                            + f"{float(item['unrealized_pnl_inr']):,.2f}</li>"
                            for item in raw_holdings)
+        expected_claim = SOURCE_CLAIM_LABELS.get(str(row.get("source_mode")))
+        if expected_claim is None or row.get("source_claim_label") != expected_claim:
+            raise TraderDashboardError("desk source claim label conflicts with its source mode")
         cards.append("<section><h2>" + html.escape(str(row["desk"])) + "</h2><p>Source: <b>"
                      + html.escape(str(row["source_mode"])) + "</b> · quote: <b>"
-                     + html.escape(str(row["quote_health"])) + "</b> · risk: <b>"
+                     + html.escape(str(row["quote_health"])) + "</b> · claim: <b>"
+                     + html.escape(expected_claim) + "</b> · risk: <b>"
                      + html.escape(str(row["risk_policy_status"])) + "</b></p><p>Quote age seconds: "
                      + html.escape(str(row["quote_age_seconds"])) + " · free cash INR "
                      + f"{float(row['free_cash_inr']):,.2f}</p><p>Daily net P&amp;L INR "
@@ -772,13 +801,18 @@ def render_trader_dashboard(report: dict[str, object], output: Path) -> Path:
     for row in attribution:
         if not isinstance(row, dict):
             raise TraderDashboardError("performance attribution rows must be objects")
+        tier = str(row.get("evidence_tier", ""))
+        claim = PERFORMANCE_EVIDENCE_LABELS.get(tier)
+        if claim is None or row.get("evidence_claim_label") != claim:
+            raise TraderDashboardError("performance evidence claim label is missing or conflicts with its tier")
         perf_rows.append("<tr>" + "".join("<td>" + html.escape(str(row.get(key, "—"))) + "</td>"
                           for key in ("strategy", "desk", "gross_pnl_inr", "fee_leakage_inr", "net_pnl_inr",
-                                      "risk_adjusted_benchmark_excess", "evidence_tier")) + "</tr>")
+                                      "risk_adjusted_benchmark_excess", "evidence_tier"))
+                          + "<td>" + html.escape(claim) + "</td></tr>")
     performance_panel = ("<section><h2>Strategy and desk performance (INR)</h2><table><thead><tr>"
                          + "".join("<th>" + label + "</th>" for label in ("Strategy", "Desk", "Gross P&amp;L",
-                             "Fee leakage", "Net P&amp;L", "Risk-adjusted benchmark excess", "Evidence tier"))
-                         + "</tr></thead><tbody>" + ("".join(perf_rows) or "<tr><td colspan='7'>NO ATTRIBUTION EVIDENCE</td></tr>")
+                             "Fee leakage", "Net P&amp;L", "Risk-adjusted benchmark excess", "Evidence tier", "Claim meaning"))
+                         + "</tr></thead><tbody>" + ("".join(perf_rows) or "<tr><td colspan='8'>NO ATTRIBUTION EVIDENCE</td></tr>")
                          + "</tbody></table></section>")
     issues = report.get("operational_issues")
     if not isinstance(issues, list):
@@ -831,7 +865,9 @@ def render_trader_dashboard(report: dict[str, object], output: Path) -> Path:
             "<title>Financial Brain trader dashboard</title><style>body{font:15px system-ui;max-width:1300px;margin:2rem auto;padding:0 1rem;background:#f5f7fa;color:#18212b}"
             "main{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem}section{background:#fff;padding:1rem;border:1px solid #d8dee6;border-radius:10px}"
             "code{font-size:11px;overflow-wrap:anywhere}h1{margin-bottom:.2rem}.banner{font-weight:bold;padding:.8rem;background:#f2e7c8}.red{color:#9b1010;background:#ffe4e4}</style><h1>Five-desk paper trader dashboard</h1>"
-            f"<p class='banner'>Global risk status: {html.escape(str(report['global_risk_status']))} · physical orders disabled</p><main>"
+            f"<p class='banner'>Global risk status: {html.escape(str(report['global_risk_status']))} · physical orders disabled</p>"
+            "<p><strong>Evidence guide:</strong> forecasts are predictions, backtests are historical simulations, and local paper P&amp;L is simulated. "
+            "This dashboard does not report real broker profit; that requires independently reconciled broker statements.</p><main>"
             + forecast_panel + risk_panel + decision_panel + performance_panel + hypothesis_panel + issue_panel + alert_panel + trace_panel + "".join(cards) + "</main><p>Snapshot SHA-256: <code>"
             + html.escape(str(report["snapshot_sha256"])) + "</code></p></html>")
     target = Path(output)

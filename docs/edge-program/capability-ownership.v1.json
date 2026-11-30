@@ -420,10 +420,11 @@
       "owner_symbol": "render_cockpit",
       "implementations": [
         "src/financial_brain/forward_edge/pnl_dashboard.py",
+        "src/financial_brain/forward_edge/trader_dashboard.py",
         "src/financial_brain/forward_edge/order_blotter.py",
         "src/financial_brain/forward_edge/session_timeline.py"
       ],
-      "boundary": "Forward-edge trader cockpit projections; no broker control surface."
+      "boundary": "Forward-edge trader cockpit projections derive public claim labels from evidence classes, distinguish historical/replay forecasts and local paper simulation from broker profit, verify dashboard snapshot digests, and provide no broker control surface."
     },
     {
       "id": "cli_output",
