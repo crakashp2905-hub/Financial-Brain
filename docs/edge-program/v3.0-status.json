@@ -20137,28 +20137,29 @@
       "id": "SL-14-09",
       "text": "Forbid risk limit changes during model training unless separately approved and hashed.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "src/financial_brain/learning/risk_limit_freeze.py::RiskLimitTrainingStateStore writes append-only SQLite snapshots with a hash chain, immutable update/delete triggers, restart restoration, and signature re-verification.",
-        "src/financial_brain/learning/iql.py binds the verified risk-limit state hash into each IQL report and verifies the state before and after fitting; approved changes require trusted Ed25519 public keys.",
-        "tests/test_risk_limit_freeze.py and tests/test_learning_iql.py verify signed limit changes, tamper rejection, immutable persistence, restart restoration, trust-root enforcement, and resumed IQL report binding.",
-        "docs/research/training-risk-limit-freeze-v1.md and docs/edge-program/SL-14-09-training-risk-limit-freeze-acceptance-2026-11-30.json record scope and remaining mandatory-entrypoint/deployment gaps."
+        "src/financial_brain/learning/iql.py::fit_tabular_iql refuses to fit without a verified risk-limit state and binds its chain digest into the learner report before/after fitting.",
+        "src/financial_brain/learning/constrained_mdp.py::fit_constrained_tabular_iql requires the same state, identifies the active limit field, and rejects any training row whose limit differs from the frozen configuration; both report levels bind the same digest.",
+        "src/financial_brain/learning/risk_limit_freeze.py records immutable hash-chained epochs; any changed configuration requires separately signed Ed25519 approval scoped to training ID, previous/new hashes, and epoch. The SQLite store restores and re-verifies the signed state after restart.",
+        "tests/test_learning_iql.py and tests/test_constrained_mdp.py verify missing-state rejection, fixed limit binding and row mismatch rejection; tests/test_risk_limit_freeze.py covers signature scope, tampering, durable restart and trust-root checks.",
+        "docs/research/training-risk-limit-freeze-v1.md and docs/edge-program/SL-14-09-training-risk-limit-freeze-acceptance-2026-11-30.json (SHA-256 f436be00bb434b138992dcb38afa185429e7b79a6546b428977e644105f5b3bd) document behavior and caller-managed trust-root limitation."
       ],
-      "blocker": "Risk-limit snapshot persistence and IQL integration now exist, but the control is not mandatory across every trainer and production trust roots are not wired.",
-      "last_audited_at_utc": "2026-11-30T13:34:11Z",
-      "commit": "d01a78cdc335c3b42d5dc1a277f05fa1f972b6e4",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T14:26:49Z",
+      "commit": "f9fd78c73f3dcbe1332680891c4ccda60357776b",
       "test_evidence": [
-        "python -m pytest tests/test_learning_iql.py tests/test_risk_limit_freeze.py -q: 15 passed.",
-        "python -m ruff check src/financial_brain/learning/iql.py src/financial_brain/learning/risk_limit_freeze.py tests/test_learning_iql.py tests/test_risk_limit_freeze.py: passed.",
-        "python -m mypy src/financial_brain/learning/iql.py src/financial_brain/learning/risk_limit_freeze.py: passed.",
+        "python -m pytest tests/test_learning_iql.py tests/test_risk_limit_freeze.py tests/test_constrained_mdp.py -q: 25 passed.",
+        "python -m ruff check src/financial_brain/learning/iql.py src/financial_brain/learning/constrained_mdp.py src/financial_brain/learning/risk_limit_freeze.py tests/test_learning_iql.py tests/test_constrained_mdp.py tests/test_risk_limit_freeze.py: passed.",
+        "python -m mypy src/financial_brain/learning/iql.py src/financial_brain/learning/constrained_mdp.py src/financial_brain/learning/risk_limit_freeze.py: passed.",
         "git diff --check: passed."
       ],
-      "test_result": "An approved risk-limit change survives process restart only as an immutable signed/hash-verified state; resumed IQL revalidates trusted signatures and binds the chain in its report. Other trainer paths remain outside the mandatory control.",
-      "artifact_hash": "ab6be8578bd3e61b07bd0761f42ecd69004147a65d75d0b4fd8cbc2915ad43cb",
+      "test_result": "Every repository trainer that accepts or adjusts policy risk limits requires a verified frozen training state. Changes need a valid signed and hash-bound approval, and constrained training rows cannot silently use another limit. Approval trust keys are supplied by the caller; no model profitability claim is made.",
+      "artifact_hash": "f436be00bb434b138992dcb38afa185429e7b79a6546b428977e644105f5b3bd",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-14-09-training-risk-limit-freeze-acceptance-2026-11-30.json",
-          "sha256": "ab6be8578bd3e61b07bd0761f42ecd69004147a65d75d0b4fd8cbc2915ad43cb"
+          "sha256": "f436be00bb434b138992dcb38afa185429e7b79a6546b428977e644105f5b3bd"
         }
       ]
     },
@@ -25959,7 +25960,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T14:06:48Z",
+    "as_of_utc": "2026-11-30T14:26:49Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27162,13 +27163,13 @@
     ],
     "audited_count": 1198,
     "status_counts": {
-      "COMPLETE": 198,
-      "PARTIAL": 989,
+      "COMPLETE": 199,
+      "PARTIAL": 988,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "UNASSESSED": 180
     },
-    "verified_complete_count": 198,
+    "verified_complete_count": 199,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -27396,13 +27397,20 @@
       "docs/edge-program/SL-14-06-terminal-ruin-acceptance-2026-11-30.json",
       "docs/research/financial-episode-terminal-v1.md",
       "src/financial_brain/learning/episode_terminal.py",
-      "tests/test_forward_edge_session_runner.py"
+      "tests/test_forward_edge_session_runner.py",
+      "docs/edge-program/SL-14-09-training-risk-limit-freeze-acceptance-2026-11-30.json",
+      "docs/research/training-risk-limit-freeze-v1.md",
+      "src/financial_brain/learning/iql.py",
+      "src/financial_brain/learning/constrained_mdp.py",
+      "src/financial_brain/learning/risk_limit_freeze.py",
+      "tests/test_learning_iql.py",
+      "tests/test_constrained_mdp.py"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items assessed; 198 COMPLETE, 989 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED."
+    "evidence_update": "Current snapshot: 1198 of 1378 items assessed; 199 COMPLETE, 988 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED."
   },
   "counts_by_status": {
-    "COMPLETE": 198,
-    "PARTIAL": 989,
+    "COMPLETE": 199,
+    "PARTIAL": 988,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "UNASSESSED": 180
