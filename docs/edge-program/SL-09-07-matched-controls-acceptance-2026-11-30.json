@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-07",
+  "assessment": "COMPLETE",
+  "feature_commit": "538e7fcaa08852c07facd15264ad0fc4242917f7",
+  "delivered": [
+    "Added a cost-reconciled candidate comparison against random-book, time-shifted-signal, sector-neutral, and equal-turnover controls on identical chronological periods.",
+    "The random-book contract requires at least 200 null draws, an identical eligible-universe hash, equal book size and measured turnover, and a candidate statistic above the empirical 95th percentile.",
+    "Time-shifted signals bind a positive frozen lag; sector-neutral controls bind a point-in-time sector map; equal-turnover controls enforce observed turnover equality.",
+    "Paired net excess intervals, minimum-sample inconclusive states, and hash-bound return/control provenance make the report reproducible. Comparative passage is not a profitability or execution claim."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_strategy_controls.py",
+    "result": "4 passed in 2.87s",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_controls.py tests/test_strategy_controls.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_controls.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests verify required control suite, random-book q95 rejection, equal-turnover and net cost accounting, matched period enforcement, inconclusive short samples, and report hashes."
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_controls.py": "5b421b40bbafb61e393e80d79ae8ce9dac3dbeabaedad0a63d0c0d0fffba71f3",
+    "tests/test_strategy_controls.py": "9d8ceaca06b115d19ad7ac72d6032bc272f30d101c6d9bc9efcd95ae4c85df07",
+    "docs/research/strategy-matched-controls-v1.md": "825d4a75d88404431f85f4e008296e151c2fc289c58b4ae7b2ef8f96f2829b9e"
+  },
+  "remaining": []
+}
