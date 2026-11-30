@@ -24,6 +24,10 @@ from financial_brain.research.strategy_preregistration import (
     ProtectedBacktestPermit,
     ProtectedBacktestSpec,
 )
+from financial_brain.research.strategy_hypothesis_audit import (
+    HypothesisTestabilityReport,
+    TestabilityStatus,
+)
 
 GENESIS = "0" * 64
 MAX_RESEARCH_PROMPT_BYTES = 32_768
@@ -286,6 +290,7 @@ class BaselineTrialLedger:
         cost_estimate: CandidateCostEstimate,
         redundancy_report: StrategyRedundancyReport,
         backtest_spec: ProtectedBacktestSpec,
+        hypothesis_testability: HypothesisTestabilityReport,
     ) -> tuple[BaselineSuite, str]:
         """Persist the complete baseline suite before returning a registration receipt."""
         _sha(candidate_code_sha256, "candidate code hash")
@@ -314,6 +319,12 @@ class BaselineTrialLedger:
                 or backtest_spec.grammar_sha256 != grammar.sha256()
                 or backtest_spec.cost_schedule_bundle_sha256 != cost_schedule_bundle_sha256):
             raise BaselineRegistrationError("protected backtest spec must bind exact DSL, semantic trial and costs")
+        if (not isinstance(hypothesis_testability, HypothesisTestabilityReport)
+                or not hypothesis_testability.verify_hash()
+                or hypothesis_testability.semantic_trial_sha256 != semantic_strategy_sha256(grammar)
+                or hypothesis_testability.dataset_manifest_sha256 != backtest_spec.dataset_manifest_sha256
+                or hypothesis_testability.specification.hypothesis_id != grammar.candidate_hypothesis_id):
+            raise BaselineRegistrationError("candidate requires a hash-bound testability audit for its primary hypothesis")
         suite = build_baseline_suite(
             grammar, cost_schedule_bundle_sha256=cost_schedule_bundle_sha256,
             search_limits=search_limits, generation_size=generation_size,
@@ -352,6 +363,8 @@ class BaselineTrialLedger:
                     "redundancy_report_sha256": redundancy_report.report_sha256,
                     "protected_backtest_spec": backtest_spec.body(),
                     "protected_backtest_spec_sha256": backtest_spec.sha256(),
+                    "hypothesis_testability_report": hypothesis_testability.body(),
+                    "hypothesis_testability_sha256": hypothesis_testability.report_sha256,
                 },
                 "baseline_suite_sha256": suite.sha256(),
                 "baseline_suite": suite.body(),
@@ -404,6 +417,14 @@ class BaselineTrialLedger:
         ).encode("utf-8")).hexdigest()
         if backtest_digest != manifest.get("protected_backtest_spec_sha256"):
             raise BaselineRegistrationError("protected backtest specification hash does not match")
+        testability = manifest.get("hypothesis_testability_report")
+        if not isinstance(testability, dict):
+            raise BaselineRegistrationError("hypothesis testability audit is missing")
+        testability_digest = hashlib.sha256(json.dumps(
+            testability, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")).hexdigest()
+        if testability_digest != manifest.get("hypothesis_testability_sha256"):
+            raise BaselineRegistrationError("hypothesis testability report hash does not match")
         return manifest
 
     def authorize_protected_backtest(self, semantic_trial_sha256: str) -> ProtectedBacktestPermit:
@@ -438,6 +459,17 @@ class BaselineTrialLedger:
                 raise BaselineRegistrationError("candidate feature-history redundancy coverage is incomplete")
             if redundancy.get("redundant_filter_pairs"):
                 raise BaselineRegistrationError("candidate contains invalid redundant momentum filters")
+            hypothesis_audit = manifest.get("hypothesis_testability_report", {})
+            hypothesis_audit_sha = manifest.get("hypothesis_testability_sha256")
+            if not isinstance(hypothesis_audit, dict) or not isinstance(hypothesis_audit_sha, str):
+                raise BaselineRegistrationError("candidate hypothesis testability audit is missing")
+            actual_hypothesis_audit_sha = hashlib.sha256(json.dumps(
+                hypothesis_audit, sort_keys=True, separators=(",", ":"), allow_nan=False,
+            ).encode()).hexdigest()
+            if actual_hypothesis_audit_sha != hypothesis_audit_sha:
+                raise BaselineRegistrationError("candidate hypothesis testability hash does not match")
+            if hypothesis_audit.get("status") != TestabilityStatus.TESTABLE.value:
+                raise BaselineRegistrationError("candidate hypothesis is NOT_TESTABLE with current evidence")
             existing_backtest = self._con.execute(
                 "SELECT 1 FROM baseline_trial_events "
                 "WHERE trial_sha256=? AND event_type='PROTECTED_BACKTEST_AUTHORIZED'",

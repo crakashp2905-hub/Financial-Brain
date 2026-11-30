@@ -1,6 +1,6 @@
 import sqlite3
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 import json
 
 import pytest
@@ -17,6 +17,13 @@ from financial_brain.research.strategy_redundancy import FeatureSeries, analyze_
 from financial_brain.research.strategy_interpreter import FeaturePoint
 from financial_brain.research.strategy_preregistration import ProtectedBacktestSpec
 from financial_brain.research.strategy_identity import semantic_strategy_sha256
+from financial_brain.research.strategy_hypothesis_audit import (
+    HypothesisTestabilitySpec,
+    MarketDataAssetEvidence,
+    RequiredMarketData,
+    TestabilityStatus as AuditStatus,
+    audit_hypothesis_testability,
+)
 from test_strategy_grammar import _grammar
 
 
@@ -43,6 +50,21 @@ def _manifest_kwargs(grammar=None, **overrides):
         candidate, (series,), decision_at=series.points[-1].available_at,
         correlation_threshold=0.95, minimum_observations=3,
     )
+    required_data = RequiredMarketData(
+        "daily-price", "NSE", "cash-equity-eod", ("open", "high", "low", "close", "volume"),
+        "1d", date(2026, 1, 1), date(2026, 12, 31), 0.9,
+    )
+    testability_spec = HypothesisTestabilitySpec(
+        candidate.candidate_hypothesis_id, "NSE", (required_data,), False,
+    )
+    data_asset = MarketDataAssetEvidence(
+        "test-eod", "NSE", "cash-equity-eod", ("open", "high", "low", "close", "volume"),
+        "1d", date(2026, 1, 1), date(2026, 12, 31), 1.0, "b" * 64, True,
+    )
+    testability = audit_hypothesis_testability(
+        candidate, testability_spec, dataset_manifest_sha256="a" * 64,
+        data_assets=(data_asset,),
+    )
     values = {
         "raw_researcher_prompt": "Study a point-in-time five-session momentum hypothesis.",
         "parent_ids": ("parent-trial-1", "parent-trial-2"),
@@ -60,6 +82,7 @@ def _manifest_kwargs(grammar=None, **overrides):
             datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 12, 31, tzinfo=UTC),
             20261130, ("net_return", "max_drawdown", "turnover"),
         ),
+        "hypothesis_testability": testability,
     }
     values.update(overrides)
     return values
@@ -106,6 +129,7 @@ def test_append_only_ledger_requires_registration_before_authorized_result(tmp_p
         assert manifest["economic_rationale"]
         assert manifest["cost_estimate"]["cost_schedule_bundle_sha256"] == "d" * 64
         assert manifest["redundancy_report"]["effective_idea_count"] == 1
+        assert manifest["hypothesis_testability_report"]["status"] == "TESTABLE"
         ledger.authorize_protected_backtest(suite.semantic_trial_sha256)
         permit = ledger.authorize_outcome_access(suite.semantic_trial_sha256)
         result_event = ledger.record_outcome_result(permit, result_sha256="d" * 64)
@@ -198,6 +222,28 @@ def test_outcome_access_fails_closed_when_redundancy_report_is_incomplete(tmp_pa
             **_admission_kwargs(), **_manifest_kwargs(grammar, redundancy_report=incomplete),
         )
         with pytest.raises(BaselineRegistrationError, match="coverage is incomplete"):
+            ledger.authorize_protected_backtest(suite.semantic_trial_sha256)
+    finally:
+        ledger.close()
+
+
+def test_protected_backtest_is_blocked_when_primary_hypothesis_is_not_testable(tmp_path):
+    grammar = _grammar()
+    good = _manifest_kwargs(grammar)["hypothesis_testability"]
+    assert good.status is AuditStatus.TESTABLE
+    unavailable = audit_hypothesis_testability(
+        grammar, good.specification, dataset_manifest_sha256="a" * 64, data_assets=(),
+    )
+    assert unavailable.status is AuditStatus.NOT_TESTABLE
+    start = datetime(2026, 1, 1, 9, 15, tzinfo=UTC)
+    ledger = BaselineTrialLedger(tmp_path / "unavailable.sqlite",
+                                 clock=lambda: start + timedelta(minutes=30))
+    try:
+        suite, _ = ledger.register_candidate(
+            grammar, candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
+            **_admission_kwargs(), **_manifest_kwargs(grammar, hypothesis_testability=unavailable),
+        )
+        with pytest.raises(BaselineRegistrationError, match="hypothesis is NOT_TESTABLE"):
             ledger.authorize_protected_backtest(suite.semantic_trial_sha256)
     finally:
         ledger.close()
