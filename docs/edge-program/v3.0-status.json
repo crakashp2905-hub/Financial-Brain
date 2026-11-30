@@ -18126,15 +18126,25 @@
       "id": "SL-10-08",
       "text": "Make a thresholded forecast-to-trade baseline with cash and all risk gates before RL can claim incremental value.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Trade admissibility, execution feasibility and costed economics gates support candidate-to-paper admission; not integrated with a thresholded forecast-to-trade baseline that applies every risk gate before RL evaluation."
+        "Thresholded forecast paper policy defaults to cash and requires a full typed TRADE admissibility receipt with positive net economics, cohort binding, no risk reasons, and no broker authorization before shared-stepper evaluation.",
+        "Acceptance artifact: docs/edge-program/SL-10-08-risk-gated-forecast-baseline-acceptance-2026-11-30.json"
       ],
-      "blocker": "No end-to-end threshold baseline uses the complete risk stack.",
-      "last_audited_at_utc": "2026-11-24T18:34:00Z",
-      "commit": "f86c6beb",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T04:33:43Z",
+      "commit": "5e57c2ad630a9b232bbf70fa73785ade3d6bb420",
       "test_evidence": [
-        "Source audit of forecasting nulls, walk-forward calibration, ensemble comparison, trade-admissibility and champion/trial governance; no baseline-wave integration test found."
+        "python -m pytest -q tests/test_learning_baselines.py: 5 passed in 3.01s",
+        "Ruff, mypy, and git diff --check passed"
+      ],
+      "test_result": "Thresholded forecast paper policy defaults to cash and requires a full typed TRADE admissibility receipt with positive net economics, cohort binding, no risk reasons, and no broker authorization before shared-stepper evaluation.",
+      "artifact_hash": "05a47a448de797b461ed5d4f125ee525c695cf43cebee7a39eabbce82e69bfd3",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-10-08-risk-gated-forecast-baseline-acceptance-2026-11-30.json",
+          "sha256": "05a47a448de797b461ed5d4f125ee525c695cf43cebee7a39eabbce82e69bfd3"
+        }
       ]
     },
     {
@@ -24926,7 +24936,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T04:30:14Z",
+    "as_of_utc": "2026-11-30T04:33:43Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -26129,13 +26139,13 @@
     ],
     "audited_count": 1198,
     "status_counts": {
-      "COMPLETE": 168,
+      "COMPLETE": 169,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 1019,
+      "PARTIAL": 1018,
       "UNASSESSED": 180
     },
-    "verified_complete_count": 168,
+    "verified_complete_count": 169,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -26334,11 +26344,11 @@
       "docs/edge-program/SL-09-04-family-search-budget-acceptance-2026-11-30.json",
       "docs/research/strategy-family-search-budget-v1.md"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 168 COMPLETE, 1019 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-10-07 now provides a unified but dimension-separated confidence/calibration/net-P&L report."
+    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 169 COMPLETE, 1018 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-10-08 now has a risk-gated threshold forecast paper baseline that defaults to cash."
   },
   "counts_by_status": {
-    "COMPLETE": 168,
-    "PARTIAL": 1019,
+    "COMPLETE": 169,
+    "PARTIAL": 1018,
     "UNASSESSED": 180,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4
