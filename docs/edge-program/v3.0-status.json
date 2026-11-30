@@ -19506,13 +19506,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Trajectory rows carry terminal state and reward fields; no n-step training sequence respects session/contract settlement, fees and outstanding inventory in a market environment."
+        "src/financial_brain/learning/n_step.py builds discounted n-step rewards with fees deducted once, explicit session/contract/episode/risk termination, and terminal liquidation requirements for outstanding positions.",
+        "tests/test_learning_n_step.py verifies hand-computed n-step targets, fee accounting, no terminal bootstrap, early session termination, unresolved open-position failure, and sequence integrity: 8 passed.",
+        "docs/research/economic-n-step-targets-v1.md documents accounting source and integration limits.",
+        "docs/edge-program/SL-13-05-economic-n-step-target-acceptance-2026-11-30.json records verified implementation and open integration."
       ],
-      "blocker": "Market episode simulator absent.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "The target builder is not connected to canonical paper accounting, effective-dated contract/session events, or the rights-eligible market replay pipeline.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "21974f740c9824b8da1a265db791e680b1b2e29f",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_learning_n_step.py -q --basetemp .pytest-sl13-05-recheck: 8 passed.",
+        "python -m ruff check src/financial_brain/learning/n_step.py tests/test_learning_n_step.py: passed.",
+        "python -m mypy src/financial_brain/learning/n_step.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "53134072d1d1290dd18fe99ec804ede38dd41230bd8d4262541927155f4eaefd",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-13-05-economic-n-step-target-acceptance-2026-11-30.json",
+          "sha256": "53134072d1d1290dd18fe99ec804ede38dd41230bd8d4262541927155f4eaefd"
+        }
       ]
     },
     {
