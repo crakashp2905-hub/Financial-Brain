@@ -9,6 +9,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from financial_brain.research.strategy_grammar import EconomicHypothesisCategory, StrategyGrammar
+from financial_brain.research.strategy_source_families import resolve_source_family
 
 
 class IdeaProposalError(ValueError):
@@ -257,7 +258,7 @@ class IdeaProposal:
 
 
 def validate_idea_proposal(proposal: IdeaProposal, grammar: StrategyGrammar) -> None:
-    """Require the idea's mechanism, return source and falsifier to agree with the typed DSL."""
+    """Require DSL consistency and a registered source family for every declared input."""
     if not isinstance(proposal, IdeaProposal) or not isinstance(grammar, StrategyGrammar):
         raise IdeaProposalError("proposal validation requires typed idea and strategy grammar")
     hypothesis = next((row for row in grammar.economic_hypotheses
@@ -276,6 +277,11 @@ def validate_idea_proposal(proposal: IdeaProposal, grammar: StrategyGrammar) -> 
     declared = {row.feature_id for row in proposal.feature_availability}
     if not required_inputs.issubset(declared):
         raise IdeaProposalError("proposal omits availability for a raw DSL feature input")
+    try:
+        for feature in proposal.feature_availability:
+            resolve_source_family(feature.source_family)
+    except ValueError as exc:
+        raise IdeaProposalError(f"proposal has unregistered feature source family: {exc}") from exc
     if proposal.estimated_capacity.forecast_horizon_bars != grammar.forecast_horizon_bars:
         raise IdeaProposalError("capacity estimate horizon differs from the DSL forecast horizon")
     candidate_material = next(row for row in proposal.proposal_materials
