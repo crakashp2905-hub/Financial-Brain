@@ -1915,7 +1915,7 @@ An item is DONE only with: `(1) source code or explicit documented decision, (2)
 - [ ] **SL-12-15** Implement target-network/replay math with numerically stable losses and checkpoint loading tests.
 - [ ] **SL-12-16** Implement random-label, random-policy and zero-edge market fixtures; any fabricated improvement fails algorithm admission.
 - [ ] **SL-12-17** Keep offline RL policy in research/shadow until approved by independent OOS and forward economic gates.
-- [ ] **SL-12-18** Document failure: offline observation data alone cannot determine outcomes of arbitrary new trading actions with fidelity.
+- [x] **SL-12-18** Document failure: offline observation data alone cannot determine outcomes of arbitrary new trading actions with fidelity.
 
 **Wave acceptance:** No offline agent can deploy unsupported actions or claim tested policy improvement without valid environment/OPE assumptions.
 
