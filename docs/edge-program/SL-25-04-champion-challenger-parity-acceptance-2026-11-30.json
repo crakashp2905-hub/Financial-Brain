@@ -1,0 +1,44 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-25-04",
+  "title": "Run challenger and champion on same eligible market snapshots with identical capital, costs and refusal rules.",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T19:16:49.650411Z",
+  "verification_commit": "b6d7f9b0",
+  "acceptance": [
+    "Every strategy P&L record carries SHA-256 identities for its source ledger, cost schedule, market snapshot and refusal-rule configuration.",
+    "For each session, champion and every challenger must share the same market snapshot digest and refusal-rule digest.",
+    "The complete frozen challenger family must appear on every expected session; allocated capital must match per session.",
+    "One cost-schedule digest and one refusal-rule digest must remain frozen across the comparison cohort.",
+    "Report output and report hash expose session-to-snapshot mapping plus cohort refusal-rule and cost-schedule identities."
+  ],
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_forward_edge_champion_challenger.py tests/test_forward_edge_familywise.py",
+      "exit_code": 0,
+      "result": "11 passed, including mismatched per-session market snapshot, cost schedule and refusal-rule rejection."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/forward_edge/champion_challenger.py tests/test_forward_edge_champion_challenger.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/forward_edge/champion_challenger.py tests/test_forward_edge_champion_challenger.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/champion_challenger.py": "d6e1d1cec343c98e065c1592c3b8f540a17729e863bf222839b0679c7eb0919c",
+    "tests/test_forward_edge_champion_challenger.py": "3900d920db1be17a16dc4d93f62f8f23e1565c56f9b91c2ce16fdd4265c75733",
+    "docs/research/champion-challenger-parity-v2.md": "e8b9e5e84244aead6ee56dbea7ee3019bff5de7f8d168d25fac056326bed68a4"
+  },
+  "limitations": [
+    "Hashes prove identity consistency only; the comparison API does not verify their source custody or recompute them from actual market/evaluator inputs.",
+    "Shared eligible-snapshot production and refusal decisions are not yet wired to a trusted prospective runner.",
+    "The report is evidence for evaluation and never grants promotion authority."
+  ],
+  "research_note": "docs/research/champion-challenger-parity-v2.md"
+}
