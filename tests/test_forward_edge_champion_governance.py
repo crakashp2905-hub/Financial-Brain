@@ -10,6 +10,7 @@ from financial_brain.forward_edge.champion_governance import (
     ChampionGovernanceError,
     ChampionGovernanceStore,
     ChampionPolicy,
+    FinancialSafetySnapshot,
 )
 from financial_brain.forward_edge.custody import Receipt, TrustRoot, receipt_message
 from financial_brain.execution.oms.broker import PaperBroker
@@ -165,6 +166,56 @@ def test_staged_rollback_waits_for_every_paper_order_resolution_and_never_change
     assert not complete.entries_allowed and not complete.live_enabled
     assert complete.live_release_sha256 == state.live_release_sha256 == "f" * 64
     assert store.events()[-1]["evidence_manifest_sha256"] == "b" * 64
+    store.close()
+
+
+@pytest.mark.parametrize(("pnl", "drawdown", "expected"), [
+    (-1000.0, 0.0, "DAILY_LOSS_LIMIT"),
+    (0.0, 2000.0, "DRAWDOWN_LIMIT"),
+])
+def test_financial_hard_limit_snapshot_automatically_demotes_and_binds_evidence(
+        tmp_path, pnl, drawdown, expected):
+    store = ChampionGovernanceStore(tmp_path / "financial-limit.sqlite3")
+    # The immutable safe policy has larger limits than the current champion. Rollback
+    # must never increase automated exposure ceilings, even while restoring its model.
+    safe = ChampionPolicy("safe", "a" * 64, 0.02, 0.30)
+    store.initialize(safe, now=NOW)
+    receipt, roots = _trust()
+    candidate = ChampionPolicy("candidate", "d" * 64, 0.01, 0.10)
+    store.change_paper_champion(
+        transition_id="lower-risk-champion", policy=candidate, transition_type="DOWNGRADE",
+        reason="reduce approved exposure", strategy_approval=_approval(
+            "STRATEGY_ENROLLMENT", candidate.strategy_id, candidate.digest()),
+        capital_approval=_approval("CAPITAL", candidate.strategy_id, candidate.digest()),
+        evidence_manifest_sha256=MANIFEST, decision_at=NOW,
+        earliest_entry_at=NOW + timedelta(minutes=5), receipt=receipt, trust_roots=roots,
+        now=NOW + timedelta(minutes=10))
+    snapshot = FinancialSafetySnapshot("f" * 64, pnl, 1000.0, drawdown, 2000.0)
+    assert snapshot.breach_trigger == expected
+    state = store.automatic_rollback(
+        transition_id="loss-limit-rollback", trigger=expected, now=NOW + timedelta(minutes=11),
+        active_order_count=0, unknown_order_count=0, financial_snapshot=snapshot)
+    assert state.execution_mode == "SAFE_HOLD"
+    assert not state.entries_allowed
+    assert state.policy.strategy_id == safe.strategy_id
+    assert state.policy.max_risk_fraction == candidate.max_risk_fraction
+    assert state.policy.capital_fraction == candidate.capital_fraction
+    assert store.events()[-1]["evidence_manifest_sha256"] == "f" * 64
+    store.close()
+
+
+def test_financial_rollback_rejects_nonbreach_or_unbound_snapshot(tmp_path):
+    store = ChampionGovernanceStore(tmp_path / "financial-limit-reject.sqlite3")
+    store.initialize(ChampionPolicy("safe", "a" * 64, 0.01, 0.10), now=NOW)
+    no_breach = FinancialSafetySnapshot("f" * 64, -999.0, 1000.0, 0.0, 2000.0)
+    with pytest.raises(ChampionGovernanceError, match="matching breached"):
+        store.automatic_rollback(
+            transition_id="no-breach", trigger="DAILY_LOSS_LIMIT", now=NOW + timedelta(minutes=1),
+            active_order_count=0, unknown_order_count=0, financial_snapshot=no_breach)
+    with pytest.raises(ChampionGovernanceError, match="matching breached"):
+        store.automatic_rollback(
+            transition_id="missing-snapshot", trigger="DRAWDOWN_LIMIT", now=NOW + timedelta(minutes=1),
+            active_order_count=0, unknown_order_count=0)
     store.close()
 
 

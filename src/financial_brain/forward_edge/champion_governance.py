@@ -34,6 +34,7 @@ class PaperRollbackOMS(Protocol):
 
 
 AUTO_ROLLBACK_TRIGGERS = frozenset({"DRIFT", "OUTAGE", "ACCOUNTING_MISMATCH", "MANUAL_PAUSE"})
+FINANCIAL_ROLLBACK_TRIGGERS = frozenset({"DAILY_LOSS_LIMIT", "DRAWDOWN_LIMIT"})
 CHANGE_TYPES = frozenset({"PROMOTION", "DOWNGRADE", "HUMAN_EXCEPTION"})
 TERMINAL_ORDER_STATES = frozenset({
     "CANCELED", "CANCELLED", "FILLED", "REJECTED", "REJECTED_RISK", "EXPIRED", "NOT_FOUND",
@@ -82,6 +83,38 @@ class ChampionState:
     rollback_phase: str = "SAFE_HOLD"
     pending_cancel_order_ids: tuple[str, ...] = ()
     live_release_sha256: str = ZERO_SHA256
+
+
+@dataclass(frozen=True)
+class FinancialSafetySnapshot:
+    """A source-bound paper-account loss snapshot evaluated against frozen hard limits."""
+
+    snapshot_sha256: str
+    session_net_pnl_inr: float
+    session_loss_limit_inr: float
+    peak_to_valley_drawdown_inr: float
+    drawdown_limit_inr: float
+
+    def __post_init__(self) -> None:
+        if (len(self.snapshot_sha256) != 64
+                or any(char not in "0123456789abcdef" for char in self.snapshot_sha256)):
+            raise ChampionGovernanceError("financial snapshot needs a lowercase evidence SHA-256")
+        values = (self.session_net_pnl_inr, self.session_loss_limit_inr,
+                  self.peak_to_valley_drawdown_inr, self.drawdown_limit_inr)
+        if any(not math.isfinite(value) for value in values):
+            raise ChampionGovernanceError("financial snapshot values must be finite")
+        if self.session_loss_limit_inr <= 0 or self.drawdown_limit_inr <= 0:
+            raise ChampionGovernanceError("financial hard limits must be positive")
+        if self.peak_to_valley_drawdown_inr < 0:
+            raise ChampionGovernanceError("drawdown cannot be negative")
+
+    @property
+    def breach_trigger(self) -> str | None:
+        if self.session_net_pnl_inr <= -self.session_loss_limit_inr:
+            return "DAILY_LOSS_LIMIT"
+        if self.peak_to_valley_drawdown_inr >= self.drawdown_limit_inr:
+            return "DRAWDOWN_LIMIT"
+        return None
 
 
 def _canonical(value: object) -> str:
@@ -264,14 +297,20 @@ class ChampionGovernanceStore:
     def automatic_rollback(self, *, transition_id: str, trigger: str, now: datetime,
                            active_order_count: int, unknown_order_count: int,
                            active_paper_order_ids: tuple[str, ...] = (),
-                           unknown_paper_order_ids: tuple[str, ...] = ()) -> ChampionState:
+                           unknown_paper_order_ids: tuple[str, ...] = (),
+                           financial_snapshot: FinancialSafetySnapshot | None = None) -> ChampionState:
         """Enter SAFE_HOLD and durably stage cancellation/reconciliation of paper orders.
 
         This writes no broker cancellation. Callers must later append a verified OMS
         resolution for every requested paper order before a new paper champion is allowed.
         """
-        if trigger not in AUTO_ROLLBACK_TRIGGERS:
+        if trigger not in AUTO_ROLLBACK_TRIGGERS | FINANCIAL_ROLLBACK_TRIGGERS:
             raise ChampionGovernanceError("unsupported automatic rollback trigger")
+        if trigger in FINANCIAL_ROLLBACK_TRIGGERS:
+            if financial_snapshot is None or financial_snapshot.breach_trigger != trigger:
+                raise ChampionGovernanceError("financial rollback requires a matching breached hard-limit snapshot")
+        elif financial_snapshot is not None:
+            raise ChampionGovernanceError("financial snapshot is only valid for a financial hard-limit trigger")
         ids = active_paper_order_ids + unknown_paper_order_ids
         if (len(ids) != len(set(ids)) or any(not isinstance(value, str) or not value.strip() for value in ids)
                 or active_order_count != len(ids) or unknown_order_count != len(unknown_paper_order_ids)):
@@ -283,6 +322,13 @@ class ChampionGovernanceStore:
         if row is None:
             raise ChampionGovernanceError("safe rollback policy is not initialized")
         safe_policy = ChampionPolicy(**json.loads(row[0]))
+        # A rollback can restore a safer model, but its automated transition may never
+        # raise either exposure ceiling relative to the currently approved champion.
+        safe_policy = ChampionPolicy(
+            safe_policy.strategy_id, safe_policy.model_sha256,
+            min(safe_policy.max_risk_fraction, current.policy.max_risk_fraction),
+            min(safe_policy.capital_fraction, current.policy.capital_fraction),
+        )
         resolutions = {order_id: "CANCEL_REQUESTED" for order_id in active_paper_order_ids}
         resolutions.update({order_id: "UNKNOWN" for order_id in unknown_paper_order_ids})
         phase = "CANCEL_PENDING" if ids else "COMPLETE"
@@ -290,7 +336,9 @@ class ChampionGovernanceStore:
                             trigger=trigger, actor_id="system:safety-monitor", actor_type="system",
                             new_policy=safe_policy, execution_mode="SAFE_HOLD", entries_allowed=False,
                             approval_sha256=None, custody_status=None,
-                            evidence_manifest_sha256=None, active_order_count=active_order_count,
+                            evidence_manifest_sha256=(financial_snapshot.snapshot_sha256
+                                                      if financial_snapshot else None),
+                            active_order_count=active_order_count,
                             unknown_order_count=unknown_order_count, now=now,
                             rollback_phase=phase, cancel_resolutions=resolutions)
 
