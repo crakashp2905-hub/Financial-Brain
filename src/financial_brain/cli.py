@@ -9,7 +9,7 @@ import argparse
 import hashlib
 import json
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from .config import load
@@ -2031,6 +2031,70 @@ def cmd_costs_calc(args) -> int:
     return 0
 
 
+def cmd_champion_governance_init(args: argparse.Namespace) -> int:
+    """Initialize the immutable emergency safe policy; this cannot enable entries."""
+    from pathlib import Path
+    from dataclasses import asdict
+
+    from .forward_edge.champion_governance import (
+        ChampionGovernanceError,
+        ChampionGovernanceStore,
+        ChampionPolicy,
+    )
+
+    path = Path(args.safe_policy_file)
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        expected = {"schema", "strategy_id", "model_sha256", "max_risk_fraction",
+                    "capital_fraction", "live_release_sha256"}
+        if not isinstance(payload, dict) or set(payload) != expected:
+            raise ValueError("safe policy JSON fields or schema are invalid")
+        if payload["schema"] != "fb.champion-safe-policy.v1":
+            raise ValueError("unsupported safe policy schema")
+        policy = ChampionPolicy(payload["strategy_id"], payload["model_sha256"],
+                                payload["max_risk_fraction"], payload["capital_fraction"])
+        store = ChampionGovernanceStore(Path(args.db))
+        try:
+            state = store.initialize(policy, now=datetime.now(timezone.utc),
+                                     live_release_sha256=payload["live_release_sha256"])
+            events = store.events()
+            print(json.dumps({"state": asdict(state), "transition_count": len(events),
+                              "event_sha256": state.event_sha256}, indent=2, default=str))
+        finally:
+            store.close()
+        return 0
+    except (OSError, json.JSONDecodeError, TypeError, ValueError, ChampionGovernanceError) as exc:
+        print(f"champion governance initialization failed: {exc}", file=sys.stderr)
+        return 2
+
+
+def cmd_champion_governance_status(args: argparse.Namespace) -> int:
+    """Verify the champion governance chain and show its current fail-safe state."""
+    from pathlib import Path
+    from dataclasses import asdict
+
+    from .forward_edge.champion_governance import ChampionGovernanceError, ChampionGovernanceStore
+
+    path = Path(args.db)
+    if not path.is_file():
+        print("champion governance database does not exist", file=sys.stderr)
+        return 2
+    store = ChampionGovernanceStore(path)
+    try:
+        state = store.state()
+        events = store.events()
+        print(json.dumps({"state": asdict(state), "transition_count": len(events),
+                          "event_sha256": state.event_sha256,
+                          "pending_cancel_order_ids": state.pending_cancel_order_ids},
+                         indent=2, default=str))
+        return 0
+    except (ChampionGovernanceError, ValueError) as exc:
+        print(f"champion governance status failed: {exc}", file=sys.stderr)
+        return 2
+    finally:
+        store.close()
+
+
 def cmd_paper_intraday(args) -> int:
     """Intraday paper trading: live from Kite quotes, a replay of a past day, or the evidence so far."""
     import logging
@@ -2082,10 +2146,31 @@ def cmd_paper_intraday(args) -> int:
                 print(json.dumps({"status": "operational_authorization_blocked",
                                   "reason": f"cannot load trusted actor keys: {exc}"}))
                 return 2
-        out = IR.run_live(n=args.names, data_permission=permission, operational_plan=operational_plan,
-                          operational_approval_path=(Path(args.operational_approval_db)
-                                                     if args.operational_approval_db else None),
-                          operational_actor_keys=actor_keys)
+        governance = None
+        if args.champion_governance_db:
+            from .forward_edge.champion_governance import ChampionGovernanceStore
+
+            governance_path = Path(args.champion_governance_db)
+            if not governance_path.is_file():
+                print(json.dumps({"status": "champion_governance_blocked",
+                                  "reason": "initialized champion governance database does not exist"}))
+                return 2
+            governance = ChampionGovernanceStore(governance_path)
+            try:
+                governance.state()
+            except ValueError as exc:
+                governance.close()
+                print(json.dumps({"status": "champion_governance_blocked", "reason": str(exc)}))
+                return 2
+        try:
+            out = IR.run_live(n=args.names, data_permission=permission, operational_plan=operational_plan,
+                              operational_approval_path=(Path(args.operational_approval_db)
+                                                         if args.operational_approval_db else None),
+                              operational_actor_keys=actor_keys,
+                              champion_governance_store=governance)
+        finally:
+            if governance is not None:
+                governance.close()
     print(out)
     return 0
 
@@ -3625,7 +3710,21 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--operational-approval-db", help="signed operational approval receipt database")
     g.add_argument("--operational-actor-keys-file",
                    help="trusted actor public keys as JSON {actor_id: base64_ed25519_public_key}")
+    g.add_argument("--champion-governance-db",
+                   help="initialized ChampionGovernanceStore DB; financial loss/drawdown latches demote to SAFE_HOLD")
     g.set_defaults(fn=cmd_paper_intraday)
+
+    g = sub.add_parser("champion-governance", help="read-only champion governance status and safe initialization")
+    governance_sub = g.add_subparsers(dest="champion_governance_action", required=True)
+    initialize_governance = governance_sub.add_parser(
+        "init", help="initialize the immutable safe policy in SAFE_HOLD")
+    initialize_governance.add_argument("--db", required=True, help="champion governance SQLite path")
+    initialize_governance.add_argument("--safe-policy-file", required=True,
+        help="JSON with strategy_id, model_sha256, max_risk_fraction, capital_fraction and live_release_sha256")
+    initialize_governance.set_defaults(fn=cmd_champion_governance_init)
+    governance_status = governance_sub.add_parser("status", help="verify and print the current governance state")
+    governance_status.add_argument("--db", required=True, help="champion governance SQLite path")
+    governance_status.set_defaults(fn=cmd_champion_governance_status)
 
     g = sub.add_parser("paper-compare", help="read-only exact-day live/replay reconciliation")
     g.add_argument("--start", help="first session, YYYY-MM-DD")

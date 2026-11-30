@@ -26,6 +26,8 @@ fills at the sampled price, not the exact trigger: stops are realistically *wors
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass, field
 from datetime import datetime, time
 from typing import Callable
@@ -162,6 +164,10 @@ class DayEngine:
         self.half_spread = half_spread or {"mega": 2.0, "large": 4.0, "mid": 8.0, "small": 20.0}
         self.quotes: dict[str, tuple[float, float, datetime]] = {}  # symbol -> bid, ask, observation time
         self.last: dict[str, float] = {}            # symbol -> latest price, for the market's move since the open
+        self.last_at: dict[str, datetime] = {}
+        self.peak_session_pnl_inr = 0.0
+        self.financial_safety_snapshot: dict | None = None
+        self.financial_breach_trigger: str | None = None
         self.daily_up: bool | None = None           # set by the runner from the previous close; context only
         self.market: dict[str, dict] = {}           # symbol -> {"vwap", "depth_buy", "depth_sell"}: execution context
 
@@ -195,6 +201,7 @@ class DayEngine:
             return []
         s.day_hi, s.day_lo = max(s.day_hi, price), min(s.day_lo, price)
         self.last[symbol] = price
+        self.last_at[symbol] = ts
         changed = []
         for t in [t for t in self.trades if t.is_open and t.symbol == symbol]:
             why = self._exit_reason(t, price, ts)
@@ -220,24 +227,57 @@ class DayEngine:
             return
         closed = [trade for trade in self.trades if not trade.is_open]
         realized = sum(trade.net_pnl for trade in closed)
-        if self.max_daily_loss_inr is not None and realized <= -self.max_daily_loss_inr:
-            self.entries_halted_reason = "APPROVED_DAILY_LOSS_LIMIT"
-            self.entries_enabled = False
+        unrealized = 0.0
+        marked_positions: list[dict[str, object]] = []
+        marks_complete = True
+        for trade in self.trades:
+            if not trade.is_open:
+                continue
+            mark = self.last.get(trade.symbol)
+            mark_at = self.last_at.get(trade.symbol)
+            quote = self.quotes.get(trade.symbol)
+            if mark is None or mark_at is None or (self.require_observed_quote and quote is None):
+                marks_complete = False
+                continue
+            sign = 1 if trade.side == "long" else -1
+            estimated_exit_cost = self.costs.round_trip(
+                turnover=trade.entry_px * trade.qty, segment=Segment.INTRADAY,
+                bucket=trade.bucket, include_impact=False)["total"]
+            position_pnl = sign * (mark - trade.entry_px) * trade.qty - estimated_exit_cost
+            unrealized += position_pnl
+            marked_positions.append({
+                "trade_id": trade.trade_id, "symbol": trade.symbol, "side": trade.side,
+                "quantity": trade.qty, "entry_price": trade.entry_px, "mark_price": mark,
+                "mark_at": mark_at.isoformat(), "estimated_exit_cost_inr": estimated_exit_cost,
+                "unrealized_net_pnl_inr": position_pnl,
+                "quote_observed_at": quote[2].isoformat() if quote else None,
+            })
+        session_pnl = realized + unrealized
+        self.peak_session_pnl_inr = max(self.peak_session_pnl_inr, session_pnl)
+        drawdown = max(0.0, self.peak_session_pnl_inr - session_pnl)
+        snapshot_body = {
+            "schema": "fb.intraday-financial-safety-snapshot.v1", "day": self.day,
+            "timestamp_timezone": "Asia/Kolkata",
+            "daily_loss_limit_inr": self.max_daily_loss_inr,
+            "drawdown_limit_inr": self.max_drawdown_inr,
+            "realized_net_pnl_inr": realized, "unrealized_net_pnl_inr": unrealized,
+            "session_net_pnl_inr": session_pnl, "peak_session_pnl_inr": self.peak_session_pnl_inr,
+            "peak_to_valley_drawdown_inr": drawdown, "marks_complete": marks_complete,
+            "closed_trade_ids": sorted(trade.trade_id for trade in closed),
+            "marked_positions": sorted(marked_positions, key=lambda row: str(row["trade_id"])),
+        }
+        snapshot_sha256 = hashlib.sha256(json.dumps(
+            snapshot_body, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+        self.financial_safety_snapshot = {**snapshot_body, "snapshot_sha256": snapshot_sha256}
+        if not marks_complete:
             return
-        if self.max_drawdown_inr is not None:
-            unrealized = 0.0
-            for trade in self.trades:
-                if not trade.is_open or trade.symbol not in self.last:
-                    continue
-                mark = self.last[trade.symbol]
-                sign = 1 if trade.side == "long" else -1
-                estimated_exit_cost = self.costs.round_trip(
-                    turnover=trade.entry_px * trade.qty, segment=Segment.INTRADAY,
-                    bucket=trade.bucket, include_impact=False)["total"]
-                unrealized += sign * (mark - trade.entry_px) * trade.qty - estimated_exit_cost
-            if realized + unrealized <= -self.max_drawdown_inr:
-                self.entries_halted_reason = "APPROVED_DRAWDOWN_LIMIT"
-                self.entries_enabled = False
+        if self.max_daily_loss_inr is not None and session_pnl <= -self.max_daily_loss_inr:
+            self.financial_breach_trigger = "DAILY_LOSS_LIMIT"
+        elif self.max_drawdown_inr is not None and drawdown >= self.max_drawdown_inr:
+            self.financial_breach_trigger = "DRAWDOWN_LIMIT"
+        if self.financial_breach_trigger is not None:
+            self.entries_halted_reason = f"APPROVED_{self.financial_breach_trigger}"
+            self.entries_enabled = False
 
     def halt_entries(self, reason: str) -> None:
         """Disable new entries while continuing to monitor and close existing positions."""

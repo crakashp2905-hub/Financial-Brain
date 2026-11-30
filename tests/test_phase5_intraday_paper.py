@@ -122,6 +122,24 @@ def test_daily_loss_latch_blocks_later_entries_after_stop_loss():
     assert stopped.exit_reason == "stop" and stopped.net_pnl < -1.0
     assert e.entries_halted_reason == "APPROVED_DAILY_LOSS_LIMIT"
     assert e.on_price("Y", at(9, 42), 101.5) == []
+    assert e.financial_breach_trigger == "DAILY_LOSS_LIMIT"
+    assert e.financial_safety_snapshot["marks_complete"] is True
+    assert len(e.financial_safety_snapshot["snapshot_sha256"]) == 64
+
+
+def test_marked_open_position_drawdown_latches_and_hashes_current_mark_evidence():
+    e = I.DayEngine("2026-10-06", strategies=("ORB",), require_observed_quote=True,
+                    max_daily_loss_inr=50, max_drawdown_inr=50)
+    e.add_symbol("X", 100.0)
+    e.set_opening("X", open_px=100.0, or_hi=101.0, or_lo=99.0)
+    opened = e.on_price("X", at(9, 40), 101.5, bid=101.45, ask=101.55)[0]
+    e.on_price("X", at(9, 41), 102.0, bid=101.95, ask=102.05)
+    assert opened.is_open
+    e.on_price("X", at(9, 42), 101.6, bid=101.55, ask=101.65)
+    assert e.financial_breach_trigger == "DRAWDOWN_LIMIT"
+    assert e.financial_safety_snapshot["peak_to_valley_drawdown_inr"] >= 50
+    assert e.financial_safety_snapshot["marked_positions"][0]["trade_id"] == opened.trade_id
+    assert e.entries_halted_reason == "APPROVED_DRAWDOWN_LIMIT"
 
 
 def test_explicit_entry_halt_still_allows_existing_position_to_exit():

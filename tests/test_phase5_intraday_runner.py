@@ -164,6 +164,10 @@ def setup(monkeypatch, tmp_path):
             kwargs["operational_plan"] = plan
         else:
             plan = kwargs["operational_plan"]
+        if kwargs.get("champion_governance_store") is not None:
+            plan = replace(plan, max_loss_per_trade_inr=100,
+                           max_daily_loss_inr=100, max_drawdown_inr=200)
+            kwargs["operational_plan"] = plan
         approval_path = selected_path.with_name(f"{selected_path.stem}-operational-approvals.sqlite")
         store = ApprovalReceiptStore(approval_path, trusted_actor_keys={"test-intraday-owner": public_key})
         try:
@@ -196,7 +200,6 @@ def test_live_kite_runner_blocks_missing_permission_before_quote_request(monkeyp
 
 
 def test_live_kite_runner_requires_signed_ops_plan_before_creating_ledger_or_requesting_quotes(monkeypatch, tmp_path):
-    from financial_brain.forward_edge.data_permissions import DataPermission
 
     monkeypatch.setattr(R, "universe", lambda n=200: [{"tradingsymbol": "X", "adv": 5e9}])
     permission = DataPermission.from_dict({"source_id": "KITE_CONNECT_READ_ONLY", "use": "PAPER_SIMULATION",
@@ -220,6 +223,76 @@ def test_a_live_day_opens_on_the_breakout_takes_the_target_and_writes_the_ledger
     rows = con.execute("SELECT strategy, side, exit_reason, mode FROM trades").fetchall()
     assert ("ORB", "long", "target", "live") in rows
     assert (setup / "reports" / "2026-10-06-live.md").exists()
+
+
+def test_live_loss_breach_demotes_initialized_champion_store_to_safe_hold(setup):
+    import base64
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from financial_brain.forward_edge.approvals import Approval
+    from financial_brain.forward_edge.champion_governance import (
+        ChampionGovernanceStore, ChampionPolicy,
+    )
+    from financial_brain.forward_edge.custody import Receipt, TrustRoot, receipt_message
+    now = datetime(2026, 11, 17, 9, 10, tzinfo=R.IST)
+    clock = Clock(now)
+    path = setup / "governed-live.duckdb"
+
+    private = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+    public = private.public_key().public_bytes(serialization.Encoding.Raw,
+                                               serialization.PublicFormat.Raw)
+    root = TrustRoot("timestamp-provider", "key-1", base64.b64encode(public).decode())
+    manifest = "d" * 64
+    decision_at = now - timedelta(minutes=10)
+    anchored_at = now - timedelta(minutes=9)
+    receipt = Receipt("timestamp-provider", "key-1", manifest, anchored_at,
+                      base64.b64encode(private.sign(receipt_message(
+                          "timestamp-provider", "key-1", manifest, anchored_at))).decode())
+    governance = ChampionGovernanceStore(setup / "champion.sqlite")
+    safe = ChampionPolicy("safe", "a" * 64, 0.02, 0.2)
+    governance.initialize(safe, now=now - timedelta(minutes=20))
+    candidate = ChampionPolicy("test-intraday", "e" * 64, 0.01, 0.1)
+    strategy_approval = Approval("STRATEGY_ENROLLMENT", candidate.strategy_id,
+        candidate.digest(), "test-owner", "human", now - timedelta(minutes=2),
+        now + timedelta(hours=1))
+    capital_approval = Approval("CAPITAL", candidate.strategy_id, candidate.digest(),
+        "test-owner", "human", now - timedelta(minutes=2), now + timedelta(hours=1))
+    governance.change_paper_champion(
+        transition_id="approve-live-champion", policy=candidate, transition_type="PROMOTION",
+        reason="test exact approved paper strategy", strategy_approval=strategy_approval,
+        capital_approval=capital_approval, evidence_manifest_sha256=manifest,
+        decision_at=decision_at, earliest_entry_at=datetime.combine(now.date(), R.OPEN, R.IST), receipt=receipt,
+        trust_roots={("timestamp-provider", "key-1"): root}, now=now)
+
+    def loss_quotes(symbols, _kind):
+        minute = clock.t.hour * 60 + clock.t.minute
+        price = 100.0 if minute < 570 else 100.5 if minute < 580 else 101.6 if minute == 580 else 98.8
+        high = 101.0 if minute < 570 else max(101.0, price)
+        return {symbol: {
+            "last_price": price,
+            "last_trade_time": clock.t.strftime("%Y-%m-%d %H:%M:%S"),
+            "depth": {"buy": [{"price": price - 0.05, "quantity": 10_000}],
+                      "sell": [{"price": price + 0.05, "quantity": 10_000}]},
+            "ohlc": {"open": 100.0, "high": high, "low": 99.0, "close": price},
+        } for symbol in symbols}
+
+    try:
+        result = R.run_live(quote_fn=loss_quotes, now_fn=clock.now, sleep_fn=clock.sleep,
+                            path=path, n=1, poll=300,
+                            champion_governance_store=governance)
+        assert result["status"] == "complete", result
+        rollback = result["champion_governance_rollback"]
+        assert rollback["status"] == "SAFE_HOLD"
+        assert governance.state().execution_mode == "SAFE_HOLD"
+        assert not governance.state().entries_allowed
+        assert governance.events()[-1]["trigger"] == "DAILY_LOSS_LIMIT"
+        assert governance.events()[-1]["evidence_manifest_sha256"] == rollback["snapshot_sha256"]
+        trade = R.ledger(path).execute(
+            "SELECT exit_reason, net_pnl FROM trades WHERE mode='live'").fetchone()
+        assert trade[0] == "stop" and trade[1] < -100
+    finally:
+        governance.close()
 
 
 def test_live_view_tracks_open_then_closed_trades_without_a_database_reader(setup):

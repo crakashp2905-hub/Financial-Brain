@@ -176,6 +176,51 @@ def _authorize_legacy_live(plan, *, expected: dict[str, str], approval_path: Pat
             "capital_source_sha256": result.capital_source_sha256}
 
 
+def apply_champion_financial_breach(governance, *, plan_id: str, trigger: str,
+                                    snapshot: dict, data_permission_sha256: str,
+                                    now: datetime):
+    """Persist a loss/drawdown breach from the live paper engine into champion SAFE_HOLD."""
+    from ..forward_edge.champion_governance import (
+        ChampionGovernanceError,
+        FinancialSafetySnapshot,
+    )
+
+    if trigger not in {"DAILY_LOSS_LIMIT", "DRAWDOWN_LIMIT"}:
+        raise ValueError("unsupported paper financial safety trigger")
+    if not isinstance(snapshot, dict) or snapshot.get("marks_complete") is not True:
+        raise ValueError("financial rollback requires a complete marked paper-account snapshot")
+    if (not isinstance(data_permission_sha256, str) or len(data_permission_sha256) != 64
+            or any(char not in "0123456789abcdef" for char in data_permission_sha256)):
+        raise ValueError("financial rollback requires a bound data-permission digest")
+    try:
+        snapshot_digest = hashlib.sha256(json.dumps({
+            "engine_snapshot_sha256": snapshot["snapshot_sha256"],
+            "data_permission_sha256": data_permission_sha256,
+        }, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+        evidence = FinancialSafetySnapshot(
+            snapshot_sha256=snapshot_digest,
+            session_net_pnl_inr=float(snapshot["session_net_pnl_inr"]),
+            session_loss_limit_inr=float(snapshot["daily_loss_limit_inr"]),
+            peak_to_valley_drawdown_inr=float(snapshot["peak_to_valley_drawdown_inr"]),
+            drawdown_limit_inr=float(snapshot["drawdown_limit_inr"]),
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("paper financial safety snapshot is malformed") from exc
+    if evidence.breach_trigger != trigger:
+        raise ValueError("paper financial safety snapshot does not prove its trigger")
+    transition_id = "paper-financial-breach-" + hashlib.sha256(
+        f"{plan_id}|{trigger}|{evidence.snapshot_sha256}".encode("utf-8")).hexdigest()[:32]
+    for event in governance.events():
+        if event.get("transition_id") == transition_id:
+            if (event.get("trigger") != trigger
+                    or event.get("evidence_manifest_sha256") != evidence.snapshot_sha256):
+                raise ChampionGovernanceError("financial rollback transition ID conflicts with prior evidence")
+            return governance.state()
+    return governance.automatic_rollback(
+        transition_id=transition_id, trigger=trigger, now=now,
+        active_order_count=0, unknown_order_count=0, financial_snapshot=evidence)
+
+
 def ledger(path: Path = LEDGER):
     path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(path))
@@ -314,7 +359,8 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
              token_fn=None, daily_fn=None, strategies=I.STRATEGIES,
              rules: dict[str, I.StrategyRule] | None = None, cohort: str | None = None,
              clock=None, data_permission=None, operational_plan=None,
-             operational_approval_path: Path | None = None, operational_actor_keys=None) -> dict:
+             operational_approval_path: Path | None = None, operational_actor_keys=None,
+             champion_governance_store=None) -> dict:
     from ..providers import kite_data as kd
     from ..forward_edge.clock import ClockProvider, SystemClock
     from ..forward_edge.data_permissions import DataPermission, DataUse
@@ -341,6 +387,12 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
         return {"day": day, "status": "rights_blocked",
                 "reason": "a current KITE_CONNECT_READ_ONLY PAPER_SIMULATION permission is required",
                 "quote_requests": 0, "broker_orders": False}
+    if champion_governance_store is not None:
+        try:
+            champion_governance_store.state()
+        except Exception as exc:  # noqa: BLE001 - unverified governance means no paper run starts
+            return {"day": day, "status": "champion_governance_blocked", "reason": str(exc),
+                    "quote_requests": 0, "broker_orders": False}
     path, fingerprint = cohort_path(path, cohort, strategies, rules)
     uni = universe(n)
     syms = [u["tradingsymbol"] for u in uni]
@@ -381,7 +433,8 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
         body = {"feed_health": feed_health.snapshot(now=now_fn()),
                 "operational_authorization": {**(operational_evidence or {}),
                                               "session_end_utc": operational_plan.session_end_utc.isoformat(),
-                                              "entries_halted_reason": eng.entries_halted_reason}}
+                                              "entries_halted_reason": eng.entries_halted_reason},
+                "champion_governance_rollback": champion_rollback_evidence}
         body.update(extra)
         return json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
@@ -392,6 +445,11 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
         max_daily_loss_inr=float(operational_plan.max_daily_loss_inr),
         max_drawdown_inr=float(operational_plan.max_drawdown_inr),
         strategies=strategies, rules=rules, require_observed_quote=True)
+    champion_rollback_evidence = None
+    if champion_governance_store is not None:
+        champion_state = champion_governance_store.state()
+        if champion_state.execution_mode == "SAFE_HOLD" or not champion_state.entries_allowed:
+            eng.halt_entries("CHAMPION_GOVERNANCE_SAFE_HOLD")
     eng.daily_up = daily_up(date.fromisoformat(day))
     started = now.isoformat()
     daily, asof, rcon = daily_view() if daily_fn is None else daily_fn()
@@ -601,6 +659,45 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
                 bid, ask = book.get(sym, (None, None))
                 for t in eng.on_price(sym, now.replace(tzinfo=None), px, bid=bid, ask=ask):
                     save(con, t, "live")
+                if (champion_governance_store is not None
+                        and (champion_rollback_evidence is None
+                             or champion_rollback_evidence.get("status") == "ROLLBACK_WRITE_FAILED")
+                        and eng.financial_breach_trigger is not None
+                        and eng.financial_safety_snapshot is not None):
+                    try:
+                        permission_body = {
+                            "source_id": permission.source_id, "use": permission.use.value,
+                            "status": permission.status.value,
+                            "effective_from": permission.effective_from.isoformat()
+                                if permission.effective_from else None,
+                            "effective_through": permission.effective_through.isoformat()
+                                if permission.effective_through else None,
+                            "evidence_ref": permission.evidence_ref,
+                            "reviewer": permission.reviewer,
+                        }
+                        permission_sha256 = hashlib.sha256(json.dumps(
+                            permission_body, sort_keys=True, separators=(",", ":"),
+                            allow_nan=False).encode()).hexdigest()
+                        bound_snapshot_sha256 = hashlib.sha256(json.dumps({
+                            "engine_snapshot_sha256": eng.financial_safety_snapshot["snapshot_sha256"],
+                            "data_permission_sha256": permission_sha256,
+                        }, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+                        state = apply_champion_financial_breach(
+                            champion_governance_store, plan_id=operational_plan.plan_id,
+                            trigger=eng.financial_breach_trigger,
+                            snapshot=eng.financial_safety_snapshot,
+                            data_permission_sha256=permission_sha256,
+                            now=now.astimezone(timezone.utc))
+                        champion_rollback_evidence = {
+                            "status": "SAFE_HOLD", "transition_sequence": state.transition_sequence,
+                            "event_sha256": state.event_sha256,
+                            "snapshot_sha256": bound_snapshot_sha256,
+                        }
+                    except Exception as exc:  # noqa: BLE001 - latch entries; keep managing open positions
+                        # The engine's own loss latch already blocks new entries; surface
+                        # a governance-store failure and keep position exits running.
+                        champion_rollback_evidence = {"status": "ROLLBACK_WRITE_FAILED",
+                                                      "reason": str(exc)[:300]}
             if clock >= I.TIME_EXIT and not eng.closed_for_day:
                 for t in eng.end_of_day(now.replace(tzinfo=None), last):
                     save(con, t, "live")
@@ -626,7 +723,8 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
         BD.resolve_close(con, day, "live", last)
     out = {"day": day, "status": status, "summary": eng.summary(), "polls": polls,
            "forward_quote_archive": forward_quote_archive_stats,
-           "feed_health": feed_health.snapshot(now=now_fn())}
+           "feed_health": feed_health.snapshot(now=now_fn()),
+           "champion_governance_rollback": champion_rollback_evidence}
     if unresolved:
         out.update({"unresolved_positions": unresolved, "valuation_estimate_only": True,
                     "realized_pnl_released": False})
