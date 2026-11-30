@@ -1,0 +1,30 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-08",
+  "assessment": "PARTIAL",
+  "feature_commit": "40904560",
+  "delivered": [
+    "Added typed MISSING, CENSORED, and INVALID outcomes to the durable queue as immutable UNKNOWN terminal records.",
+    "Unknown observations carry source-event provenance, decrement pending counts, increment unknown counts, and never create a reward or update arm scores.",
+    "An unknown outcome cannot later be settled as a numeric reward; exact duplicate unknown records are idempotent and conflicting reclassification is rejected.",
+    "ContextualOptionBandit exposes an unknown-outcome adapter that leaves fitted parameters unchanged and excludes unknown cases from mature reward/OPE records."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_delayed_feedback.py tests/test_options_bandit.py tests/test_learning_trajectory.py -q --basetemp .pytest-sl11-08",
+    "result": "44 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/delayed_feedback.py src/financial_brain/learning/options_bandit.py tests/test_delayed_feedback.py tests/test_options_bandit.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/delayed_feedback.py src/financial_brain/learning/options_bandit.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Parameterized MISSING/CENSORED/INVALID cases remain scoreless, preserve hash-chain verification, cannot transition to reward, and option learner model hash remains unchanged. Production paper-runner calls remain unwired."
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/delayed_feedback.py": "ab1b7d6a7ebe2d54859e2929a9a1c82e10ccce72f4915c5678e2fb5afc3b4cac",
+    "src/financial_brain/learning/options_bandit.py": "9c6b00740a9fb09b8c5afd0303c3395672696a17578d8fea2cbca1be1af4210d",
+    "tests/test_delayed_feedback.py": "e6b38fb11d5408074c89c247315f568f2d7d5f8db525fd91862fec541976edc8",
+    "tests/test_options_bandit.py": "ed8831b43c917565a4f3550e42d075b34fd3b34c0e8c315f42361f692dc17ac4",
+    "docs/research/delayed-feedback-queue-v1.md": "e94417f8f5cd0f53c6ea52d053a33286b9a43df34807b718ce13f3da12e26874"
+  },
+  "remaining": [
+    "Wire the unknown-outcome method into the production paper runner and its persisted execution/reconciliation lifecycle."
+  ]
+}
