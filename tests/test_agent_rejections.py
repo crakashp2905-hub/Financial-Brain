@@ -47,7 +47,9 @@ def test_research_gate_reports_all_failed_reasons_in_stable_order():
 @pytest.mark.parametrize("kwargs", [
     {"minimum_sample_size": 0},
     {"effective_sample_size": float("nan")},
+    {"effective_sample_size": True},
     {"expected_cost_bps": -1},
+    {"expected_gross_edge_bps": False},
     {"evidence_sha256": "not-a-hash"},
     {"data_fresh": None},
 ])

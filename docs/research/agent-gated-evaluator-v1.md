@@ -6,4 +6,4 @@ Failed, incomplete, and rejected experiment receipts return `INCONCLUSIVE` with 
 
 ## Remaining integration
 
-Strategy validators and the campaign runner still have local gate paths and are not yet required to use this evaluator. SL-03-06 remains PARTIAL until those pathways share the same gate inputs and evidence lineage.
+The fixture-only `agents.research_campaign.Campaign` now requires the same typed gate inputs, emits reason-coded `REJECTED` outcomes, and prevents a gate-rejected candidate from counting as an evaluated failure. The durable outcome archive v2 preserves the gate decision and evidence digest and continues to verify legacy v1 records. Production strategy validators and prospective campaign integrations still need the same gate inputs and trusted evidence lineage. SL-03-06 remains PARTIAL until those pathways are wired.

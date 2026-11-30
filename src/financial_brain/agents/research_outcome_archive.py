@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any
 
 ARCHIVABLE = frozenset({"NO_EDGE_FOUND", "REJECTED"})
-SCHEMA = "fb.research-outcome-archive.v1"
+SCHEMA = "fb.research-outcome-archive.v2"
+LEGACY_SCHEMA = "fb.research-outcome-archive.v1"
 
 
 class ArchiveConflict(ValueError):
@@ -76,11 +77,27 @@ class ResearchOutcomeArchive:
         if any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value)
                for value in metrics.values()):
             raise ValueError("campaign metrics must contain only finite numbers")
+        gate_eligible = result.get("research_gate_eligible")
+        rejection_codes = result.get("rejection_codes")
+        gate_evidence_sha256 = result.get("gate_evidence_sha256")
+        if not isinstance(gate_eligible, bool):
+            raise ValueError("campaign result requires an explicit research_gate_eligible boolean")
+        if (not isinstance(rejection_codes, list)
+                or any(not isinstance(code, str) or not code.strip() for code in rejection_codes)
+                or len(set(rejection_codes)) != len(rejection_codes)):
+            raise ValueError("campaign result requires unique research rejection codes")
+        if gate_eligible != (not rejection_codes):
+            raise ValueError("campaign gate eligibility must agree with rejection codes")
+        if (not isinstance(gate_evidence_sha256, str) or len(gate_evidence_sha256) != 64
+                or any(char not in "0123456789abcdef" for char in gate_evidence_sha256)):
+            raise ValueError("campaign result requires gate evidence SHA-256")
         return {
             "schema": SCHEMA, "hypothesis_id": result["hypothesis_id"],
             "parent_hypothesis_id": result["parent_hypothesis_id"], "family_id": result["family_id"],
             "outcome": result["outcome"], "contract_sha256": result["contract_sha256"],
             "fixture_sha256": fixture_sha256, "metrics": metrics,
+            "research_gate_eligible": gate_eligible, "rejection_codes": rejection_codes,
+            "gate_evidence_sha256": gate_evidence_sha256,
             "critique": result.get("critique", []), "trace_sha256": result["trace_sha256"],
         }
 
@@ -138,10 +155,19 @@ class ResearchOutcomeArchive:
             try:
                 for expected_sequence, row in enumerate(rows):
                     record = json.loads(row["record_json"])
-                    content = {key: record[key] for key in (
+                    common = (
                         "schema", "hypothesis_id", "parent_hypothesis_id", "family_id", "outcome",
                         "contract_sha256", "fixture_sha256", "metrics", "critique", "trace_sha256"
-                    )}
+                    )
+                    fields: tuple[str, ...]
+                    if record.get("schema") == SCHEMA:
+                        fields = common[:8] + ("research_gate_eligible", "rejection_codes",
+                                               "gate_evidence_sha256") + common[8:]
+                    elif record.get("schema") == LEGACY_SCHEMA:
+                        fields = common
+                    else:
+                        return False
+                    content = {key: record[key] for key in fields}
                     if (row["sequence"] != expected_sequence or record.get("sequence") != expected_sequence
                             or record.get("previous_sha256") != previous_hash or row["previous_sha256"] != previous_hash
                             or _sha256(_canonical(content)) != row["content_sha256"]

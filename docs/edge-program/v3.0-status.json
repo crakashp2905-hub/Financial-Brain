@@ -14994,28 +14994,29 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/agents/rejections.py provides a typed, stable six-code rejection taxonomy with all-failure reporting and evidence digest binding.",
-        "src/financial_brain/agents/gated_evaluator.py implements the Evaluator contract, routes completed experiments through the shared gate and returns deterministic BLOCKED reasons; incomplete runs are INCONCLUSIVE.",
-        "docs/research/agent-gated-evaluator-v1.md defines input provider and remaining wiring limits.",
-        "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json (SHA-256 6c96a1c74e861603c68d0446a74b273b4b58bb982d8ab0f8c19f524cd33f9717)"
+        "src/financial_brain/agents/rejections.py provides typed stable codes for six failure classes; all simultaneous failures bind to an evidence digest and malformed/non-finite inputs fail closed.",
+        "GatedEvaluator feeds shared reasons to the Evaluator contract; completed evaluation only passes if all six gates pass.",
+        "Fixture Campaign requires research_gate inputs, converts any gate failure to REJECTED and emits deterministic reason codes. Rejected candidates do not count as evaluated failures in search finalization.",
+        "Research outcome archive v2 persists gate status/codes/evidence and has a regression proving old v1 rows remain verifiable.",
+        "docs/research/agent-gated-evaluator-v1.md documents the boundary: live strategy validators and prospective campaign still require trusted providers.",
+        "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json (SHA-256 46f12c91478b65e3d20284889673a5844033acb2db7885e05f8dea8c7608a19a)"
       ],
-      "blocker": "Strategy validators and the campaign runner still use local rejection logic and are not wired to the shared gate.",
-      "last_audited_at_utc": "2026-11-30T18:20:00Z",
+      "blocker": "Production strategy validators and prospective campaign execution still need trusted, point-in-time evidence providers wired to the shared gate.",
+      "last_audited_at_utc": "2026-11-30T18:34:00Z",
       "commit": null,
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json",
-          "sha256": "6c96a1c74e861603c68d0446a74b273b4b58bb982d8ab0f8c19f524cd33f9717"
+          "sha256": "46f12c91478b65e3d20284889673a5844033acb2db7885e05f8dea8c7608a19a"
         }
       ],
       "test_evidence": [
-        "python -m pytest -q tests/test_agent_rejections.py: 14 passed.",
-        "python -m pytest -q tests/test_agent_gated_evaluator.py: 6 passed.",
-        "python -m pytest -q tests/test_agent_gated_evaluator.py tests/test_agent_rejections.py tests/test_agent_contracts.py: 41 passed.",
-        "Ruff and mypy passed on GatedEvaluator, shared gate exports and focused tests."
+        "python -m pytest -q tests/test_agent_rejections.py tests/test_agent_gated_evaluator.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py: 49 passed.",
+        "Ruff passed on changed gate, campaign, archive and test modules.",
+        "mypy passed on changed gate, campaign and archive modules."
       ],
-      "test_result": "Shared research rejection rules now feed the agent Evaluator contract. Campaign and strategy validator integrations remain incomplete, so the checklist item remains PARTIAL.",
-      "artifact_hash": "6c96a1c74e861603c68d0446a74b273b4b58bb982d8ab0f8c19f524cd33f9717"
+      "test_result": "Shared gate decisions now flow through Evaluator, fixture campaign, search finalization, and durable archive. The remaining prospective and strategy-validator integrations are outside the fixture-only path, so SL-03-06 remains PARTIAL.",
+      "artifact_hash": "46f12c91478b65e3d20284889673a5844033acb2db7885e05f8dea8c7608a19a"
     },
     {
       "id": "SL-03-07",

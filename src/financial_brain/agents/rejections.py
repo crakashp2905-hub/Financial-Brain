@@ -38,7 +38,8 @@ class ResearchGateInputs:
     def __post_init__(self) -> None:
         numbers = (self.effective_sample_size, self.minimum_sample_size,
                    self.expected_gross_edge_bps, self.expected_cost_bps)
-        if any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in numbers):
+        if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+               for value in numbers):
             raise ResearchGateError("gate metrics must be finite numbers")
         if self.effective_sample_size < 0 or self.minimum_sample_size <= 0:
             raise ResearchGateError("sample sizes must be nonnegative and minimum must be positive")

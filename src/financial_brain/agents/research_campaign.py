@@ -23,6 +23,7 @@ from .independent_reproduction import (
 )
 from ..forward_edge.approvals import Approval, ApprovalError, validate_approval
 from .runtime_budget import ResearchRuntimeBudget, RuntimeBudgetError
+from .rejections import ResearchGateError, ResearchGateInputs, evaluate_research_gate
 
 
 ALLOWED_ACTIONS = frozenset({"PROPOSE_DSL", "WRITE_SCRATCH_CODE", "RUN_FIXTURE_BACKTEST", "REQUEST_HUMAN_REVIEW"})
@@ -159,9 +160,24 @@ class Campaign:
         outcome = str(fixture.get("outcome", "REJECTED"))
         if outcome not in TERMINAL:
             raise ValueError("fixture outcome must be a terminal research state")
+        raw_gate = fixture.get("research_gate")
+        if not isinstance(raw_gate, dict):
+            raise ValueError("fixture research_gate must contain typed shared-gate inputs")
+        try:
+            gate_inputs = ResearchGateInputs(**raw_gate)
+        except (TypeError, ResearchGateError) as exc:
+            raise ValueError(f"fixture research_gate is invalid: {exc}") from exc
+        gate = evaluate_research_gate(gate_inputs)
+        proposed_outcome = outcome
+        if not gate.eligible:
+            outcome = "REJECTED"
         result = {"hypothesis_id": candidate.hypothesis_id, "family_id": candidate.family_id,
                   "parent_hypothesis_id": candidate.parent_hypothesis_id,
                   "contract_sha256": digest, "metrics": dict(metrics), "outcome": outcome,
+                  "proposed_outcome": proposed_outcome,
+                  "research_gate_eligible": gate.eligible,
+                  "rejection_codes": [code.value for code in gate.rejection_codes],
+                  "gate_evidence_sha256": gate.evidence_sha256,
                   "execution_allowed": False}
         self._record("FIXTURE_EVALUATED", result)
         return result

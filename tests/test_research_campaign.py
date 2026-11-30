@@ -9,6 +9,18 @@ from financial_brain.agents.research_campaign import (
     seal_contract,
 )
 
+GATE = {
+    "effective_sample_size": 50,
+    "minimum_sample_size": 30,
+    "leakage_detected": False,
+    "data_fresh": True,
+    "rights_allowed": True,
+    "expected_gross_edge_bps": 22,
+    "expected_cost_bps": 5,
+    "action_safe": True,
+    "evidence_sha256": "a" * 64,
+}
+
 
 def candidate() -> Candidate:
     return Candidate(
@@ -32,6 +44,7 @@ def test_fixture_campaign_is_deterministic_and_traceable() -> None:
         "contract_sha256": seal_contract(c.evaluation_contract),
         "metrics": {"net_return": -0.01, "drawdown": 0.04},
         "outcome": "NO_EDGE_FOUND",
+        "research_gate": GATE,
     })
     assert result["outcome"] == "NO_EDGE_FOUND"
     assert result["execution_allowed"] is False
@@ -62,6 +75,45 @@ def test_contract_must_be_sealed_before_fixture_metrics_are_accepted() -> None:
     campaign = Campaign()
     with pytest.raises(ValueError, match="sealed evaluation contract"):
         campaign.run_fixture(c, {"contract_sha256": "bad", "metrics": {"sharpe": 99}})
+
+
+def test_shared_research_gate_rejects_candidate_before_it_counts_as_evaluated_failure():
+    c = candidate()
+    campaign = Campaign()
+    result = campaign.run_fixture(c, {
+        "contract_sha256": seal_contract(c.evaluation_contract),
+        "metrics": {"net_return": 0.50},
+        "outcome": "NO_EDGE_FOUND",
+        "research_gate": GATE | {
+            "effective_sample_size": 2,
+            "leakage_detected": True,
+            "data_fresh": False,
+            "rights_allowed": None,
+            "expected_gross_edge_bps": 2,
+            "expected_cost_bps": 5,
+            "action_safe": False,
+        },
+    })
+
+    assert result["outcome"] == "REJECTED"
+    assert result["proposed_outcome"] == "NO_EDGE_FOUND"
+    assert result["rejection_codes"] == [
+        "INSUFFICIENT_SAMPLE", "LEAKAGE_DETECTED", "STALE_DATA", "MISSING_RIGHTS",
+        "EXCESSIVE_COST", "UNSAFE_ACTION",
+    ]
+    assert result["research_gate_eligible"] is False
+    assert campaign.finalize_search([result])["status"] == "SEARCH_INCOMPLETE"
+    assert campaign.verify_trace()
+
+
+def test_campaign_requires_typed_shared_gate_inputs():
+    c = candidate()
+    with pytest.raises(ValueError, match="research_gate"):
+        Campaign().run_fixture(c, {
+            "contract_sha256": seal_contract(c.evaluation_contract),
+            "metrics": {"net_return": 0.01},
+            "outcome": "NO_EDGE_FOUND",
+        })
 
 
 def test_candidate_needs_lineage_and_research_rationale() -> None:

@@ -4,22 +4,30 @@
   "title": "Create reason-coded rejection paths for insufficient sample, leakage, stale data, missing rights, excessive cost and unsafe action",
   "status": "PARTIAL",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-30T18:20:00Z",
+  "verified_at_utc": "2026-11-30T18:34:00Z",
   "acceptance": [
     "A typed shared research gate emits stable codes for all six rejection classes.",
     "All simultaneous failures are returned deterministically and bind to an evidence SHA-256.",
     "Invalid/non-finite sample and cost inputs fail closed; unknown rights are rejected.",
     "14 focused gate tests pass; Ruff and mypy pass.",
-    "GatedEvaluator implements the Evaluator protocol and converts all shared gate failures into a BLOCKED EvaluationResult with deterministic reason codes; non-completed runs are INCONCLUSIVE and skip gate evaluation."
+    "GatedEvaluator implements the Evaluator protocol and converts all shared gate failures into a BLOCKED EvaluationResult with deterministic reason codes; non-completed runs are INCONCLUSIVE and skip gate evaluation.",
+    "Fixture-only Campaign requires typed shared-gate inputs; any rejection becomes REJECTED with stable reason codes, and REJECTED cannot count as an evaluated NO_EDGE_FOUND result.",
+    "Research outcome archive v2 retains gate eligibility, all rejection codes and the gate evidence digest while verifying legacy v1 records."
   ],
   "source_sha256": {
-    "src/financial_brain/agents/rejections.py": "3b2c4748c35247269a67931524f7350cd9d4cf33226748a075d78a0096928f76",
+    "src/financial_brain/agents/rejections.py": "3a596cdc86467fe1f47b134b3439006e4a71c3bd463cb0d65bbfd36955a41204",
     "src/financial_brain/agents/gated_evaluator.py": "a793c586eee8cfc8b32a1708347d1165a175b10a64abd2e1273c8f8cf9f6b163",
+    "src/financial_brain/agents/research_campaign.py": "96d822b56140f85670bfeb287fd8f773ae1679fb5d09e564a906fd00db9d3e1a",
+    "src/financial_brain/agents/research_outcome_archive.py": "ceff083674bd2fb6d4ea67f44c7db7331baba59f4f4c49feefc12e87e3b044eb",
     "src/financial_brain/agents/__init__.py": "cb4a5859866024de0ca0f797f15153ad0fd5da3d82a8e05ef9500558c8142db1",
-    "tests/test_agent_rejections.py": "de99a38c8bd462d6574b612ea3fe05838c90b7df67cc52098fa8a906132c9813",
+    "tests/test_agent_rejections.py": "2e862108fe9edbd55b721afeb13567d6538856591fae02a73ea216358e851bab",
     "tests/test_agent_gated_evaluator.py": "0ae38b52e6b1535b2ea085852553920b71e535fe41028963370eed4971dd3b80",
+    "tests/test_research_campaign.py": "2d47a4c6ff64e2b3e6a50fbe16cac6a92a073ec2fb7cc5a7156a0a3fe1e36980",
+    "tests/test_research_campaign_cli.py": "198cd621988b110cabb15505aa1d0e6e2dccf2c5f7f07f59fe9fb36f09ef6a41",
+    "tests/test_research_outcome_archive.py": "4721edb04052e756d99fa06bfaffc83ccff6bf43fd5726e3a2252252d90032d0",
     "docs/research/agent-rejection-gates-v1.md": "85119977106b5d4c4112966c6f869d9b78d24c985081bbfb3c7c80833f18d41e",
-    "docs/research/agent-gated-evaluator-v1.md": "f1a4ab31984f0007883b1dd4f65a6f1a71eb0fcb07eb4331c4e6aa03819245bc"
+    "docs/research/agent-gated-evaluator-v1.md": "06e25947a33f94590bd13054493a7c25382b856aff41113b945810ca20557046",
+    "docs/research/examples/campaign-rehearsal.v1.json": "b0538c1409e252559cf84aad0ea956ca14053792c783100198ba62c3da1191e8"
   },
   "verification": [
     {
@@ -46,9 +54,29 @@
       "command": "python -m mypy src/financial_brain/agents/gated_evaluator.py --follow-imports=skip",
       "exit_code": 0,
       "result": "Success, no issues found in 1 source file."
+    },
+    {
+      "command": "python -m pytest -q tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py",
+      "exit_code": 0,
+      "result": "Campaign, CLI and archive regression tests pass, including reason-coded campaign rejection, archive v2 evidence retention, and legacy v1 verification."
+    },
+    {
+      "command": "python -m pytest -q tests/test_agent_rejections.py tests/test_agent_gated_evaluator.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py",
+      "exit_code": 0,
+      "result": "49 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/rejections.py src/financial_brain/agents/research_campaign.py src/financial_brain/agents/research_outcome_archive.py tests/test_agent_rejections.py tests/test_research_campaign.py tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/rejections.py src/financial_brain/agents/research_campaign.py src/financial_brain/agents/research_outcome_archive.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success, no issues found in 3 source files."
     }
   ],
   "limitations": [
-    "Strategy validators and the campaign runner still use local rejection logic and are not yet wired to this shared gate."
+    "Production strategy validators and prospective campaign execution still need trusted, point-in-time evidence providers wired to the shared gate. The current campaign integration is fixture-only and does not demonstrate a market edge."
   ]
 }
