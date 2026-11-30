@@ -19562,13 +19562,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Trajectory rows carry eligible_actions, but no risk action mask projects tradable instruments, time, max loss, concentration and permitted order types for RL."
+        "src/financial_brain/learning/action_mask.py masks actions by tradable instruments, remaining session/contract time, max loss, concentration, and permitted order types while preserving CASH.",
+        "tests/test_learning_action_mask.py verifies each risk dimension, fallback-only outcome, deterministic report hash, and malformed context: 8 passed.",
+        "docs/research/offline-rl-action-mask-v1.md documents caller-supplied inputs and required source/runner enforcement.",
+        "docs/edge-program/SL-13-07-offline-rl-action-mask-acceptance-2026-11-30.json records verified implementation and remaining authority integration."
       ],
-      "blocker": "No shared simulator/risk governor adapter.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "Mask inputs are not sourced from the authoritative calendar/instrument/risk systems or enforced across paper runner and offline-RL policy consumers.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "25fb74bcc583f94e17705c2aa12719620a7a830e",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_learning_action_mask.py -q --basetemp .pytest-sl13-07-recheck: 8 passed.",
+        "python -m ruff check src/financial_brain/learning/action_mask.py tests/test_learning_action_mask.py: passed.",
+        "python -m mypy src/financial_brain/learning/action_mask.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "6f773943dfcc87669354fffbb0f6a95e7080049220cd350a697933890a2bc53e",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-13-07-offline-rl-action-mask-acceptance-2026-11-30.json",
+          "sha256": "6f773943dfcc87669354fffbb0f6a95e7080049220cd350a697933890a2bc53e"
+        }
       ]
     },
     {
