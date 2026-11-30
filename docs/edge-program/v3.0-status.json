@@ -20049,26 +20049,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/learning/episode_terminal.py models explicit ruin, forced liquidation, scheduled end, continuation and missing-data truncation; terminal events cannot bootstrap and after-cost equity loss is retained.",
-        "tests/test_episode_terminal.py: 5 passed, covering loss preservation, no-bootstrap semantics, boundary distinctions and invalid states.",
-        "docs/research/financial-episode-terminal-v1.md defines the contract and missing runtime provenance.",
-        "docs/edge-program/SL-14-06-terminal-ruin-acceptance-2026-11-30.json records partial acceptance."
+        "src/financial_brain/learning/episode_terminal.py::resolve_episode_boundary_from_runner_report verifies the paper close-report and accounting-reconciliation digests; complete outcomes require reconciled cash, fees and inventory.",
+        "Incomplete runner sessions remain MISSING_DATA_TRUNCATION; terminal_episode_return_target rejects truncations and continuing episodes so unavailable outcomes are not silently hidden as terminal rewards.",
+        "tests/test_forward_edge_runner_risk_report.py exercises the adapter against real SQLite-backed ForwardSessionRunner close reports; tests/test_episode_terminal.py covers ruin, forced liquidation, missing data and no-bootstrap target rules.",
+        "docs/research/financial-episode-terminal-v1.md and docs/edge-program/SL-14-06-terminal-ruin-acceptance-2026-11-30.json document the contract and remaining blocker."
       ],
-      "blocker": "Resolver is not integrated with paper environment/OMS event and accounting streams; end-to-end event completeness is unverified.",
-      "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "2c1d867207934cc5a68dab3e2c5d390292b21f25",
+      "blocker": "The paper runner close report does not emit an authenticated forced-liquidation event; the adapter still accepts a caller-supplied flag, so production liquidation provenance is not proven.",
+      "last_audited_at_utc": "2026-11-30T13:07:19Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "python -m pytest tests/test_episode_terminal.py -q --basetemp .pytest-sl14-06: 5 passed.",
-        "python -m ruff check src/financial_brain/learning/episode_terminal.py tests/test_episode_terminal.py: passed.",
+        "python -m pytest tests/test_episode_terminal.py tests/test_forward_edge_runner_risk_report.py -q: 10 passed.",
+        "python -m ruff check src/financial_brain/learning/episode_terminal.py tests/test_episode_terminal.py tests/test_forward_edge_runner_risk_report.py: passed.",
         "python -m mypy src/financial_brain/learning/episode_terminal.py: passed.",
         "git diff --check: passed."
       ],
-      "test_result": "Source audit: runner/order closure and terminal Bellman target exist separately; no ruin/forced-liquidation episode semantics.",
-      "artifact_hash": "2bd73bbfb85980b7a6fc51416051ddffb332345d9405fa34a50376a2765ec05a",
+      "test_result": "Hash-verified runner reports now feed terminal boundary resolution; missing-data reports remain explicit truncations and cannot produce terminal targets. Actual paper-runner forced-liquidation event provenance remains outstanding.",
+      "artifact_hash": "d2b574cdc2e0d358e2ef4bacf172d11cd3c558693326b20502086cb9f2f7c4cf",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-14-06-terminal-ruin-acceptance-2026-11-30.json",
-          "sha256": "2bd73bbfb85980b7a6fc51416051ddffb332345d9405fa34a50376a2765ec05a"
+          "sha256": "d2b574cdc2e0d358e2ef4bacf172d11cd3c558693326b20502086cb9f2f7c4cf"
         }
       ]
     },
@@ -25955,7 +25955,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T13:01:19Z",
+    "as_of_utc": "2026-11-30T13:07:19Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",

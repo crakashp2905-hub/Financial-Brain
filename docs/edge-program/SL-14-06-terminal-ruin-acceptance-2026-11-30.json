@@ -6,22 +6,25 @@
     "Added explicit CONTINUES, SCHEDULED_END, RUIN, FORCED_LIQUIDATION, and MISSING_DATA_TRUNCATION outcomes.",
     "Ruin and forced liquidation are terminal and cannot bootstrap; after-cost ending equity determines the recorded net episode return and loss fraction.",
     "Missing data is visible as truncation, retains the known loss, and cannot bootstrap through an absent successor observation.",
-    "Tests cover ruin, liquidation, missing data, scheduled closure, continuation, conflicts and invalid financial inputs."
+    "Tests cover ruin, liquidation, missing data, scheduled closure, continuation, conflicts and invalid financial inputs.",
+    "Added a hash-verified adapter from ForwardSessionRunner close reports and day-end reconciliation into explicit episode boundaries; actual runner sessions now test this integration.",
+    "Added terminal_episode_return_target, which accepts only fully observed terminal results and rejects continuation or missing-data truncation."
   ],
   "remaining": [
-    "The resolver is not wired to the paper environment/OMS; authoritative ending equity, fill costs, and liquidation-event provenance are not supplied automatically.",
-    "No end-to-end episode test confirms the environment cannot omit a forced liquidation event."
+    "The paper runner does not yet attest a forced-liquidation risk/exit event automatically; its boolean input remains caller-supplied and cannot be treated as authenticated execution evidence.",
+    "Missing-data truncation preserves the last reported accounting equity; unresolved position market value cannot be labeled as a fully observed terminal liquidation outcome."
   ],
   "verification": {
-    "pytest": "python -m pytest tests/test_episode_terminal.py -q --basetemp .pytest-sl14-06: 5 passed",
-    "ruff": "python -m ruff check src/financial_brain/learning/episode_terminal.py tests/test_episode_terminal.py: passed",
+    "pytest": "python -m pytest tests/test_episode_terminal.py tests/test_forward_edge_runner_risk_report.py -q: 10 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/episode_terminal.py tests/test_episode_terminal.py tests/test_forward_edge_runner_risk_report.py: passed",
     "mypy": "python -m mypy src/financial_brain/learning/episode_terminal.py: passed",
     "diff_check": "git diff --check: passed"
   },
   "files_sha256": {
-    "src/financial_brain/learning/episode_terminal.py": "49653183b4b7d359423cc37444e7b1a2857dac9e98cda9e5135905557c0df142",
-    "tests/test_episode_terminal.py": "cb1e9f4c010c16e6ed552b254df7fa8d7dc4c9a07cfa8e2443eaca616adaa303",
-    "docs/research/financial-episode-terminal-v1.md": "b51fe3a79c6923f7174f695aa7fef3a70e02ef0be2150944b552c7e73b8cc2a8"
+    "src/financial_brain/learning/episode_terminal.py": "39566e5db6a7aad19e7d79acf3f636dae0ff94a2474c98824a7a218af4183f49",
+    "tests/test_episode_terminal.py": "0e28863ac89fca5cee9d8dc6111bb0fe1ab3488716bab530a5a2e305d070ade2",
+    "tests/test_forward_edge_runner_risk_report.py": "732579c7447e26bcb47904addec906b510af99694e15b1b3b7c14fc22dd31aa9",
+    "docs/research/financial-episode-terminal-v1.md": "6ab507fa5e9148fc75092deead96d560699900a1c0da122d004ef6aad1c33a07"
   },
-  "acceptance": "Terminal ruin/liquidation semantics are implemented and tested; paper-environment integration remains open."
+  "acceptance": "Reconciled runner close reports now feed explicit terminal outcomes, and truncated/continuing episodes cannot be silently treated as realized terminal returns. SL-14-06 remains PARTIAL until a forced-liquidation event is authenticated end to end."
 }

@@ -7,6 +7,7 @@ from financial_brain.learning.episode_terminal import (
     EpisodeTerminalError,
     TerminalReason,
     resolve_episode_boundary,
+    terminal_episode_return_target,
 )
 
 
@@ -48,6 +49,17 @@ def test_scheduled_end_and_continuing_episode_boundaries_are_distinct():
     ))
     assert scheduled.reason is TerminalReason.SCHEDULED_END and scheduled.terminal
     assert continuing.reason is TerminalReason.CONTINUES and continuing.bootstrap_allowed
+    assert terminal_episode_return_target(scheduled) == pytest.approx(.02)
+    with pytest.raises(EpisodeTerminalError, match="fully observed terminal"):
+        terminal_episode_return_target(continuing)
+
+
+def test_missing_data_truncation_cannot_become_a_terminal_training_target():
+    truncated = resolve_episode_boundary(EpisodeBoundaryInput(
+        starting_equity=100, ending_equity_after_costs=90, missing_data=True,
+    ))
+    with pytest.raises(EpisodeTerminalError, match="fully observed terminal"):
+        terminal_episode_return_target(truncated)
 
 
 def test_conflicting_boundary_and_invalid_financial_values_fail_closed():

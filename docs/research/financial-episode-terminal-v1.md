@@ -7,7 +7,16 @@ from starting equity to ending equity after costs, and lost-equity fraction is
 retained in the receipt. Missing data is explicitly a truncation, preserves the
 known return/loss, and cannot bootstrap without a valid successor observation.
 
-The resolver does not execute liquidation, source portfolio equity, reconcile
-fees, or decide whether an observed data outage caused the missing outcome. It
-is not connected to the paper environment, which must provide authoritative
-after-cost equity and event provenance.
+`resolve_episode_boundary_from_runner_report` now consumes a hash-verified
+ForwardSessionRunner close report and day-end reconciliation. It requires
+reconciled cash, inventory and fees for completed outcomes; incomplete sessions
+remain explicit missing-data truncations. `terminal_episode_return_target`
+retains only fully observed terminal episode returns and rejects continuation
+or truncation, so an early end cannot be silently converted into a terminal
+training target.
+
+The adapter does not execute liquidation. A forced-liquidation flag must still
+come from an authoritative upstream risk/exit event; the current runner close
+report does not yet attest that event automatically. This feature therefore
+does not claim complete forced-liquidation event provenance or production
+coverage.

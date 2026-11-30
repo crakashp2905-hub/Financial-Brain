@@ -23,6 +23,9 @@ from financial_brain.learning.quantile_critic import (
 from financial_brain.learning.temporal_risk_state import (
     temporal_risk_policy_state_before, temporal_risk_state_from_risk_report,
 )
+from financial_brain.learning.episode_terminal import (
+    TerminalReason, resolve_episode_boundary_from_runner_report, terminal_episode_return_target,
+)
 
 
 class _FakeStore:
@@ -179,6 +182,12 @@ def test_real_forward_runner_cash_sessions_flow_into_auditable_long_horizon_repo
                      preflight={key: True for key in REQUIRED_PREFLIGHT})
         close = runner.close_session(session_id, complete=True, now=closed_at)
         assert close["status"] == "CLOSED"
+        if index == 0:
+            boundary = resolve_episode_boundary_from_runner_report(
+                close, starting_equity=100_000, scheduled_end=True,
+            )
+            assert boundary.reason is TerminalReason.SCHEDULED_END
+            assert terminal_episode_return_target(boundary) == 0
     def evidence(prefix: str, rate: float) -> dict[str, dict[str, object]]:
         return {
             session.isoformat(): {
