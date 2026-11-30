@@ -7,6 +7,7 @@ import sqlite3
 from financial_brain.learning.delayed_feedback import (
     DelayedFeedbackError,
     DelayedFeedbackQueue,
+    UnknownOutcomeReason,
 )
 from financial_brain.learning.trajectory import RewardHorizonSpec, RewardHorizonUnit
 
@@ -105,4 +106,43 @@ def test_decision_receipt_and_horizon_are_required(tmp_path):
             horizon=horizon(), decided_at=NOW,
         )
     assert q.pending_count() == 0
+    q.close()
+
+
+@pytest.mark.parametrize("reason", list(UnknownOutcomeReason))
+def test_missing_censored_or_invalid_outcome_is_unknown_not_a_reward(tmp_path, reason):
+    q = queue(tmp_path)
+    first, inserted = q.mark_unknown(
+        decision_id="d1", reason=reason, observed_at=NOW + timedelta(days=1),
+        source_event_sha256=SOURCE,
+    )
+    assert inserted is True
+    assert first.status == "UNKNOWN"
+    assert first.reason is reason
+    assert q.pending_count() == 0
+    assert q.unknown_count() == 1
+    assert q.score("H003") is None
+    replay, inserted = q.mark_unknown(
+        decision_id="d1", reason=reason, observed_at=NOW + timedelta(days=1),
+        source_event_sha256=SOURCE,
+    )
+    assert inserted is False and replay == first
+    with pytest.raises(DelayedFeedbackError, match="terminal"):
+        settle(q)
+    assert q.score("H003") is None
+    assert q.verify() is True
+    q.close()
+
+
+def test_unknown_outcome_identity_cannot_be_reclassified(tmp_path):
+    q = queue(tmp_path)
+    q.mark_unknown(
+        decision_id="d1", reason=UnknownOutcomeReason.MISSING,
+        observed_at=NOW + timedelta(days=1), source_event_sha256=SOURCE,
+    )
+    with pytest.raises(DelayedFeedbackError, match="immutable"):
+        q.mark_unknown(
+            decision_id="d1", reason=UnknownOutcomeReason.INVALID,
+            observed_at=NOW + timedelta(days=1), source_event_sha256=SOURCE,
+        )
     q.close()

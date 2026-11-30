@@ -23,5 +23,12 @@ paper runner does not yet configure the queue. The event name passed by that ada
 is a contract label, not proof of an authoritative exchange close. These integration
 requirements keep checklist item SL-11-07 PARTIAL.
 
+Missing, censored, and invalid observations can be closed with a typed unknown reason.
+Unknown is an append-only terminal status: it contributes no reward, cannot later be
+settled as a numeric outcome, and is excluded from pending counts while remaining
+visible through `unknown_count()`. The option-bandit adapter exposes the same path and
+does not mutate its fitted model for unknown observations. Production runner wiring
+remains required for checklist item SL-11-08.
+
 Focused acceptance evidence is recorded in
 `docs/edge-program/SL-11-07-delayed-feedback-acceptance-2026-11-30.json`.

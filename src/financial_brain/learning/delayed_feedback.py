@@ -8,6 +8,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
+from enum import StrEnum
 from pathlib import Path
 
 from financial_brain.learning.trajectory import RewardHorizonSpec
@@ -18,6 +19,14 @@ _SHA = re.compile(r"^[0-9a-f]{64}$")
 
 class DelayedFeedbackError(ValueError):
     """Invalid delayed decision, settlement, horizon, or feedback ledger event."""
+
+
+class UnknownOutcomeReason(StrEnum):
+    """Non-reward terminal states that must never be converted to a numeric reward."""
+
+    MISSING = "MISSING"
+    CENSORED = "CENSORED"
+    INVALID = "INVALID"
 
 
 def _stamp(value: datetime, field: str) -> str:
@@ -60,6 +69,17 @@ class FeedbackSettlement:
     settlement_sha256: str
 
 
+@dataclass(frozen=True, slots=True)
+class UnknownOutcome:
+    decision_id: str
+    arm_id: str
+    status: str
+    reason: UnknownOutcomeReason
+    observed_at_utc: str
+    source_event_sha256: str
+    outcome_sha256: str
+
+
 class DelayedFeedbackQueue:
     """Append-only decision/settlement journal; score aggregates update atomically at maturity."""
 
@@ -81,6 +101,11 @@ class DelayedFeedbackQueue:
             elapsed_units INTEGER NOT NULL, resolution_event TEXT NOT NULL,
             source_event_sha256 TEXT NOT NULL, settlement_sha256 TEXT NOT NULL,
             FOREIGN KEY(decision_id) REFERENCES feedback_decisions(decision_id))""")
+        self._con.execute("""CREATE TABLE IF NOT EXISTS feedback_unknown_outcomes (
+            decision_id TEXT PRIMARY KEY, arm_id TEXT NOT NULL, status TEXT NOT NULL,
+            reason TEXT NOT NULL, observed_at_utc TEXT NOT NULL,
+            source_event_sha256 TEXT NOT NULL, outcome_sha256 TEXT NOT NULL,
+            FOREIGN KEY(decision_id) REFERENCES feedback_decisions(decision_id))""")
         self._con.execute("""CREATE TABLE IF NOT EXISTS feedback_events (
             sequence INTEGER PRIMARY KEY, event_id TEXT UNIQUE NOT NULL,
             event_type TEXT NOT NULL, decision_id TEXT NOT NULL, settlement_id TEXT,
@@ -94,8 +119,8 @@ class DelayedFeedbackQueue:
         self._con.execute("""CREATE TABLE IF NOT EXISTS arm_scores (
             arm_id TEXT PRIMARY KEY, settled_count INTEGER NOT NULL,
             cumulative_reward_bps TEXT NOT NULL, last_settlement_id TEXT NOT NULL)""")
-        for table in ("feedback_decisions", "feedback_settlements", "feedback_events",
-                      "arm_score_updates"):
+        for table in ("feedback_decisions", "feedback_settlements", "feedback_unknown_outcomes",
+                      "feedback_events", "arm_score_updates"):
             self._con.execute(
                 f"CREATE TRIGGER IF NOT EXISTS {table}_no_update BEFORE UPDATE ON {table} "
                 f"BEGIN SELECT RAISE(ABORT,'{table} is append-only'); END"
@@ -186,6 +211,10 @@ class DelayedFeedbackQueue:
             queued_arm, horizon_json, horizon_hash, decided = decision
             if arm_id != queued_arm:
                 raise DelayedFeedbackError("settled arm differs from the queued decision arm")
+            if self._con.execute(
+                "SELECT 1 FROM feedback_unknown_outcomes WHERE decision_id=?", [decision_id]
+            ).fetchone():
+                raise DelayedFeedbackError("unknown outcome is terminal and cannot be settled as reward")
             horizon = json.loads(horizon_json)
             if elapsed_units < horizon["minimum_elapsed_units"]:
                 raise DelayedFeedbackError("outcome arrived before its true evaluation horizon")
@@ -235,6 +264,60 @@ class DelayedFeedbackQueue:
             self._con.rollback()
             raise
 
+    def mark_unknown(
+        self, *, decision_id: str, reason: UnknownOutcomeReason, observed_at: datetime,
+        source_event_sha256: str,
+    ) -> tuple[UnknownOutcome, bool]:
+        """Close a decision as missing/censored/invalid without fabricating a reward."""
+        if not isinstance(decision_id, str) or not decision_id.strip():
+            raise DelayedFeedbackError("unknown outcome needs a decision ID")
+        if not isinstance(reason, UnknownOutcomeReason):
+            raise DelayedFeedbackError("unknown outcome reason must use the closed reason enum")
+        observed = _stamp(observed_at, "observed_at")
+        source_hash = _sha(source_event_sha256, "source_event_sha256")
+        self._con.execute("BEGIN IMMEDIATE")
+        try:
+            decision = self._con.execute(
+                "SELECT arm_id,decided_at_utc FROM feedback_decisions WHERE decision_id=?",
+                [decision_id],
+            ).fetchone()
+            if decision is None:
+                raise DelayedFeedbackError("unknown outcome references an unqueued decision")
+            arm_id, decided = decision
+            decided_at = datetime.fromisoformat(decided.replace("Z", "+00:00"))
+            observed_at_utc = datetime.fromisoformat(observed.replace("Z", "+00:00"))
+            if observed_at_utc < decided_at:
+                raise DelayedFeedbackError("unknown outcome cannot precede its decision")
+            prior = self._con.execute(
+                "SELECT arm_id,status,reason,observed_at_utc,source_event_sha256,outcome_sha256 "
+                "FROM feedback_unknown_outcomes WHERE decision_id=?", [decision_id],
+            ).fetchone()
+            payload = {"arm_id": arm_id, "status": "UNKNOWN", "reason": reason.value,
+                       "observed_at_utc": observed, "source_event_sha256": source_hash}
+            outcome_hash = hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()
+            requested = (arm_id, "UNKNOWN", reason.value, observed, source_hash, outcome_hash)
+            if prior is not None:
+                if prior != requested:
+                    raise DelayedFeedbackError("unknown outcome is immutable and conflicts with prior status")
+                self._con.rollback()
+                return self._unknown_from_db(decision_id), False
+            if self._con.execute(
+                "SELECT 1 FROM feedback_settlements WHERE decision_id=?", [decision_id]
+            ).fetchone():
+                raise DelayedFeedbackError("settled reward cannot be reclassified as unknown")
+            self._append_event(
+                f"unknown:{decision_id}", "OUTCOME_UNKNOWN", decision_id, None,
+                observed, payload,
+            )
+            self._con.execute("INSERT INTO feedback_unknown_outcomes VALUES (?,?,?,?,?,?,?)", [
+                decision_id, arm_id, "UNKNOWN", reason.value, observed, source_hash, outcome_hash,
+            ])
+            self._con.commit()
+            return self._unknown_from_db(decision_id), True
+        except Exception:
+            self._con.rollback()
+            raise
+
     def score(self, arm_id: str) -> ArmScore | None:
         row = self._con.execute(
             "SELECT settled_count,cumulative_reward_bps,last_settlement_id FROM arm_scores WHERE arm_id=?",
@@ -248,8 +331,13 @@ class DelayedFeedbackQueue:
     def pending_count(self) -> int:
         row = self._con.execute(
             "SELECT COUNT(*) FROM feedback_decisions d LEFT JOIN feedback_settlements s "
-            "ON d.decision_id=s.decision_id WHERE s.decision_id IS NULL"
+            "ON d.decision_id=s.decision_id LEFT JOIN feedback_unknown_outcomes u "
+            "ON d.decision_id=u.decision_id WHERE s.decision_id IS NULL AND u.decision_id IS NULL"
         ).fetchone()
+        return int(row[0])
+
+    def unknown_count(self) -> int:
+        row = self._con.execute("SELECT COUNT(*) FROM feedback_unknown_outcomes").fetchone()
         return int(row[0])
 
     def verify(self) -> bool:
@@ -271,7 +359,8 @@ class DelayedFeedbackQueue:
             previous = event_hash
         decision_count = self._con.execute("SELECT COUNT(*) FROM feedback_decisions").fetchone()[0]
         settlement_count = self._con.execute("SELECT COUNT(*) FROM feedback_settlements").fetchone()[0]
-        if len(events) != decision_count + settlement_count:
+        unknown_count = self._con.execute("SELECT COUNT(*) FROM feedback_unknown_outcomes").fetchone()[0]
+        if len(events) != decision_count + settlement_count + unknown_count:
             return False
         decision_events = {
             row[0]: row[1] for row in self._con.execute(
@@ -330,7 +419,31 @@ class DelayedFeedbackQueue:
             arm_id: (count, total, expected_last[arm_id])
             for arm_id, (count, total) in totals.items()
         }
-        return actual_scores == expected_scores
+        if actual_scores != expected_scores:
+            return False
+        unknown_rows = self._con.execute(
+            "SELECT u.decision_id,u.arm_id,u.status,u.reason,u.observed_at_utc,"
+            "u.source_event_sha256,u.outcome_sha256,e.payload_json,e.event_sha256 "
+            "FROM feedback_unknown_outcomes u LEFT JOIN feedback_events e "
+            "ON e.decision_id=u.decision_id AND e.event_type='OUTCOME_UNKNOWN'"
+        ).fetchall()
+        if len(unknown_rows) != unknown_count:
+            return False
+        for (decision_id, arm_id, status, reason, observed, source_hash, outcome_hash,
+             payload_json, _event_hash) in unknown_rows:
+            expected_payload = {"arm_id": arm_id, "status": status, "reason": reason,
+                                "observed_at_utc": observed,
+                                "source_event_sha256": source_hash}
+            if (status != "UNKNOWN" or payload_json is None
+                    or json.loads(payload_json) != expected_payload
+                    or hashlib.sha256(_canonical(expected_payload).encode("utf-8")).hexdigest()
+                    != outcome_hash):
+                return False
+            if self._con.execute(
+                "SELECT 1 FROM feedback_settlements WHERE decision_id=?", [decision_id]
+            ).fetchone():
+                return False
+        return True
 
     def _append_event(self, event_id: str, event_type: str, decision_id: str,
                       settlement_id: str | None, occurred: str,
@@ -361,5 +474,16 @@ class DelayedFeedbackQueue:
         return FeedbackSettlement(settlement_id, row[0], row[1], Decimal(row[2]), row[3],
                                   row[4], row[5], row[6], score, row[7])
 
+    def _unknown_from_db(self, decision_id: str) -> UnknownOutcome:
+        row = self._con.execute(
+            "SELECT arm_id,status,reason,observed_at_utc,source_event_sha256,outcome_sha256 "
+            "FROM feedback_unknown_outcomes WHERE decision_id=?", [decision_id],
+        ).fetchone()
+        return UnknownOutcome(decision_id, row[0], row[1], UnknownOutcomeReason(row[2]),
+                              row[3], row[4], row[5])
 
-__all__ = ["ArmScore", "DelayedFeedbackError", "DelayedFeedbackQueue", "FeedbackSettlement"]
+
+__all__ = [
+    "ArmScore", "DelayedFeedbackError", "DelayedFeedbackQueue", "FeedbackSettlement",
+    "UnknownOutcome", "UnknownOutcomeReason",
+]

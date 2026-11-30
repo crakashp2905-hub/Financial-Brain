@@ -20,7 +20,9 @@ from typing import Mapping
 import numpy as np
 
 from .off_policy import LoggedBanditDecision, evaluate_logged_policy
-from .delayed_feedback import DelayedFeedbackError, DelayedFeedbackQueue
+from .delayed_feedback import (
+    DelayedFeedbackError, DelayedFeedbackQueue, UnknownOutcomeReason,
+)
 from .trajectory import RewardHorizonSpec, RewardHorizonUnit, TransitionEvidence
 
 NO_TRADE = "NO_TRADE"
@@ -200,6 +202,7 @@ class ContextualOptionBandit:
         self._models: dict[int, _HorizonModel] = {}
         self._decisions: dict[str, tuple[OptionBanditDecision, dict[str, tuple[float, ...]]]] = {}
         self._observed: set[str] = set()
+        self._unknown: set[str] = set()
         self._logged_rewards: dict[str, tuple[str, float, dict[str, float]]] = {}
         self._dimension = dimension
 
@@ -347,6 +350,29 @@ class ContextualOptionBandit:
         self._logged_rewards[decision_id] = (action, net_reward_bps,
                                              dict(receipt.behavior_probabilities))
 
+    def observe_unknown(self, *, decision_id: str, action: str,
+                        reason: UnknownOutcomeReason, observed_at: datetime,
+                        source_event_sha256: str) -> None:
+        """Record missing/censored/invalid feedback without scoring or zero substitution."""
+        if self.feedback_queue is None:
+            raise OptionBanditError("unknown option outcomes require the durable feedback queue")
+        if decision_id not in self._decisions:
+            raise OptionBanditError("unknown outcome references an unknown decision")
+        if decision_id in self._observed or decision_id in self._unknown:
+            raise OptionBanditError("decision outcome has already been finalized")
+        receipt, contexts = self._decisions[decision_id]
+        if action != receipt.action or action == NO_TRADE or action not in contexts:
+            raise OptionBanditError("unknown outcome must reference the selected option arm")
+        at = _aware(observed_at, "observed_at")
+        try:
+            self.feedback_queue.mark_unknown(
+                decision_id=decision_id, reason=reason, observed_at=at,
+                source_event_sha256=source_event_sha256,
+            )
+        except DelayedFeedbackError as exc:
+            raise OptionBanditError(f"option unknown outcome could not be durably recorded: {exc}") from exc
+        self._unknown.add(decision_id)
+
     def seed_from_baseline(self, *, decision_id: str, baseline_policy_id: str,
                            arm: OptionBanditArm, decision_at: datetime,
                            behavior_probabilities: Mapping[str, float], net_reward_bps: float,
@@ -461,6 +487,7 @@ class ContextualOptionBandit:
             "policy_config_sha256": self.config.digest(),
             "decision_count": len(self._decisions),
             "observed_option_outcome_count": len(self._observed),
+            "unknown_option_outcome_count": len(self._unknown),
             "horizons": horizons,
             "research_only": True,
             "durable": False,

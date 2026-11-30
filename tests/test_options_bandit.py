@@ -10,6 +10,7 @@ from financial_brain.learning.options_bandit import (
     NO_TRADE, ContextualOptionBandit, OptionBanditArm, OptionBanditConfig, OptionBanditError,
 )
 from financial_brain.learning.delayed_feedback import DelayedFeedbackQueue
+from financial_brain.learning.delayed_feedback import UnknownOutcomeReason
 from financial_brain.learning.trajectory import TransitionEvidence
 
 
@@ -241,4 +242,31 @@ def test_durable_maturity_gate_rejects_early_option_outcome_before_model_mutatio
     assert after == before
     assert decision.decision_id not in bandit._observed
     assert queue.pending_count() == 1
+    queue.close()
+
+
+def test_option_bandit_marks_missing_feedback_unknown_without_training(tmp_path: Path) -> None:
+    queue = DelayedFeedbackQueue(tmp_path / "unknown-feedback.sqlite")
+    bandit = ContextualOptionBandit(config(), feedback_queue=queue)
+    candidate = arm()
+    seed(bandit, decision_id="baseline-one", candidate=candidate)
+    seed(bandit, decision_id="baseline-two", candidate=candidate)
+    decision_time = NOW + timedelta(days=2)
+    decision = bandit.decide(
+        decision_id="censored-selection", horizon_sessions=1, decision_at=decision_time,
+        candidates=(arm(observed=decision_time, available=decision_time),),
+    )
+    before = bandit.summary()["horizons"]["1"]["model_sha256"]
+    bandit.observe_unknown(
+        decision_id=decision.decision_id, action=decision.action,
+        reason=UnknownOutcomeReason.CENSORED, observed_at=decision_time + timedelta(days=1),
+        source_event_sha256=OUTCOME_SHA,
+    )
+    after = bandit.summary()["horizons"]["1"]["model_sha256"]
+    assert before == after
+    assert bandit.summary()["unknown_option_outcome_count"] == 1
+    assert queue.pending_count() == 0
+    assert queue.unknown_count() == 1
+    assert queue.score(candidate.action_id).settled_count == 2
+    assert queue.verify() is True
     queue.close()
