@@ -19915,16 +19915,28 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/learning/risk_distribution.py (quantile Bellman target and quantile-Huber loss with finite-input and clipping checks)"
+        "src/financial_brain/learning/quantile_critic.py provides deterministic linear quantile-Huber training, finite input validation, frozen bounds, sorted quantiles and clipped inference.",
+        "tests/test_quantile_critic.py: 7 passed, including deterministic fitting, bound clipping, ordered predictions, and malformed-input rejection.",
+        "docs/research/linear-quantile-critic-v1.md documents design and research-only limitations.",
+        "docs/edge-program/SL-14-02-linear-quantile-critic-acceptance-2026-11-30.json records partial acceptance and open training/calibration work."
       ],
-      "blocker": "A quantile loss primitive exists, but no trainable critic, optimizer, or calibrated learned return distribution.",
-      "last_audited_at_utc": "2026-11-24T23:04:31+05:30",
-      "commit": "73a7d8f4",
+      "blocker": "No chronological train/validation pipeline, checkpoint integration, calibrated market return distribution, or actual net portfolio episode evaluation exists.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "6ba3b0dcbea20bbc99c39fb31785fbfd6ed51ecc",
       "test_evidence": [
-        "tests/test_learning_risk_distribution.py::test_quantile_bellman_targets_preserve_distribution_and_clip_bounds",
-        "No trainable quantile critic or categorical distribution learner exists."
+        "python -m pytest tests/test_quantile_critic.py -q --basetemp .pytest-sl14-02: 7 passed.",
+        "python -m ruff check src/financial_brain/learning/quantile_critic.py tests/test_quantile_critic.py: passed.",
+        "python -m mypy src/financial_brain/learning/quantile_critic.py: passed.",
+        "git diff --check: passed."
       ],
-      "test_result": "tests/test_learning_risk_distribution.py::test_quantile_bellman_targets_preserve_distribution_and_clip_bounds; No trainable quantile critic or categorical distribution learner exists."
+      "test_result": "tests/test_learning_risk_distribution.py::test_quantile_bellman_targets_preserve_distribution_and_clip_bounds; No trainable quantile critic or categorical distribution learner exists.",
+      "artifact_hash": "78081ed48d413106ad49542f4c5fb23b9fda69eaf584258ecb5c01de08bb699e",
+      "acceptance_artifacts": [
+        {
+          "sha256": "78081ed48d413106ad49542f4c5fb23b9fda69eaf584258ecb5c01de08bb699e",
+          "path": "docs/edge-program/SL-14-02-linear-quantile-critic-acceptance-2026-11-30.json"
+        }
+      ]
     },
     {
       "id": "SL-14-03",
