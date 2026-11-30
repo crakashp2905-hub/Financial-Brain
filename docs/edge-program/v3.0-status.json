@@ -20323,7 +20323,7 @@
       ],
       "blocker": "PARTIAL: the new long-horizon metrics report is not yet connected to production forward-session or trader-cockpit reporting and has not been populated from actual paper-book session evidence.",
       "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "PENDING",
+      "commit": "105b3825a88d9dd55cd063d5efd21a9d68be977a",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_performance_report.py -q: 6 passed.",
         "ruff check src/financial_brain/forward_edge/performance_report.py tests/test_forward_edge_performance_report.py: passed.",
