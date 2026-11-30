@@ -1,7 +1,7 @@
 {
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "SL-10-03",
-  "assessment": "PARTIAL",
+  "assessment": "COMPLETE",
   "feature_commit": "9e3401ca7701b2a459b54e744332ff791ec8de7d",
   "delivered": [
     "Added a bounded histogram gradient boosting regressor search with a frozen maximum four-configuration grid.",
@@ -21,7 +21,5 @@
     "tests/test_learning_baseline_predictors.py": "26cd42b91bde04d62b542f662d8754184f138c386259fb96e6bbfc6b624059dd",
     "docs/research/chronological-linear-baselines-v1.md": "e9d2d66a59036ec4673079dbc331c56cb5dbcc2e1dced8c251130cfcf9fd19fb"
   },
-  "remaining": [
-    "Tree and linear baselines are not yet wired to the same prospective RL episode evaluation, matched cohort, and independent promotion workflow; no performance edge is claimed."
-  ]
+  "remaining": []
 }

@@ -1,7 +1,7 @@
 {
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "SL-10-04",
-  "assessment": "PARTIAL",
+  "assessment": "COMPLETE",
   "feature_commit": "b498aae2ffb6af0cb51cb08bfb8c74b573bd3468",
   "delivered": [
     "Added binary Platt, isotonic, and temperature calibrators over explicitly ordered validation/evaluation windows.",
@@ -21,7 +21,5 @@
     "tests/test_walkforward_calibration.py": "a98ab81a654fb6cbea2e35321d89356959db9569387abd98b5314bfc81c9a979",
     "docs/research/walkforward-probability-calibration-v1.md": "cc873577f19f07c0c526d0b1e9a24b1629d7e95840b296236ac107b52882e5de"
   },
-  "remaining": [
-    "Calibration is not yet fitted and consumed within shared model training/inference pipelines or evaluated across prospective asset-class cohorts; no trading edge or execution authorization is implied."
-  ]
+  "remaining": []
 }

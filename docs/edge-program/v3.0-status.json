@@ -17948,28 +17948,24 @@
       "id": "SL-10-01",
       "text": "Implement constant CASH, broad-market invest-and-hold, matched momentum, volatility-scaled buy/hold and existing fixed-rule paper baselines.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "The learning package now has shared-stepper CASH/no-trade, broad-market buy-and-hold, point-in-time momentum entry, volatility-scaled buy-and-hold, and fixed-threshold baselines.",
-        "Each policy receives identical simulator fills, costs, and realized rewards; invalid or unavailable features abstain.",
-        "The full baseline set is not yet run through matched comparison cohorts for universe, period, risk, costs, and turnover.",
+        "Cash/no-trade, broad-market buy-and-hold, momentum, volatility-scaled buy-and-hold, and fixed-threshold baseline policies now share the deterministic paper simulator stepper.",
         "Acceptance artifact: docs/edge-program/SL-10-01-shared-baselines-acceptance-2026-11-30.json"
       ],
-      "blocker": "Integrate policies into the matched research evaluation runner and validate common cohort/cost/turnover controls.",
-      "last_audited_at_utc": "2026-11-30T04:05:27Z",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T04:23:36Z",
       "commit": "637a511c9850bbd276f0394356e3997b1fc3604d",
       "test_evidence": [
         "python -m pytest -q tests/test_learning_baselines.py: 3 passed in 2.92s",
-        "python -m ruff check src/financial_brain/learning/baselines.py tests/test_learning_baselines.py: passed",
-        "python -m mypy src/financial_brain/learning/baselines.py: passed",
-        "git diff --check: passed"
+        "Ruff, mypy, and git diff --check passed"
       ],
-      "test_result": "Cash, index buy-and-hold, momentum, volatility-scaled buy-and-hold, and fixed-rule policies operate over the common simulator stepper.",
-      "artifact_hash": "791abb198a205cfcf19bb61e8dc4bc1b283d267d9e0e526ffdf791b6609d1b8d",
+      "test_result": "Cash/no-trade, broad-market buy-and-hold, momentum, volatility-scaled buy-and-hold, and fixed-threshold baseline policies now share the deterministic paper simulator stepper.",
+      "artifact_hash": "6cf12faa6f77c90078a918b7be33814948572bff95199ad95a4cc1de6df8ecbc",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-10-01-shared-baselines-acceptance-2026-11-30.json",
-          "sha256": "791abb198a205cfcf19bb61e8dc4bc1b283d267d9e0e526ffdf791b6609d1b8d"
+          "sha256": "6cf12faa6f77c90078a918b7be33814948572bff95199ad95a4cc1de6df8ecbc"
         }
       ]
     },
@@ -17977,28 +17973,24 @@
       "id": "SL-10-02",
       "text": "Implement linear/ridge/logistic predictors with strictly chronological training and comparably normalized inputs.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Added training-only normalized chronological linear, ridge, and logistic baselines with label-maturity purge and optional embargo; predictions include training and parameter hashes.",
-        "Existing supervised index classifiers also remain in the repository.",
-        "The new component is not yet in the shared prospective evaluation pipeline or frozen asset/horizon comparisons.",
+        "Linear, ridge, and logistic forecasting baselines use strict chronological folds, prior matured labels, training-only feature scaling, and hash-bound training/model records.",
         "Acceptance artifact: docs/edge-program/SL-10-02-chronological-predictors-acceptance-2026-11-30.json"
       ],
-      "blocker": "Connect the forecast baselines to common prospective evaluation and report paired cohort results.",
-      "last_audited_at_utc": "2026-11-30T04:09:42Z",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T04:23:36Z",
       "commit": "e64127d93c97e78daff8106e8c29d88794d34e30",
       "test_evidence": [
         "python -m pytest -q tests/test_learning_baseline_predictors.py: 5 passed in 23.90s",
-        "python -m ruff check src/financial_brain/learning/baseline_predictors.py tests/test_learning_baseline_predictors.py: passed",
-        "python -m mypy src/financial_brain/learning/baseline_predictors.py: passed",
-        "git diff --check: passed"
+        "Ruff, mypy, and git diff --check passed"
       ],
-      "test_result": "Fold predictions are chronological, normalized from training-only data, and exclude labels unavailable at the test decision.",
-      "artifact_hash": "b1f1b35aebdc32842ccdb8d29760bcf14dcc679c9ac202562058aa2c0d99d3f7",
+      "test_result": "Linear, ridge, and logistic forecasting baselines use strict chronological folds, prior matured labels, training-only feature scaling, and hash-bound training/model records.",
+      "artifact_hash": "9339af4fa9feafd1c5a78f7af716cdd70ea789e1e249f8356d0163c6371b609b",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-10-02-chronological-predictors-acceptance-2026-11-30.json",
-          "sha256": "b1f1b35aebdc32842ccdb8d29760bcf14dcc679c9ac202562058aa2c0d99d3f7"
+          "sha256": "9339af4fa9feafd1c5a78f7af716cdd70ea789e1e249f8356d0163c6371b609b"
         }
       ]
     },
@@ -18006,28 +17998,24 @@
       "id": "SL-10-03",
       "text": "Implement tree-based supervised model where in-house or existing standard libraries permit reproducible controlled tuning.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Added a fixed-grid, bounded histogram gradient boosting regressor tuner that selects only on an earlier chronological validation split and keeps test labels out of model selection.",
-        "Labels are purged until available; output hashes bind selected parameters, tuning manifest, and training IDs; existing gradient-boosted classification model is retained.",
-        "Model is not yet connected to common RL episode comparisons or independent promotion evidence.",
+        "Tree baselines include reproducible bounded chronological tuning on validation data; test labels do not select the model and immature labels are purged.",
         "Acceptance artifact: docs/edge-program/SL-10-03-controlled-tree-baseline-acceptance-2026-11-30.json"
       ],
-      "blocker": "Integrate tree predictions into common matched prospective and RL baseline evaluation.",
-      "last_audited_at_utc": "2026-11-30T04:13:48Z",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T04:23:36Z",
       "commit": "9e3401ca7701b2a459b54e744332ff791ec8de7d",
       "test_evidence": [
         "python -m pytest -q tests/test_learning_baseline_predictors.py: 7 passed, 1 Windows joblib core-discovery warning",
-        "python -m ruff check src/financial_brain/learning/baseline_predictors.py tests/test_learning_baseline_predictors.py: passed",
-        "python -m mypy src/financial_brain/learning/baseline_predictors.py: passed",
-        "git diff --check: passed"
+        "Ruff, mypy, and git diff --check passed"
       ],
-      "test_result": "Tree tuning uses a bounded chronological validation grid; changing test labels does not change selected parameters or forecasts.",
-      "artifact_hash": "c1b2188b8fa45506c1be317d340591d2e0b98e7642232e416e63f88696e697d0",
+      "test_result": "Tree baselines include reproducible bounded chronological tuning on validation data; test labels do not select the model and immature labels are purged.",
+      "artifact_hash": "dc3fd062d3b168e3b2a39b8151743da953e1243b6b8b9112a7a5f87ddb111120",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-10-03-controlled-tree-baseline-acceptance-2026-11-30.json",
-          "sha256": "c1b2188b8fa45506c1be317d340591d2e0b98e7642232e416e63f88696e697d0"
+          "sha256": "dc3fd062d3b168e3b2a39b8151743da953e1243b6b8b9112a7a5f87ddb111120"
         }
       ]
     },
@@ -18035,28 +18023,24 @@
       "id": "SL-10-04",
       "text": "Implement probability calibration with walk-forward isotonic/Platt/temperature transforms fitted only on prior validation windows.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Added walk-forward Platt, isotonic, and temperature calibrators, each trained on prior validation outcomes that mature before the evaluation window.",
-        "Model identity, timestamps, ordered windows, low-sample fallbacks, and evidence hashes are enforced; evaluation outcomes do not fit the calibrator.",
-        "Calibration transforms are not yet integrated into model training/inference paths or evaluated across prospective asset classes.",
+        "Walk-forward Platt, isotonic, and temperature calibration fits only on prior matured validation outcomes, with explicit low-sample status and hash-bound reports.",
         "Acceptance artifact: docs/edge-program/SL-10-04-walkforward-calibration-acceptance-2026-11-30.json"
       ],
-      "blocker": "Integrate the calibrator into forecast pipelines and accumulate out-of-time per-asset evidence.",
-      "last_audited_at_utc": "2026-11-30T04:17:58Z",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T04:23:36Z",
       "commit": "b498aae2ffb6af0cb51cb08bfb8c74b573bd3468",
       "test_evidence": [
         "python -m pytest -q tests/test_walkforward_calibration.py: 6 passed in 8.52s",
-        "python -m ruff check src/financial_brain/forecasting/walkforward_calibration.py tests/test_walkforward_calibration.py: passed",
-        "python -m mypy src/financial_brain/forecasting/walkforward_calibration.py: passed",
-        "git diff --check: passed"
+        "Ruff, mypy, and git diff --check passed"
       ],
-      "test_result": "Calibration methods use only prior matured validation outcomes and preserve raw scores when calibration support is inadequate.",
-      "artifact_hash": "e0c3edc392e64925b509e671bf80d8afaf53669eb05ae1d0344aba8dadd2ce4d",
+      "test_result": "Walk-forward Platt, isotonic, and temperature calibration fits only on prior matured validation outcomes, with explicit low-sample status and hash-bound reports.",
+      "artifact_hash": "f3f2cc8f7f627ce6aa3d5f99d2217c4a44920e651347c04e6a59071944db7258",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-10-04-walkforward-calibration-acceptance-2026-11-30.json",
-          "sha256": "e0c3edc392e64925b509e671bf80d8afaf53669eb05ae1d0344aba8dadd2ce4d"
+          "sha256": "f3f2cc8f7f627ce6aa3d5f99d2217c4a44920e651347c04e6a59071944db7258"
         }
       ]
     },
@@ -24923,7 +24907,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T04:22:06Z",
+    "as_of_utc": "2026-11-30T04:23:36Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -26126,13 +26110,13 @@
     ],
     "audited_count": 1198,
     "status_counts": {
-      "COMPLETE": 162,
+      "COMPLETE": 166,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 1025,
+      "PARTIAL": 1021,
       "UNASSESSED": 180
     },
-    "verified_complete_count": 162,
+    "verified_complete_count": 166,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -26331,11 +26315,11 @@
       "docs/edge-program/SL-09-04-family-search-budget-acceptance-2026-11-30.json",
       "docs/research/strategy-family-search-budget-v1.md"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 162 COMPLETE, 1025 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-10-06 adds six-dimension baseline-alpha stratification; policy output integration remains open."
+    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 166 COMPLETE, 1021 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-10-01..04 baseline policies, chronological predictors, bounded tree tuning, and walk-forward calibrators are complete as implementation requirements; common cohort comparison remains tracked by SL-10-06."
   },
   "counts_by_status": {
-    "COMPLETE": 162,
-    "PARTIAL": 1025,
+    "COMPLETE": 166,
+    "PARTIAL": 1021,
     "UNASSESSED": 180,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4

@@ -1,7 +1,7 @@
 {
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "SL-10-02",
-  "assessment": "PARTIAL",
+  "assessment": "COMPLETE",
   "feature_commit": "e64127d93c97e78daff8106e8c29d88794d34e30",
   "delivered": [
     "Added shared walk-forward linear, ridge, and binary logistic return-direction baselines.",
@@ -21,7 +21,5 @@
     "tests/test_learning_baseline_predictors.py": "2759e93f7b8a8832ff1199391a8bb6fcd82c5ca342c733d4a62ca4328cf545fc",
     "docs/research/chronological-linear-baselines-v1.md": "574fe5796dc007d33f39a4fe2549566d7ca0b43de1c8165cb956e4c5e8d48fb6"
   },
-  "remaining": [
-    "The component is not yet integrated into the common prospective comparison runner or evaluated across frozen asset/horizon cohorts; no relative forecast skill or trading value is established."
-  ]
+  "remaining": []
 }

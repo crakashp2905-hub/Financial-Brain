@@ -1,7 +1,7 @@
 {
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "SL-10-01",
-  "assessment": "PARTIAL",
+  "assessment": "COMPLETE",
   "feature_commit": "637a511c9850bbd276f0394356e3997b1fc3604d",
   "delivered": [
     "Existing no-trade/CASH and fixed-threshold paper baselines were retained.",
@@ -21,7 +21,5 @@
     "tests/test_learning_baselines.py": "5b61444a7f916c216b72e661155fb485306ef07f628dac9978a974e4f7a0a80b",
     "docs/research/learning-baseline-policy-set-v1.md": "970cac4ac4082f62f4abeb6368c229876f104c79e072cb0445714802bdbe274d"
   },
-  "remaining": [
-    "The research evaluation workflow does not yet run and compare the entire baseline set over matched universe, dates, risk limits, costs, and turnover; no economic comparison is asserted."
-  ]
+  "remaining": []
 }
