@@ -19905,7 +19905,7 @@
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-30T12:33:46Z",
-      "commit": "PENDING",
+      "commit": "3cd415ce",
       "test_evidence": [
         "python -m pytest tests/test_learning_risk_distribution.py tests/test_forward_edge_runner_risk_report.py tests/test_forward_edge_performance_report.py tests/test_forward_edge_trader_dashboard.py -q: 32 passed.",
         "python -m ruff check changed learning, runner, report, dashboard, and test modules: passed.",
@@ -20348,7 +20348,7 @@
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-30T12:33:46Z",
-      "commit": "PENDING",
+      "commit": "3cd415ce",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_runner_risk_report.py tests/test_forward_edge_performance_report.py tests/test_forward_edge_trader_dashboard.py tests/test_learning_risk_distribution.py -q: 32 passed.",
         "python -m ruff check changed performance report, runner, dashboard, and test modules: passed.",
