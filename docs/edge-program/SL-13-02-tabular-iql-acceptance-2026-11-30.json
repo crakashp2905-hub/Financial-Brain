@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-02",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added deterministic tabular expectile state-value fitting and in-dataset Bellman targets.",
+    "Added bounded advantage-weighted policy extraction restricted to logged state/action support.",
+    "Added terminal, deterministic, numerical-bound, parameter-validation, and support tests; output is permanently research-only."
+  ],
+  "remaining": [
+    "No neural or production optimizer integration.",
+    "No rights-eligible market replay, authenticated propensity cohort, paired OOS, or forward paper evaluation has run."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_learning_iql.py -q --basetemp .pytest-sl13-02-recheck: 8 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/iql.py tests/test_learning_iql.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/iql.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/iql.py": "5f0934b1063cca38d359ae887d916f910d1efe15c7576da0bd6f2dd38a0c86a6",
+    "tests/test_learning_iql.py": "3a21caab109dd97733ae582cba81f3fc4d2db0c7037371992e4d40108f7c59d9",
+    "docs/research/tabular-iql-v1.md": "b0dea16d211f581c74661837e7e54d356564cdbdcf1a9cf4fd371064b00584ae"
+  },
+  "acceptance": "Tabular IQL equations and support-limited policy extraction are implemented and tested. Market replay integration and empirical validation remain open."
+}
