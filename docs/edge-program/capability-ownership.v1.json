@@ -2180,6 +2180,30 @@
       "module_owner": "src/financial_brain/forward_edge/incident_lifecycle.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/index_forecast_adapter.py",
+      "path": "src/financial_brain/forward_edge/index_forecast_adapter.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/index_forecast_adapter.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/index_option_monitor.py",
+      "path": "src/financial_brain/forward_edge/index_option_monitor.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/index_option_monitor.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/index_portfolio_guard.py",
+      "path": "src/financial_brain/forward_edge/index_portfolio_guard.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/index_portfolio_guard.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/index_signal_lifecycle.py",
+      "path": "src/financial_brain/forward_edge/index_signal_lifecycle.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/index_signal_lifecycle.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/india_cost_schedules.py",
       "path": "src/financial_brain/forward_edge/india_cost_schedules.py",
       "module_role": "forward_trading_contract_or_support",
@@ -3432,6 +3456,12 @@
       "path": "src/financial_brain/learning/policy_collapse.py",
       "module_role": "offline_learning_or_bandit",
       "module_owner": "src/financial_brain/learning/policy_collapse.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/policy_compare.py",
+      "path": "src/financial_brain/learning/policy_compare.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/policy_compare.py"
     },
     {
       "capability_id": "module:src/financial_brain/learning/policy_freeze.py",
