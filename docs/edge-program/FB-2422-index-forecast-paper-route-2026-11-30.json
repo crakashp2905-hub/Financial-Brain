@@ -1,0 +1,55 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-2422",
+  "title": "Route eligible index forecast options through the canonical paper OMS",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T21:37:50Z",
+  "implementation_commit": "cf942317",
+  "acceptance": [
+    "Forecast journal row is rehydrated as a typed ForecastIssue and its canonical payload SHA-256, issue ID and forecast ID are recomputed and checked before routing.",
+    "Only an ISSUED, explicitly paper-eligible forecast for the same LIVE_PAPER exchange session can route; abstained, missed, legacy, replay, fixture, synthetic and backtest observations fail closed.",
+    "The forecast is bound to an exact effective option contract identity, including underlying, venue, source, symbol, token, expiry, strike, call/put right, lot size and venue-qualified instrument ID.",
+    "The forecast option quote must be journaled in the same forward session and match its source, observation/availability times, event date, bid, ask, displayed depth and source snapshot hash.",
+    "The contract right must agree with a dominant non-flat UP/DOWN index forecast class; directional probabilities alone are not used as option expected value.",
+    "The decision manifest links the exact forecast ID and payload hash, and a separate calibrated option-return distribution must show positive expected net return after the exact frozen issue cost, with probability of exceeding costs above 0.5.",
+    "Eligible candidates flow through existing frozen strategy eligibility, risk model guard, expected-value validation, durable paper OMS, fill and accounting pipeline; no broker operation is introduced.",
+    "Rejected adapter inputs do not reach the candidate/OMS pipeline; focused tests cover eligibility, replay labels, payload tampering, contract/quote/depth mismatches, dominant-flat forecast and cost understating."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/index_forecast_adapter.py": "e73052131a7653aee2f7a79b45f69105d82e763b1503570c2b57cc7bcf132e92",
+    "tests/test_index_forecast_adapter.py": "b430ec1f5d76bfc41c1d4566d126899ba5401aee4e359eba1a3df3898157efb4",
+    "docs/forward-edge/index-forecast-paper-route-v1.md": "1246e001e487656ad6c9606ff09aab5b3e0aa0d691e08731669ad55b7d5f6880",
+    "src/financial_brain/forward_edge/strategy_pipeline.py": "bfecadc0998a1e418f99168e31b7b13345a17ab1bc7fcb3aec97ac29fbad6c58",
+    "src/financial_brain/forecasting/index_journal.py": "3fa445fe771291b2f001e6a88e3031fac7b58a64c71d731479ebd18a19d1dd46"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_index_forecast_adapter.py tests/test_forecasting_index_journal.py tests/test_forward_edge_strategy_pipeline.py",
+      "exit_code": 0,
+      "result": "27 passed in 12.73s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/forward_edge/index_forecast_adapter.py tests/test_index_forecast_adapter.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/forward_edge/index_forecast_adapter.py tests/test_index_forecast_adapter.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "No whitespace errors."
+    }
+  ],
+  "limitations": [
+    "The integration is evidenced with a typed route adapter and mocked runner; no fresh live market session or end-to-end externally attested prospective paper cohort was available in this work package.",
+    "LIVE_OBSERVED and provider/source hashes are assertions from the ingester; independent clock custody or signature verification remains external and is not established by this adapter.",
+    "The option-return distribution and its calibration are supplied by the caller; this package does not derive option price movement or prove alpha from index direction.",
+    "An adapter passing tests is not evidence of profitability, suitability, legal data rights or readiness for real capital."
+  ],
+  "research_note": "docs/forward-edge/index-forecast-paper-route-v1.md"
+}

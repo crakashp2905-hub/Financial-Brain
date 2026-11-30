@@ -6238,14 +6238,28 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Existing paper options runner and canonical paper OMS are reusable; no index forecast adapter is routed end-to-end.",
-        "Related repository implementations exist, but the index-specific checklist acceptance path is not integrated; see the source audit in docs/edge-program/V3.0_PROGRESS.md."
+        "src/financial_brain/forward_edge/index_forecast_adapter.py verifies canonical issued-forecast journal hashes, LIVE_PAPER session/date, explicit eligibility, exact contract identity, same-session quote/depth/source/time evidence and non-replay source labels before routing.",
+        "The adapter requires a separately calibrated option-return distribution with positive expected net return after the issued cost estimate and routes accepted candidates through the existing frozen strategy, risk, paper OMS and accounting path.",
+        "docs/forward-edge/index-forecast-paper-route-v1.md documents route gates, usage and evidence limitations.",
+        "docs/edge-program/FB-2422-index-forecast-paper-route-2026-11-30.json (hash recorded in acceptance_artifacts)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
-      "test_evidence": [],
-      "test_result": null
+      "last_audited_at_utc": "2026-11-30T21:37:50Z",
+      "commit": "cf942317",
+      "test_evidence": [
+        "python -m pytest -q tests/test_index_forecast_adapter.py tests/test_forecasting_index_journal.py tests/test_forward_edge_strategy_pipeline.py: 27 passed.",
+        "Ruff passed on index_forecast_adapter.py and test_index_forecast_adapter.py.",
+        "Mypy passed on the adapter and test with --follow-imports=silent.",
+        "git diff --check passed."
+      ],
+      "test_result": "The index-forecast adapter routes a verified eligible option candidate through the canonical paper pipeline and refuses noneligible, replay-labelled, hash-mismatched, wrong-contract, mismatched-quote/depth, flat-dominant and understated-cost candidates before the pipeline. FB-2422 remains PARTIAL pending real-session end-to-end evidence, independent source/timestamp attestation and prospective performance evidence.",
+      "artifact_hash": "63625445812de81f393bf1e4d3180a599fa84d3a65211d0cd56008651cb1dc43",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-2422-index-forecast-paper-route-2026-11-30.json",
+          "sha256": "63625445812de81f393bf1e4d3180a599fa84d3a65211d0cd56008651cb1dc43"
+        }
+      ]
     },
     {
       "id": "FB-2423",
