@@ -19590,13 +19590,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Deterministic tabular FQI and support-penalty math exist as fixtures; no CQL/IQL/BC/bandit/trading-baseline comparison on authorized identical samples."
+        "src/financial_brain/learning/offline_algorithm_panel.py requires six distinct frozen algorithm identities and identical ordered state/support samples; reports pairwise actions and switch rates only.",
+        "tests/test_offline_algorithm_panel.py verifies six-policy matching, frozen identities, support, uniqueness, chronology, and descriptive-only reports: 3 passed.",
+        "docs/research/offline-algorithm-action-panel-v1.md records the missing fitted-policy/common-dataset and economic evaluation dependencies.",
+        "docs/edge-program/SL-13-08-six-algorithm-panel-acceptance-2026-11-30.json records implementation evidence and incomplete empirical acceptance."
       ],
-      "blocker": "No valid logged samples/shared environment.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "CQL/IQL/other policy adapters and authorized shared market samples are not connected; economic performance is not evaluated.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "e97d4c4068aadb61ef20a006edb17f8d6d62ed1c",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_offline_algorithm_panel.py -q --basetemp .pytest-sl13-08-recheck: 3 passed.",
+        "python -m ruff check src/financial_brain/learning/offline_algorithm_panel.py tests/test_offline_algorithm_panel.py: passed.",
+        "python -m mypy src/financial_brain/learning/offline_algorithm_panel.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "53b114bf4d31d94d4558d9f51106a4b4a932e387b974fd4873376d45bc25d2b6",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-13-08-six-algorithm-panel-acceptance-2026-11-30.json",
+          "sha256": "53b114bf4d31d94d4558d9f51106a4b4a932e387b974fd4873376d45bc25d2b6"
+        }
       ]
     },
     {
