@@ -13614,12 +13614,29 @@
     {
       "id": "PA-19-04",
       "text": "Lock risk acceptance in advance: maximum peak-to-trough loss, worst scenario loss, operational error tolerance, concentration, quote delay and exposure limits.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/forward_edge/risk_acceptance.py adds a preregistered, hash-bound risk profile and a fail-closed evaluation across drawdown, scenario loss, operational errors, quote age, concentration, and gross/net exposure.",
+        "Related exposure caps, block-concentration, and quote freshness modules remain separate; the new scorecard does not claim integration or live authorization.",
+        "Acceptance artifact: docs/edge-program/PA-19-04-preregistered-risk-acceptance-2026-11-30.json (SHA-256 6460786ecf31eec24e84d481f842bd745e1b035fed173f29d2bcec252efc66bc)."
+      ],
+      "blocker": "Partial: risk profile is not wired to the canonical paper ledger/risk/quote pipeline or promotion gate; caller inputs are unauthenticated, and threshold calibration per instrument/horizon is outstanding.",
+      "last_audited_at_utc": "2026-11-30T23:47:58Z",
+      "commit": "23ba09de",
+      "test_evidence": [
+        "python -m pytest tests/test_forward_edge_risk_acceptance.py tests/test_forward_edge_exposure_limits.py tests/test_forward_edge_cohort_blocks.py tests/test_forward_edge_f08.py -q --basetemp .pytest-pa1904: 62 passed.",
+        "Ruff on risk acceptance, exposure, concentration and test modules: passed.",
+        "Mypy on risk_acceptance.py: passed."
+      ],
+      "test_result": "62 targeted risk acceptance, exposure, concentration and inference tests passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-19-04-preregistered-risk-acceptance-2026-11-30.json",
+          "sha256": "6460786ecf31eec24e84d481f842bd745e1b035fed173f29d2bcec252efc66bc"
+        }
+      ],
+      "artifact_hash": "6460786ecf31eec24e84d481f842bd745e1b035fed173f29d2bcec252efc66bc"
     },
     {
       "id": "PA-19-05",
@@ -26367,7 +26384,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T23:40:25Z",
+    "as_of_utc": "2026-11-30T23:47:58Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27083,6 +27100,7 @@
       "PA-19-01",
       "PA-19-02",
       "PA-19-03",
+      "PA-19-04",
       "PA-19-13",
       "PA-19-14",
       "SL-00-01",
@@ -27581,13 +27599,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1211,
+    "audited_count": 1212,
     "status_counts": {
       "COMPLETE": 205,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 995,
-      "UNASSESSED": 167
+      "PARTIAL": 996,
+      "UNASSESSED": 166
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27838,14 +27856,14 @@
       "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json",
       "docs/edge-program/SL-25-08-risk-monotonicity-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1211 of 1378 assessed; 205 COMPLETE, 995 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 167 UNASSESSED."
+    "evidence_update": "Current snapshot: 1212 of 1378 assessed; 205 COMPLETE, 996 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 166 UNASSESSED."
   },
   "counts_by_status": {
     "COMPLETE": 205,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 995,
-    "UNASSESSED": 167
+    "PARTIAL": 996,
+    "UNASSESSED": 166
   },
-  "evidence_update": "Current snapshot: 1211 of 1378 assessed; 205 COMPLETE, 995 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 167 UNASSESSED."
+  "evidence_update": "Current snapshot: 1212 of 1378 assessed; 205 COMPLETE, 996 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 166 UNASSESSED."
 }

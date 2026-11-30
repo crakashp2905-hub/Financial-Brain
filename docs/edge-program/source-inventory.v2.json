@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1002,
+  "source_count": 1003,
   "sources": [
     {
       "capability_ids": [],
@@ -7236,6 +7236,24 @@
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/research_tools.py",
       "source_sha256": "022bbac5e90e8c8168d0f3dfef88c7331f531cb167533613e1943a699be10fc0",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "math"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/forward_edge/risk_acceptance.py",
+      "source_sha256": "0b27be2e268e3495b3a896cc6ad45b1bc974e36de7a77e2e83ccaf2557659eae",
       "test_paths": []
     },
     {
@@ -18624,6 +18642,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 967,
-  "unassigned_role_count": 597
+  "unassessed_count": 968,
+  "unassigned_role_count": 598
 }
