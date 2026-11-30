@@ -14,6 +14,8 @@ class FatTailSizingError(ValueError):
 @dataclass(frozen=True, slots=True)
 class CorrelatedCostScenario:
     scenario_id: str
+    dataset_sha256: str
+    cost_model_sha256: str
     asset_returns: tuple[float, ...]
     per_asset_costs: tuple[float, ...]
     existing_book_drawdown_fraction: float
@@ -21,6 +23,8 @@ class CorrelatedCostScenario:
 
 @dataclass(frozen=True, slots=True)
 class FatTailSizingReport:
+    dataset_sha256: str
+    cost_model_sha256: str
     selected_size_fraction: float
     maximum_size_fraction: float
     risk_budget_fraction: float
@@ -36,6 +40,8 @@ class FatTailSizingReport:
 
 def size_for_correlated_fat_tail_risk(*, weights: tuple[float, ...],
                                       scenarios: tuple[CorrelatedCostScenario, ...],
+                                      dataset_sha256: str,
+                                      cost_model_sha256: str,
                                       risk_budget_fraction: float,
                                       maximum_size_fraction: float = 1.0,
                                       impact_coefficient: float = 0.0,
@@ -50,6 +56,11 @@ def size_for_correlated_fat_tail_risk(*, weights: tuple[float, ...],
         raise FatTailSizingError("portfolio weights must be nonnegative with positive total exposure")
     if not isinstance(scenarios, tuple) or len(scenarios) < 20:
         raise FatTailSizingError("at least 20 joint scenarios are required for tail sizing")
+    for name, digest in (("dataset", dataset_sha256), ("cost model", cost_model_sha256)):
+        if not isinstance(digest, str) or len(digest) != 64 or any(
+            character not in "0123456789abcdef" for character in digest
+        ):
+            raise FatTailSizingError(f"{name} identity must be lowercase SHA-256")
     params = (risk_budget_fraction, maximum_size_fraction, impact_coefficient, tail_probability, size_step)
     if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
            for value in params):
@@ -64,6 +75,10 @@ def size_for_correlated_fat_tail_risk(*, weights: tuple[float, ...],
         if scenario.scenario_id in scenario_ids:
             raise FatTailSizingError("scenario IDs must be unique")
         scenario_ids.add(scenario.scenario_id)
+        if scenario.dataset_sha256 != dataset_sha256:
+            raise FatTailSizingError("joint scenario dataset identity does not match frozen input")
+        if scenario.cost_model_sha256 != cost_model_sha256:
+            raise FatTailSizingError("joint scenario cost-model identity does not match frozen model")
         if len(scenario.asset_returns) != len(weights) or len(scenario.per_asset_costs) != len(weights):
             raise FatTailSizingError("every joint scenario must cover the exact same asset vector")
         values = (*scenario.asset_returns, *scenario.per_asset_costs,
@@ -96,19 +111,25 @@ def size_for_correlated_fat_tail_risk(*, weights: tuple[float, ...],
         if cvar <= risk_budget_fraction:
             feasible.append((size, cvar))
     selected, selected_cvar = feasible[-1] if feasible else (0.0, portfolio_cvar(0.0))
-    scenario_body = [{"scenario_id": row.scenario_id, "asset_returns": row.asset_returns,
+    scenario_body = [{"scenario_id": row.scenario_id,
+                      "dataset_sha256": row.dataset_sha256,
+                      "cost_model_sha256": row.cost_model_sha256,
+                      "asset_returns": row.asset_returns,
                       "per_asset_costs": row.per_asset_costs,
                       "existing_book_drawdown_fraction": row.existing_book_drawdown_fraction}
                      for row in scenarios]
     scenario_hash = _digest(scenario_body)
-    body = {"schema": "fb.learning.fat_tail_risk_sizing.v1", "weights": weights,
+    body = {"schema": "fb.learning.fat_tail_risk_sizing.v1",
+            "dataset_sha256": dataset_sha256, "cost_model_sha256": cost_model_sha256,
+            "weights": weights,
             "scenario_sha256": scenario_hash, "risk_budget_fraction": risk_budget_fraction,
             "maximum_size_fraction": maximum_size_fraction, "impact_coefficient": impact_coefficient,
             "tail_probability": tail_probability, "size_step": size_step,
             "selected_size_fraction": selected, "selected_cvar_loss": selected_cvar,
             "feasible_sizes": feasible, "promotion_authorized": False}
     report_hash = _digest(body)
-    return FatTailSizingReport(selected, maximum_size_fraction, risk_budget_fraction,
+    return FatTailSizingReport(dataset_sha256, cost_model_sha256, selected,
+                               maximum_size_fraction, risk_budget_fraction,
                                selected_cvar, tuple(feasible), len(weights), len(scenarios),
                                scenario_hash, report_hash)
 
