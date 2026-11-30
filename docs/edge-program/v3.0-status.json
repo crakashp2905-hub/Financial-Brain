@@ -18182,13 +18182,27 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "No finite-discrete-action Fitted Q Evaluation implementation was found in repository search. Existing off-policy estimators are not evidenced for this criterion."
+        "src/financial_brain/learning/bellman.py::fitted_q_evaluation implements fixed-policy tabular FQE over finite actions and low-dimensional discrete states; unlike Q iteration, it follows the frozen target policy at successor states and rejects unsupported actions.",
+        "The method is unit-tested on sequential after-cost-style toy rewards, including a policy whose value differs from the maximum logged action.",
+        "docs/research/tabular-fitted-q-evaluation-v1.md documents the algorithm and limits.",
+        "Acceptance artifact: docs/edge-program/SL-10-10-fitted-q-evaluation-acceptance-2026-11-30.json (SHA-256 58a2e501eecfcc4a33581712b62ce9be0122577420c081cf7450570e11e888b5)"
       ],
-      "blocker": "FQE and trajectory data support are absent.",
-      "last_audited_at_utc": "2026-11-24T18:34:00Z",
-      "commit": "f86c6beb",
+      "blocker": "PARTIAL: frozen state discretization, mature after-cost paper trajectory ingestion, support/coverage reporting, and prospective baseline evaluation are not integrated; no market edge is evidenced.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "2844eff13daaacf56c876ccfbc47052a8e713667",
       "test_evidence": [
-        "Source audit of forecasting nulls, walk-forward calibration, ensemble comparison, trade-admissibility and champion/trial governance; no baseline-wave integration test found."
+        "python -m pytest -q tests/test_learning_bellman.py: 11 passed in 2.92s.",
+        "python -m ruff check src/financial_brain/learning/bellman.py tests/test_learning_bellman.py: passed.",
+        "python -m mypy src/financial_brain/learning/bellman.py: passed.",
+        "git diff --check: passed."
+      ],
+      "test_result": "The fixed-policy Bellman evaluation is verified on deterministic finite-action fixtures with explicit support rejection. Research-data ingestion and prospective sequential edge evaluation remain unverified.",
+      "artifact_hash": "58a2e501eecfcc4a33581712b62ce9be0122577420c081cf7450570e11e888b5",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-10-10-fitted-q-evaluation-acceptance-2026-11-30.json",
+          "sha256": "58a2e501eecfcc4a33581712b62ce9be0122577420c081cf7450570e11e888b5"
+        }
       ]
     },
     {
