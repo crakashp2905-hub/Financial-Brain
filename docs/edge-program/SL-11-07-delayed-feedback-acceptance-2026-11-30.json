@@ -1,0 +1,29 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-07",
+  "assessment": "PARTIAL",
+  "feature_commit": "b1db655e",
+  "delivered": [
+    "Added a durable SQLite delayed-feedback queue binding decisions to immutable arm, receipt, and typed reward-horizon metadata.",
+    "Settlements require elapsed horizon units, minimum maturity time, matching resolution event, and source-event hash.",
+    "Settlement and score updates are atomic and idempotent; immutable journal tables and verify() check event links and recomputed score aggregates.",
+    "Focused tests cover pre-maturity rejection, settlement identity conflicts, exactly-once score updates, restart persistence, and ledger verification."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_delayed_feedback.py tests/test_learning_trajectory.py -q --basetemp .pytest-sl11-07",
+    "result": "25 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/delayed_feedback.py tests/test_delayed_feedback.py src/financial_brain/learning/trajectory.py tests/test_learning_trajectory.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/delayed_feedback.py src/financial_brain/learning/trajectory.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "No score is available before maturity; elapsed units, resolution event, and minimum delay must all match. Exact duplicate settlement is idempotent; conflicting duplicate and second settlement are rejected. Restart restores the same score and a valid audit chain."
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/delayed_feedback.py": "55fddbfed46b3b957c3113d0ac8fb8a513442f88124c61aac0fdd801878dae53",
+    "tests/test_delayed_feedback.py": "40a3e0f3cc911e79cdd31772b7945122d248351410c77027cf3779e77510d981",
+    "docs/research/delayed-feedback-queue-v1.md": "407798b81abc13ab836edcb0962867bcadddc8302ad4b6858f3b48a8bf706512"
+  },
+  "remaining": [
+    "Wire the queue into the production paper runner and bandit decision/outcome pipeline.",
+    "Derive maturity units and close events from the authoritative exchange calendar and reconciled book ledger; connect missing, censored, and invalid outcomes to explicit non-settlement states."
+  ]
+}
