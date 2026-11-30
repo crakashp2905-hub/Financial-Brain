@@ -18865,13 +18865,25 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Attribution decomposes P&L/cost; no bandit selection uplift analysis separates timing from factor exposure and differential execution costs."
+        "src/financial_brain/learning/selection_attribution.py implements a predeclared paired bridge for timing alpha, market/factor exposure, differential costs, interaction, residual and block-bootstrap intervals.",
+        "docs/research/selection-timing-exposure-cost-attribution-v1.md documents identification assumptions and limitations.",
+        "docs/edge-program/SL-11-18-selection-attribution-acceptance-2026-11-30.json records test-backed acceptance and its SHA-256."
       ],
-      "blocker": "Selection attribution experiment absent.",
-      "last_audited_at_utc": "2026-11-24T21:50:00Z",
-      "commit": "da650a11",
+      "blocker": "Production learning/session runner integration and genuine prospective selector/control evidence remain absent.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "9133a566",
       "test_evidence": [
-        "Source audit of IPS helper, trajectory contract, trade-admissibility, evidence statistics, paired-paper and risk/capital allocation modules; no contextual-bandit pipeline found."
+        "python -m pytest tests/test_selection_attribution.py -q --basetemp .pytest-sl11-18: 4 passed.",
+        "python -m ruff check src/financial_brain/learning/selection_attribution.py tests/test_selection_attribution.py: passed.",
+        "python -m mypy src/financial_brain/learning/selection_attribution.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "94a806446f53b6db9360764a3e077bafd6d540468e46b0ef482a273f5128b9c5",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-11-18-selection-attribution-acceptance-2026-11-30.json",
+          "sha256": "94a806446f53b6db9360764a3e077bafd6d540468e46b0ef482a273f5128b9c5"
+        }
       ]
     },
     {
@@ -26680,9 +26692,10 @@
       "docs/research/examples/research-budget-allocation.v2.json",
       "docs/edge-program/SL-09-04-family-search-budget-acceptance-2026-11-30.json",
       "docs/research/strategy-family-search-budget-v1.md",
-      "docs/edge-program/SL-11-17-evidence-decay-acceptance-2026-11-30.json"
+      "docs/edge-program/SL-11-17-evidence-decay-acceptance-2026-11-30.json",
+      "docs/edge-program/SL-11-18-selection-attribution-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 172 COMPLETE, 1015 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-11-17 adds preregistered holdout-gated evidence decay; remains PARTIAL pending live wiring and forward data."
+    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 172 COMPLETE, 1015 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-11-18 adds matched selection/factor/cost attribution; remains PARTIAL pending production integration and forward evidence."
   },
   "counts_by_status": {
     "UNASSESSED": 180,
