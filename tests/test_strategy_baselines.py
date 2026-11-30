@@ -10,15 +10,31 @@ from financial_brain.research.strategy_baselines import (
     BaselineTrialLedger,
     build_baseline_suite,
 )
+from financial_brain.research.strategy_budget import SearchLimits, StrategyBudgetError
 from test_strategy_grammar import _grammar
+
+
+def _admission_kwargs(**overrides):
+    values = {
+        "search_limits": SearchLimits(16, 8, 2, 100, 0.5),
+        "generation_size": 1,
+        "population_size": 1,
+        "mutations_for_parent": 0,
+        "evaluations_to_date": 0,
+        "planned_portfolio_turnover_fraction": 0.25,
+    }
+    values.update(overrides)
+    return values
 
 
 def test_every_semantic_candidate_gets_the_same_complete_predeclared_null_suite():
     grammar = _grammar()
     equivalent_label = replace(grammar, strategy_id="other-name", version="42")
 
-    suite = build_baseline_suite(grammar, cost_schedule_bundle_sha256="d" * 64)
-    repeated = build_baseline_suite(equivalent_label, cost_schedule_bundle_sha256="d" * 64)
+    suite = build_baseline_suite(grammar, cost_schedule_bundle_sha256="d" * 64,
+                                 **_admission_kwargs())
+    repeated = build_baseline_suite(equivalent_label, cost_schedule_bundle_sha256="d" * 64,
+                                    **_admission_kwargs())
 
     assert {row.kind for row in suite.baselines} == set(BaselineKind)
     assert suite.sha256() == repeated.sha256()
@@ -26,6 +42,13 @@ def test_every_semantic_candidate_gets_the_same_complete_predeclared_null_suite(
     assert random_null.random_seed == int(suite.semantic_trial_sha256[:16], 16)
     assert all(row.horizon_bars == grammar.forecast_horizon_bars for row in suite.baselines)
     assert all("venues" in dict(row.matching_contract) for row in suite.baselines)
+    assert suite.candidate_budget.planned_portfolio_turnover_fraction == 0.25
+
+    higher_turnover = build_baseline_suite(
+        grammar, cost_schedule_bundle_sha256="d" * 64,
+        **_admission_kwargs(planned_portfolio_turnover_fraction=0.3),
+    )
+    assert suite.sha256() != higher_turnover.sha256()
 
 
 def test_append_only_ledger_requires_registration_before_authorized_result(tmp_path):
@@ -34,6 +57,7 @@ def test_append_only_ledger_requires_registration_before_authorized_result(tmp_p
     try:
         suite, registration_hash = ledger.register_candidate(
             _grammar(), candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
+            **_admission_kwargs(),
         )
         permit = ledger.authorize_outcome_access(suite.semantic_trial_sha256)
         result_event = ledger.record_outcome_result(permit, result_sha256="d" * 64)
@@ -45,6 +69,7 @@ def test_append_only_ledger_requires_registration_before_authorized_result(tmp_p
         with pytest.raises(BaselineRegistrationError, match="already registered"):
             ledger.register_candidate(
                 _grammar(), candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
+                **_admission_kwargs(),
             )
     finally:
         ledger.close()
@@ -63,11 +88,27 @@ def test_unregistered_or_same_clock_outcome_access_is_rejected(tmp_path):
     try:
         suite, _ = same_time_ledger.register_candidate(
             _grammar(), candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
+            **_admission_kwargs(),
         )
         with pytest.raises(BaselineRegistrationError, match="strictly after"):
             same_time_ledger.authorize_outcome_access(suite.semantic_trial_sha256)
     finally:
         same_time_ledger.close()
+
+
+def test_candidate_cannot_enter_preregistered_trial_pool_above_turnover_budget(tmp_path):
+    ledger = BaselineTrialLedger(tmp_path / "over-budget.sqlite",
+                                 clock=lambda: datetime(2026, 1, 1, tzinfo=UTC))
+    try:
+        with pytest.raises(StrategyBudgetError, match="portfolio turnover budget"):
+            ledger.register_candidate(
+                _grammar(), candidate_code_sha256="c" * 64,
+                cost_schedule_bundle_sha256="d" * 64,
+                **_admission_kwargs(planned_portfolio_turnover_fraction=0.51),
+            )
+        assert ledger.verify_chain()
+    finally:
+        ledger.close()
 
 
 def test_result_permit_is_ledger_bound_and_hash_chain_detects_tampering(tmp_path):
@@ -81,6 +122,7 @@ def test_result_permit_is_ledger_bound_and_hash_chain_detects_tampering(tmp_path
     ledger = BaselineTrialLedger(path, clock=clock)
     suite, _ = ledger.register_candidate(
         _grammar(), candidate_code_sha256="c" * 64, cost_schedule_bundle_sha256="d" * 64,
+        **_admission_kwargs(),
     )
     permit = ledger.authorize_outcome_access(suite.semantic_trial_sha256)
     ledger.close()

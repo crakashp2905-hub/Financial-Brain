@@ -13,6 +13,11 @@ from typing import Callable
 
 from financial_brain.research.strategy_grammar import StrategyGrammar
 from financial_brain.research.strategy_identity import semantic_strategy_sha256
+from financial_brain.research.strategy_budget import (
+    CandidateBudgetReceipt,
+    SearchLimits,
+    admit_search_candidate,
+)
 
 GENESIS = "0" * 64
 
@@ -79,6 +84,7 @@ class BaselineHypothesis:
 class BaselineSuite:
     semantic_trial_sha256: str
     cost_schedule_bundle_sha256: str
+    candidate_budget: CandidateBudgetReceipt
     baselines: tuple[BaselineHypothesis, ...]
 
     def __post_init__(self) -> None:
@@ -97,6 +103,8 @@ class BaselineSuite:
             "schema": "fb.strategy_baseline_suite.v1",
             "semantic_trial_sha256": self.semantic_trial_sha256,
             "cost_schedule_bundle_sha256": self.cost_schedule_bundle_sha256,
+            "candidate_budget": self.candidate_budget.body(),
+            "candidate_budget_receipt_sha256": self.candidate_budget.receipt_sha256,
             "baselines": [row.body() for row in sorted(self.baselines, key=lambda item: item.kind.value)],
         }
 
@@ -107,9 +115,24 @@ class BaselineSuite:
         return hashlib.sha256(self.canonical_json().encode()).hexdigest()
 
 
-def build_baseline_suite(grammar: StrategyGrammar, *, cost_schedule_bundle_sha256: str) -> BaselineSuite:
+def build_baseline_suite(
+    grammar: StrategyGrammar,
+    *,
+    cost_schedule_bundle_sha256: str,
+    search_limits: SearchLimits,
+    generation_size: int,
+    population_size: int,
+    mutations_for_parent: int,
+    evaluations_to_date: int,
+    planned_portfolio_turnover_fraction: float,
+) -> BaselineSuite:
     """Create matched null declarations only; this function accepts no return series."""
     _sha(cost_schedule_bundle_sha256, "cost schedule bundle hash")
+    candidate_budget = admit_search_candidate(
+        grammar, search_limits, generation_size=generation_size, population_size=population_size,
+        mutations_for_parent=mutations_for_parent, evaluations_to_date=evaluations_to_date,
+        planned_portfolio_turnover_fraction=planned_portfolio_turnover_fraction,
+    )
     identity = semantic_strategy_sha256(grammar)
     scope = grammar.instrument_scope
     primary_hypothesis = next(
@@ -135,7 +158,7 @@ def build_baseline_suite(grammar: StrategyGrammar, *, cost_schedule_bundle_sha25
         suite_rows.append(BaselineHypothesis(
             baseline_id, kind, statement, grammar.forecast_horizon_bars, matching, seed,
         ))
-    return BaselineSuite(identity, cost_schedule_bundle_sha256, tuple(suite_rows))
+    return BaselineSuite(identity, cost_schedule_bundle_sha256, candidate_budget, tuple(suite_rows))
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,10 +215,22 @@ class BaselineTrialLedger:
         *,
         candidate_code_sha256: str,
         cost_schedule_bundle_sha256: str,
+        search_limits: SearchLimits,
+        generation_size: int,
+        population_size: int,
+        mutations_for_parent: int,
+        evaluations_to_date: int,
+        planned_portfolio_turnover_fraction: float,
     ) -> tuple[BaselineSuite, str]:
         """Persist the complete baseline suite before returning a registration receipt."""
         _sha(candidate_code_sha256, "candidate code hash")
-        suite = build_baseline_suite(grammar, cost_schedule_bundle_sha256=cost_schedule_bundle_sha256)
+        suite = build_baseline_suite(
+            grammar, cost_schedule_bundle_sha256=cost_schedule_bundle_sha256,
+            search_limits=search_limits, generation_size=generation_size,
+            population_size=population_size, mutations_for_parent=mutations_for_parent,
+            evaluations_to_date=evaluations_to_date,
+            planned_portfolio_turnover_fraction=planned_portfolio_turnover_fraction,
+        )
         trial_id = suite.semantic_trial_sha256
         self._con.execute("BEGIN IMMEDIATE")
         try:

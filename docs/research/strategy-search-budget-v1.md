@@ -1,0 +1,7 @@
+# Strategy search and turnover budgets v1
+
+Strategy DSL candidates are admitted under two bounds. `StructuralLimits` cap transform count, transform dependency depth, summed lookback work, parameters, hypotheses and canonical semantic-graph bytes. The interpreter enforces these structural limits for every evaluation. The grammar is a typed JSON AST; no generated Python or executable genetic code is accepted.
+
+`SearchLimits` additionally require an explicit maximum population, generation size, mutations per parent, total evaluation count and portfolio turnover fraction per session. `admit_search_candidate` rejects a candidate when any observed search counter, its structural complexity or its planned portfolio turnover exceeds those limits. `build_baseline_suite` and `BaselineTrialLedger.register_candidate` require these bounds for each grammar trial; the receipt is stored in the suite and covered by the preregistration hash chain before result access.
+
+Turnover is expressed as caller-supplied planned gross traded notional divided by portfolio NAV for the session. The guard does not independently authenticate those inputs or reconcile them with fills. It is a research/paper candidate-admission control, not an OMS or live account risk limit. A deployment that consumes actual fills must calculate and attest the portfolio turnover input from its reconciled account ledger. No market-specific turnover default is supplied.

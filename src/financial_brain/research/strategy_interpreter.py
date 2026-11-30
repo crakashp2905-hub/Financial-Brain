@@ -25,6 +25,7 @@ from financial_brain.research.strategy_constraints import (
     validate_access_plan,
     validate_required_context_declarations,
 )
+from financial_brain.research.strategy_budget import enforce_structural_limits
 
 MAX_HISTORY = 10_000
 MAX_TRANSFORMS = 64
@@ -251,6 +252,7 @@ def evaluate_strategy(
     """Evaluate a grammar against as-of local histories and emit a paper intent proposal."""
     if not isinstance(grammar, StrategyGrammar):
         raise StrategyGrammarError("interpreter accepts only a typed StrategyGrammar")
+    enforce_structural_limits(grammar)
     if not isinstance(decision_at, datetime) or decision_at.tzinfo is None:
         raise StrategyGrammarError("decision_at must be timezone-aware")
     if len(grammar.feature_transforms) > MAX_TRANSFORMS:
