@@ -20027,7 +20027,7 @@
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-30T13:01:19Z",
-      "commit": "PENDING",
+      "commit": "b15e9912853008ef1434606e56bac28530bcb2ce",
       "test_evidence": [
         "python -m pytest tests/test_temporal_risk_state.py tests/test_forward_edge_runner_risk_report.py -q: 8 passed.",
         "python -m ruff check src/financial_brain/learning/temporal_risk_state.py tests/test_temporal_risk_state.py tests/test_forward_edge_runner_risk_report.py: passed.",
