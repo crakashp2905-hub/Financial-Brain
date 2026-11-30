@@ -4,6 +4,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from financial_brain.learning.behavior_logging import (
+    BehaviorPolicyLoggingReceipt, probability_distribution_sha256,
+)
 from financial_brain.learning.sequential_ope import (
     LoggedTrajectoryStep, SequentialOPEConfig, SequentialOPEError,
     evaluate_sequential_policy,
@@ -28,10 +31,16 @@ def step(episode: str, depth: int, reward: float, *, behavior=None, target=None,
     behavior = behavior or {"A": 0.5, "B": 0.5}
     target = target or {"A": 0.5, "B": 0.5}
     decided = decision_at or NOW + timedelta(minutes=depth)
+    decision_id = f"{episode}-d{depth}"
+    source_sha = ("a" if depth % 2 == 0 else "b") * 64
+    receipt = BehaviorPolicyLoggingReceipt(
+        decision_id, "fixture-behavior", "v1", decided, decided,
+        probability_distribution_sha256(behavior), source_sha,
+    )
     return LoggedTrajectoryStep(
-        episode, f"{episode}-d{depth}", decided,
+        episode, decision_id, decided,
         matured_at or decided + timedelta(seconds=1), tuple(behavior), chosen,
-        behavior, target, reward, evidence, ("a" if depth % 2 == 0 else "b") * 64, done,
+        behavior, target, reward, evidence, source_sha, done, receipt,
     )
 
 

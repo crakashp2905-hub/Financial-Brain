@@ -151,7 +151,7 @@ def test_extreme_baseline_reward_is_rejected_before_model_mutation() -> None:
     assert 1 not in bandit._models
 
 
-def test_logged_policy_evaluation_refuses_actions_without_behavior_support() -> None:
+def test_logged_policy_evaluation_refuses_unattested_behavior_propensity_logs() -> None:
     bandit = ContextualOptionBandit(config())
     candidate = arm()
     for key in ("one", "two"):
@@ -163,7 +163,7 @@ def test_logged_policy_evaluation_refuses_actions_without_behavior_support() -> 
                               for key in ("one", "two")},
     )
     assert report["status"] == "NO_VALID_OPE"
-    assert report["reason"] == "TARGET_ACTION_OUTSIDE_BEHAVIOR_SUPPORT"
+    assert report["reason"] == "BEHAVIOR_PROPENSITY_RECEIPT_MISSING"
     assert report["promotion_authorized"] is False
 
 
