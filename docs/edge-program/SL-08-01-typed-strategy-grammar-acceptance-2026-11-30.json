@@ -2,22 +2,23 @@
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "SL-08-01",
   "assessment": "COMPLETE",
-  "feature_commit": "fbe3b81408c73821843c7b0a4397eb6c9aa62241",
+  "feature_commit": "03d3ae97656431760bbd9cd08576522d2d236933",
   "delivered": [
     "Immutable typed grammar now covers venue/instrument scope, event trigger, allow-listed transforms, bounded lookback, forecast horizon, entry, exit, holding limit and allowed order-action mask.",
-    "Canonical fb.strategy_grammar.v1 JSON and stable SHA-256 are documented; construction rejects unknown primitives, duplicate identifiers, non-finite parameters and invalid bounds."
+    "Canonical fb.strategy_grammar.v1 JSON and stable SHA-256 are documented; construction rejects unknown primitives, duplicate identifiers, non-finite parameters and invalid bounds.",
+    "The allow-list now includes decile and cross-sectional group primitives, with documented contracts and interpreter coverage."
   ],
   "verification": {
-    "command": "python -m pytest tests/test_strategy_grammar.py -q --basetemp=.pytest-sl08-hypotheses",
-    "result": "6 passed",
-    "ruff": "python -m ruff check src/financial_brain/research/strategy_grammar.py tests/test_strategy_grammar.py: passed",
-    "mypy": "python -m mypy src/financial_brain/research/strategy_grammar.py: passed",
-    "diff_check": "git diff --check: passed before evidence commit"
+    "command": "python -m pytest tests/test_strategy_grammar.py tests/test_strategy_interpreter.py -q",
+    "result": "15 passed",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_grammar.py src/financial_brain/research/strategy_interpreter.py tests/test_strategy_grammar.py tests/test_strategy_interpreter.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_interpreter.py: passed",
+    "diff_check": "git diff --check: passed"
   },
   "file_sha256": {
-    "src/financial_brain/research/strategy_grammar.py": "a9e2eb5e61dba01ded9eccda82e5d16a2d97f813094dabb006b1d337dae3b24c",
+    "src/financial_brain/research/strategy_grammar.py": "1fe34b57c1fe7e69cfade6c772823701c5c753b2f20308e8643fe2c50f609885",
     "tests/test_strategy_grammar.py": "b7375a093f251b43a1701331c9a9746e4327eb14424ee8db7990542aabb438c2",
-    "docs/research/strategy-grammar-v1.md": "5014af0da33b36d0667ae15e054f27720cad6352865ccd264444e776af07ec37"
+    "docs/research/strategy-grammar-v1.md": "04aba968b06899fe225167f775bfd3b56d65ed7ddfa6d988e8e22df993330663"
   },
   "remaining": []
 }
