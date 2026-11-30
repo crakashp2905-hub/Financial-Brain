@@ -57,17 +57,28 @@ def _validate_long_horizon_risk(value: dict[str, object]) -> None:
         if (not isinstance(row, dict)
                 or set(row) != {"session", "net_return", "opening_equity", "cash_weight",
                                 "benchmark_return", "cash_return", "source_ids", "source_sha256",
+                                "source_available_at_utc",
                                 "cash_weight_basis"}
                 or not isinstance(row.get("session"), str)
                 or not isinstance(row.get("source_ids"), dict)
                 or not isinstance(row.get("source_sha256"), dict)
+                or not isinstance(row.get("source_available_at_utc"), dict)
                 or not isinstance(row.get("cash_weight_basis"), str)
                 or set(row["source_ids"]) != set(row["source_sha256"])
+                or set(row["source_ids"]) != set(row["source_available_at_utc"])
                 or any(not isinstance(source, str) or not source.strip()
                        for source in row["source_ids"].values())
                 or any(not isinstance(digest, str) or not _SHA.fullmatch(digest)
-                       for digest in row["source_sha256"].values())):
+                       for digest in row["source_sha256"].values())
+                or any(not isinstance(instant, str) for instant in row["source_available_at_utc"].values())):
             raise TraderDashboardError("long-horizon risk input provenance is incomplete or malformed")
+        for available_at in row["source_available_at_utc"].values():
+            try:
+                parsed_available_at = datetime.fromisoformat(available_at.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise TraderDashboardError("long-horizon risk input availability clock is invalid") from exc
+            if parsed_available_at.tzinfo is None or parsed_available_at.utcoffset() is None:
+                raise TraderDashboardError("long-horizon risk input availability clock lacks timezone")
         for field in ("net_return", "opening_equity", "cash_weight", "benchmark_return", "cash_return"):
             numeric = row[field]
             if isinstance(numeric, bool) or not isinstance(numeric, (int, float)) or not math.isfinite(numeric):

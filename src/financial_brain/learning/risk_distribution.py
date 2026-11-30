@@ -10,7 +10,7 @@ import json
 import math
 import random
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Sequence
 
 
@@ -126,8 +126,11 @@ def portfolio_episodes_from_risk_report(report: dict[str, object]) -> tuple[Chro
     for row in evidence:
         if not isinstance(row, dict):
             raise DistributionalRiskError("risk report session evidence must be objects")
-        ids, hashes = row.get("source_ids"), row.get("source_sha256")
-        if not isinstance(ids, dict) or not isinstance(hashes, dict) or set(ids) != set(hashes):
+        ids, hashes, availability = (row.get("source_ids"), row.get("source_sha256"),
+                                     row.get("source_available_at_utc"))
+        if (not isinstance(ids, dict) or not isinstance(hashes, dict)
+                or not isinstance(availability, dict) or set(ids) != set(hashes)
+                or set(ids) != set(availability)):
             raise DistributionalRiskError("risk report session source evidence is missing")
         if any(not isinstance(source_id, str) or not source_id.strip() for source_id in ids.values()):
             raise DistributionalRiskError("risk report contains malformed input source IDs")
@@ -140,6 +143,15 @@ def portfolio_episodes_from_risk_report(report: dict[str, object]) -> tuple[Chro
                or any(char not in "0123456789abcdef" for char in source)
                for source in hashes.values()):
             raise DistributionalRiskError("risk report contains malformed input source hashes")
+        for available_at in availability.values():
+            if not isinstance(available_at, str):
+                raise DistributionalRiskError("risk report source availability timestamps are malformed")
+            try:
+                instant = datetime.fromisoformat(available_at.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise DistributionalRiskError("risk report source availability timestamp is malformed") from exc
+            if instant.tzinfo is None or instant.utcoffset() is None:
+                raise DistributionalRiskError("risk report source availability timestamp lacks timezone")
         try:
             session_value = row["session"]
             raw_return = row["net_return"]

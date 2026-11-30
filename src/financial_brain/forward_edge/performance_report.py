@@ -6,7 +6,7 @@ import json
 import math
 import random
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from itertools import groupby
 
 
@@ -43,6 +43,7 @@ class LongHorizonRiskSession:
     cash_return: float
     source_ids: tuple[tuple[str, str], ...] = ()
     source_hashes: tuple[tuple[str, str], ...] = ()
+    source_available_at_utc: tuple[tuple[str, str], ...] = ()
     cash_weight_basis: str = "CALLER_SUPPLIED"
 
 
@@ -191,12 +192,23 @@ def build_long_horizon_risk_report(*, sessions: tuple[LongHorizonRiskSession, ..
         if (not row.cash_weight_basis.strip()
                 or tuple(sorted(row.source_ids)) != row.source_ids
                 or tuple(sorted(row.source_hashes)) != row.source_hashes
+                or tuple(sorted(row.source_available_at_utc)) != row.source_available_at_utc
                 or {key for key, _ in row.source_ids} != {key for key, _ in row.source_hashes}
+                or {key for key, _ in row.source_ids} != {key for key, _ in row.source_available_at_utc}
                 or any(not key.strip() or not source.strip() for key, source in row.source_ids)
                 or any(not key.strip() or len(digest) != 64
                        or any(char not in "0123456789abcdef" for char in digest)
                        for key, digest in row.source_hashes)):
             raise PerformanceReportError("long-horizon input source identities or hashes are malformed")
+        for key, available_at in row.source_available_at_utc:
+            if not isinstance(key, str) or not key.strip() or not isinstance(available_at, str):
+                raise PerformanceReportError("long-horizon source availability clocks are malformed")
+            try:
+                instant = datetime.fromisoformat(available_at.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise PerformanceReportError("long-horizon source availability clock is invalid") from exc
+            if instant.tzinfo is None or instant.utcoffset() is None:
+                raise PerformanceReportError("long-horizon source availability clock lacks timezone")
 
     returns = [float(row.net_return) for row in sessions]
     equity = peak = 1.0
@@ -270,6 +282,7 @@ def build_long_horizon_risk_report(*, sessions: tuple[LongHorizonRiskSession, ..
             "cash_return": row.cash_return,
             "source_ids": dict(row.source_ids),
             "source_sha256": dict(row.source_hashes),
+            "source_available_at_utc": dict(row.source_available_at_utc),
             "cash_weight_basis": row.cash_weight_basis,
         } for row in sessions],
         "evidence_status": "SUFFICIENT" if len(sessions) >= minimum_history_sessions else "INSUFFICIENT",

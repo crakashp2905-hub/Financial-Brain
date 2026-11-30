@@ -1,7 +1,7 @@
 import hashlib
 import json
 import pytest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from financial_brain.learning.risk_distribution import (
     DistributionalRiskError,
@@ -84,8 +84,14 @@ def test_paper_risk_report_generates_hash_bound_quantile_downside_and_catastroph
     evidence = [{
         "session": (date(2026, 1, 1) + timedelta(days=index)).isoformat(),
         "net_return": -0.25 if index in {12, 30} else 0.005,
-        "source_ids": {"paper_session_report": f"paper-{index}"},
-        "source_sha256": {"paper_session_report": f"{index + 1:064x}"},
+        "source_ids": {"paper_session_report": f"paper-{index}",
+                       "benchmark_return": f"benchmark-{index}", "cash_return": f"cash-{index}"},
+        "source_sha256": {"paper_session_report": f"{index + 1:064x}",
+                           "benchmark_return": f"{index + 101:064x}", "cash_return": f"{index + 201:064x}"},
+        "source_available_at_utc": {
+            name: (datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(days=index)).isoformat()
+            for name in ("paper_session_report", "benchmark_return", "cash_return")
+        },
     } for index in range(45)]
     report = {"schema": "fb.long_horizon_portfolio_risk.v1", "sessions": len(evidence),
               "input_evidence": evidence}
@@ -121,7 +127,9 @@ def test_distributional_path_targets_reject_unbound_and_tampered_history():
     report = {"schema": "fb.long_horizon_portfolio_risk.v1", "sessions": 1,
               "input_evidence": [{"session": "2026-01-01", "net_return": -0.01,
                                   "source_ids": {"paper_session_report": "s"},
-                                  "source_sha256": {"paper_session_report": "a" * 64}}],
+                                  "source_sha256": {"paper_session_report": "a" * 64},
+                                  "source_available_at_utc": {
+                                      "paper_session_report": "2026-01-01T00:00:00Z"}}],
               "report_sha256": "0" * 64}
     with pytest.raises(DistributionalRiskError, match="digest"):
         portfolio_episodes_from_risk_report(report)

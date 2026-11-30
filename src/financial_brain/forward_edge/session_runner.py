@@ -1946,7 +1946,7 @@ class ForwardSessionRunner:
                                  + closing_cash / closing_equity) / Decimal(2))
 
             def observation(source_rows: dict[str, dict[str, Any]], label: str,
-                            session_key: str, cutoff: datetime) -> tuple[float, str, str]:
+                            session_key: str, cutoff: datetime) -> tuple[float, str, str, str]:
                 value = source_rows[session_key]
                 if not isinstance(value, dict) or set(value) != {
                     "return", "source_id", "source_sha256", "available_at_utc"
@@ -1966,12 +1966,12 @@ class ForwardSessionRunner:
                         or available_at.tzinfo is None or available_at > cutoff):
                     raise ForwardSessionRunnerError(
                         f"{label} observation is invalid or was unavailable at the paper session close")
-                return numeric, source_id, source_hash
+                return numeric, source_id, source_hash, available_at.astimezone(timezone.utc).isoformat()
 
             try:
-                benchmark_return, benchmark_source_id, benchmark_hash = observation(
+                benchmark_return, benchmark_source_id, benchmark_hash, benchmark_available_at = observation(
                     benchmark_returns, "benchmark", exchange_date.isoformat(), close_at)
-                cash_return, cash_source_id, cash_hash = observation(
+                cash_return, cash_source_id, cash_hash, cash_available_at = observation(
                     cash_returns, "cash-rate", exchange_date.isoformat(), close_at)
                 rows.append(LongHorizonRiskSession(
                     session=exchange_date, net_return=net_return, opening_equity=float(opening_equity),
@@ -1983,6 +1983,11 @@ class ForwardSessionRunner:
                     source_hashes=tuple(sorted((
                         ("benchmark_return", benchmark_hash), ("cash_return", cash_hash),
                         ("paper_session_report", report_hash),
+                    ))),
+                    source_available_at_utc=tuple(sorted((
+                        ("benchmark_return", benchmark_available_at),
+                        ("cash_return", cash_available_at),
+                        ("paper_session_report", close_at.astimezone(timezone.utc).isoformat()),
                     ))),
                     cash_weight_basis="MEAN_OPEN_CLOSE_RECONCILED_CASH_TO_EQUITY",
                 ))
