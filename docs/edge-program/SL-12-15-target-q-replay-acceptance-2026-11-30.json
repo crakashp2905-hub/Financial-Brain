@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-12-15",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Implemented chronological single-episode tabular target-Q updates with exact next-action support and terminal no-bootstrap semantics.",
+    "Added bounded Huber TD loss, finite reward/Q guards, and Polyak target-table updates.",
+    "Added config-bound canonical JSON checkpoints with payload hash verification and tamper rejection."
+  ],
+  "remaining": [
+    "This is a tabular reference, not a neural target network or production optimizer.",
+    "The learner is not yet wired to the rights-eligible market replay builder and no eligible market replay training cohort was run."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_target_q.py -q --basetemp .pytest-sl12-15: 5 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/target_q.py tests/test_target_q.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/target_q.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/target_q.py": "c8aa175a118168a4f258a3ecb3750794aca67704c0a7f9f2a85f36fdd51ec7fb",
+    "tests/test_target_q.py": "c1621a5c1281bbdace009a4e5bce2c5eb8ac545b0ff9eac2f75ce5d5e0fc0831",
+    "docs/research/tabular-target-q-v1.md": "371bab6ca7abd0c916b37c0ec1321786887a283e5fbb4dce6cd2d0f75c3555b2"
+  },
+  "acceptance": "Tabular target-Q replay math, numerical loss guards, and checkpoint round-trip/tamper checks are implemented. Neural learner integration and market replay evaluation remain open."
+}
