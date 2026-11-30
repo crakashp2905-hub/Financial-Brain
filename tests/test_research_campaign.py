@@ -86,3 +86,38 @@ def test_tampered_event_breaks_hash_chain() -> None:
     campaign.authorize("REQUEST_HUMAN_REVIEW")
     campaign.events[0]["payload"]["action"] = "PLACE_ORDER"
     assert not campaign.verify_trace()
+
+
+def test_search_reports_no_new_edge_only_when_all_candidates_were_evaluated_and_failed() -> None:
+    campaign = Campaign()
+    report = campaign.finalize_search([
+        {"hypothesis_id": "h1", "outcome": "NO_EDGE_FOUND"},
+        {"hypothesis_id": "h2", "outcome": "NO_EDGE_FOUND"},
+    ])
+    assert report["status"] == "NO_NEW_EDGE_FOUND"
+    assert report["winner_selected"] is False
+    assert report["promotion_granted"] is False
+    assert campaign.verify_trace()
+
+
+@pytest.mark.parametrize("outcome", ["REJECTED", "REVIEW_REQUESTED"])
+def test_untried_or_review_pending_candidate_keeps_search_incomplete(outcome: str) -> None:
+    report = Campaign().finalize_search([
+        {"hypothesis_id": "h1", "outcome": "NO_EDGE_FOUND"},
+        {"hypothesis_id": "h2", "outcome": outcome},
+    ])
+    assert report["status"] == "SEARCH_INCOMPLETE"
+    assert report["winner_selected"] is False
+
+
+def test_search_refuses_empty_duplicate_or_malformed_result_sets() -> None:
+    campaign = Campaign()
+    with pytest.raises(ValueError, match="at least one"):
+        campaign.finalize_search([])
+    with pytest.raises(ValueError, match="unique"):
+        campaign.finalize_search([
+            {"hypothesis_id": "h1", "outcome": "NO_EDGE_FOUND"},
+            {"hypothesis_id": "h1", "outcome": "NO_EDGE_FOUND"},
+        ])
+    with pytest.raises(ValueError, match="supported terminal"):
+        campaign.finalize_search([{"hypothesis_id": "h1", "outcome": "PROFITABLE"}])

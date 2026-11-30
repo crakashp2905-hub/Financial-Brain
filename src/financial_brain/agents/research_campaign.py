@@ -31,6 +31,7 @@ PROTECTED_MUTATION_TARGETS = frozenset({
     "ADR", "AUDIT_BASELINE", "EXTERNAL_ENTITLEMENT", "APPROVED_ORDER", "HISTORICAL_DATA",
 })
 TERMINAL = frozenset({"NO_EDGE_FOUND", "REJECTED", "REVIEW_REQUESTED"})
+SEARCH_TERMINAL = frozenset({"NO_NEW_EDGE_FOUND", "SEARCH_INCOMPLETE"})
 
 
 @dataclass(frozen=True)
@@ -175,6 +176,37 @@ class Campaign:
         result["critique"] = findings
         result["trace_sha256"] = self._last_hash
         return result
+
+    def finalize_search(self, results: list[dict[str, Any]]) -> dict[str, Any]:
+        """Report no new edge only when every unique candidate was actually evaluated and failed.
+
+        Rejected-before-trial and review-requested candidates leave the search incomplete.
+        This aggregate never picks a winner or promotes a candidate.
+        """
+        if not isinstance(results, list) or not results:
+            raise ValueError("search finalization requires at least one candidate result")
+        candidate_ids: list[str] = []
+        outcomes: list[str] = []
+        for result in results:
+            if not isinstance(result, dict):
+                raise ValueError("each search result must be a candidate result object")
+            candidate_id, outcome = result.get("hypothesis_id"), result.get("outcome")
+            if not isinstance(candidate_id, str) or not candidate_id.strip() or outcome not in TERMINAL:
+                raise ValueError("each result must identify a candidate and a supported terminal outcome")
+            candidate_ids.append(candidate_id)
+            outcomes.append(outcome)
+        if len(set(candidate_ids)) != len(candidate_ids):
+            raise ValueError("search results must contain unique candidate hypotheses")
+        status = ("NO_NEW_EDGE_FOUND" if all(outcome == "NO_EDGE_FOUND" for outcome in outcomes)
+                  else "SEARCH_INCOMPLETE")
+        report = {"schema": "fb.research_search_termination.v1", "status": status,
+                  "candidate_count": len(results), "evaluated_failure_count": outcomes.count("NO_EDGE_FOUND"),
+                  "rejected_without_trial_count": outcomes.count("REJECTED"),
+                  "review_requested_count": outcomes.count("REVIEW_REQUESTED"),
+                  "winner_selected": False, "promotion_granted": False}
+        self._record("SEARCH_FINALIZED", report)
+        report["trace_sha256"] = self._last_hash
+        return report
 
     def assess_novelty(
         self,
