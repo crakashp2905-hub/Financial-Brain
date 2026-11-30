@@ -41,7 +41,8 @@ def _candidate():
 def test_human_paper_champion_change_needs_scoped_approval_and_verified_receipt(tmp_path):
     store = ChampionGovernanceStore(tmp_path / "champion.sqlite3")
     safe = ChampionPolicy("naive-momentum", "a" * 64, 0.01, 0.10)
-    assert store.initialize(safe, now=NOW).execution_mode == "SAFE_HOLD"
+    initial = store.initialize(safe, now=NOW, live_release_sha256="e" * 64)
+    assert initial.execution_mode == "SAFE_HOLD"
     candidate = _candidate()
     receipt, roots = _trust()
     state = store.change_paper_champion(
@@ -57,6 +58,7 @@ def test_human_paper_champion_change_needs_scoped_approval_and_verified_receipt(
     assert state.execution_mode == "PAPER"
     assert state.entries_allowed
     assert not state.live_enabled
+    assert state.live_release_sha256 == initial.live_release_sha256 == "e" * 64
     assert store.events()[-1]["custody_status"] == "VERIFIED"
     store.close()
 
@@ -101,17 +103,74 @@ def test_automatic_rollback_enters_safe_hold_and_blocks_new_orders(tmp_path, tri
         now=NOW + timedelta(minutes=10))
     state = store.automatic_rollback(transition_id="rollback-1", trigger=trigger,
                                      now=NOW + timedelta(minutes=11),
-                                     active_order_count=2, unknown_order_count=1)
+                                     active_order_count=2, unknown_order_count=1,
+                                     active_paper_order_ids=("order-1",),
+                                     unknown_paper_order_ids=("order-2",))
     assert state.policy == safe
     assert state.execution_mode == "SAFE_HOLD"
     assert not state.entries_allowed
     assert not state.live_enabled
+    assert state.rollback_phase == "CANCEL_PENDING"
+    assert state.pending_cancel_order_ids == ("order-1", "order-2")
+    assert state.live_release_sha256 == "0" * 64
     assert store.events()[-1]["unknown_order_count"] == 1
     store.close()
     restarted = ChampionGovernanceStore(path)
     assert restarted.state() == state
     assert restarted.events()[-1]["trigger"] == trigger
+    with pytest.raises(ChampionGovernanceError, match="orders are unresolved"):
+        candidate = _candidate()
+        receipt, roots = _trust()
+        restarted.change_paper_champion(
+            transition_id="blocked-new-paper", policy=candidate, transition_type="PROMOTION",
+            reason="must wait for cancel reconciliation",
+            strategy_approval=_approval("STRATEGY_ENROLLMENT", candidate.strategy_id, candidate.digest()),
+            capital_approval=_approval("CAPITAL", candidate.strategy_id, candidate.digest()),
+            evidence_manifest_sha256=MANIFEST, decision_at=NOW,
+            earliest_entry_at=NOW + timedelta(minutes=5), receipt=receipt, trust_roots=roots,
+            now=NOW + timedelta(minutes=12))
     restarted.close()
+
+
+def test_staged_rollback_waits_for_every_paper_order_resolution_and_never_changes_release(tmp_path):
+    store = ChampionGovernanceStore(tmp_path / "staged-rollback.sqlite3")
+    safe = ChampionPolicy("safe-naive", "a" * 64, 0.01, 0.10)
+    state = store.initialize(safe, now=NOW, live_release_sha256="f" * 64)
+    pending = store.automatic_rollback(
+        transition_id="rollback-stage", trigger="OUTAGE", now=NOW + timedelta(minutes=1),
+        active_order_count=2, unknown_order_count=1,
+        active_paper_order_ids=("open-1",), unknown_paper_order_ids=("unknown-1",))
+    assert pending.rollback_phase == "CANCEL_PENDING"
+    bad_store = ChampionGovernanceStore(tmp_path / "bad-counts.sqlite3")
+    bad_store.initialize(safe, now=NOW)
+    with pytest.raises(ChampionGovernanceError, match="exactly match"):
+        bad_store.automatic_rollback(transition_id="bad-counts", trigger="DRIFT",
+                                     now=NOW + timedelta(minutes=2), active_order_count=2,
+                                     unknown_order_count=0)
+    bad_store.close()
+    still_pending = store.resolve_rollback_order(
+        transition_id="cancel-ack", order_id="open-1", state="CANCELED",
+        evidence_sha256="a" * 64, now=NOW + timedelta(minutes=2))
+    assert still_pending.rollback_phase == "CANCEL_PENDING"
+    assert still_pending.pending_cancel_order_ids == ("unknown-1",)
+    complete = store.resolve_rollback_order(
+        transition_id="reconcile-ack", order_id="unknown-1", state="FILLED",
+        evidence_sha256="b" * 64, now=NOW + timedelta(minutes=3))
+    assert complete.rollback_phase == "COMPLETE"
+    assert complete.pending_cancel_order_ids == ()
+    assert not complete.entries_allowed and not complete.live_enabled
+    assert complete.live_release_sha256 == state.live_release_sha256 == "f" * 64
+    assert store.events()[-1]["evidence_manifest_sha256"] == "b" * 64
+    store.close()
+
+
+def test_live_release_pin_cannot_be_replaced_after_initialization(tmp_path):
+    store = ChampionGovernanceStore(tmp_path / "release-pin.sqlite3")
+    safe = ChampionPolicy("safe-naive", "a" * 64, 0.01, 0.10)
+    store.initialize(safe, now=NOW, live_release_sha256="c" * 64)
+    with pytest.raises(ChampionGovernanceError, match="immutable"):
+        store.initialize(safe, now=NOW, live_release_sha256="d" * 64)
+    store.close()
 
 
 def test_transition_log_is_hash_chained_and_sqlite_immutable(tmp_path):

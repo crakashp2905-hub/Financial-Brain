@@ -29,6 +29,13 @@ class ChampionGovernanceError(ValueError):
 
 AUTO_ROLLBACK_TRIGGERS = frozenset({"DRIFT", "OUTAGE", "ACCOUNTING_MISMATCH", "MANUAL_PAUSE"})
 CHANGE_TYPES = frozenset({"PROMOTION", "DOWNGRADE", "HUMAN_EXCEPTION"})
+TERMINAL_ORDER_STATES = frozenset({
+    "CANCELED", "CANCELLED", "FILLED", "REJECTED", "EXPIRED", "NOT_FOUND",
+})
+NONTERMINAL_ORDER_STATES = frozenset({
+    "UNKNOWN", "CANCEL_REQUESTED", "OPEN", "PARTIAL", "SUBMITTED",
+})
+ZERO_SHA256 = "0" * 64
 
 
 @dataclass(frozen=True)
@@ -66,6 +73,9 @@ class ChampionState:
     live_enabled: bool
     transition_sequence: int
     event_sha256: str
+    rollback_phase: str = "SAFE_HOLD"
+    pending_cancel_order_ids: tuple[str, ...] = ()
+    live_release_sha256: str = ZERO_SHA256
 
 
 def _canonical(value: object) -> str:
@@ -92,18 +102,27 @@ class ChampionGovernanceStore:
     def close(self) -> None:
         self._con.close()
 
-    def initialize(self, safe_policy: ChampionPolicy, *, now: datetime) -> ChampionState:
+    def initialize(self, safe_policy: ChampionPolicy, *, now: datetime,
+                   live_release_sha256: str = ZERO_SHA256) -> ChampionState:
         if now.tzinfo is None or now.utcoffset() is None:
             raise ChampionGovernanceError("initialization time must be timezone aware")
+        if len(live_release_sha256) != 64 or any(char not in "0123456789abcdef" for char in live_release_sha256):
+            raise ChampionGovernanceError("live release pin must be lowercase SHA-256")
         metadata = self._con.execute("SELECT value FROM champion_metadata WHERE key='safe_policy'").fetchone()
         encoded_policy = _canonical(safe_policy.body())
         if metadata:
             if metadata[0] != encoded_policy:
                 raise ChampionGovernanceError("safe policy is immutable after governance initialization")
+            release_pin = self._con.execute(
+                "SELECT value FROM champion_metadata WHERE key='live_release_sha256'").fetchone()
+            if release_pin is None or release_pin[0] != live_release_sha256:
+                raise ChampionGovernanceError("live-account release pin is immutable after initialization")
             return self.state()
         if self._con.execute("SELECT 1 FROM champion_transitions LIMIT 1").fetchone():
             raise ChampionGovernanceError("transition log exists without safe policy metadata")
         self._con.execute("INSERT INTO champion_metadata VALUES ('safe_policy',?)", [encoded_policy])
+        self._con.execute("INSERT INTO champion_metadata VALUES ('live_release_sha256',?)",
+                          [live_release_sha256])
         body = {"sequence": 0, "transition_id": "governance-initialization",
                 "occurred_at": now.astimezone(timezone.utc).isoformat(),
                 "transition_type": "INITIAL", "trigger": "BOOTSTRAP_SAFE_HOLD",
@@ -112,7 +131,9 @@ class ChampionGovernanceStore:
                 "entries_allowed": False, "live_enabled": False,
                 "approval_sha256": None, "custody_status": None,
                 "evidence_manifest_sha256": None, "active_order_count": 0,
-                "unknown_order_count": 0, "previous_event_sha256": "0" * 64}
+                "unknown_order_count": 0, "rollback_phase": "SAFE_HOLD",
+                "cancel_resolutions": {}, "live_release_sha256": live_release_sha256,
+                "previous_event_sha256": "0" * 64}
         digest = hashlib.sha256(_canonical(body).encode()).hexdigest()
         self._con.execute("INSERT INTO champion_transitions VALUES (?,?,?,?)",
                           [0, "governance-initialization", digest,
@@ -126,14 +147,23 @@ class ChampionGovernanceStore:
             raise ChampionGovernanceError("champion governance has not been initialized")
         event = json.loads(row[2])
         policy = ChampionPolicy(**event["to_policy"])
+        resolutions = event.get("cancel_resolutions", {})
+        if not isinstance(resolutions, dict):
+            raise ChampionGovernanceError("rollback cancellation state is malformed")
+        pending = tuple(sorted(order_id for order_id, state in resolutions.items()
+                               if state not in TERMINAL_ORDER_STATES))
         return ChampionState(policy, event["execution_mode"], bool(event["entries_allowed"]),
-                             bool(event["live_enabled"]), int(row[0]), str(row[1]))
+                             bool(event["live_enabled"]), int(row[0]), str(row[1]),
+                             str(event.get("rollback_phase", "SAFE_HOLD")), pending,
+                             str(event.get("live_release_sha256", ZERO_SHA256)))
 
     def _append(self, *, transition_id: str, transition_type: str, trigger: str,
                 actor_id: str, actor_type: str, new_policy: ChampionPolicy,
                 execution_mode: str, entries_allowed: bool, approval_sha256: str | None,
                 custody_status: str | None, evidence_manifest_sha256: str | None,
-                active_order_count: int, unknown_order_count: int, now: datetime) -> ChampionState:
+                active_order_count: int, unknown_order_count: int, now: datetime,
+                rollback_phase: str | None = None,
+                cancel_resolutions: Mapping[str, str] | None = None) -> ChampionState:
         current = self.state()
         if not transition_id.strip() or not trigger.strip() or not actor_id.strip():
             raise ChampionGovernanceError("transition ID, trigger and actor are required")
@@ -156,6 +186,9 @@ class ChampionGovernanceStore:
                 "evidence_manifest_sha256": evidence_manifest_sha256,
                 "active_order_count": active_order_count,
                 "unknown_order_count": unknown_order_count,
+                "rollback_phase": rollback_phase or current.rollback_phase,
+                "cancel_resolutions": dict(cancel_resolutions or {}),
+                "live_release_sha256": current.live_release_sha256,
                 "previous_event_sha256": current.event_sha256}
         digest = hashlib.sha256(_canonical(body).encode()).hexdigest()
         encoded = _canonical({**body, "event_sha256": digest})
@@ -178,6 +211,8 @@ class ChampionGovernanceStore:
                               now: datetime, capital_approval: Approval | None = None) -> ChampionState:
         """Change the paper champion only with exact human approvals and verified pre-entry custody."""
         current = self.state()
+        if current.rollback_phase == "CANCEL_PENDING":
+            raise ChampionGovernanceError("paper champion cannot change while rollback orders are unresolved")
         if transition_type not in CHANGE_TYPES:
             raise ChampionGovernanceError("unsupported human champion transition type")
         if not reason.strip():
@@ -217,23 +252,77 @@ class ChampionGovernanceStore:
                             execution_mode="PAPER", entries_allowed=True,
                             approval_sha256=approval_hash, custody_status=custody.value,
                             evidence_manifest_sha256=evidence_manifest_sha256,
-                            active_order_count=0, unknown_order_count=0, now=now)
+                            active_order_count=0, unknown_order_count=0, now=now,
+                            rollback_phase="NONE", cancel_resolutions={})
 
     def automatic_rollback(self, *, transition_id: str, trigger: str, now: datetime,
-                           active_order_count: int, unknown_order_count: int) -> ChampionState:
-        """Revert to frozen safe policy and halt entries on drift, outage or accounting mismatch."""
+                           active_order_count: int, unknown_order_count: int,
+                           active_paper_order_ids: tuple[str, ...] = (),
+                           unknown_paper_order_ids: tuple[str, ...] = ()) -> ChampionState:
+        """Enter SAFE_HOLD and durably stage cancellation/reconciliation of paper orders.
+
+        This writes no broker cancellation. Callers must later append a verified OMS
+        resolution for every requested paper order before a new paper champion is allowed.
+        """
         if trigger not in AUTO_ROLLBACK_TRIGGERS:
             raise ChampionGovernanceError("unsupported automatic rollback trigger")
+        ids = active_paper_order_ids + unknown_paper_order_ids
+        if (len(ids) != len(set(ids)) or any(not isinstance(value, str) or not value.strip() for value in ids)
+                or active_order_count != len(ids) or unknown_order_count != len(unknown_paper_order_ids)):
+            raise ChampionGovernanceError("rollback order IDs must exactly match active and unknown counts")
+        current = self.state()
+        if current.rollback_phase == "CANCEL_PENDING":
+            raise ChampionGovernanceError("an earlier rollback still has unresolved orders")
         row = self._con.execute("SELECT value FROM champion_metadata WHERE key='safe_policy'").fetchone()
         if row is None:
             raise ChampionGovernanceError("safe rollback policy is not initialized")
         safe_policy = ChampionPolicy(**json.loads(row[0]))
+        resolutions = {order_id: "CANCEL_REQUESTED" for order_id in active_paper_order_ids}
+        resolutions.update({order_id: "UNKNOWN" for order_id in unknown_paper_order_ids})
+        phase = "CANCEL_PENDING" if ids else "COMPLETE"
         return self._append(transition_id=transition_id, transition_type="AUTOMATIC_ROLLBACK",
                             trigger=trigger, actor_id="system:safety-monitor", actor_type="system",
                             new_policy=safe_policy, execution_mode="SAFE_HOLD", entries_allowed=False,
                             approval_sha256=None, custody_status=None,
                             evidence_manifest_sha256=None, active_order_count=active_order_count,
-                            unknown_order_count=unknown_order_count, now=now)
+                            unknown_order_count=unknown_order_count, now=now,
+                            rollback_phase=phase, cancel_resolutions=resolutions)
+
+    def resolve_rollback_order(self, *, transition_id: str, order_id: str, state: str,
+                               evidence_sha256: str, now: datetime) -> ChampionState:
+        """Persist an evidence-bound OMS result; unknown or pending orders keep SAFE_HOLD latched."""
+        current = self.state()
+        if current.rollback_phase != "CANCEL_PENDING":
+            raise ChampionGovernanceError("there is no pending rollback cancellation")
+        if order_id not in current.pending_cancel_order_ids:
+            raise ChampionGovernanceError("order is not pending in the current rollback")
+        if state not in TERMINAL_ORDER_STATES | NONTERMINAL_ORDER_STATES:
+            raise ChampionGovernanceError("unsupported rollback order resolution")
+        if len(evidence_sha256) != 64 or any(char not in "0123456789abcdef" for char in evidence_sha256):
+            raise ChampionGovernanceError("order resolution needs a lowercase evidence SHA-256")
+        if now.tzinfo is None or now.utcoffset() is None:
+            raise ChampionGovernanceError("order resolution time must be timezone aware")
+        events = self.events()
+        prior_resolutions = events[-1].get("cancel_resolutions", {})
+        if (not isinstance(prior_resolutions, dict)
+                or any(not isinstance(key, str) or not isinstance(value, str)
+                       for key, value in prior_resolutions.items())):
+            raise ChampionGovernanceError("rollback cancellation journal is malformed")
+        resolutions: dict[str, str] = dict(prior_resolutions)
+        if resolutions.get(order_id) in TERMINAL_ORDER_STATES:
+            raise ChampionGovernanceError("terminal rollback order resolution is immutable")
+        resolutions[order_id] = state
+        pending = [value for value in resolutions.values() if value not in TERMINAL_ORDER_STATES]
+        phase = "CANCEL_PENDING" if pending else "COMPLETE"
+        unknown = sum(value == "UNKNOWN" for value in pending)
+        return self._append(transition_id=transition_id, transition_type="ROLLBACK_ORDER_RESOLUTION",
+                            trigger=f"{order_id}:{state}:{evidence_sha256}",
+                            actor_id="system:paper-oms-reconciler", actor_type="system",
+                            new_policy=current.policy, execution_mode="SAFE_HOLD", entries_allowed=False,
+                            approval_sha256=None, custody_status=None,
+                            evidence_manifest_sha256=evidence_sha256,
+                            active_order_count=len(pending), unknown_order_count=unknown, now=now,
+                            rollback_phase=phase, cancel_resolutions=resolutions)
 
     def events(self) -> tuple[dict[str, object], ...]:
         rows = self._con.execute("SELECT sequence,event_sha256,event_json FROM champion_transitions ORDER BY sequence").fetchall()

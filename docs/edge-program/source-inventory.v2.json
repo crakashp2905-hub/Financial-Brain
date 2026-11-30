@@ -4947,7 +4947,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/champion_governance.py",
-      "source_sha256": "51e7f09a126ed88eb3f6c09c674fff58c303d74f6ea9e29d255e04fefe96f7d8",
+      "source_sha256": "e6c43f49f3a460c491d463ac8ac49d6beb33d5814f4d2d4b29a97a299e24faf6",
       "test_paths": []
     },
     {
