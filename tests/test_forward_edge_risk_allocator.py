@@ -50,3 +50,33 @@ def test_unknown_sector_or_invalid_correlation_cannot_be_allocated() -> None:
                                     RiskAllocationPolicy(1, 0.5, {"IT": 1}, 0.2, 1, 1, 1))
     with pytest.raises(RiskAllocatorError, match="positive semidefinite"):
         allocate_with_risk_controls(_candidates(), ((1, 1, 1), (1, 1, -1), (1, -1, 1)), _policy())
+
+
+def test_higher_estimated_risk_never_increases_size_at_fixed_expected_value() -> None:
+    """Monotonicity invariant over risk shocks; expected net alpha stays exactly fixed."""
+    policy = RiskAllocationPolicy(
+        max_invested_fraction=0.9,
+        max_single_name_fraction=0.9,
+        sector_caps={"IT": 0.9},
+        target_portfolio_volatility=0.8,
+        volatility_penalty=0.8,
+        cvar_penalty=0.6,
+        concentration_penalty=0.0,
+        step_size=0.005,
+        iterations=3000,
+    )
+    levels = (0.02, 0.05, 0.10, 0.20, 0.40, 0.70)
+    for changing_input in ("volatility", "cvar_loss"):
+        allocated = []
+        for risk in levels:
+            volatility = risk if changing_input == "volatility" else 0.10
+            cvar_loss = risk if changing_input == "cvar_loss" else 0.10
+            candidate = CandidateRisk(
+                "fixed-alpha", "NSE:FIXED", "IT", expected_net_alpha=0.08,
+                volatility=volatility, cvar_loss=cvar_loss,
+            )
+            decision = allocate_with_risk_controls((candidate,), ((1.0,),), policy)
+            allocated.append(decision.weights["fixed-alpha"])
+
+        assert all(larger_risk <= smaller_risk + 1e-12
+                   for smaller_risk, larger_risk in zip(allocated, allocated[1:])), changing_input
