@@ -1,0 +1,22 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-01",
+  "assessment": "COMPLETE",
+  "delivered": [
+    "Applied a fixed non-negative penalty to Q values outside the logged state/action support.",
+    "Verified on a toy ranking that an unsupported high-Q action is demoted below supported actions while supported values are unchanged."
+  ],
+  "scope_note": "This satisfies the checklist support-screen requirement; it is not a trained CQL optimization objective and makes no market/profitability claim.",
+  "verification": {
+    "pytest": "python -m pytest tests/test_learning_bellman.py -q --basetemp .pytest-sl13-01: 11 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/bellman.py tests/test_learning_bellman.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/bellman.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/bellman.py": "e7e2656937ade11c0c5e45af0a255408862019f8e42425f56205c226250e89fb",
+    "tests/test_learning_bellman.py": "5926bf938dd3d2d3208067ad5ee3fcdf6508b198cc83a8b1d49531f8a289d9fe",
+    "docs/research/cql-support-screen-v1.md": "cd32f05fcbb89ae550a17aa7f9af2ed5b0e71f741a6c574ddda1acfe0467d4af"
+  },
+  "acceptance": "Unsupported Q estimates are penalized and the toy action ranking test passes. Broader trained CQL and market validation remain separate requirements."
+}
