@@ -13319,12 +13319,26 @@
     {
       "id": "PA-18-12",
       "text": "If cash trading is later authorized, start with the smallest practical legal brokerage lot/position and a human-approved ticket stage; avoid naked option writing and unsafe leverage.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "Human TICKET stage/capital limits, effective lot-multiple checks, defined-risk option checks and hard-disabled physical writes are present; focused tests pass.",
+        "Acceptance artifact: docs/edge-program/PA-18-12-smallest-lot-human-ticket-acceptance-2026-11-30.json (SHA-256 4a304dc334a39b2fc0c6df3bb4c29a083fd2ad98e9c3637ba360085dafb56c93)."
+      ],
+      "blocker": "A single source-derived future-cash release path does not yet bind current legal lot metadata, smallest practical lot sizing, human ticket, capital/loss limits, and defined-risk options approval; no live account or broker authorization is available.",
+      "last_audited_at_utc": "2026-11-30T15:54:30Z",
+      "commit": "cb6dd429",
+      "test_evidence": [
+        "Focused OMS TICKET/physical-lock, option-risk and instrument-lot suites: 23 passed, 30 deselected."
+      ],
+      "test_result": "Existing controls block physical broker writes and validate individual approval/lot/risk components, but they are not yet composed into an end-to-end future live-cash approval path.",
+      "artifact_hash": "4a304dc334a39b2fc0c6df3bb4c29a083fd2ad98e9c3637ba360085dafb56c93",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-18-12-smallest-lot-human-ticket-acceptance-2026-11-30.json",
+          "sha256": "4a304dc334a39b2fc0c6df3bb4c29a083fd2ad98e9c3637ba360085dafb56c93"
+        }
+      ]
     },
     {
       "id": "PA-18-13",
@@ -26054,7 +26068,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T15:50:56Z",
+    "as_of_utc": "2026-11-30T15:54:30Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -26761,6 +26775,7 @@
       "PA-18-07",
       "PA-18-08",
       "PA-18-09",
+      "PA-18-12",
       "PA-18-13",
       "PA-18-14",
       "PA-18-15",
@@ -27260,13 +27275,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1203,
+    "audited_count": 1204,
     "status_counts": {
       "COMPLETE": 203,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 989,
-      "UNASSESSED": 175
+      "PARTIAL": 990,
+      "UNASSESSED": 174
     },
     "verified_complete_count": 203,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27507,15 +27522,16 @@
       "docs/edge-program/PA-18-16-production-launch-gate-acceptance-2026-11-30.json",
       "docs/edge-program/PA-18-15-public-claim-labels-acceptance-2026-11-30.json",
       "docs/edge-program/PA-18-14-staged-rollback-acceptance-2026-11-30.json",
-      "docs/edge-program/PA-18-13-broker-reconciliation-acceptance-2026-11-30.json"
+      "docs/edge-program/PA-18-13-broker-reconciliation-acceptance-2026-11-30.json",
+      "docs/edge-program/PA-18-12-smallest-lot-human-ticket-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1203 of 1378 items assessed; 203 COMPLETE, 989 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 175 UNASSESSED."
+    "evidence_update": "Current snapshot: 1204 of 1378 items assessed; 203 COMPLETE, 990 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 174 UNASSESSED."
   },
   "counts_by_status": {
     "COMPLETE": 203,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 989,
-    "UNASSESSED": 175
+    "PARTIAL": 990,
+    "UNASSESSED": 174
   }
 }

@@ -1,0 +1,34 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "PA-18-12",
+  "assessment": "PARTIAL",
+  "commit": "cb6dd429",
+  "delivered": [
+    "Legacy rollout has a human TICKET approval stage with explicit INR per-order/position/notional and daily loss limits; small candidate tier has lower caps and cannot advance to automatic stages.",
+    "Effective-dated instrument rules require whole legal lot-size multiples. Defined-risk options evaluation calculates premium/debit max loss and rejects unsupported short-risk structures without a separate exact-scope human HIGH_RISK_DERIVATIVE approval.",
+    "Kite physical writes remain hard-disabled independent of stage/configuration, so this release cannot place leveraged or naked option orders."
+  ],
+  "remaining": [
+    "Integrate legal current lot metadata, one-lot capital sizing, human ticket approval, strategy risk limits and defined-risk option checks into one release/pretrade path before any future cash authorization.",
+    "No licensed/current exchange contract and account capital evidence is attached to prove smallest practical lot sizing for a live account."
+  ],
+  "scope_limitations": [
+    "Current product remains paper-only; no live capital, legality, account margin or actual order authorization is inferred."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_oms.py tests/test_forward_edge_options_risk.py tests/test_forward_edge_instrument_rules.py -k \"ticket_stage or promotion_rules or shared_physical_order_lock or option or quantity\" -q --basetemp .pytest-small-capital: 23 passed, 30 deselected.",
+    "source_review": "TICKET awaits human approval; physical Kite write lock rejects non-GET operations; option risk policy requires finite supported debit risk or exact-scope human review; contract quantities are checked against effective lot-size rules."
+  },
+  "files_sha256": {
+    "src/financial_brain/execution/oms/rollout.py": "74479ff90f1baa99b972b23d7eb62af6f49e18015da1d422a96530da1e9f2b3d",
+    "src/financial_brain/execution/oms/engine.py": "abb9c34212d79afc5b83685ba1241204d2b0076b0ab9185c6f16d5c1e0951508",
+    "src/financial_brain/execution/oms/kite_broker.py": "38c97d99eb4c690829f4ea90891da7cf6b5293ff584d24e72546efe9d0bd592d",
+    "src/financial_brain/execution/order_policy.py": "7549772205539aaf711d832a2c307b9bf2fc5d063d1910f5aaa839f483d002ea",
+    "src/financial_brain/forward_edge/options_risk.py": "9573b5a9e70a65e295f5108cfaee83961e5abfec3d1ba12aa2ffa233eb67854b",
+    "src/financial_brain/forward_edge/instrument_rules.py": "7ca6e4ea14cf9e9d2aa0ba3eb37bf7e16f4910be7b4ab944df30d08364c590c8",
+    "tests/test_oms.py": "914c0682ddf348d8efa2076c9f45cc6b8bd4142b561d5c7dfdef009f68357e6f",
+    "tests/test_forward_edge_options_risk.py": "13d4d17f322821052835689164d8f6c3c046b1a0c283ab8f3757fd8e7a202e5b",
+    "tests/test_forward_edge_instrument_rules.py": "89ac104a15dbb207a3fca86a1e2501c7988578c0ca4a57f55572ce54a5f4e9e7"
+  },
+  "acceptance": "Existing safeguards cover paper-stage caps, human approval, contract-lot quantity, defined-risk options and disabled broker writes. The full future live-capital minimum-lot approval path is not yet integrated, so this item remains PARTIAL."
+}
