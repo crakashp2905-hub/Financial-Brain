@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-10",
+  "assessment": "COMPLETE",
+  "feature_commit": "08d64d08cfa3a5b7f050290822af08fc121a1b05",
+  "delivered": [
+    "Candidate value is measured against the already accepted exposure book using matched forward outcomes for the incumbent portfolio and the portfolio including the candidate.",
+    "Net returns reconcile complete cost amounts; the report separates marginal net return and its robust interval from volatility, drawdown, and a preregistered mean-variance utility.",
+    "Unique accepted holdings, candidate exposure, gross exposure ceiling, frozen as-of time, post-cutoff outcomes, cost/data/book/model protocol hashes are enforced and bound into evidence.",
+    "Decision states distinguish incremental utility, no value, risk-limit breach, and inconclusive evidence; risk-adjusted utility is not mislabeled as net alpha."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_strategy_portfolio_marginal.py",
+    "result": "4 passed in 1.75s",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_portfolio_marginal.py tests/test_strategy_portfolio_marginal.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_portfolio_marginal.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests verify marginal value over accepted holdings, after-cost attribution, no-value and risk-breach outcomes, frozen outcome cutoffs, unique accepted instruments, leverage ceiling, short-sample inconclusive status, and evidence hash."
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_portfolio_marginal.py": "878b1af27289d7b51f9905b6ad0c487273711029bf57f5915724b268481db3aa",
+    "tests/test_strategy_portfolio_marginal.py": "14b20487e2851eee9865cb15d7340c7ba2ddea755ab3987baf6c64e63c6ba941",
+    "docs/research/strategy-portfolio-marginal-value-v1.md": "e4c9163cf84c0d639582e9f5621375a31992c4cc17c12a3e5bb993a96c283e0c"
+  },
+  "remaining": []
+}
