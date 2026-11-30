@@ -1,7 +1,8 @@
 import pytest
 
 from financial_brain.learning.bellman import (
-    BellmanError, Transition, conservative_q_values, fitted_q_iteration, target,
+    BellmanError, FQETransition, Transition, conservative_q_values,
+    fitted_q_evaluation, fitted_q_iteration, target,
 )
 
 
@@ -57,3 +58,33 @@ def test_conservative_screen_demotes_unsupported_actions_without_changing_logged
 def test_conservative_penalty_must_be_finite_and_non_negative():
     with pytest.raises(BellmanError, match="penalty"):
         conservative_q_values({("s", "a"): 1.0}, supported_actions={}, penalty=-1.0)
+
+
+def test_fitted_q_evaluation_follows_fixed_policy_instead_of_maximizing_actions():
+    s0, s1 = (0, 1), (1, 0)
+    rows = (
+        FQETransition(s0, "ENTER", 1.0, s1, False),
+        FQETransition(s1, "HOLD", 2.0, None, True),
+        FQETransition(s1, "ALTERNATIVE", 100.0, None, True),
+    )
+    values = fitted_q_evaluation(
+        rows, policy={s0: "ENTER", s1: "HOLD"}, gamma=0.5, iterations=3,
+    )
+    assert values[(s1, "HOLD")] == 2.0
+    assert values[(s1, "ALTERNATIVE")] == 100.0
+    assert values[(s0, "ENTER")] == 2.0  # 1 + 0.5 * policy's HOLD value
+
+
+def test_fitted_q_evaluation_fails_closed_when_policy_action_is_unobserved():
+    s0, s1 = (0,), (1,)
+    rows = (FQETransition(s0, "ENTER", 1.0, s1, False),
+            FQETransition(s1, "HOLD", 0.0, None, True))
+    with pytest.raises(BellmanError, match="outside logged support"):
+        fitted_q_evaluation(rows, policy={s0: "ENTER", s1: "SELL"}, gamma=0.9)
+
+
+def test_fqe_transition_requires_compact_consistent_discrete_states():
+    with pytest.raises(BellmanError, match="1..8"):
+        FQETransition((), "HOLD", 0.0, None, True)
+    with pytest.raises(BellmanError, match="same-width"):
+        FQETransition((0, 1), "HOLD", 0.0, (1,), False)

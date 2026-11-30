@@ -33,6 +33,86 @@ class Transition:
             raise BellmanError("nonterminal transition requires next_state")
 
 
+@dataclass(frozen=True, slots=True)
+class FQETransition:
+    """One logged transition over a compact tuple of categorical state bins."""
+
+    state: tuple[int, ...]
+    action: str
+    reward: float
+    next_state: tuple[int, ...] | None
+    terminal: bool
+
+    def __post_init__(self) -> None:
+        if (not isinstance(self.state, tuple) or not 1 <= len(self.state) <= 8
+                or any(type(value) is not int or value < 0 for value in self.state)):
+            raise BellmanError("FQE state must contain 1..8 nonnegative integer bins")
+        if not isinstance(self.action, str) or not self.action.strip():
+            raise BellmanError("FQE action identity is required")
+        if isinstance(self.reward, bool) or not isinstance(self.reward, (int, float)) \
+                or not math.isfinite(self.reward):
+            raise BellmanError("FQE reward must be finite")
+        if self.terminal:
+            if self.next_state is not None:
+                raise BellmanError("terminal FQE transition cannot have a next state")
+        elif (not isinstance(self.next_state, tuple) or len(self.next_state) != len(self.state)
+              or any(type(value) is not int or value < 0 for value in self.next_state)):
+            raise BellmanError("nonterminal FQE transition requires same-width nonnegative state bins")
+
+
+def fitted_q_evaluation(
+    rows: tuple[FQETransition, ...], *, policy: Mapping[tuple[int, ...], str],
+    gamma: float, iterations: int = 20,
+) -> dict[tuple[tuple[int, ...], str], float]:
+    """Evaluate a fixed deterministic policy with tabular fitted-Q backups.
+
+    The state tuples are an explicit low-dimensional discretization and actions are
+    finite strings. Unlike FQI, targets follow ``policy`` at the next state instead
+    of maximizing over actions. A policy action absent from logged support fails
+    closed; this primitive does not extrapolate into unseen state/action pairs.
+    """
+    if not rows or type(iterations) is not int or iterations < 1:
+        raise BellmanError("FQE requires transitions and positive iteration count")
+    if not 0 <= gamma <= 1 or not math.isfinite(gamma):
+        raise BellmanError("discount gamma must be finite and in [0, 1]")
+    widths = {len(row.state) for row in rows}
+    if len(widths) != 1:
+        raise BellmanError("FQE state dimensions must be consistent")
+    if not policy or any(not isinstance(state, tuple) or not isinstance(action, str)
+                         or not action.strip() for state, action in policy.items()):
+        raise BellmanError("FQE policy must map states to nonempty finite action names")
+    keys = {(row.state, row.action) for row in rows}
+    states = {row.state for row in rows}
+    states.update(row.next_state for row in rows if row.next_state is not None)
+    missing_states = sorted(state for state in states if state not in policy)
+    if missing_states:
+        raise BellmanError("FQE policy is missing a logged or successor state")
+    unsupported = sorted((state, policy[state]) for state in states
+                         if (state, policy[state]) not in keys)
+    if unsupported:
+        raise BellmanError("FQE policy selects actions outside logged support")
+
+    grouped: dict[tuple[tuple[int, ...], str], list[FQETransition]] = {
+        key: [] for key in keys
+    }
+    for row in rows:
+        grouped[(row.state, row.action)].append(row)
+    q = {key: 0.0 for key in keys}
+    for _ in range(iterations):
+        updated: dict[tuple[tuple[int, ...], str], float] = {}
+        for key, transitions in grouped.items():
+            targets = []
+            for row in transitions:
+                value = row.reward
+                if not row.terminal:
+                    assert row.next_state is not None
+                    value += gamma * q[(row.next_state, policy[row.next_state])]
+                targets.append(value)
+            updated[key] = sum(targets) / len(targets)
+        q = updated
+    return q
+
+
 def target(transition: Transition, q_values: Mapping[tuple[str, str], float], *,
            gamma: float) -> float:
     """Return r for terminal rows, otherwise r + gamma * max_a Q(s',a)."""
@@ -90,4 +170,7 @@ def conservative_q_values(q_values: Mapping[tuple[str, str], float],
     return output
 
 
-__all__ = ["BellmanError", "Transition", "conservative_q_values", "fitted_q_iteration", "target"]
+__all__ = [
+    "BellmanError", "FQETransition", "Transition", "conservative_q_values",
+    "fitted_q_evaluation", "fitted_q_iteration", "target",
+]
