@@ -17770,12 +17770,32 @@
     {
       "id": "SL-09-13",
       "text": "Develop isolated sandbox for experiment construction and test generation; deny access to validation/test labels until preregistration.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "Added a hash-bound role-tagged dataset manifest and isolated experiment request builder composed with the repository OCI sandbox. Every mounted artifact is root-contained, non-symlink, and byte-hash verified.",
+        "CONSTRUCTION mounts point-in-time feature data and training labels only; validation and test labels are neither mounted nor supplied in its worker payload.",
+        "VALIDATION and FINAL_TEST require the existing protected-backtest permit to verify exact candidate grammar, dataset manifest hash, protocol, and decision time. Validation excludes test labels; final test can mount them only after that verification.",
+        "OCI network isolation, read-only root/input files, immutable image pinning, and resource bounds are inherited; role assignment must come from a trusted data catalogue as documented.",
+        "Acceptance artifact: docs/edge-program/SL-09-13-experiment-sandbox-acceptance-2026-11-30.json"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T03:34:10Z",
+      "commit": "c6f985594227369b6b10d93003387a0d787e1649",
+      "test_evidence": [
+        "python -m pytest -q tests/test_strategy_experiment_sandbox.py tests/test_oci_sandbox.py: 18 passed, 1 skipped in 4.35s",
+        "python -m ruff check src/financial_brain/research/strategy_experiment_sandbox.py tests/test_strategy_experiment_sandbox.py: passed",
+        "python -m mypy src/financial_brain/research/strategy_experiment_sandbox.py: passed",
+        "git diff --check: passed"
+      ],
+      "test_result": "Experiment worker inputs are explicitly role-filtered and validation/test label mounts require a durable protected preregistration permit; runtime-dependent integration was skipped.",
+      "artifact_hash": "8f14ec42f893e94e2a9536178970589d2973e06e96a3cc6afe49168831b56cd6",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-09-13-experiment-sandbox-acceptance-2026-11-30.json",
+          "sha256": "8f14ec42f893e94e2a9536178970589d2973e06e96a3cc6afe49168831b56cd6"
+        }
+      ]
     },
     {
       "id": "SL-09-14",
@@ -24736,7 +24756,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T03:26:27Z",
+    "as_of_utc": "2026-11-30T03:34:10Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25618,6 +25638,7 @@
       "SL-09-10",
       "SL-09-11",
       "SL-09-12",
+      "SL-09-13",
       "SL-10-01",
       "SL-10-02",
       "SL-10-03",
@@ -25931,15 +25952,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1192,
+    "audited_count": 1193,
     "status_counts": {
-      "COMPLETE": 160,
+      "COMPLETE": 161,
       "PARTIAL": 1021,
-      "UNASSESSED": 186,
+      "UNASSESSED": 185,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4
     },
-    "verified_complete_count": 160,
+    "verified_complete_count": 161,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -26138,12 +26159,12 @@
       "docs/edge-program/SL-09-04-family-search-budget-acceptance-2026-11-30.json",
       "docs/research/strategy-family-search-budget-v1.md"
     ],
-    "evidence_update": "Current snapshot: 1192 of 1378 items audited; 160 COMPLETE, 1021 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 186 UNASSESSED. SL-09-12 calculates per-candidate cost headroom and rejects measured execution costs that exceed it."
+    "evidence_update": "Current snapshot: 1193 of 1378 items audited; 161 COMPLETE, 1021 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 185 UNASSESSED. SL-09-13 adds isolated experiment request construction with protected label mounts gated on verified preregistration."
   },
   "counts_by_status": {
-    "COMPLETE": 160,
+    "COMPLETE": 161,
     "PARTIAL": 1021,
-    "UNASSESSED": 186,
+    "UNASSESSED": 185,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4
   }
