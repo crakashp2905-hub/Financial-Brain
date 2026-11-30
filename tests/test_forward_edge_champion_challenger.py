@@ -1,9 +1,12 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
 from financial_brain.forward_edge.champion_challenger import (
     ChampionComparisonError,
+    ChampionReplacementProtocol,
+    ChampionReplacementProtocolStore,
     ComparisonSession,
     CostedPnl,
     compare_champion_to_frozen_family,
@@ -36,11 +39,38 @@ def _rows(count=60, *, mismatch_capital=False, strong=True):
     return tuple(result)
 
 
-def _compare(rows, **kwargs):
-    return compare_champion_to_frozen_family(
-        champion_id="champion-v3", challenger_ids=("challenger-positive", "challenger-weak"),
-        expected_sessions=tuple(row.session for row in rows), rows=rows,
-        expected_block_length=3, resamples=500, seed=5, minimum_sessions=60, **kwargs)
+def _protocol(rows, *, expected_sessions=None, criterion="SUPERIORITY", margin=0.001,
+              minimum_sessions=60):
+    sessions = expected_sessions or tuple(row.session for row in rows)
+    first = sessions[0]
+    return ChampionReplacementProtocol(
+        protocol_id="comparison-cohort-v1", champion_id="champion-v3",
+        challenger_ids=("challenger-positive", "challenger-weak"),
+        expected_sessions=sessions,
+        first_eligible_at_utc=datetime(first.year, first.month, first.day, 9, 15, tzinfo=timezone.utc),
+        cost_schedule_sha256="b" * 64, refusal_rules_sha256="d" * 64,
+        criterion=criterion, margin=margin, expected_block_length=3,
+        resamples=500, seed=5, minimum_sessions=minimum_sessions,
+    )
+
+
+def _compare(rows, *, expected_sessions=None, criterion="SUPERIORITY", margin=0.001,
+             minimum_sessions=60):
+    sessions = expected_sessions or tuple(row.session for row in rows)
+    protocol = _protocol(rows, expected_sessions=sessions, criterion=criterion,
+                         margin=margin, minimum_sessions=minimum_sessions)
+    registered = datetime(sessions[0].year, sessions[0].month, sessions[0].day,
+                          8, 0, tzinfo=timezone.utc)
+    store = ChampionReplacementProtocolStore(Path(":memory:"), clock=lambda: registered)
+    store.register(protocol)
+    try:
+        return compare_champion_to_frozen_family(
+            champion_id="champion-v3", challenger_ids=("challenger-positive", "challenger-weak"),
+            expected_sessions=sessions, rows=rows, protocol_store=store,
+            protocol_id=protocol.protocol_id, expected_block_length=3,
+            resamples=500, seed=5, minimum_sessions=minimum_sessions)
+    finally:
+        store.close()
 
 
 def test_paired_equal_capital_after_cost_family_test_detects_frozen_challenger():
@@ -49,8 +79,16 @@ def test_paired_equal_capital_after_cost_family_test_detects_frozen_challenger()
     assert report.minimum_sessions_met
     assert report.observed_best_net_delta > 0
     assert report.familywise_p_value <= 0.05
-    assert report.status == "FAMILYWISE_POSITIVE_NET_SIGNAL"
+    assert report.status == "PREREGISTERED_SUPERIORITY_MARGIN_MET"
     assert not report.promotion_allowed
+    assert report.protocol_id == "comparison-cohort-v1"
+    assert len(report.protocol_sha256) == len(report.protocol_receipt_sha256) == 64
+    assert report.protocol_registered_at_utc < report.first_eligible_at_utc
+    assert report.replacement_criterion == "SUPERIORITY"
+    assert report.replacement_margin == 0.001
+    assert report.familywise_p_value <= 0.05
+    assert len(report.simultaneous_lower_bounds) == 2
+    assert any(bound > report.replacement_margin for _, bound in report.simultaneous_lower_bounds)
     assert len(report.market_snapshot_by_session) == report.sessions
     assert len({session for session, _ in report.market_snapshot_by_session}) == report.sessions
     assert len({digest for _, digest in report.market_snapshot_by_session}) == report.sessions
@@ -62,7 +100,7 @@ def test_paired_equal_capital_after_cost_family_test_detects_frozen_challenger()
 def test_no_net_improvement_or_insufficient_sessions_never_promotes():
     no_improvement = _compare(_rows(strong=False))
     assert no_improvement.observed_best_net_delta == 0
-    assert no_improvement.status == "NO_FAMILYWISE_CHALLENGER_IMPROVEMENT"
+    assert no_improvement.status == "PREREGISTERED_MARGIN_NOT_MET"
     short_rows = _rows(20)
     too_short = _compare(short_rows)
     assert not too_short.minimum_sessions_met
@@ -73,10 +111,7 @@ def test_no_net_improvement_or_insufficient_sessions_never_promotes():
 def test_missing_sessions_or_unequal_capital_are_rejected():
     rows = _rows()
     with pytest.raises(ChampionComparisonError, match="every expected session"):
-        compare_champion_to_frozen_family(
-            champion_id="champion-v3", challenger_ids=("challenger-positive", "challenger-weak"),
-            expected_sessions=tuple(row.session for row in rows), rows=rows[:-1],
-            expected_block_length=3, resamples=200, seed=1, minimum_sessions=2)
+        _compare(rows[:-1], expected_sessions=tuple(row.session for row in rows))
     with pytest.raises(ChampionComparisonError, match="equal capital"):
         _compare(_rows(mismatch_capital=True))
 
@@ -172,3 +207,34 @@ def test_unresolved_or_cash_rows_cannot_smuggle_invented_returns():
                   "c" * 64, "d" * 64, "UNRESOLVED")
     with pytest.raises(ChampionComparisonError, match="cash sessions must record zero"):
         _pnl(100, outcome_status="CASH")
+
+
+def test_registered_superiority_margin_controls_result_and_noninferiority_is_explicit():
+    strong = _compare(_rows(), margin=0.01)
+    assert strong.status == "PREREGISTERED_MARGIN_NOT_MET"
+    assert not strong.promotion_allowed
+    noninferior = _compare(_rows(strong=False), criterion="NON_INFERIORITY", margin=0.001)
+    assert noninferior.status == "PREREGISTERED_NON_INFERIORITY_MARGIN_MET"
+    assert noninferior.simultaneous_lower_bounds
+
+
+def test_protocol_store_is_immutable_idempotent_and_rejects_late_registration(tmp_path):
+    rows = _rows()
+    protocol = _protocol(rows)
+    before = datetime(2025, 12, 31, 8, tzinfo=timezone.utc)
+    store = ChampionReplacementProtocolStore(tmp_path / "protocols.sqlite", clock=lambda: before)
+    first = store.register(protocol)
+    assert store.register(protocol) == first
+    assert store.get(protocol.protocol_id) == first
+    assert store.verify()
+    changed = ChampionReplacementProtocol(**{**protocol.__dict__, "margin": 0.02})
+    with pytest.raises(ChampionComparisonError, match="protocol ID is immutable"):
+        store.register(changed)
+    store.close()
+
+    late = ChampionReplacementProtocolStore(
+        tmp_path / "late.sqlite", clock=lambda: protocol.first_eligible_at_utc)
+    with pytest.raises(ChampionComparisonError, match="registered before the cohort starts"):
+        late.register(protocol)
+    assert late.verify()
+    late.close()
