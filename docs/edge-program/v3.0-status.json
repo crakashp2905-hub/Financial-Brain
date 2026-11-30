@@ -20173,7 +20173,7 @@
       ],
       "blocker": "The importer uses source-hashed runner portfolio returns but external margin provider authenticity, cross-asset paths, and calibrated/prospective stress parameters remain absent.",
       "last_audited_at_utc": "2026-11-30T13:38:23Z",
-      "commit": "PENDING",
+      "commit": "e89e44d6cb30b9193dc1fc67769a104f960aadcb",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_runner_risk_report.py tests/test_stress_scenarios.py -q: 8 passed.",
         "python -m ruff check src/financial_brain/learning/stress_scenarios.py tests/test_forward_edge_runner_risk_report.py tests/test_stress_scenarios.py: passed.",
