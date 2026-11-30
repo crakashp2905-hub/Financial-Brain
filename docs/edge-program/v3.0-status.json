@@ -13349,12 +13349,28 @@
     {
       "id": "PA-18-15",
       "text": "Maintain public-facing claim labels so users never mistake a backtested forecast, a local paper result and real broker profit for equivalent evidence.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "Trader and P&L renderers derive explanatory claim labels from source/evidence classes; raw unsupported tiers are refused and dashboard render verifies the snapshot digest. Historical/backtest, local paper, and forward paper evidence are clearly labeled and separated from broker profit.",
+        "Acceptance artifact: docs/edge-program/PA-18-15-public-claim-labels-acceptance-2026-11-30.json (SHA-256 488a4bc4d8e0ddf774a2b869bb16e3dcc1bce14b99cffb3b9f5ce1ab61a3664d)."
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T15:33:18Z",
+      "commit": "f873db1f",
+      "test_evidence": [
+        "python -m pytest tests/test_forward_edge_trader_dashboard.py tests/test_forward_edge_pnl_dashboard.py tests/test_forward_edge_claim_tier.py tests/test_evidence_labels.py tests/test_capability_ownership.py -q --basetemp .pytest-public-claims: 36 passed.",
+        "Ruff and mypy passed for modified dashboard modules and tests.",
+        "Capability ownership, source inventory, forward-engine dependency graph and git diff checks passed."
+      ],
+      "test_result": "Dashboard surfaces distinguish predictions, historical simulations, local paper outcomes, independent forward paper evidence, and actual broker profit. Unsupported broker-profit labels fail validation; dashboard label tampering is caught by the snapshot digest. Broker profits are not claimed without reconciled broker statements.",
+      "artifact_hash": "488a4bc4d8e0ddf774a2b869bb16e3dcc1bce14b99cffb3b9f5ce1ab61a3664d",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-18-15-public-claim-labels-acceptance-2026-11-30.json",
+          "sha256": "488a4bc4d8e0ddf774a2b869bb16e3dcc1bce14b99cffb3b9f5ce1ab61a3664d"
+        }
+      ]
     },
     {
       "id": "PA-18-16",
@@ -26006,7 +26022,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T15:23:43Z",
+    "as_of_utc": "2026-11-30T15:33:18Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -26713,6 +26729,7 @@
       "PA-18-07",
       "PA-18-08",
       "PA-18-09",
+      "PA-18-15",
       "PA-18-16",
       "SL-00-01",
       "SL-00-02",
@@ -27209,15 +27226,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1200,
+    "audited_count": 1201,
     "status_counts": {
-      "COMPLETE": 201,
+      "COMPLETE": 202,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 988,
-      "UNASSESSED": 178
+      "UNASSESSED": 177
     },
-    "verified_complete_count": 201,
+    "verified_complete_count": 202,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -27453,15 +27470,16 @@
       "src/financial_brain/learning/risk_limit_freeze.py",
       "tests/test_learning_iql.py",
       "tests/test_constrained_mdp.py",
-      "docs/edge-program/PA-18-16-production-launch-gate-acceptance-2026-11-30.json"
+      "docs/edge-program/PA-18-16-production-launch-gate-acceptance-2026-11-30.json",
+      "docs/edge-program/PA-18-15-public-claim-labels-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1200 of 1378 items assessed; 201 COMPLETE, 988 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 178 UNASSESSED."
+    "evidence_update": "Current snapshot: 1201 of 1378 items assessed; 202 COMPLETE, 988 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 177 UNASSESSED."
   },
   "counts_by_status": {
-    "COMPLETE": 201,
+    "COMPLETE": 202,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 988,
-    "UNASSESSED": 178
+    "UNASSESSED": 177
   }
 }
