@@ -1,7 +1,7 @@
 {
   "schema": "fb.financial_brain.unified_checklist_status.v1",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
-  "source_sha256": "fe6cfa69bd75771b85d7d0589bcfc855e39a99d26e765012fbf6825bfab8f162",
+  "source_sha256": "01bbdcd27b4cdc8ae0e4428b51e2ec1a3310f23214d586ee801416638ab1386f",
   "download_source": "C:\\Users\\CR Ramesh\\Downloads\\Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "total_items": 1378,
   "items_by_prefix": {
@@ -19001,15 +19001,27 @@
       "id": "SL-12-05",
       "text": "Block offline Q-value inference for unseen option contracts, extreme leverage or unobserved quote regimes.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Transition validates observed action support; no Q-value API or instrument/contract/leverage/quote-regime support blocker is implemented."
+        "src/financial_brain/learning/q_inference_guard.py blocks offline Q inference for unseen option contracts, unsupported leverage, unobserved quote regimes, infeasible actions, and OOD actions.",
+        "docs/research/offline-q-inference-guard-v1.md documents the gate and limitations.",
+        "docs/edge-program/SL-12-05-q-inference-guard-acceptance-2026-11-30.json records verified acceptance and its SHA-256."
       ],
-      "blocker": "No policy inference safety gate.",
-      "last_audited_at_utc": "2026-11-24T22:35:00Z",
-      "commit": "PENDING",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "a363c9aa",
       "test_evidence": [
-        "tests/test_learning_bellman.py: hand-derived two-step/three-step Bellman/FQI contracts; 6 passed. tests/test_learning_trajectory.py: 7 passed. Ruff and mypy passed for learning package."
+        "python -m pytest tests/test_q_inference_guard.py -q --basetemp .pytest-sl12-05: 4 passed.",
+        "python -m ruff check src/financial_brain/learning/q_inference_guard.py tests/test_q_inference_guard.py: passed.",
+        "python -m mypy src/financial_brain/learning/q_inference_guard.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "2dce73db6bde416c3369119ac34667f5e1972f2fb5b0036f65b0159f54b3f220",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-12-05-q-inference-guard-acceptance-2026-11-30.json",
+          "sha256": "2dce73db6bde416c3369119ac34667f5e1972f2fb5b0036f65b0159f54b3f220"
+        }
       ]
     },
     {
@@ -26541,11 +26553,11 @@
     "status_counts": {
       "UNASSESSED": 180,
       "NOT_STARTED": 4,
-      "PARTIAL": 1012,
-      "COMPLETE": 175,
+      "PARTIAL": 1011,
+      "COMPLETE": 176,
       "EXTERNAL_BLOCKED": 7
     },
-    "verified_complete_count": 175,
+    "verified_complete_count": 176,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -26748,15 +26760,16 @@
       "docs/edge-program/SL-12-01-behavior-cloning-acceptance-2026-11-30.json",
       "docs/edge-program/SL-12-02-discrete-environment-acceptance-2026-11-30.json",
       "docs/edge-program/SL-12-03-behavior-cloning-validation-acceptance-2026-11-30.json",
-      "docs/edge-program/SL-12-04-state-action-support-acceptance-2026-11-30.json"
+      "docs/edge-program/SL-12-04-state-action-support-acceptance-2026-11-30.json",
+      "docs/edge-program/SL-12-05-q-inference-guard-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 175 COMPLETE, 1012 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-12-04 completes action occupancy and kNN support/OOD contracts; market calibration remains unclaimed."
+    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 176 COMPLETE, 1011 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-12-05 blocks offline Q extrapolation outside contract, leverage, regime, and state/action support."
   },
   "counts_by_status": {
     "UNASSESSED": 180,
     "NOT_STARTED": 4,
-    "PARTIAL": 1012,
-    "COMPLETE": 175,
+    "PARTIAL": 1011,
+    "COMPLETE": 176,
     "EXTERNAL_BLOCKED": 7
   }
 }

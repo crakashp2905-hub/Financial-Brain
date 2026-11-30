@@ -1,0 +1,24 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-12-05",
+  "assessment": "COMPLETE",
+  "delivered": [
+    "Added a frozen-manifest Q inference gate that refuses unseen option contract IDs, leverage beyond observed/absolute limits, and unobserved quote regimes.",
+    "Requires feasible action support, finite Q values, and an in-distribution action support receipt for every candidate Q action.",
+    "Failure selects the configured feasible CASH fallback with reason codes and no Q value; no broker execution authority is granted.",
+    "Documented data-representation and market-calibration limitations."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_q_inference_guard.py -q --basetemp .pytest-sl12-05: 4 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/q_inference_guard.py tests/test_q_inference_guard.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/q_inference_guard.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/q_inference_guard.py": "58aed0056cf51133959399ba167840591d274950a552004d90ff6d1f3451909e",
+    "tests/test_q_inference_guard.py": "7e1cacc820deee8d27a21e314454b18cd8a44114f423fe540bdb952f4fa79347",
+    "docs/research/offline-q-inference-guard-v1.md": "78fc85640fa7c7f14af7e4336d4ca43c459c80d202ec6ae7aa452c62a81cc3d3"
+  },
+  "acceptance": "The specified offline Q extrapolation blocks are implemented and tested, including the safe fallback and explicit refusal states. Market-risk calibration is not claimed.",
+  "feature_commit": "a363c9aa"
+}

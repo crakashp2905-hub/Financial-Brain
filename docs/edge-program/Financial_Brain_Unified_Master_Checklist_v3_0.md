@@ -1902,7 +1902,7 @@ An item is DONE only with: `(1) source code or explicit documented decision, (2)
 - [x] **SL-12-02** Implement discrete `HOLD/ENTER/REDUCE/EXIT/CASH` environment before continuous position sizing.
 - [ ] **SL-12-03** Create BC validation metrics: action agreement, calibration, state coverage, policy-induced turnover and economic performance.
 - [x] **SL-12-04** Implement state-action occupancy and k-nearest-neighbor or density support estimator to detect OOD chosen actions.
-- [ ] **SL-12-05** Block offline Q-value inference for unseen option contracts, extreme leverage or unobserved quote regimes.
+- [x] **SL-12-05** Block offline Q-value inference for unseen option contracts, extreme leverage or unobserved quote regimes.
 - [ ] **SL-12-06** Implement deterministic fitted Q iteration and fitted Q evaluation on small tabular/linear policy problems before neural versions.
 - [ ] **SL-12-07** Validate Bellman backup and terminal state math on hand-derived two-step and three-step markets.
 - [ ] **SL-12-08** Implement safe fallback to behavior policy or CASH when uncertainty or support tests fail.
