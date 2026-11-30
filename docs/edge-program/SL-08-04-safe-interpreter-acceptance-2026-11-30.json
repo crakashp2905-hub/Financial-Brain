@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-08-04",
+  "assessment": "COMPLETE",
+  "feature_commit": "6fe9c8a0056b2d519cfa93c45a7c21d1520e1a8e",
+  "delivered": [
+    "Typed strategy grammar is evaluated as data; no Python source parsing, eval/exec, network access, dynamic imports or broker-order path exists in the interpreter.",
+    "Feature histories are immutable tuples of finite values with timezone-aware availability timestamps; future observations, unordered histories, unresolved dependencies and non-finite output fail closed.",
+    "Hard bounds limit history size, transform count, lookback, input-map size and estimated evaluation work.",
+    "The interpreter emits deterministic, action-mask-checked paper-intent proposals with content hashes and does not mutate source histories.",
+    "Unsupported context-dependent primitives fail closed and are separately scoped to SL-08-05."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_strategy_grammar.py tests/test_strategy_interpreter.py -q",
+    "result": "10 passed",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_interpreter.py tests/test_strategy_interpreter.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_interpreter.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_interpreter.py": "dcb4f435f9e5cd224fb8a208205fe9ca462c03dd67b78b940528a44903b62c7b",
+    "tests/test_strategy_interpreter.py": "bdcba5753b98946f416eb27639022cc894b2ed0425e7dd38a6b990c7a28186c5",
+    "docs/research/strategy-interpreter-v1.md": "5cd942361f2cf117ae10e27a34486b1bcf298c0da8a5da74204a9e77677b1623"
+  },
+  "remaining": []
+}

@@ -16972,12 +16972,31 @@
     {
       "id": "SL-08-04",
       "text": "Create AST-based program representation and safe interpreter with bounded expression size, no arbitrary Python, no network and no data mutation.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "Typed grammar is evaluated without source-code execution, network access, dynamic imports, broker access, or mutation of feature histories.",
+        "As-of timestamps, finite numeric inputs, strict ordering, dependency resolution and deterministic output are validated by executable tests.",
+        "Interpreter enforces explicit limits on histories, transforms, lookbacks, input maps and estimated work; invalid/future data and unsupported context primitives fail closed.",
+        "Acceptance artifact: docs/edge-program/SL-08-04-safe-interpreter-acceptance-2026-11-30.json"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T00:00:27Z",
+      "commit": "6fe9c8a0056b2d519cfa93c45a7c21d1520e1a8e",
+      "test_evidence": [
+        "python -m pytest tests/test_strategy_grammar.py tests/test_strategy_interpreter.py -q: 10 passed.",
+        "python -m ruff check src/financial_brain/research/strategy_interpreter.py tests/test_strategy_interpreter.py: passed.",
+        "python -m mypy src/financial_brain/research/strategy_interpreter.py: passed.",
+        "git diff --check: passed."
+      ],
+      "test_result": "Bounded safe interpreter checks pass, including determinism, input immutability, future-data rejection, malicious feature-name rejection, unsupported primitive rejection and size bounds.",
+      "artifact_hash": "beb884201cda454c71030418fe63c8ce10949e3ceee9f481b52886443f704cf1",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-08-04-safe-interpreter-acceptance-2026-11-30.json",
+          "sha256": "beb884201cda454c71030418fe63c8ce10949e3ceee9f481b52886443f704cf1"
+        }
+      ]
     },
     {
       "id": "SL-08-05",
@@ -24208,7 +24227,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-29T23:53:18Z",
+    "as_of_utc": "2026-11-30T00:00:27Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25063,6 +25082,7 @@
       "SL-08-01",
       "SL-08-02",
       "SL-08-03",
+      "SL-08-04",
       "SL-10-01",
       "SL-10-02",
       "SL-10-03",
@@ -25376,15 +25396,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1165,
+    "audited_count": 1166,
     "status_counts": {
-      "COMPLETE": 133,
+      "COMPLETE": 134,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 1021,
-      "UNASSESSED": 213
+      "UNASSESSED": 212
     },
-    "verified_complete_count": 133,
+    "verified_complete_count": 134,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -25539,13 +25559,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-08-02 and SL-08-03 marked COMPLETE: strategy features/candidates now require economic hypothesis classification, primary mechanism, direction, horizon, failure regime and falsifying test. SL-08-01 acceptance evidence refreshed to the same grammar revision."
+    "evidence_update": "SL-08-04 marked COMPLETE with a bounded typed-grammar interpreter, deterministic paper-intent proposal, fail-closed input checks, focused tests, docs and a hashed acceptance artifact. Cross-sectional/event context transforms remain tracked under SL-08-05."
   },
   "counts_by_status": {
-    "COMPLETE": 133,
+    "COMPLETE": 134,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 1021,
-    "UNASSESSED": 213
+    "UNASSESSED": 212
   }
 }
