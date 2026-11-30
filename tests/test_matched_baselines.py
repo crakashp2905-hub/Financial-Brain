@@ -10,7 +10,7 @@ import sys
 import pytest
 
 from financial_brain.evaluation.matched_baselines import (
-    MatchedBaselineError, compare_matched_baselines,
+    MatchedBaselineError, compare_baseline_alpha_by_context, compare_matched_baselines,
 )
 
 
@@ -116,3 +116,48 @@ def test_cli_writes_a_hashed_exploratory_report_without_overwriting_input(tmp_pa
     assert report["schema"] == "fb.matched_baseline_report.v1"
     assert report["paired_sessions"] == 20
     assert "exploratory only" in result.stdout
+
+
+def test_stratified_alpha_report_covers_all_required_context_dimensions():
+    rows = []
+    for i in range(40):
+        session = (date(2024, 1, 1) + timedelta(days=i)).isoformat()
+        context = {"asset_class": "EQUITY" if i % 2 else "ETF",
+                   "horizon": "INTRADAY" if i % 2 else "SWING",
+                   "regime": "HIGH_VOL" if i % 2 else "LOW_VOL",
+                   "cost_bucket": "HIGH" if i % 2 else "LOW",
+                   "exposure_bucket": "LARGE" if i % 2 else "SMALL",
+                   "signal_availability": "AVAILABLE" if i % 2 else "MISSING"}
+        for arm, net in (("CANDIDATE", 4.0 + i % 3), ("CASH", 1.0 + i % 3)):
+            rows.append({"session_id": session, "arm": arm, "net_return_bps": net,
+                         "gross_exposure_inr_minutes": 10_000.0, "trade_count": 1,
+                         **context})
+    report = compare_baseline_alpha_by_context(
+        manifest=_manifest(), rows=rows, candidate_arm="CANDIDATE", baseline_arm="CASH",
+        block_length=5, bootstrap_draws=1000, seed=11,
+    )
+    assert set(report["comparisons"]) == {
+        "asset_class", "horizon", "regime", "cost_bucket", "exposure_bucket", "signal_availability",
+    }
+    assert all(result["mean_incremental_net_bps_per_session"] == 3.0
+               for levels in report["comparisons"].values() for result in levels.values())
+    assert report["method"]["profitability_claim"] is False
+    assert len(report["report_sha256"]) == 64
+
+
+def test_stratified_alpha_report_requires_common_context_per_session():
+    rows = []
+    for i in range(40):
+        session = (date(2024, 1, 1) + timedelta(days=i)).isoformat()
+        common = {"horizon": "DAY", "regime": "NORMAL", "cost_bucket": "LOW",
+                  "exposure_bucket": "SMALL", "signal_availability": "AVAILABLE"}
+        rows.append({"session_id": session, "arm": "CANDIDATE", "net_return_bps": 2.0,
+                     "gross_exposure_inr_minutes": 5_000.0, "trade_count": 1,
+                     "asset_class": "EQUITY", **common})
+        rows.append({"session_id": session, "arm": "CASH", "net_return_bps": 0.0,
+                     "gross_exposure_inr_minutes": 0.0, "trade_count": 0,
+                     "asset_class": "ETF", **common})
+    with pytest.raises(MatchedBaselineError, match="not matched"):
+        compare_baseline_alpha_by_context(manifest=_manifest(), rows=rows,
+                                          candidate_arm="CANDIDATE", baseline_arm="CASH",
+                                          bootstrap_draws=1000)

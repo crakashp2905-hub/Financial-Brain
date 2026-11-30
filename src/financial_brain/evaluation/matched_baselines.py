@@ -33,6 +33,12 @@ class SessionArmResult:
     net_return_bps: float
     gross_exposure_inr_minutes: float
     trade_count: int
+    asset_class: str = ""
+    horizon: str = ""
+    regime: str = ""
+    cost_bucket: str = ""
+    exposure_bucket: str = ""
+    signal_availability: str = ""
 
 
 def _valid_sha256(value: object) -> bool:
@@ -72,6 +78,10 @@ def _coerce_row(row: SessionArmResult | Mapping[str, Any]) -> SessionArmResult:
             net_return_bps=row["net_return_bps"],
             gross_exposure_inr_minutes=row["gross_exposure_inr_minutes"],
             trade_count=row["trade_count"],
+            asset_class=row.get("asset_class", ""), horizon=row.get("horizon", ""),
+            regime=row.get("regime", ""), cost_bucket=row.get("cost_bucket", ""),
+            exposure_bucket=row.get("exposure_bucket", ""),
+            signal_availability=row.get("signal_availability", ""),
         )
     except (KeyError, TypeError) as exc:
         raise MatchedBaselineError("each row requires session, arm, net return, exposure and trade count") from exc
@@ -238,3 +248,106 @@ def compare_matched_baselines(
         json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
     ).hexdigest()
     return body
+
+
+STRATIFICATION_DIMENSIONS = ("asset_class", "horizon", "regime", "cost_bucket",
+                             "exposure_bucket", "signal_availability")
+
+
+def compare_baseline_alpha_by_context(
+    *, manifest: Mapping[str, Any], rows: Iterable[SessionArmResult | Mapping[str, Any]],
+    candidate_arm: str, baseline_arm: str, block_length: int = 5,
+    bootstrap_draws: int = 2000, seed: int = 2718,
+) -> dict[str, Any]:
+    """Compare paired net alpha across each required context dimension independently.
+
+    All candidate and baseline rows must carry the same predeclared context labels per session.
+    Confidence intervals are moving-block bootstraps with Bonferroni adjustment across every
+    reported stratum. Thin strata fail closed rather than receiving an unstable estimate.
+    """
+    frozen_manifest = _validate_manifest(manifest)
+    if not candidate_arm.strip() or not baseline_arm.strip() or candidate_arm == baseline_arm:
+        raise MatchedBaselineError("distinct candidate and baseline arm IDs are required")
+    if type(block_length) is not int or block_length < 1 or type(bootstrap_draws) is not int \
+            or bootstrap_draws < 1000:
+        raise MatchedBaselineError("block length must be positive and bootstrap draws at least 1000")
+    indexed: dict[tuple[str, str], SessionArmResult] = {}
+    for raw in rows:
+        item = _coerce_row(raw)
+        if item.arm not in {candidate_arm, baseline_arm}:
+            raise MatchedBaselineError("stratified comparison accepts only the selected candidate and baseline")
+        if any(not getattr(item, field).strip() for field in STRATIFICATION_DIMENSIONS):
+            raise MatchedBaselineError("each arm row requires asset, horizon, regime, cost, exposure, and availability labels")
+        key = (item.session_id, item.arm)
+        if key in indexed:
+            raise MatchedBaselineError(f"duplicate session/arm row: {key}")
+        indexed[key] = item
+    sessions = sorted({session for session, _ in indexed})
+    if len(sessions) < max(20, 2 * block_length):
+        raise MatchedBaselineError("too few paired sessions for stratified block inference")
+    if any(not frozen_manifest["period_start"] <= session <= frozen_manifest["period_end"]
+           for session in sessions):
+        raise MatchedBaselineError("stratified session observations fall outside manifest period")
+    missing = [(day, arm) for day in sessions for arm in (candidate_arm, baseline_arm)
+               if (day, arm) not in indexed]
+    if missing:
+        raise MatchedBaselineError(f"candidate/baseline rows must pair every session; first missing={missing[0]}")
+    for day in sessions:
+        left, right = indexed[(day, candidate_arm)], indexed[(day, baseline_arm)]
+        if any(getattr(left, field) != getattr(right, field) for field in STRATIFICATION_DIMENSIONS):
+            raise MatchedBaselineError(f"stratification context is not matched for session {day}")
+
+    strata: dict[str, dict[str, list[str]]] = {}
+    for field in STRATIFICATION_DIMENSIONS:
+        for day in sessions:
+            level = getattr(indexed[(day, candidate_arm)], field)
+            strata.setdefault(field, {}).setdefault(level, []).append(day)
+    stratum_count = sum(len(levels) for levels in strata.values())
+    alpha_tail = 0.05 / (2 * stratum_count)
+    rng = np.random.default_rng(seed)
+    reports: dict[str, dict[str, Any]] = {}
+    canonical: list[dict[str, str | float]] = []
+    for field, levels in sorted(strata.items()):
+        reports[field] = {}
+        for level, days in sorted(levels.items()):
+            if len(days) < max(20, 2 * block_length):
+                raise MatchedBaselineError(f"stratum {field}={level!r} has too few paired sessions")
+            deltas = np.array([
+                indexed[(day, candidate_arm)].net_return_bps - indexed[(day, baseline_arm)].net_return_bps
+                for day in days
+            ], dtype=float)
+            boot = _block_bootstrap_mean(deltas, draws=bootstrap_draws,
+                                         block_length=block_length, rng=rng)
+            lower, upper = np.quantile(boot, [alpha_tail, 1 - alpha_tail])
+            reports[field][level] = {
+                "paired_sessions": len(days),
+                "mean_incremental_net_bps_per_session": float(deltas.mean()),
+                "familywise_adjusted_ci_bps_per_session": [float(lower), float(upper)],
+                "candidate_trade_count": sum(indexed[(day, candidate_arm)].trade_count for day in days),
+                "baseline_trade_count": sum(indexed[(day, baseline_arm)].trade_count for day in days),
+                "candidate_exposure_inr_minutes": float(sum(
+                    indexed[(day, candidate_arm)].gross_exposure_inr_minutes for day in days)),
+                "baseline_exposure_inr_minutes": float(sum(
+                    indexed[(day, baseline_arm)].gross_exposure_inr_minutes for day in days)),
+            }
+            canonical.extend({"session_id": day, "dimension": field, "level": level,
+                              "candidate_net_bps": indexed[(day, candidate_arm)].net_return_bps,
+                              "baseline_net_bps": indexed[(day, baseline_arm)].net_return_bps}
+                             for day in days)
+    rows_hash = hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":"),
+                                          allow_nan=False).encode()).hexdigest()
+    report = {
+        "schema": "fb.stratified_baseline_alpha_report.v1", "manifest": frozen_manifest,
+        "candidate_arm": candidate_arm, "baseline_arm": baseline_arm,
+        "stratification_dimensions": list(STRATIFICATION_DIMENSIONS),
+        "paired_sessions": len(sessions), "strata_count": stratum_count,
+        "input_rows_sha256": rows_hash,
+        "method": {"returns": "paired net bps per common-capital session",
+                   "inference": "moving-block bootstrap with Bonferroni familywise intervals",
+                   "block_length_sessions": block_length, "draws_per_stratum": bootstrap_draws,
+                   "seed": seed, "profitability_claim": False},
+        "comparisons": reports,
+    }
+    report["report_sha256"] = hashlib.sha256(
+        json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+    return report
