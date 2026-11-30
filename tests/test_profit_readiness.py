@@ -35,6 +35,13 @@ def test_readiness_is_derived_from_canonical_ledger_and_bound_to_evidence() -> N
     assert all("status" in item for gate in report["gates"] for item in gate["evidence"]
                if "item_id" in item)
     assert report["deployment"]["live_trading_authorized"] is False
+    launch = next(gate for gate in report["gates"] if gate["id"] == "production_launch_gate")
+    assert launch["status"] == "RED"
+    assert launch["evidence"][0]["launch_permitted"] is False
+    assert set(launch["evidence"][0]["required_gate_states"]) == {
+        "data_rights", "compliance", "liquidity", "cash_positions",
+        "unresolved_orders", "forward_evidence",
+    }
 
 
 def test_artifact_validator_rejects_hand_edited_counts_and_gate_states(tmp_path) -> None:

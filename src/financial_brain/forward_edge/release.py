@@ -1,7 +1,13 @@
 """Immutable release labels (FE-0152): no artifact may advertise a higher stage than its evidence permits."""
 from __future__ import annotations
 
+import hashlib
+import json
 from enum import IntEnum
+from dataclasses import dataclass
+from typing import Mapping
+
+from financial_brain.execution.order_policy import PHYSICAL_ORDERS_ENABLED
 
 
 class ReleaseLabel(IntEnum):
@@ -13,6 +19,62 @@ class ReleaseLabel(IntEnum):
 
 class LabelError(PermissionError):
     pass
+
+
+PRODUCTION_LAUNCH_GATES = (
+    "data_rights", "compliance", "liquidity", "cash_positions",
+    "unresolved_orders", "forward_evidence",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class ProductionLaunchDecision:
+    status: str
+    blocked_gates: tuple[str, ...]
+    reasons: tuple[str, ...]
+    report_sha256: str
+    launch_permitted: bool = False
+
+
+def evaluate_production_launch(gates: Mapping[str, str]) -> ProductionLaunchDecision:
+    """Fail closed unless all named production evidence gates are green.
+
+    Even an all-green evidence result cannot authorize launch in this build:
+    physical order routing is a separate hard-disabled build policy.
+    """
+    if not isinstance(gates, Mapping):
+        raise ValueError("production launch gate mapping is required")
+    extras = sorted(set(gates) - set(PRODUCTION_LAUNCH_GATES))
+    blocked: list[str] = []
+    reasons: list[str] = []
+    for name in PRODUCTION_LAUNCH_GATES:
+        state = gates.get(name)
+        if state not in {"GREEN", "AMBER", "RED"}:
+            blocked.append(name)
+            reasons.append(f"{name.upper()}_MISSING_OR_UNKNOWN")
+        elif state != "GREEN":
+            blocked.append(name)
+            reasons.append(f"{name.upper()}_{state}")
+    if extras:
+        blocked.extend(f"UNEXPECTED:{name}" for name in extras)
+        reasons.append("UNEXPECTED_GATE_NAMES")
+    if not PHYSICAL_ORDERS_ENABLED:
+        blocked.append("physical_order_policy")
+        reasons.append("PHYSICAL_ORDER_ROUTING_DISABLED_BY_BUILD_POLICY")
+    status = "RED" if (not PHYSICAL_ORDERS_ENABLED
+                       or any(reason.endswith("_RED") or "MISSING_OR_UNKNOWN" in reason
+                              or reason == "UNEXPECTED_GATE_NAMES" for reason in reasons)) else (
+        "AMBER" if blocked else "GREEN")
+    permitted = status == "GREEN" and PHYSICAL_ORDERS_ENABLED
+    body = {"schema": "fb.forward_edge.production_launch_gate.v1",
+            "gates": {name: gates.get(name) for name in PRODUCTION_LAUNCH_GATES},
+            "unexpected_gate_names": extras,
+            "blocked_gates": blocked, "reasons": reasons,
+            "status": status, "physical_orders_enabled": PHYSICAL_ORDERS_ENABLED,
+            "launch_permitted": permitted}
+    digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
+                                       allow_nan=False).encode()).hexdigest()
+    return ProductionLaunchDecision(status, tuple(blocked), tuple(reasons), digest, permitted)
 
 
 REQUIRED_CI_CHECKS = (

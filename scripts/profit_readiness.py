@@ -16,6 +16,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from financial_brain.forward_edge.forward_evidence_gate import evaluate_forward_evidence_gate
+from financial_brain.forward_edge.release import evaluate_production_launch
 
 SCHEMA = "fb.profit_readiness.v1"
 STATUS_PATH = Path("docs/edge-program/v3.0-status.json")
@@ -154,6 +155,41 @@ def build(root: Path) -> dict[str, Any]:
                        "gate_status": expected_gate["status"],
                        "release_blocked": expected_gate["release_blocked"],
                        "checks": expected_gate["checks"], "issues": expected_gate["issues"]}],
+    })
+    gate_by_id = {row["id"]: row for row in gates}
+
+    def worst_status(*gate_ids: str) -> str:
+        values = [gate_by_id[name]["status"] for name in gate_ids]
+        return max(values, key=lambda value: SEVERITY[value])
+
+    unresolved_item = by_id.get("PA-04-17", {})
+    if expected_gate["checks"].get("monetary_invariants_resolved") is not True:
+        unresolved_status = "RED"
+    else:
+        unresolved_item_status = str(unresolved_item.get("status", "UNASSESSED"))
+        unresolved_status = ("GREEN" if unresolved_item_status == "COMPLETE" else
+                             "RED" if unresolved_item_status in {"NOT_STARTED", "EXTERNAL_BLOCKED"}
+                             else "AMBER")
+    production_inputs = {
+        "data_rights": worst_status("market_data_and_rights", "external_launch_prerequisites"),
+        "compliance": worst_status("external_launch_prerequisites"),
+        "liquidity": worst_status("market_data_and_rights", "cost_and_strategy_economics"),
+        "cash_positions": worst_status("paper_execution_and_accounting"),
+        "unresolved_orders": unresolved_status,
+        "forward_evidence": worst_status("forward_evidence_gate"),
+    }
+    launch_decision = evaluate_production_launch(production_inputs)
+    gates.append({
+        "id": "production_launch_gate",
+        "status": launch_decision.status,
+        "item_count": len(production_inputs),
+        "counts_by_status": {},
+        "evidence": [{"source": "derived_fail_closed_production_launch_gate",
+                       "required_gate_states": production_inputs,
+                       "blocked_gates": list(launch_decision.blocked_gates),
+                       "reasons": list(launch_decision.reasons),
+                       "decision_sha256": launch_decision.report_sha256,
+                       "launch_permitted": launch_decision.launch_permitted}],
     })
     overall = max((gate["status"] for gate in gates), key=lambda value: SEVERITY[value])
     body: dict[str, Any] = {

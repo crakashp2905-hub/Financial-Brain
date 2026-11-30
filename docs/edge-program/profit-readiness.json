@@ -1,22 +1,22 @@
 {
   "schema": "fb.profit_readiness.v1",
   "generated_by": "scripts/profit_readiness.py",
-  "as_of_utc": "2026-11-29T23:53:18Z",
+  "as_of_utc": "2026-11-30T15:11:06Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
-  "checklist_source_sha256": "f59d489ae9681605038984492a07ef609eeea14da847f9f52bfa26c4c0415af1",
-  "status_ledger_sha256": "f9dd03a95eb41fc5e1e804de2c0720fdda93a008b2cd104659e6fcad266091f0",
-  "audit_export_sha256": "9f776c9b9a56085e9e1848c6525ce8f8c5a50218614c6bd625982e1211d21db8",
+  "checklist_source_sha256": "64d89989ae86be2aaa0585e3eec11b0f71519c19c876fa07c25e955efd6b07d0",
+  "status_ledger_sha256": "ff38463f4b9ced85a7551c4fd0f8317b150a557b817c134441fbd7f5533e8032",
+  "audit_export_sha256": "6d3270014f2c110e1f1d3b415ca9068ec863fd163a3bb6660197fbb04f863545",
   "total_items": 1378,
   "counts_by_status": {
-    "COMPLETE": 133,
+    "COMPLETE": 200,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 1021,
-    "UNASSESSED": 213
+    "PARTIAL": 988,
+    "UNASSESSED": 179
   },
-  "assessed_count": 1165,
-  "unassessed_count": 213,
-  "verified_complete_count": 133,
+  "assessed_count": 1199,
+  "unassessed_count": 179,
+  "verified_complete_count": 200,
   "gate_policy": {
     "green": "all source checklist items in the gate are COMPLETE",
     "amber": "at least one item is PARTIAL or UNASSESSED and none are NOT_STARTED or EXTERNAL_BLOCKED",
@@ -3646,6 +3646,45 @@
           ]
         }
       ]
+    },
+    {
+      "id": "production_launch_gate",
+      "status": "RED",
+      "item_count": 6,
+      "counts_by_status": {},
+      "evidence": [
+        {
+          "source": "derived_fail_closed_production_launch_gate",
+          "required_gate_states": {
+            "data_rights": "RED",
+            "compliance": "RED",
+            "liquidity": "RED",
+            "cash_positions": "AMBER",
+            "unresolved_orders": "RED",
+            "forward_evidence": "RED"
+          },
+          "blocked_gates": [
+            "data_rights",
+            "compliance",
+            "liquidity",
+            "cash_positions",
+            "unresolved_orders",
+            "forward_evidence",
+            "physical_order_policy"
+          ],
+          "reasons": [
+            "DATA_RIGHTS_RED",
+            "COMPLIANCE_RED",
+            "LIQUIDITY_RED",
+            "CASH_POSITIONS_AMBER",
+            "UNRESOLVED_ORDERS_RED",
+            "FORWARD_EVIDENCE_RED",
+            "PHYSICAL_ORDER_ROUTING_DISABLED_BY_BUILD_POLICY"
+          ],
+          "decision_sha256": "6ba21eeee4cc99228734df1f21d6006f0b045dcc7f17a07c1ffc5f5713840137",
+          "launch_permitted": false
+        }
+      ]
     }
   ],
   "deployment": {
@@ -3653,5 +3692,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "3710d4f2d6d0e887aea596e2dc9b68a478baa49504fdfa1e0eeaaa8a13ce1437"
+  "report_sha256": "4c5115551d48f888b02e07bf91d9d10cae60398a2bcc0a66b0a197b8cbbbfd0d"
 }

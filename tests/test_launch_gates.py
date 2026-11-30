@@ -7,6 +7,9 @@ from typing import Any
 import pytest
 
 from scripts.validate_launch_gates import CONTRACT, validate
+from financial_brain.forward_edge.release import (
+    PRODUCTION_LAUNCH_GATES, evaluate_production_launch,
+)
 
 
 def test_five_desk_launch_gate_contract_is_complete_and_fail_closed() -> None:
@@ -40,3 +43,35 @@ def test_contract_rejects_unsafe_or_incomplete_gate_changes(
     mutation(body)
     with pytest.raises(ValueError, match=message):
         validate(body)
+
+
+@pytest.mark.parametrize("gate", PRODUCTION_LAUNCH_GATES)
+def test_any_red_production_gate_blocks_launch(gate: str) -> None:
+    states = {name: "GREEN" for name in PRODUCTION_LAUNCH_GATES}
+    states[gate] = "RED"
+    result = evaluate_production_launch(states)
+    assert result.status == "RED"
+    assert gate in result.blocked_gates
+    assert result.launch_permitted is False
+    assert len(result.report_sha256) == 64
+
+
+def test_unknown_or_unexpected_gate_fails_closed_and_all_green_still_cannot_enable_orders() -> None:
+    missing = {name: "GREEN" for name in PRODUCTION_LAUNCH_GATES if name != "liquidity"}
+    result = evaluate_production_launch(missing)
+    assert result.status == "RED"
+    assert "liquidity" in result.blocked_gates
+    assert not result.launch_permitted
+
+    extra = evaluate_production_launch({
+        **{name: "GREEN" for name in PRODUCTION_LAUNCH_GATES}, "typo_gate": "GREEN",
+    })
+    assert extra.status == "RED"
+    assert "UNEXPECTED:typo_gate" in extra.blocked_gates
+    assert not extra.launch_permitted
+
+    all_green = evaluate_production_launch({name: "GREEN" for name in PRODUCTION_LAUNCH_GATES})
+    assert all_green.status == "RED"
+    assert "physical_order_policy" in all_green.blocked_gates
+    assert "PHYSICAL_ORDER_ROUTING_DISABLED_BY_BUILD_POLICY" in all_green.reasons
+    assert all_green.launch_permitted is False

@@ -6996,13 +6996,18 @@
       "human_owner": null,
       "imports": [
         "__future__",
-        "enum"
+        "dataclasses",
+        "enum",
+        "financial_brain.execution.order_policy",
+        "hashlib",
+        "json",
+        "typing"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/release.py",
-      "source_sha256": "24d0ca27d1ff3e8c037b173f52f8843ad2a6db44f57c8401d11a1c337157181f",
+      "source_sha256": "23eb4f747d5a506872a6a85a873d5216b4762b1858571e682a14cbf0bdace8fa",
       "test_paths": []
     },
     {
