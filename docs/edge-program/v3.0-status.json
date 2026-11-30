@@ -6296,14 +6296,28 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Existing portfolio risk, sector exposure and kill-switch controls; correlated aggregate index/options/stock/ETF cap is not integrated.",
-        "Related repository implementations exist, but the index-specific checklist acceptance path is not integrated; see the source audit in docs/edge-program/V3.0_PROGRESS.md."
+        "src/financial_brain/forward_edge/index_forecast_adapter.py enforces stable index-option:{forecast_id}:{instrument_id} decision identity before routing.",
+        "docs/forward-edge/index-forecast-paper-route-v1.md documents replay idempotency and its boundary across distinct forecast intervals.",
+        "docs/edge-program/FB-2424-index-forecast-refresh-dedup-2026-11-30.json (SHA-256 542adee58e520a3c96aabff138c3f7c26218cdb147daaada434cf63333a4b9d4)",
+        "Existing portfolio exposure, sector, drawdown and kill-switch implementations are available, but their complete cross-index/stock/ETF/option delta-equivalent policy is not integrated into this index route."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
-      "test_evidence": [],
-      "test_result": null
+      "blocker": "Aggregate cross-index, beta/sector and daily loss/drawdown enforcement is not yet connected to the forecast paper route; independent prospective session evidence is also outstanding.",
+      "last_audited_at_utc": "2026-11-30T22:25:01Z",
+      "commit": "d2fff8f2",
+      "test_evidence": [
+        "31 passed in 39.82s.",
+        "All checks passed.",
+        "Success: no issues found in 2 source files.",
+        "Passed before commit."
+      ],
+      "test_result": "Same-forecast refreshes are keyed deterministically and caller-invented IDs are rejected before the OMS. FB-2424 remains PARTIAL because aggregate exposure caps and prospective evidence are not integrated.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-2424-index-forecast-refresh-dedup-2026-11-30.json",
+          "sha256": "542adee58e520a3c96aabff138c3f7c26218cdb147daaada434cf63333a4b9d4"
+        }
+      ],
+      "artifact_hash": "542adee58e520a3c96aabff138c3f7c26218cdb147daaada434cf63333a4b9d4"
     },
     {
       "id": "FB-2425",
