@@ -23946,15 +23946,17 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "`ChampionGovernanceStore.automatic_rollback` demotes to a frozen safe policy and halts entries for drift, outage, accounting mismatch or manual pause; financial hard-limit trigger coverage is not complete."
+        "`ChampionGovernanceStore.automatic_rollback` accepts DAILY_LOSS_LIMIT and DRAWDOWN_LIMIT only with a matching breached `FinancialSafetySnapshot`; the snapshot digest is persisted in the rollback event and entries enter SAFE_HOLD.",
+        "The governance unit tests prove both hard-limit triggers, reject non-breached or missing snapshots, and verify the rollback is durable/event-evidence-bound."
       ],
-      "blocker": "Financial breach monitoring and automatic demotion triggers are not comprehensively wired.",
-      "last_audited_at_utc": "2026-11-24T19:15:26Z",
-      "commit": "5e649584",
+      "blocker": "The hard-limit gate is implemented at the champion-governance boundary, but the production paper-account monitor is not yet wired to construct trusted snapshots and invoke it automatically.",
+      "last_audited_at_utc": "2026-11-30T19:41:20Z",
+      "commit": "1b1b8ce6",
       "test_evidence": [
-        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry."
+        "python -m pytest -q --basetemp=.pytest-tmp-governance tests/test_forward_edge_champion_governance.py: 13 passed.",
+        "ruff check src/financial_brain/forward_edge/champion_governance.py tests/test_forward_edge_champion_governance.py: passed; mypy src/financial_brain/forward_edge/champion_governance.py: passed."
       ],
-      "test_result": "Policy registry/champion governance: 35 tests passed; Ruff and targeted mypy passed for the registry."
+      "test_result": "13 champion-governance tests passed; Ruff and targeted mypy passed."
     },
     {
       "id": "SL-25-08",
@@ -23962,15 +23964,17 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Risk throttle and champion rollback can reduce risk or move to SAFE_HOLD; no invariant proves automated policy paths can reduce exposure but never raise cash/risk caps."
+        "Automatic rollback now selects the frozen safe strategy/model while clamping both risk and capital fractions to no more than the currently active champion values.",
+        "A regression test starts with a lower-risk approved champion than the frozen safe policy and proves rollback cannot raise either exposure ceiling."
       ],
-      "blocker": "Global monotone-risk-decrease contract is not enforced across policy updates.",
-      "last_audited_at_utc": "2026-11-24T19:15:26Z",
-      "commit": "5e649584",
+      "blocker": "The monotonicity invariant covers champion automatic rollback; a repository-wide audit of every automated risk-policy mutation path remains open.",
+      "last_audited_at_utc": "2026-11-30T19:41:20Z",
+      "commit": "1b1b8ce6",
       "test_evidence": [
-        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry."
+        "python -m pytest -q --basetemp=.pytest-tmp-governance tests/test_forward_edge_champion_governance.py: 13 passed.",
+        "ruff check src/financial_brain/forward_edge/champion_governance.py tests/test_forward_edge_champion_governance.py: passed; mypy src/financial_brain/forward_edge/champion_governance.py: passed."
       ],
-      "test_result": "Policy registry/champion governance: 35 tests passed; Ruff and targeted mypy passed for the registry."
+      "test_result": "13 champion-governance tests passed; Ruff and targeted mypy passed."
     },
     {
       "id": "SL-25-09",
@@ -26165,7 +26169,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T18:05:51Z",
+    "as_of_utc": "2026-11-30T19:41:20Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27625,7 +27629,8 @@
       "docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json",
       "docs/edge-program/paper-operational-authorization-contract.md",
       "src/financial_brain/paper/options_forward.py",
-      "tests/test_paper_options_forward.py"
+      "tests/test_paper_options_forward.py",
+      "docs/edge-program/SL-25-07-08-financial-champion-rollback-acceptance-2026-11-30.json"
     ],
     "evidence_update": "Current snapshot: 1204 of 1378 items assessed; 203 COMPLETE, 990 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 174 UNASSESSED."
   },
