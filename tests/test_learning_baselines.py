@@ -3,8 +3,11 @@ from decimal import Decimal
 
 from financial_brain.agents.contracts import EvidenceRef
 from financial_brain.learning.baselines import (
+    BroadMarketBuyHoldBaseline,
     FixedThresholdBaseline,
+    MomentumEntryBaseline,
     NoTradeBaseline,
+    VolatilityScaledBuyHoldBaseline,
     run_baseline_episode,
 )
 from financial_brain.learning.pomdp import (
@@ -64,3 +67,25 @@ def test_fixed_rule_abstains_when_its_point_in_time_feature_is_missing():
     choice = policy.choose(obs("initial", NOW))
     assert choice.action is PolicyAction.ABSTAIN
     assert choice.reason_code == "FIXED_RULE_FEATURE_UNAVAILABLE"
+
+
+def test_requested_baseline_set_has_cash_market_momentum_vol_scaled_and_fixed_rule():
+    initial = obs("initial", NOW, feature=0.02)
+    market = BroadMarketBuyHoldBaseline("NSE:NIFTY50", Decimal(1))
+    momentum = MomentumEntryBaseline("NSE:INFY", "return_5m", 0.01, Decimal(1))
+    scaled = VolatilityScaledBuyHoldBaseline(
+        "NSE:INFY", "price", "volatility", Decimal("100000"), 0.2,
+    )
+    assert NoTradeBaseline().choose(initial).action is PolicyAction.ABSTAIN
+    assert market.choose(initial).instrument_id == "NSE:NIFTY50"
+    assert momentum.choose(initial).action is PolicyAction.ENTER_LONG
+    vol_observation = TradingObservation(
+        "vol", NOW, {"price": 1000.0, "volatility": 0.2}, {}, Decimal("100000"), 0.0, (), 60,
+        DataHealth.HEALTHY, {"uncertainty": 0.1},
+        (EvidenceRef("vol", "a" * 64, NOW, "fixture-volatility"),),
+    )
+    vol_choice = scaled.choose(vol_observation)
+    assert vol_choice.action is PolicyAction.ENTER_LONG
+    assert vol_choice.quantity == Decimal(100)
+    assert FixedThresholdBaseline("fixed", "return_5m", 0.01, "NSE:INFY", Decimal(1)).choose(
+        initial).action is PolicyAction.ENTER_LONG

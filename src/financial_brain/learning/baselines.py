@@ -74,6 +74,108 @@ class FixedThresholdBaseline:
 
 
 @dataclass(frozen=True, slots=True)
+class BroadMarketBuyHoldBaseline:
+    """Enter a declared broad-market proxy once and hold it through the shared episode."""
+
+    instrument_id: str
+    quantity: Decimal
+    baseline_id: str = "BROAD_MARKET_BUY_HOLD_V1"
+
+    def __post_init__(self) -> None:
+        if not self.instrument_id.strip() or not self.baseline_id.strip():
+            raise BaselineError("broad-market instrument and baseline IDs are required")
+        if not isinstance(self.quantity, Decimal) or not self.quantity.is_finite() or self.quantity <= 0:
+            raise BaselineError("broad-market quantity must be positive Decimal")
+
+    def choose(self, observation: TradingObservation) -> PolicyChoice:
+        if not isinstance(observation, TradingObservation):
+            raise BaselineError("baseline requires a typed point-in-time observation")
+        if Decimal(str(observation.holdings.get(self.instrument_id, Decimal(0)))) > 0:
+            return PolicyChoice(PolicyAction.HOLD, (PolicyAction.ABSTAIN, PolicyAction.HOLD),
+                                "BROAD_MARKET_BUY_AND_HOLD")
+        return PolicyChoice(PolicyAction.ENTER_LONG, (PolicyAction.ABSTAIN, PolicyAction.ENTER_LONG),
+                            "BROAD_MARKET_INITIAL_ENTRY", self.instrument_id, self.quantity)
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumEntryBaseline:
+    """Long-only matched momentum entry with an explicit feature and fixed quantity."""
+
+    instrument_id: str
+    momentum_feature: str
+    minimum_momentum: float
+    quantity: Decimal
+    baseline_id: str = "MATCHED_MOMENTUM_V1"
+
+    def __post_init__(self) -> None:
+        if not all(value.strip() for value in (self.instrument_id, self.momentum_feature, self.baseline_id)):
+            raise BaselineError("momentum baseline identities are required")
+        if isinstance(self.minimum_momentum, bool) or not math.isfinite(self.minimum_momentum):
+            raise BaselineError("momentum threshold must be finite")
+        if not isinstance(self.quantity, Decimal) or not self.quantity.is_finite() or self.quantity <= 0:
+            raise BaselineError("momentum quantity must be positive Decimal")
+
+    def choose(self, observation: TradingObservation) -> PolicyChoice:
+        if not isinstance(observation, TradingObservation):
+            raise BaselineError("baseline requires a typed point-in-time observation")
+        held = Decimal(str(observation.holdings.get(self.instrument_id, Decimal(0))))
+        if held > 0:
+            return PolicyChoice(PolicyAction.HOLD, (PolicyAction.ABSTAIN, PolicyAction.HOLD),
+                                "MOMENTUM_POSITION_HELD")
+        value = observation.market_features.get(self.momentum_feature)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            return PolicyChoice(PolicyAction.ABSTAIN, (PolicyAction.ABSTAIN,),
+                                "MOMENTUM_FEATURE_UNAVAILABLE")
+        if value < self.minimum_momentum:
+            return PolicyChoice(PolicyAction.ABSTAIN, (PolicyAction.ABSTAIN,),
+                                "MOMENTUM_THRESHOLD_NOT_MET")
+        return PolicyChoice(PolicyAction.ENTER_LONG, (PolicyAction.ABSTAIN, PolicyAction.ENTER_LONG),
+                            "MOMENTUM_THRESHOLD_MET", self.instrument_id, self.quantity)
+
+
+@dataclass(frozen=True, slots=True)
+class VolatilityScaledBuyHoldBaseline:
+    """Long-only buy-and-hold with quantity scaled to a frozen target volatility budget."""
+
+    instrument_id: str
+    price_feature: str
+    volatility_feature: str
+    notional_inr: Decimal
+    target_volatility: float
+    baseline_id: str = "VOLATILITY_SCALED_BUY_HOLD_V1"
+
+    def __post_init__(self) -> None:
+        if not all(value.strip() for value in (self.instrument_id, self.price_feature,
+                                               self.volatility_feature, self.baseline_id)):
+            raise BaselineError("volatility-scaled baseline identities are required")
+        if (not isinstance(self.notional_inr, Decimal) or not self.notional_inr.is_finite()
+                or self.notional_inr <= 0 or isinstance(self.target_volatility, bool)
+                or not math.isfinite(self.target_volatility) or self.target_volatility <= 0):
+            raise BaselineError("notional and target volatility must be finite and positive")
+
+    def choose(self, observation: TradingObservation) -> PolicyChoice:
+        if not isinstance(observation, TradingObservation):
+            raise BaselineError("baseline requires a typed point-in-time observation")
+        if Decimal(str(observation.holdings.get(self.instrument_id, Decimal(0)))) > 0:
+            return PolicyChoice(PolicyAction.HOLD, (PolicyAction.ABSTAIN, PolicyAction.HOLD),
+                                "VOLATILITY_SCALED_POSITION_HELD")
+        price = observation.market_features.get(self.price_feature)
+        volatility = observation.market_features.get(self.volatility_feature)
+        if any(isinstance(value, bool) or not isinstance(value, (int, float))
+               or not math.isfinite(value) or value <= 0 for value in (price, volatility)):
+            return PolicyChoice(PolicyAction.ABSTAIN, (PolicyAction.ABSTAIN,),
+                                "VOLATILITY_OR_PRICE_UNAVAILABLE")
+        assert isinstance(price, (int, float)) and isinstance(volatility, (int, float))
+        quantity = (self.notional_inr * Decimal(str(self.target_volatility))
+                    / (Decimal(str(price)) * Decimal(str(volatility)))).to_integral_value()
+        if quantity <= 0:
+            return PolicyChoice(PolicyAction.ABSTAIN, (PolicyAction.ABSTAIN,),
+                                "VOLATILITY_SCALED_QUANTITY_BELOW_ONE")
+        return PolicyChoice(PolicyAction.ENTER_LONG, (PolicyAction.ABSTAIN, PolicyAction.ENTER_LONG),
+                            "VOLATILITY_SCALED_INITIAL_ENTRY", self.instrument_id, quantity)
+
+
+@dataclass(frozen=True, slots=True)
 class BaselineEpisodeResult:
     baseline_id: str
     simulator_id: str
@@ -117,5 +219,6 @@ def run_baseline_episode(
     return BaselineEpisodeResult(policy.baseline_id, simulator_id, tuple(rows), total, terminal, digest)
 
 
-__all__ = ["BaselineEpisodeResult", "BaselineError", "DeterministicBaseline",
-           "FixedThresholdBaseline", "NoTradeBaseline", "run_baseline_episode"]
+__all__ = ["BaselineEpisodeResult", "BaselineError", "BroadMarketBuyHoldBaseline",
+           "DeterministicBaseline", "FixedThresholdBaseline", "MomentumEntryBaseline",
+           "NoTradeBaseline", "VolatilityScaledBuyHoldBaseline", "run_baseline_episode"]
