@@ -17161,11 +17161,11 @@
         "git diff --check: passed"
       ],
       "test_result": "Four tests cover complete deterministic null pairing, register-before-access ordering, duplicate prevention, same-clock refusal, permit binding and tamper detection.",
-      "artifact_hash": "a5c8830ae9ac5371cde930f53fbd97d8b5b6798f020e4ea1186ef0afadd88e22",
+      "artifact_hash": "d11d7f83280b1a5fd692efd1148677bdc49ae5a9cbe52d4196509d0399e5c285",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-08-10-baseline-preregistration-acceptance-2026-11-30.json",
-          "sha256": "a5c8830ae9ac5371cde930f53fbd97d8b5b6798f020e4ea1186ef0afadd88e22"
+          "sha256": "d11d7f83280b1a5fd692efd1148677bdc49ae5a9cbe52d4196509d0399e5c285"
         }
       ]
     },
@@ -17279,11 +17279,11 @@
         "git diff --check: passed."
       ],
       "test_result": "Focused coverage verifies static depth/complexity caps, cycle refusal, generation/population/mutation/total-evaluation caps, required turnover cap and preregistration rejection above that cap.",
-      "artifact_hash": "e6e17c0063ad2fc119268770650ceb6ba8f00ad433490bba736febf328218768",
+      "artifact_hash": "ae60ff49e96913eb26c7beafcc78341a4e26dc94dcd8f861fbe5d8df1c103561",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-08-14-search-complexity-budget-acceptance-2026-11-30.json",
-          "sha256": "e6e17c0063ad2fc119268770650ceb6ba8f00ad433490bba736febf328218768"
+          "sha256": "ae60ff49e96913eb26c7beafcc78341a4e26dc94dcd8f861fbe5d8df1c103561"
         }
       ]
     },
@@ -17309,11 +17309,11 @@
         "git diff --check: passed."
       ],
       "test_result": "Tests read the complete manifest after ledger reopen, verify every requested field and hash chain, reject over-budget turnover, preserve register-before-outcome ordering and detect chain tampering.",
-      "artifact_hash": "44bee5c66d839d339671e812cc94e3ed3db512cbe5b25454d397e7fdf432bcc1",
+      "artifact_hash": "d5ebaf923788d07878f5fad40699c317f4f1be879ac3fe79164f1e778ff76716",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-08-15-candidate-manifest-acceptance-2026-11-30.json",
-          "sha256": "44bee5c66d839d339671e812cc94e3ed3db512cbe5b25454d397e7fdf432bcc1"
+          "sha256": "d5ebaf923788d07878f5fad40699c317f4f1be879ac3fe79164f1e778ff76716"
         }
       ]
     },
@@ -17339,11 +17339,11 @@
         "git diff --check: passed."
       ],
       "test_result": "Tests cover redundant and independent filter families, effective idea counts, missing and insufficient evidence, future rows, invalid limits, manifest persistence and outcome-permit refusal for incomplete/redundant reports.",
-      "artifact_hash": "19a72829d497f34fc54431033ac8c5675f9242def39da8db2d2be553f12bdd74",
+      "artifact_hash": "57150ef05114fb39a14ff3b3d32fc0f2eae92231e5b817a2674716aedde9e480",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-08-16-redundancy-ideas-acceptance-2026-11-30.json",
-          "sha256": "19a72829d497f34fc54431033ac8c5675f9242def39da8db2d2be553f12bdd74"
+          "sha256": "57150ef05114fb39a14ff3b3d32fc0f2eae92231e5b817a2674716aedde9e480"
         }
       ]
     },
@@ -17369,11 +17369,11 @@
         "git diff --check: passed."
       ],
       "test_result": "Tests enforce spec-to-DSL binding, exact dataset/protocol and time-window matching, durable ledger presence, one-time authorization, strict post-registration timing, outcome-permit ordering and blocked incomplete/redundant research.",
-      "artifact_hash": "7c7283eb2855019d85f52bce3268e67a451000e9ab70fab6b7a6d25f05866542",
+      "artifact_hash": "2d72423775f9161d41213ba2864728e51ea0ea7db42558ef8ed1131bc97c4d62",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-08-17-protected-preregistration-acceptance-2026-11-30.json",
-          "sha256": "7c7283eb2855019d85f52bce3268e67a451000e9ab70fab6b7a6d25f05866542"
+          "sha256": "2d72423775f9161d41213ba2864728e51ea0ea7db42558ef8ed1131bc97c4d62"
         }
       ]
     },
@@ -17399,11 +17399,11 @@
         "git diff --check: passed."
       ],
       "test_result": "Tests cover absent market data, incomplete fields/frequency/window/coverage/as-of evidence, absent and weak natural experiments, valid testability, report tampering and blocking a protected candidate when NOT_TESTABLE.",
-      "artifact_hash": "754cf10afc73e737d86666851558f52a6c7eb24514149c123de4c905233ea117",
+      "artifact_hash": "afeb0fdb5690cb2dfdbd27ccdb5feea7c4fb5d6f5df3a5fcb19c1b6dab880706",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-08-18-hypothesis-testability-acceptance-2026-11-30.json",
-          "sha256": "754cf10afc73e737d86666851558f52a6c7eb24514149c123de4c905233ea117"
+          "sha256": "afeb0fdb5690cb2dfdbd27ccdb5feea7c4fb5d6f5df3a5fcb19c1b6dab880706"
         }
       ]
     },
@@ -17429,11 +17429,11 @@
         "git diff --check: passed"
       ],
       "test_result": "Tests validate complete proposals, DSL mismatches, omitted raw inputs, invalid capacity, required cost-aware falsification, and append-only manifest persistence.",
-      "artifact_hash": "f81d79c143ec240f514cce01e25f3aead657f03d4479c137b298de70f43141df",
+      "artifact_hash": "3befb7c9891c5de54bc3e1911c0b2de2d4c264a36ce195e0323c53963fca4ef7",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-09-01-idea-proposal-acceptance-2026-11-30.json",
-          "sha256": "f81d79c143ec240f514cce01e25f3aead657f03d4479c137b298de70f43141df"
+          "sha256": "3befb7c9891c5de54bc3e1911c0b2de2d4c264a36ce195e0323c53963fca4ef7"
         }
       ]
     },
@@ -17459,11 +17459,11 @@
         "git diff --check: passed"
       ],
       "test_result": "Tests cover typed/hash-bound candidate and literature inputs, proposal-only serialization, rejection of return-evidence reclassification, candidate DSL hash binding, and registration-manifest persistence.",
-      "artifact_hash": "7fab7e5d7e0179fb02f5b73c6dc987ba95f01949079d15719f8b16a664ad53fb",
+      "artifact_hash": "55b7a1273d935e6a1b4266926cd7cd08853afea88037c6a068a000d6a864ed60",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-09-02-proposal-only-evidence-acceptance-2026-11-30.json",
-          "sha256": "7fab7e5d7e0179fb02f5b73c6dc987ba95f01949079d15719f8b16a664ad53fb"
+          "sha256": "55b7a1273d935e6a1b4266926cd7cd08853afea88037c6a068a000d6a864ed60"
         }
       ]
     },
@@ -17500,12 +17500,32 @@
     {
       "id": "SL-09-04",
       "text": "Cap candidate generation per family and prevent agent from silently increasing search budgets after failed outcomes.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "The research candidate ledger now applies a deterministic family identity and caps cumulative generated candidates per family.",
+        "Per-family search limits and the global evaluation ceiling are frozen; generated/evaluated counts are derived from append-only receipt history, not caller resets.",
+        "Failed outcomes are typed and recorded after budget charge, so failures cannot restore or silently enlarge the search budget.",
+        "Legacy candidate families are reconstructed from stored grammar and receipts; inconsistent history cannot continue under a fresh budget.",
+        "Acceptance artifact: docs/edge-program/SL-09-04-family-search-budget-acceptance-2026-11-30.json"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T02:43:52Z",
+      "commit": "a9b5ebf52a39cd24b3c67b71c7fe774237ba1d8a",
+      "test_evidence": [
+        "pytest -q tests/test_strategy_budget.py tests/test_strategy_baselines.py tests/test_strategy_idea_proposal.py tests/test_strategy_hypothesis_audit.py tests/test_strategy_preregistration.py tests/test_strategy_redundancy.py tests/test_strategy_interpreter.py tests/test_strategy_grammar.py tests/test_strategy_identity.py tests/test_strategy_cost_preflight.py tests/test_strategy_authorization.py tests/test_strategy_metamorphic.py: 73 passed in 21.68s",
+        "python -m ruff check src/financial_brain/research/strategy_budget.py src/financial_brain/research/strategy_baselines.py tests/test_strategy_budget.py tests/test_strategy_baselines.py: passed",
+        "python -m mypy src/financial_brain/research/strategy_budget.py src/financial_brain/research/strategy_baselines.py tests/test_strategy_budget.py tests/test_strategy_baselines.py: passed",
+        "git diff --check: passed"
+      ],
+      "test_result": "Hostile tests show failed candidates consume the budget, stale evaluation counts are rejected, changing family/global ceilings is rejected, separate economic families retain independent caps, and family history is hash-chain verified.",
+      "artifact_hash": "94f0b3d2447b6eb86d5a383c010f047087b1a7c636a48daec50df7509d8f540a",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-09-04-family-search-budget-acceptance-2026-11-30.json",
+          "sha256": "94f0b3d2447b6eb86d5a383c010f047087b1a7c636a48daec50df7509d8f540a"
+        }
+      ]
     },
     {
       "id": "SL-09-05",
@@ -24556,7 +24576,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T02:17:02Z",
+    "as_of_utc": "2026-11-30T02:43:52Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25429,6 +25449,7 @@
       "SL-09-01",
       "SL-09-02",
       "SL-09-03",
+      "SL-09-04",
       "SL-10-01",
       "SL-10-02",
       "SL-10-03",
@@ -25742,15 +25763,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1183,
+    "audited_count": 1184,
     "status_counts": {
-      "COMPLETE": 151,
+      "COMPLETE": 152,
       "PARTIAL": 1021,
-      "UNASSESSED": 195,
+      "UNASSESSED": 194,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4
     },
-    "verified_complete_count": 151,
+    "verified_complete_count": 152,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -25945,14 +25966,16 @@
       "tests/test_research_budget.py",
       "docs/research/budget-allocation-v1.md",
       "docs/research/budget-allocation-v2.md",
-      "docs/research/examples/research-budget-allocation.v2.json"
+      "docs/research/examples/research-budget-allocation.v2.json",
+      "docs/edge-program/SL-09-04-family-search-budget-acceptance-2026-11-30.json",
+      "docs/research/strategy-family-search-budget-v1.md"
     ],
-    "evidence_update": "SL-09-03 adds a source-bound v2 research acquisition score using economic plausibility, usable sample, execution costs, novelty, information gain and prior family effort; scores are declarations, not verified profitability evidence."
+    "evidence_update": "SL-09-04 freezes per-family and global search ceilings, derives cumulative evaluation counts from the ledger and charges failed trials before outcome access."
   },
   "counts_by_status": {
-    "COMPLETE": 151,
+    "COMPLETE": 152,
     "PARTIAL": 1021,
-    "UNASSESSED": 195,
+    "UNASSESSED": 194,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4
   }

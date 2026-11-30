@@ -19,10 +19,12 @@
   },
   "file_sha256": {
     "src/financial_brain/research/strategy_preregistration.py": "856323a3832291361218ce6c615c516d39a0320896c2a9ae84cfb484dafd762c",
-    "src/financial_brain/research/strategy_baselines.py": "abd938707accf209ed96bf5a1ee135745b96b92424351b332421cce4ae33dca0",
+    "src/financial_brain/research/strategy_baselines.py": "91bf4d5fb3d7f747b7f503a11a328a71699a29ec829678884f78b6d3bd28c123",
     "tests/test_strategy_preregistration.py": "ed8629b956c86858f527f7c33cc209db4033128da61852e89eb5cf8be1857e03",
-    "tests/test_strategy_baselines.py": "224289989f06d5c38e8110ce1c06b61f8ab2c9b9f9578c628d9f48e4b2b5b409",
+    "tests/test_strategy_baselines.py": "eec6fea075b0921517c789d6f8a51f46ab99cd867cdbe67cc74ddb866bb5874d",
     "docs/research/strategy-preregistration-v1.md": "fe062fcdc22ae18fa761d15ebb6d8e1789bd1745d4a6aad12174a3abc89a8f68"
   },
-  "remaining": []
+  "remaining": [],
+  "integrity_refresh_utc": "2026-11-30T02:43:52Z",
+  "integrity_refresh_note": "Shared strategy search-budget source hashes refreshed after additive family-budget enforcement; original acceptance scope and test claims are unchanged."
 }

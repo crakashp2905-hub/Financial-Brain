@@ -18,9 +18,11 @@
     "diff_check": "git diff --check: passed"
   },
   "file_sha256": {
-    "src/financial_brain/research/strategy_baselines.py": "f7f6c3282604db2cbba64514f8fc5e77ee7f23bcbb0533adcf88956b4a6a086f",
-    "tests/test_strategy_baselines.py": "50baada6b679862b0015100c4ba1a0369638385dc50f37edb81e82df2e1b94f6",
+    "src/financial_brain/research/strategy_baselines.py": "91bf4d5fb3d7f747b7f503a11a328a71699a29ec829678884f78b6d3bd28c123",
+    "tests/test_strategy_baselines.py": "eec6fea075b0921517c789d6f8a51f46ab99cd867cdbe67cc74ddb866bb5874d",
     "docs/research/strategy-candidate-manifest-v1.md": "ff0ff8898ad0180c9a1ff5ca9997a0283bf75e46cfd8fbc6949102e01351fbf7"
   },
-  "remaining": []
+  "remaining": [],
+  "integrity_refresh_utc": "2026-11-30T02:43:52Z",
+  "integrity_refresh_note": "Shared strategy search-budget source hashes refreshed after additive family-budget enforcement; original acceptance scope and test claims are unchanged."
 }

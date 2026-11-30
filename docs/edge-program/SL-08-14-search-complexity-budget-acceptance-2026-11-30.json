@@ -19,12 +19,14 @@
     "diff_check": "git diff --check: passed"
   },
   "file_sha256": {
-    "src/financial_brain/research/strategy_budget.py": "c9ee87b94761bbc0d3d4b6ff165bcc9122cfabebcd5c2d11be52303ccf39c6fc",
-    "src/financial_brain/research/strategy_baselines.py": "7bcb00f4e89c4eaa80cd2d90ae1958c15698fcc333080a41a66c2b608efeaebb",
+    "src/financial_brain/research/strategy_budget.py": "c31b5bb408e0e6a558f7bcacfd6960e379e3164d47557d01d674ab81bf40409f",
+    "src/financial_brain/research/strategy_baselines.py": "91bf4d5fb3d7f747b7f503a11a328a71699a29ec829678884f78b6d3bd28c123",
     "src/financial_brain/research/strategy_interpreter.py": "24a597420efc1a1da4721f65e70cacb358cd7536e231718d0701a6e8c41176d4",
-    "tests/test_strategy_budget.py": "43b54e583785a4af82f51dafd7aad5a1b0a5ef54a4c89c5d16d9393d5abcfa1b",
-    "tests/test_strategy_baselines.py": "05cdd03e263e4c8f82149bbbf5ae4d63a4757e6386ab929334f54319fc2324d2",
+    "tests/test_strategy_budget.py": "9c554c3773ec627c8cc23d3720d0457e20433901907416df16018432a811d879",
+    "tests/test_strategy_baselines.py": "eec6fea075b0921517c789d6f8a51f46ab99cd867cdbe67cc74ddb866bb5874d",
     "docs/research/strategy-search-budget-v1.md": "89c73fd33e0627fd606e973767157a4a019d7902a441944e7b3af9005d9b54de"
   },
-  "remaining": []
+  "remaining": [],
+  "integrity_refresh_utc": "2026-11-30T02:43:52Z",
+  "integrity_refresh_note": "Shared strategy search-budget source hashes refreshed after additive family-budget enforcement; original acceptance scope and test claims are unchanged."
 }
