@@ -20239,7 +20239,7 @@
       ],
       "blocker": "PARTIAL: the forward paper-session runner and OMS do not yet supply portfolio correlation and tail-loss evidence to this guard, so local adversarial tests do not prove end-to-end fail-closed behavior.",
       "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "PENDING",
+      "commit": "ecf780504789330bae4e28a631809fb89ef5b64a",
       "test_evidence": [
         "python -m pytest tests/test_risk_model_guard.py -q: 18 passed.",
         "ruff check src/financial_brain/learning/risk_model_guard.py tests/test_risk_model_guard.py: passed.",
