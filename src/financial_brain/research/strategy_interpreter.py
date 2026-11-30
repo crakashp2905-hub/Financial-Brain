@@ -9,7 +9,7 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Mapping
 
 from financial_brain.research.strategy_grammar import (
@@ -50,6 +50,39 @@ class Evaluation:
     sha256: str
 
 
+@dataclass(frozen=True, slots=True)
+class CrossSectionObservation:
+    instrument_id: str
+    group_id: str
+    value: float
+    available_at: datetime
+
+    def __post_init__(self) -> None:
+        if not self.instrument_id or not self.group_id:
+            raise StrategyGrammarError("cross-sectional observations need instrument and group IDs")
+        if isinstance(self.value, bool) or not isinstance(self.value, (int, float)) or not math.isfinite(self.value):
+            raise StrategyGrammarError("cross-sectional values must be finite numbers")
+        if not isinstance(self.available_at, datetime) or self.available_at.tzinfo is None:
+            raise StrategyGrammarError("cross-sectional availability timestamps must be timezone-aware")
+
+
+@dataclass(frozen=True, slots=True)
+class EvaluationContext:
+    instrument_id: str
+    bar_interval: timedelta
+    benchmarks: Mapping[str, tuple[FeaturePoint, ...]]
+    cross_sections: Mapping[str, tuple[tuple[CrossSectionObservation, ...], ...]]
+    event_times: Mapping[str, tuple[datetime | None, ...]]
+
+    def __post_init__(self) -> None:
+        if not self.instrument_id:
+            raise StrategyGrammarError("evaluation context requires an instrument ID")
+        if not isinstance(self.bar_interval, timedelta) or self.bar_interval.total_seconds() <= 0:
+            raise StrategyGrammarError("bar interval must be a positive duration")
+        if any(not isinstance(value, Mapping) for value in (self.benchmarks, self.cross_sections, self.event_times)):
+            raise StrategyGrammarError("evaluation context data must be mappings")
+
+
 def _finite(value: float, label: str) -> float:
     if not math.isfinite(value):
         raise StrategyGrammarError(f"{label} produced a non-finite value")
@@ -65,6 +98,16 @@ def _series_transform(kind: TransformKind, values: tuple[float, ...], lookback: 
         if len(values) <= lookback:
             raise StrategyGrammarError("lag requires more history than is available")
         return values[:-lookback]
+    if kind in (TransformKind.ROLLING_RANK, TransformKind.DECILE):
+        if len(values) < lookback:
+            raise StrategyGrammarError(f"{kind.value} requires a full lookback window")
+        out = []
+        for end in range(lookback, len(values) + 1):
+            window = values[end - lookback:end]
+            value = window[-1]
+            rank = (sum(x < value for x in window) + 0.5 * sum(x == value for x in window)) / len(window)
+            out.append(float(max(1, min(10, math.ceil(rank * 10)))) if kind is TransformKind.DECILE else rank)
+        return tuple(out)
     if kind is TransformKind.PERCENT_CHANGE:
         if len(values) <= lookback:
             raise StrategyGrammarError("percent change requires more history than is available")
@@ -97,6 +140,80 @@ def _series_transform(kind: TransformKind, values: tuple[float, ...], lookback: 
     raise StrategyGrammarError(f"transform {kind.value} requires cross-sectional/event context not supported by this interpreter")
 
 
+def _context_transform(
+    kind: TransformKind,
+    transform_id: str,
+    source: tuple[float, ...],
+    points: tuple[FeaturePoint, ...],
+    context: EvaluationContext,
+    lookback: int,
+) -> tuple[float, ...]:
+    if kind is TransformKind.RELATIVE_STRENGTH:
+        benchmark = context.benchmarks.get(transform_id)
+        if benchmark is None or len(benchmark) != len(points):
+            raise StrategyGrammarError("relative strength requires a timestamp-aligned benchmark history")
+        if any(not isinstance(sample, FeaturePoint) for sample in benchmark):
+            raise StrategyGrammarError("benchmark history must contain FeaturePoint values")
+        if any(sample.available_at != point.available_at for sample, point in zip(benchmark, points, strict=True)):
+            raise StrategyGrammarError("relative-strength benchmark timestamps must match the source")
+        if len(source) <= lookback:
+            raise StrategyGrammarError("relative strength requires more history than its lookback")
+        result = []
+        for i in range(lookback, len(source)):
+            base = i - lookback
+            if source[base] == 0 or benchmark[base].value == 0:
+                raise StrategyGrammarError("relative strength is undefined for a zero base")
+            asset_return = source[i] / source[base] - 1
+            benchmark_return = benchmark[i].value / benchmark[base].value - 1
+            result.append(_finite(asset_return - benchmark_return, "relative strength"))
+        return tuple(result)
+    if kind is TransformKind.EVENT_AGE:
+        events = context.event_times.get(transform_id)
+        if events is None or len(events) != len(points):
+            raise StrategyGrammarError("event age requires one as-of event timestamp per source point")
+        interval = context.bar_interval.total_seconds()
+        result = []
+        for event, point in zip(events, points, strict=True):
+            if event is None:
+                raise StrategyGrammarError("event age requires a known event clock for every point")
+            if not isinstance(event, datetime) or event.tzinfo is None or event > point.available_at:
+                raise StrategyGrammarError("event timestamp must be timezone-aware and available by its source point")
+            result.append(_finite((point.available_at - event).total_seconds() / interval, "event age"))
+        return tuple(result)
+    frames = context.cross_sections.get(transform_id)
+    if frames is None or len(frames) != len(points):
+        raise StrategyGrammarError(f"{kind.value} requires one cross-sectional frame per source point")
+    result = []
+    work = 0
+    for point, raw_value, frame in zip(points, source, frames, strict=True):
+        if not frame or len(frame) > MAX_HISTORY:
+            raise StrategyGrammarError("cross-sectional frame is empty or exceeds its size bound")
+        work += len(frame)
+        if work > MAX_EVALUATION_CELLS:
+            raise StrategyGrammarError("cross-sectional transform exceeds interpreter work bound")
+        if any(not isinstance(row, CrossSectionObservation) for row in frame):
+            raise StrategyGrammarError("cross-sectional frames must contain typed observations")
+        if any(row.available_at > point.available_at for row in frame):
+            raise StrategyGrammarError("future-available cross-sectional row is not valid")
+        if len({row.instrument_id for row in frame}) != len(frame):
+            raise StrategyGrammarError("cross-sectional instrument IDs must be unique within each frame")
+        matching = [row for row in frame if row.instrument_id == context.instrument_id]
+        if len(matching) != 1:
+            raise StrategyGrammarError("each cross-sectional frame must contain the instrument exactly once")
+        current = matching[0]
+        if current.value != raw_value:
+            raise StrategyGrammarError("cross-sectional instrument value must match its source feature")
+        group = [row.value for row in frame if row.group_id == current.group_id]
+        if not group:
+            raise StrategyGrammarError("cross-sectional group has no observations")
+        if kind is TransformKind.SECTOR_NEUTRALIZE:
+            result.append(_finite(current.value - math.fsum(group) / len(group), "sector neutralization"))
+        else:
+            rank = (sum(x < current.value for x in group) + 0.5 * sum(x == current.value for x in group)) / len(group)
+            result.append(rank)
+    return tuple(result)
+
+
 def _triggered(trigger: EventTrigger, values: tuple[float, ...]) -> bool:
     if not values:
         return False
@@ -122,6 +239,7 @@ def evaluate_strategy(
     grammar: StrategyGrammar,
     inputs: Mapping[str, tuple[FeaturePoint, ...]],
     decision_at: datetime,
+    context: EvaluationContext | None = None,
 ) -> Evaluation:
     """Evaluate a grammar against as-of local histories and emit a paper intent proposal."""
     if not isinstance(grammar, StrategyGrammar):
@@ -134,6 +252,27 @@ def evaluate_strategy(
         raise StrategyGrammarError("strategy lookback exceeds interpreter bound")
     if len(inputs) > MAX_TRANSFORMS * 4:
         raise StrategyGrammarError("input feature count exceeds interpreter bound")
+    if context is not None:
+        context_maps = (context.benchmarks, context.cross_sections, context.event_times)
+        if sum(len(values) for values in context_maps) > MAX_TRANSFORMS * 4:
+            raise StrategyGrammarError("evaluation context map exceeds interpreter bound")
+        context_cells = 0
+        for history in context.benchmarks.values():
+            if not isinstance(history, tuple) or len(history) > MAX_HISTORY:
+                raise StrategyGrammarError("benchmark history exceeds interpreter bound")
+            context_cells += len(history)
+        for frames in context.cross_sections.values():
+            if not isinstance(frames, tuple) or len(frames) > MAX_HISTORY:
+                raise StrategyGrammarError("cross-sectional history exceeds interpreter bound")
+            if any(not isinstance(frame, tuple) for frame in frames):
+                raise StrategyGrammarError("cross-sectional frames must be immutable tuples")
+            context_cells += sum(len(frame) for frame in frames)
+        for events in context.event_times.values():
+            if not isinstance(events, tuple) or len(events) > MAX_HISTORY:
+                raise StrategyGrammarError("event clock history exceeds interpreter bound")
+            context_cells += len(events)
+        if context_cells > MAX_EVALUATION_CELLS:
+            raise StrategyGrammarError("evaluation context exceeds interpreter work bound")
 
     histories: dict[str, tuple[FeaturePoint, ...]] = {}
     total_points = 0
@@ -150,6 +289,8 @@ def evaluate_strategy(
         ordered = tuple(sorted(points, key=lambda point: point.available_at))
         if ordered != points:
             raise StrategyGrammarError("feature points must be ordered by availability timestamp")
+        if any(left.available_at >= right.available_at for left, right in zip(points, points[1:])):
+            raise StrategyGrammarError("feature availability timestamps must be strictly increasing")
         if any(point.available_at > decision_at for point in points):
             raise StrategyGrammarError("future-available feature data is not valid at decision time")
         histories[name] = points
@@ -170,11 +311,20 @@ def evaluate_strategy(
             if transform.lookback_bars > MAX_LOOKBACK:
                 raise StrategyGrammarError("transform lookback exceeds interpreter bound")
             estimated_work += len(source) * (transform.lookback_bars if transform.kind in (
-                TransformKind.ZSCORE, TransformKind.REALIZED_VOLATILITY,
+                TransformKind.ROLLING_RANK, TransformKind.DECILE, TransformKind.ZSCORE,
+                TransformKind.REALIZED_VOLATILITY,
             ) else 1)
             if estimated_work > MAX_EVALUATION_CELLS:
                 raise StrategyGrammarError("transform evaluation exceeds interpreter work bound")
-            result = _series_transform(transform.kind, source, transform.lookback_bars)
+            if transform.kind in (TransformKind.RELATIVE_STRENGTH, TransformKind.EVENT_AGE,
+                                  TransformKind.SECTOR_NEUTRALIZE, TransformKind.CROSS_SECTIONAL_GROUP):
+                raw_points = histories.get(transform.source_feature)
+                if context is None or raw_points is None or len(raw_points) != len(source):
+                    raise StrategyGrammarError(f"{transform.kind.value} requires an aligned typed evaluation context")
+                result = _context_transform(transform.kind, transform.output_id, source, raw_points, context,
+                                            transform.lookback_bars)
+            else:
+                result = _series_transform(transform.kind, source, transform.lookback_bars)
             transformed[transform.output_id] = result
             pending.remove(transform)
             progressed = True
@@ -207,4 +357,4 @@ def evaluate_strategy(
     return Evaluation(grammar.sha256(), decision_at, latest, entry_triggered, exit_triggered, action, digest)
 
 
-__all__ = ["Evaluation", "FeaturePoint", "evaluate_strategy"]
+__all__ = ["CrossSectionObservation", "Evaluation", "EvaluationContext", "FeaturePoint", "evaluate_strategy"]

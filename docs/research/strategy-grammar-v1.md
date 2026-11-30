@@ -29,4 +29,9 @@ at the decision time, interpret the trigger, prove market authorization, pass a 
 an order, or establish a trading edge. Those checks remain separate research, data, evaluation,
 and paper-execution gates.
 
+The interpreter's supported primitive contract and required timestamp-aligned context are
+documented in [strategy-interpreter-v1.md](strategy-interpreter-v1.md). The allow-listed enum is
+broader than a grammar-only schema: constructing a candidate does not imply every primitive has
+been supplied with the context required to execute it.
+
 Focused contract tests are in `tests/test_strategy_grammar.py`.
