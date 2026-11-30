@@ -35,6 +35,52 @@ def _trace_digest(event: "TraceEvent") -> str:
                                      allow_nan=False).encode()).hexdigest()
 
 
+def _validate_long_horizon_risk(value: dict[str, object]) -> None:
+    """Accept only an intact report emitted by the canonical long-horizon calculator."""
+    expected = {
+        "schema", "sessions", "evidence_status", "rolling_window_sessions",
+        "rolling_max_drawdown", "rolling_max_drawdown_windows", "observed_max_drawdown",
+        "time_underwater_sessions", "time_underwater_fraction", "longest_time_underwater_sessions",
+        "historical_cvar_95_loss_fraction", "cash_drag_inr", "cash_drag_definition",
+        "ruin_threshold_fraction", "ruin_horizon_sessions", "ruin_probability",
+        "ruin_probability_wilson_95", "ruin_bootstrap", "limitations", "report_sha256",
+    }
+    if set(value) != expected or value.get("schema") != "fb.long_horizon_portfolio_risk.v1":
+        raise TraderDashboardError("long-horizon risk report has an unsupported or incomplete schema")
+    status = value.get("evidence_status")
+    if status not in {"SUFFICIENT", "INSUFFICIENT"}:
+        raise TraderDashboardError("long-horizon risk report needs an explicit evidence status")
+    integer_fields = ("sessions", "rolling_window_sessions", "rolling_max_drawdown_windows",
+                      "time_underwater_sessions", "longest_time_underwater_sessions",
+                      "ruin_horizon_sessions")
+    for field in integer_fields:
+        item = value[field]
+        if type(item) is not int or item < 0:
+            raise TraderDashboardError("long-horizon risk report counts must be non-negative integers")
+    optional_fractions = ("rolling_max_drawdown", "ruin_probability")
+    required_numbers = ("observed_max_drawdown", "time_underwater_fraction",
+                        "historical_cvar_95_loss_fraction", "cash_drag_inr", "ruin_threshold_fraction")
+    for field in required_numbers:
+        item = value[field]
+        if isinstance(item, bool) or not isinstance(item, (int, float)) or not math.isfinite(item):
+            raise TraderDashboardError(f"long-horizon risk {field} must be finite")
+        if field != "cash_drag_inr" and not 0 <= item <= 1:
+            raise TraderDashboardError(f"long-horizon risk {field} must be in [0, 1]")
+    for field in optional_fractions:
+        item = value[field]
+        if item is not None and (isinstance(item, bool) or not isinstance(item, (int, float))
+                                 or not math.isfinite(item)):
+            raise TraderDashboardError(f"long-horizon risk {field} must be finite or explicitly unavailable")
+        if item is not None and not 0 <= item <= 1:
+            raise TraderDashboardError(f"long-horizon risk {field} must be in [0, 1]")
+    digest = value.get("report_sha256")
+    body = {key: item for key, item in value.items() if key != "report_sha256"}
+    actual = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode()).hexdigest()
+    if not isinstance(digest, str) or not _SHA.fullmatch(digest) or digest != actual:
+        raise TraderDashboardError("long-horizon risk report digest does not match its contents")
+
+
 @dataclass(frozen=True)
 class DirectionForecast:
     """Synchronized directional forecast; does not itself represent an order."""
@@ -474,6 +520,7 @@ def snapshots_from_forward_sessions(*, runner: ForwardSessionRecords,
 def build_trader_dashboard(*, snapshots: tuple[DeskDashboardSnapshot, ...],
                            maximum_desk_skew_seconds: float = 60.0,
                            forecast: DirectionForecast | None = None,
+                           long_horizon_risk: dict[str, object] | None = None,
                            decisions: tuple[DashboardDecision, ...] = (),
                            attribution: tuple[PerformanceAttribution, ...] = (),
                            operational_issues: tuple[OperationalIssue, ...] = (),
@@ -488,6 +535,8 @@ def build_trader_dashboard(*, snapshots: tuple[DeskDashboardSnapshot, ...],
         snapshot.validate()
     if forecast is not None:
         forecast.validate()
+    if long_horizon_risk is not None:
+        _validate_long_horizon_risk(long_horizon_risk)
     for decision in decisions:
         decision.validate()
     for row in attribution:
@@ -548,6 +597,7 @@ def build_trader_dashboard(*, snapshots: tuple[DeskDashboardSnapshot, ...],
             "expected_low": forecast.expected_low, "expected_high": forecast.expected_high,
             "model_validity": forecast.model_validity, "calibration_status": forecast.calibration_status,
         },
+        "long_horizon_risk": long_horizon_risk,
         "decisions": [{
             "decision_id": item.decision_id, "instrument": item.instrument, "action": item.action,
             "decision_at": item.decision_at.astimezone(timezone.utc).isoformat(), "reason": item.reason,
@@ -631,6 +681,30 @@ def render_trader_dashboard(report: dict[str, object], output: Path) -> Path:
                           + "validity: <b>" + html.escape(str(forecast['model_validity']))
                           + "</b>; calibration: <b>" + html.escape(str(forecast['calibration_status']))
                           + "</b></p></section>")
+    long_horizon_risk = report.get("long_horizon_risk")
+    risk_panel = "<section><h2>Long-horizon portfolio risk</h2><p>NO LONG-HORIZON RISK REPORT</p></section>"
+    if long_horizon_risk is not None:
+        if not isinstance(long_horizon_risk, dict):
+            raise TraderDashboardError("long-horizon risk report must be an object")
+        _validate_long_horizon_risk(long_horizon_risk)
+        risk_panel = ("<section><h2>Long-horizon portfolio risk</h2><p>Evidence: <b>"
+                      + html.escape(str(long_horizon_risk["evidence_status"]))
+                      + "</b> · Sessions: " + html.escape(str(long_horizon_risk["sessions"]))
+                      + " · Rolling max drawdown: "
+                      + html.escape(str(long_horizon_risk["rolling_max_drawdown"]))
+                      + " · Observed max drawdown: "
+                      + html.escape(str(long_horizon_risk["observed_max_drawdown"]))
+                      + " · Time underwater: "
+                      + html.escape(str(long_horizon_risk["time_underwater_fraction"]))
+                      + " · Historical CVaR 95% loss: "
+                      + html.escape(str(long_horizon_risk["historical_cvar_95_loss_fraction"]))
+                      + " · Cash drag INR: " + html.escape(str(long_horizon_risk["cash_drag_inr"]))
+                      + " · Estimated ruin probability: "
+                      + html.escape(str(long_horizon_risk["ruin_probability"]))
+                      + "</p><small>Historical scenario estimate; not a guaranteed forecast."
+                      + " Source report SHA-256: <code>"
+                      + html.escape(str(long_horizon_risk["report_sha256"]))
+                      + "</code></small></section>")
     decisions = report.get("decisions")
     if not isinstance(decisions, list):
         raise TraderDashboardError("decision panel must be a list")
@@ -722,7 +796,7 @@ def render_trader_dashboard(report: dict[str, object], output: Path) -> Path:
             "main{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem}section{background:#fff;padding:1rem;border:1px solid #d8dee6;border-radius:10px}"
             "code{font-size:11px;overflow-wrap:anywhere}h1{margin-bottom:.2rem}.banner{font-weight:bold;padding:.8rem;background:#f2e7c8}.red{color:#9b1010;background:#ffe4e4}</style><h1>Five-desk paper trader dashboard</h1>"
             f"<p class='banner'>Global risk status: {html.escape(str(report['global_risk_status']))} · physical orders disabled</p><main>"
-            + forecast_panel + decision_panel + performance_panel + hypothesis_panel + issue_panel + alert_panel + trace_panel + "".join(cards) + "</main><p>Snapshot SHA-256: <code>"
+            + forecast_panel + risk_panel + decision_panel + performance_panel + hypothesis_panel + issue_panel + alert_panel + trace_panel + "".join(cards) + "</main><p>Snapshot SHA-256: <code>"
             + html.escape(str(report["snapshot_sha256"])) + "</code></p></html>")
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)

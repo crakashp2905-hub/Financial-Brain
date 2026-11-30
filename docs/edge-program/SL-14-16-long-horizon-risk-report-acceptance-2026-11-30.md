@@ -15,4 +15,12 @@ Inputs require a complete chronological scheduled-session series, opening equity
 
 ## Remaining integration
 
-The report function is not yet connected to the production forward-session or trader-cockpit reporting pipeline and has not been populated from actual paper-book session evidence. The checklist item remains **PARTIAL** until that integration and data coverage are established.
+The five-desk trader dashboard now accepts the canonical report, verifies its schema and content digest, includes it in the snapshot digest, and renders rolling/observed drawdown, underwater time, CVaR, cash drag, ruin estimate, evidence sufficiency, and source report hash. Tampered reports are rejected.
+
+The report is still not assembled automatically from reconciled production forward-session history. Real long-horizon paper-book snapshots, cash weights, benchmark returns, and cash returns must be joined with point-in-time provenance and coverage before the full requirement is **COMPLETE**. The dashboard panel can show an explicitly insufficient short-history report and must not be interpreted as evidence of profitability.
+
+## Additional verification
+
+- `python -m pytest tests/test_forward_edge_trader_dashboard.py tests/test_forward_edge_performance_report.py -q`: 18 passed.
+- Ruff and mypy pass on the dashboard integration.
+- `git diff --check` passes.

@@ -25,6 +25,10 @@ from financial_brain.forward_edge.trader_dashboard import (
     build_operator_replay,
     render_operator_replay,
 )
+from financial_brain.forward_edge.performance_report import (
+    LongHorizonRiskSession,
+    build_long_horizon_risk_report,
+)
 
 
 NOW = datetime(2026, 11, 27, 6, tzinfo=timezone.utc)
@@ -81,6 +85,34 @@ def test_unknown_source_mode_and_nonfinite_cash_are_refused():
         build_trader_dashboard(snapshots=_snapshots(SWING={"source_mode": "LIVE"}))
     with pytest.raises(TraderDashboardError, match="finite"):
         build_trader_dashboard(snapshots=_snapshots(SWING={"free_cash_inr": float("nan")}))
+
+
+def test_long_horizon_risk_report_is_hash_verified_and_published_in_dashboard(tmp_path):
+    risk = build_long_horizon_risk_report(
+        sessions=tuple(LongHorizonRiskSession(
+            session=NOW.date() - timedelta(days=20 - index),
+            net_return=(index % 3 - 1) * .01,
+            opening_equity=100_000,
+            cash_weight=.2,
+            benchmark_return=.002,
+            cash_return=.0001,
+        ) for index in range(20)),
+        rolling_window_sessions=10,
+        minimum_history_sessions=10,
+        ruin_horizon_sessions=20,
+        bootstrap_paths=20,
+        block_size=2,
+    )
+    report = build_trader_dashboard(snapshots=_snapshots(), long_horizon_risk=risk)
+    page = render_trader_dashboard(report, tmp_path / "risk-dashboard.html").read_text(encoding="utf-8")
+    assert report["long_horizon_risk"] == risk
+    assert "Long-horizon portfolio risk" in page
+    assert "Historical CVaR 95% loss" in page
+    assert risk["report_sha256"] in page
+
+    tampered = dict(risk, cash_drag_inr=float(risk["cash_drag_inr"]) + 1)
+    with pytest.raises(TraderDashboardError, match="digest"):
+        build_trader_dashboard(snapshots=_snapshots(), long_horizon_risk=tampered)
 
 
 def test_dashboard_separates_forecast_actions_no_trade_and_option_execution_evidence(tmp_path):

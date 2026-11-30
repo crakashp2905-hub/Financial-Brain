@@ -20328,27 +20328,29 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/forward_edge/performance_report.py",
-        "tests/test_forward_edge_performance_report.py",
+        "src/financial_brain/forward_edge/performance_report.py::build_long_horizon_risk_report calculates rolling/observed drawdown, underwater time, CVaR, cash drag, and seeded block-bootstrap ruin probability with explicit short-history status.",
+        "src/financial_brain/forward_edge/trader_dashboard.py validates and includes the canonical risk report in dashboard snapshot hashing, and renders all required long-horizon metrics with report digest.",
+        "tests/test_forward_edge_performance_report.py and tests/test_forward_edge_trader_dashboard.py cover the calculations, dashboard publication, and digest tampering rejection.",
         "docs/edge-program/SL-14-16-long-horizon-risk-report-acceptance-2026-11-30.md"
       ],
-      "blocker": "PARTIAL: the new long-horizon metrics report is not yet connected to production forward-session or trader-cockpit reporting and has not been populated from actual paper-book session evidence.",
-      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "blocker": "PARTIAL: dashboard publication is wired, but the report is not yet assembled automatically from reconciled production paper-session history with point-in-time benchmark and cash-return evidence; no actual long-horizon paper-book series has been supplied.",
+      "last_audited_at_utc": "2026-11-30T12:08:21Z",
       "commit": "105b3825a88d9dd55cd063d5efd21a9d68be977a",
       "test_evidence": [
         "python -m pytest tests/test_forward_edge_performance_report.py -q: 6 passed.",
-        "ruff check src/financial_brain/forward_edge/performance_report.py tests/test_forward_edge_performance_report.py: passed.",
-        "mypy src/financial_brain/forward_edge/performance_report.py: passed.",
+        "python -m pytest tests/test_forward_edge_trader_dashboard.py tests/test_forward_edge_performance_report.py -q: 18 passed.",
+        "python -m ruff check src/financial_brain/forward_edge/trader_dashboard.py tests/test_forward_edge_trader_dashboard.py: passed.",
+        "python -m mypy src/financial_brain/forward_edge/trader_dashboard.py: passed after the final validation narrowing fix.",
         "git diff --check: passed."
       ],
-      "test_result": "A deterministic long-horizon report computes rolling and observed drawdown, time underwater, CVaR, benchmark-relative cash drag and block-bootstrap ruin probability with Monte Carlo uncertainty; short history is explicit.",
+      "test_result": "The long-horizon risk calculation is now published by the trader dashboard using a content-hash-verified report. Integration tests cover the display and tamper rejection. Production history assembly and actual paper-book evidence remain outstanding.",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-14-16-long-horizon-risk-report-acceptance-2026-11-30.md",
-          "sha256": "753c385cdf8c080d4c757618045090f8a521bc4adb69ef2bffada4112956c291"
+          "sha256": "8eb0419f428a77625500147d22524510851d0d7ff5bf70df8f09585adc5959aa"
         }
       ],
-      "artifact_hash": "753c385cdf8c080d4c757618045090f8a521bc4adb69ef2bffada4112956c291"
+      "artifact_hash": "8eb0419f428a77625500147d22524510851d0d7ff5bf70df8f09585adc5959aa"
     },
     {
       "id": "SL-14-17",
