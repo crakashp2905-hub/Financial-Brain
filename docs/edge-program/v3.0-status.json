@@ -19814,13 +19814,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Trajectory row contracts pin evidence and hashes; no per-trial weight/optimizer/model-card archive exists for offline RL."
+        "src/financial_brain/learning/trial_archive.py stores immutable SHA-256 blobs and publishes trial manifests only when weights, data lineage, optimizer state, model card and audit findings are all present.",
+        "tests/test_trial_archive.py: 5 passed, including full artifact set, duplicate identity/role rejection, tamper detection and manifest absence.",
+        "docs/research/offline-rl-trial-archive-v1.md documents archive commit semantics and operational gaps.",
+        "docs/edge-program/SL-13-16-trial-artifact-archive-acceptance-2026-11-30.json records delivered implementation and remaining integration."
       ],
-      "blocker": "Training lifecycle/artifact store absent.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "Trainer/audit automation, authenticated lineage, encryption, replication, backup/restore, retention, and disaster-recovery controls are not implemented.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "4f7b120df41d0f7503b71fdc7270b75e331622b4",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_trial_archive.py -q --basetemp .pytest-sl13-16: 5 passed.",
+        "python -m ruff check src/financial_brain/learning/trial_archive.py tests/test_trial_archive.py: passed.",
+        "python -m mypy src/financial_brain/learning/trial_archive.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "9480623c99c10c6a55acabc34139b05cc12e047be725fa20d2bf454c23da6954",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-13-16-trial-artifact-archive-acceptance-2026-11-30.json",
+          "sha256": "9480623c99c10c6a55acabc34139b05cc12e047be725fa20d2bf454c23da6954"
+        }
       ]
     },
     {
