@@ -23,6 +23,7 @@ from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 from financial_brain.forward_edge.session_runner import ForwardSessionRunner
 from financial_brain.forward_edge.session_state import ForwardRunConfig, ForwardSessionStore, SessionState
 from financial_brain.evidence.decision_manifest import feature_schema_digest
+from financial_brain.learning.risk_model_guard import RiskModelEvidence
 
 IST = ZoneInfo("Asia/Kolkata")
 FIXTURE_PROVENANCE: dict[str, str | None] = {
@@ -32,6 +33,11 @@ FIXTURE_PROVENANCE: dict[str, str | None] = {
     "branch_ancestry_sha256": None,
     "executable_entry_point": "ForwardSessionRunner:synthetic-fixture",
 }
+
+
+def _fixture_risk_model_evidence() -> RiskModelEvidence:
+    """Explicit synthetic-only risk inputs for deterministic fixture playback."""
+    return RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.08)
 
 def _fixture_cost_schedule(day, fee_bps: str) -> tuple[dict[str, Any], str]:
     fee_rate = float(Decimal(fee_bps) / Decimal(10_000))
@@ -225,6 +231,7 @@ def record_fixture_decision(fx: dict[str, Any], legacy_result: dict[str, Any], *
                 allowed=True, policy_id="fixture-risk-v1", policy_sha256=str(fx["risk_sha256"]),
                 reason_codes=(),
                 assessed_at=decision_at,
+                risk_model_evidence=_fixture_risk_model_evidence(),
             )
         order_ids: list[str] = []
         entry_receipt: dict[str, Any] | None = None
@@ -331,7 +338,8 @@ def record_fixture_decision(fx: dict[str, Any], legacy_result: dict[str, Any], *
                 runner.record_risk_verdict(
                     session_id=session_id, decision_id=exit_decision_id,
                     verdict_id=f"{exit_decision_id}:risk", allowed=True, policy_id="fixture-risk-v1",
-                    policy_sha256=str(fx["risk_sha256"]), assessed_at=exit_decision_at)
+                    policy_sha256=str(fx["risk_sha256"]), assessed_at=exit_decision_at,
+                    risk_model_evidence=_fixture_risk_model_evidence())
                 close_price = Decimal(str(fx["close_price"]))
                 exit_at = exit_decision_at + timedelta(milliseconds=latency_ms)
                 exit_row = {"bid": str(close_price), "ask": str(close_price + tick_size),

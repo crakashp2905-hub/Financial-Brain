@@ -17,6 +17,7 @@ from financial_brain.forward_edge.strategy_adapter import (
     StrategyAdapterError,
     adapt_candidate,
 )
+from financial_brain.learning.risk_model_guard import RiskModelEvidence
 from financial_brain.kernel.registry import StrategyEligibility, StrategySpec
 
 if TYPE_CHECKING:
@@ -117,6 +118,8 @@ def execute_candidate(
     if not allowed and not reason_codes:
         raise StrategyPipelineError("risk rejection requires at least one reason code")
     if allowed:
+        if not isinstance(risk.get("risk_model_evidence"), RiskModelEvidence):
+            raise StrategyPipelineError("allowed candidate requires typed portfolio risk-model evidence")
         required_execution_fields = {
             "event_id", "limit_price", "tick_size", "freeze_limit", "slice_size",
             "adverse_slippage_bps", "latency_ms",
@@ -179,6 +182,7 @@ def execute_candidate(
         policy_sha256=str(risk.get("policy_sha256", "")),
         reason_codes=reason_codes,
         assessed_at=risk.get("assessed_at", decided_at),
+        risk_model_evidence=risk.get("risk_model_evidence"),
     )
     if not allowed:
         return CandidateExecution(intent=intent, receipt=None)

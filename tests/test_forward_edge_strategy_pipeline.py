@@ -11,6 +11,7 @@ from financial_brain.forward_edge.strategy_pipeline import (
     StrategyPipelineError,
     execute_candidate,
 )
+from financial_brain.learning.risk_model_guard import RiskModelEvidence
 from financial_brain.kernel.registry import StrategyEligibility, StrategySpec
 
 
@@ -105,6 +106,7 @@ def _kwargs(*, allowed: bool = True) -> dict[str, Any]:
         },
         "risk": {
             "allowed": allowed,
+            "risk_model_evidence": RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.08),
             "verdict_id": "risk-1",
             "policy_id": "risk-v1",
             "policy_sha256": "c" * 64,
@@ -146,6 +148,16 @@ def test_risk_rejection_is_journaled_and_never_reaches_paper_oms() -> None:
     assert runner.calls[0][1]["outcome"] == "WITHHELD"
     assert runner.calls[0][1]["reason_codes"] == ("CAPACITY_LIMIT",)
     assert result.receipt is None
+
+
+def test_allowed_candidate_requires_typed_portfolio_risk_evidence() -> None:
+    runner = _Runner()
+    kwargs = _kwargs()
+    kwargs["risk"].pop("risk_model_evidence")
+
+    with pytest.raises(StrategyPipelineError, match="typed portfolio risk-model evidence"):
+        execute_candidate(runner, **kwargs)  # type: ignore[arg-type]
+    assert runner.calls == []
 
 
 def test_candidate_requires_matching_frozen_paper_eligibility() -> None:

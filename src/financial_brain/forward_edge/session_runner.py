@@ -1522,7 +1522,8 @@ class ForwardSessionRunner:
 
     def record_risk_verdict(self, *, session_id: str, decision_id: str, verdict_id: str,
                             allowed: bool, policy_id: str, policy_sha256: str,
-                            reason_codes: tuple[str, ...] = (), assessed_at: datetime | None = None) -> bool:
+                            reason_codes: tuple[str, ...] = (), assessed_at: datetime | None = None,
+                            risk_model_evidence: object | None = None) -> bool:
         """Persist the immutable policy verdict before any paper order intent."""
         if self.state_store.state(session_id) is not SessionState.OPEN:
             raise ForwardSessionRunnerError("risk verdicts are accepted only in an OPEN session")
@@ -1541,9 +1542,43 @@ class ForwardSessionRunner:
         occurred = assessed_at.astimezone(timezone.utc)
         if occurred < datetime.fromisoformat(decision[1]):
             raise ForwardSessionRunnerError("risk verdict cannot precede its decision")
+        effective_allowed = allowed
+        effective_reasons = set(reason_codes)
+        risk_guard_record: dict[str, Any] | None = None
+        if allowed:
+            from financial_brain.learning.risk_model_guard import (
+                RiskModelEvidence, RiskModelGuardError, evaluate_risk_model_guard,
+            )
+
+            try:
+                if not isinstance(risk_model_evidence, RiskModelEvidence):
+                    raise RiskModelGuardError("typed risk-model evidence is required")
+                guard = evaluate_risk_model_guard(risk_model_evidence)
+                risk_guard_record = {
+                    "permitted_for_research_paper": guard.permitted_for_research_paper,
+                    "reasons": list(guard.reasons),
+                    "evidence": {name: getattr(risk_model_evidence, name)
+                                 for name in risk_model_evidence.__dataclass_fields__},
+                    "observation_coverage": guard.observation_coverage,
+                    "correlation_excess": guard.correlation_excess,
+                    "risk_budget_excess": guard.risk_budget_excess,
+                    "evidence_sha256": guard.evidence_sha256,
+                    "live_execution_allowed": False,
+                }
+                if not guard.permitted_for_research_paper:
+                    effective_allowed = False
+                    effective_reasons.add("RISK_MODEL_GUARD_BLOCKED")
+                    effective_reasons.update(guard.reasons)
+            except RiskModelGuardError as exc:
+                effective_allowed = False
+                effective_reasons.update({"RISK_MODEL_GUARD_BLOCKED", "RISK_MODEL_EVIDENCE_INVALID"})
+                risk_guard_record = {"permitted_for_research_paper": False,
+                                     "reasons": ["RISK_MODEL_EVIDENCE_INVALID", str(exc)],
+                                     "evidence_sha256": None, "live_execution_allowed": False}
         record = {"session_id": session_id, "decision_id": decision_id, "verdict_id": verdict_id,
-                  "allowed": allowed, "policy_id": policy_id, "policy_sha256": policy_sha256,
-                  "reason_codes": sorted(set(reason_codes)), "assessed_at": occurred.isoformat()}
+                  "allowed": effective_allowed, "policy_id": policy_id, "policy_sha256": policy_sha256,
+                  "reason_codes": sorted(effective_reasons), "assessed_at": occurred.isoformat(),
+                  "risk_model_guard": risk_guard_record}
         canonical = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
         digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         previous = self._con.execute("SELECT record_sha256 FROM runner_risk_verdicts "
@@ -1553,7 +1588,7 @@ class ForwardSessionRunner:
                 raise ForwardSessionRunnerError("risk verdict conflicts with the immutable prior verdict")
             return False
         self._con.execute("INSERT INTO runner_risk_verdicts VALUES (?, ?, ?, ?, ?, ?)",
-                          [session_id, decision_id, verdict_id, int(allowed), digest, canonical])
+                          [session_id, decision_id, verdict_id, int(effective_allowed), digest, canonical])
         self._append_audit("risk_verdict", session_id, verdict_id, occurred,
                            {**record, "provenance": self.provenance})
         self._con.commit()
@@ -1565,9 +1600,10 @@ class ForwardSessionRunner:
             "LOST_HEARTBEAT": "LOST_HEARTBEAT",
             "BROKER_STATE_UNKNOWN": "BROKER_STATE_UNKNOWN",
             "RISK_LIMIT_BREACH": "RISK_LIMIT_BREACH",
+            "RISK_MODEL_GUARD_BLOCKED": "RISK_LIMIT_BREACH",
         }
-        if not allowed:
-            for reason_code in sorted(set(reason_codes)):
+        if not effective_allowed:
+            for reason_code in sorted(effective_reasons):
                 kill_reason = critical_reasons.get(reason_code)
                 if kill_reason is not None:
                     self.paper_kill_switch.trip(
