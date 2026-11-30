@@ -4,7 +4,8 @@ import pytest
 
 from financial_brain.evaluation.baseline_controls import (
     BaselineControl, BaselineControlError, BaselineKind, BaselineReturnSeries, FrozenBaselineSet,
-    StrategyEvaluationIdentity,
+    BaselineTrainingSnapshot, StrategyEvaluationIdentity,
+    validate_comparable_training_snapshots,
 )
 
 
@@ -105,3 +106,40 @@ def test_return_series_rejects_nonfinite_loss_and_duplicate_periods() -> None:
         BaselineReturnSeries(net_returns=(("2025-01", -1.0),), **args)
     with pytest.raises(BaselineControlError, match="unique and chronological"):
         BaselineReturnSeries(net_returns=(("2025-01", 0.01), ("2025-01", 0.02)), **args)
+
+
+def _training_snapshot(baseline_id: str, **changes) -> BaselineTrainingSnapshot:
+    values = {
+        "baseline_id": baseline_id,
+        "train_window": ("2016-01-01", "2022-12-31"),
+        "validation_window": ("2023-01-01", "2023-12-31"),
+        "test_window": ("2024-01-01", "2025-12-31"),
+        "train_rows": 1000, "validation_rows": 120, "test_rows": 240,
+        "train_data_sha256": "a" * 64, "validation_data_sha256": "b" * 64,
+        "test_data_sha256": "c" * 64, "train_coverage_sha256": "d" * 64,
+        "validation_coverage_sha256": "e" * 64, "test_coverage_sha256": "f" * 64,
+        "universe_sha256": "1" * 64, "feature_schema_sha256": "2" * 64,
+        "label_definition_sha256": "3" * 64, "cost_schedule_sha256": "4" * 64,
+    }
+    values.update(changes)
+    return BaselineTrainingSnapshot(**values)
+
+
+def test_training_snapshots_require_exact_same_data_period_and_coverage():
+    result = validate_comparable_training_snapshots((
+        _training_snapshot("candidate"), _training_snapshot("baseline"),
+    ))
+    assert result["train_window"] == ["2016-01-01", "2022-12-31"]
+    assert result["test_window"] == ["2024-01-01", "2025-12-31"]
+    assert len(result["comparison_sha256"]) == 64
+
+
+def test_training_snapshots_reject_older_training_or_less_complete_samples():
+    reference = _training_snapshot("candidate")
+    older = _training_snapshot("baseline", train_window=("2012-01-01", "2022-12-31"))
+    with pytest.raises(BaselineControlError, match="not comparable"):
+        validate_comparable_training_snapshots((reference, older))
+    less_complete = _training_snapshot("baseline", train_rows=700,
+                                       train_coverage_sha256="5" * 64)
+    with pytest.raises(BaselineControlError, match="not comparable"):
+        validate_comparable_training_snapshots((reference, less_complete))

@@ -119,6 +119,108 @@ class BaselineReturnSeries:
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+@dataclass(frozen=True, slots=True)
+class BaselineTrainingSnapshot:
+    """Exact split, sample coverage, and data identities used to fit one baseline."""
+
+    baseline_id: str
+    train_window: tuple[str, str]
+    validation_window: tuple[str, str]
+    test_window: tuple[str, str]
+    train_rows: int
+    validation_rows: int
+    test_rows: int
+    train_data_sha256: str
+    validation_data_sha256: str
+    test_data_sha256: str
+    train_coverage_sha256: str
+    validation_coverage_sha256: str
+    test_coverage_sha256: str
+    universe_sha256: str
+    feature_schema_sha256: str
+    label_definition_sha256: str
+    cost_schedule_sha256: str
+
+    def __post_init__(self) -> None:
+        if not self.baseline_id.strip():
+            raise BaselineControlError("baseline training identity is required")
+        for label, window in (("train", self.train_window), ("validation", self.validation_window),
+                              ("test", self.test_window)):
+            if (len(window) != 2 or not all(isinstance(value, str) and value.strip()
+                                            for value in window)
+                    or window[0] > window[1]):
+                raise BaselineControlError(f"{label} window must have ordered inclusive labels")
+        if not (self.train_window[1] < self.validation_window[0]
+                and self.validation_window[1] < self.test_window[0]):
+            raise BaselineControlError("training, validation, and test windows must be disjoint and chronological")
+        if any(type(value) is not int or value < 1 for value in
+               (self.train_rows, self.validation_rows, self.test_rows)):
+            raise BaselineControlError("each split must contain a positive row count")
+        for name in (
+            "train_data_sha256", "validation_data_sha256", "test_data_sha256",
+            "train_coverage_sha256", "validation_coverage_sha256", "test_coverage_sha256",
+            "universe_sha256", "feature_schema_sha256", "label_definition_sha256",
+            "cost_schedule_sha256",
+        ):
+            _sha(getattr(self, name), name)
+
+    def sha256(self) -> str:
+        payload = {
+            "baseline_id": self.baseline_id,
+            "train_window": self.train_window, "validation_window": self.validation_window,
+            "test_window": self.test_window,
+            "row_counts": (self.train_rows, self.validation_rows, self.test_rows),
+            "data": (self.train_data_sha256, self.validation_data_sha256, self.test_data_sha256),
+            "coverage": (self.train_coverage_sha256, self.validation_coverage_sha256,
+                         self.test_coverage_sha256),
+            "universe": self.universe_sha256, "feature_schema": self.feature_schema_sha256,
+            "label_definition": self.label_definition_sha256,
+            "cost_schedule": self.cost_schedule_sha256,
+        }
+        return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                                         allow_nan=False).encode()).hexdigest()
+
+
+def validate_comparable_training_snapshots(
+    snapshots: tuple[BaselineTrainingSnapshot, ...],
+) -> dict[str, object]:
+    """Reject baseline comparisons with different periods, samples, or coverage."""
+    if len(snapshots) < 2:
+        raise BaselineControlError("at least two training snapshots are required")
+    ids = [row.baseline_id for row in snapshots]
+    if len(ids) != len(set(ids)):
+        raise BaselineControlError("baseline training identities must be unique")
+    reference = snapshots[0]
+    fields = (
+        "train_window", "validation_window", "test_window", "train_rows", "validation_rows",
+        "test_rows", "train_data_sha256", "validation_data_sha256", "test_data_sha256",
+        "train_coverage_sha256", "validation_coverage_sha256", "test_coverage_sha256",
+        "universe_sha256", "feature_schema_sha256", "label_definition_sha256",
+        "cost_schedule_sha256",
+    )
+    mismatches = {
+        row.baseline_id: [name for name in fields if getattr(row, name) != getattr(reference, name)]
+        for row in snapshots[1:]
+    }
+    mismatches = {baseline: fields for baseline, fields in mismatches.items() if fields}
+    if mismatches:
+        raise BaselineControlError(
+            f"baseline training samples or periods are not comparable: {mismatches}"
+        )
+    payload = {"snapshots": sorted(row.sha256() for row in snapshots),
+               "shared_periods": [list(reference.train_window), list(reference.validation_window),
+                                  list(reference.test_window)],
+               "shared_rows": [reference.train_rows, reference.validation_rows, reference.test_rows]}
+    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                                       allow_nan=False).encode()).hexdigest()
+    return {"schema": "fb.comparable_baseline_training.v1", "baseline_ids": sorted(ids),
+            "train_window": list(reference.train_window),
+            "validation_window": list(reference.validation_window),
+            "test_window": list(reference.test_window),
+            "row_counts": [reference.train_rows, reference.validation_rows, reference.test_rows],
+            "comparison_sha256": digest}
+
+
 @dataclass(frozen=True)
 class FrozenBaselineSet:
     experiment: StrategyEvaluationIdentity
@@ -232,5 +334,8 @@ def _return_summary(values: tuple[float, ...]) -> dict[str, float | int]:
             "cumulative_net_return": cumulative}
 
 
-__all__ = ["BaselineControl", "BaselineControlError", "BaselineKind", "BaselineReturnSeries", "FrozenBaselineSet",
-           "StrategyEvaluationIdentity"]
+__all__ = [
+    "BaselineControl", "BaselineControlError", "BaselineKind", "BaselineReturnSeries",
+    "BaselineTrainingSnapshot", "FrozenBaselineSet", "StrategyEvaluationIdentity",
+    "validate_comparable_training_snapshots",
+]
