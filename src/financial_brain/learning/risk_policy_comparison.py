@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Mapping
 
 
@@ -22,6 +23,13 @@ class MatchedRiskEpisode:
     cost_model_sha256: str
     gross_returns: Mapping[str, float]
     cost_fractions: Mapping[str, float]
+
+    def __post_init__(self) -> None:
+        for name in ("gross_returns", "cost_fractions"):
+            values = getattr(self, name)
+            if not isinstance(values, Mapping):
+                raise RiskPolicyComparisonError(f"{name} must be a policy mapping")
+            object.__setattr__(self, name, MappingProxyType(dict(values)))
 
 
 @dataclass(frozen=True, slots=True)

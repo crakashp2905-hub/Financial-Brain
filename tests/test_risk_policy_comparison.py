@@ -87,3 +87,15 @@ def test_minimum_matched_sample_and_hashes_are_required():
     with pytest.raises(RiskPolicyComparisonError, match="SHA-256"):
         compare_matched_risk_policies(episodes=_cohort(), dataset_sha256="bad",
                                       cost_model_sha256="b" * 64)
+
+
+def test_episode_policy_outcomes_are_snapshotted_and_immutable():
+    returns = {policy: 0.01 for policy in REQUIRED_RISK_POLICIES}
+    costs = {policy: 0.001 for policy in REQUIRED_RISK_POLICIES}
+    row = MatchedRiskEpisode("episode", "a" * 64, "b" * 64, returns, costs)
+    returns["MEAN_RETURN"] = 100.0
+    costs["MEAN_RETURN"] = 0.0
+    assert row.gross_returns["MEAN_RETURN"] == pytest.approx(0.01)
+    assert row.cost_fractions["MEAN_RETURN"] == pytest.approx(0.001)
+    with pytest.raises(TypeError):
+        row.gross_returns["MEAN_RETURN"] = 100.0
