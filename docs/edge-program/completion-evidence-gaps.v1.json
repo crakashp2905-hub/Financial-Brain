@@ -8,7 +8,7 @@
     ],
     "rule": "A module existing in the repository is not acceptance evidence by itself."
   },
-  "complete_items": 143,
+  "complete_items": 144,
   "items_with_evidence_gaps": 0,
   "gap_count": 0,
   "gaps": []
