@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
+from dataclasses import replace
 
 import pytest
+from hypothesis import given, settings, strategies as st
 
 from financial_brain.forward_edge.risk_allocator import RiskAllocationPolicy
 from financial_brain.learning.bandit_portfolio import (
@@ -72,3 +74,22 @@ def test_policy_requires_caps_for_all_and_only_present_clusters():
             decision_at=NOW, correlation_available_at=NOW - timedelta(minutes=2),
             correlation_evidence_sha256="b" * 64,
         )
+
+
+@given(coverage=st.floats(min_value=0.0, max_value=0.999999,
+                          allow_nan=False, allow_infinity=False))
+@settings(max_examples=40, derandomize=True)
+def test_any_missing_joint_risk_coverage_halts_allocation_to_cash(coverage):
+    rows = candidates()
+    incomplete = (replace(rows[0], data_coverage_fraction=coverage), *rows[1:])
+    result = project_bandit_portfolio(
+        incomplete, ((1.0, 0.95, 0.95), (0.95, 1.0, 0.95), (0.95, 0.95, 1.0)),
+        policy(), decision_at=NOW,
+        correlation_available_at=NOW - timedelta(minutes=2),
+        correlation_evidence_sha256="b" * 64,
+    )
+    assert result.cash_weight == 1.0
+    assert set(result.arm_weights.values()) == {0.0}
+    assert all(reasons == ("PORTFOLIO_HALTED_FOR_INCOMPLETE_RISK_DATA",)
+               for reasons in result.limit_reasons.values())
+    assert result.physical_execution_authorized is False

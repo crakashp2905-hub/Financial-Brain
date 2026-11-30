@@ -36,6 +36,7 @@ class BanditPortfolioCandidate:
     cvar_loss_bps: float
     risk_evidence_sha256: str
     available_at: datetime
+    data_coverage_fraction: float = 1.0
 
     def __post_init__(self) -> None:
         if any(not isinstance(value, str) or not value.strip() for value in
@@ -51,6 +52,11 @@ class BanditPortfolioCandidate:
             raise BanditPortfolioError("risk evidence must be identified by lowercase SHA-256")
         if self.available_at.tzinfo is None or self.available_at.utcoffset() is None:
             raise BanditPortfolioError("risk evidence availability must be timezone-aware")
+        if (isinstance(self.data_coverage_fraction, bool)
+                or not isinstance(self.data_coverage_fraction, (int, float))
+                or not math.isfinite(self.data_coverage_fraction)
+                or not 0 <= self.data_coverage_fraction <= 1):
+            raise BanditPortfolioError("risk data coverage must be a finite fraction in [0, 1]")
         object.__setattr__(self, "available_at", self.available_at.astimezone(timezone.utc))
 
 
@@ -99,6 +105,52 @@ def project_bandit_portfolio(
     if _SHA256.fullmatch(correlation_evidence_sha256) is None:
         raise BanditPortfolioError("correlation evidence must be identified by lowercase SHA-256")
     ordered = tuple(sorted(candidates, key=lambda candidate: candidate.arm_id))
+    incomplete = tuple(candidate.arm_id for candidate in ordered
+                       if candidate.data_coverage_fraction < 1.0)
+    if incomplete:
+        # Correlation/capacity projections are joint portfolio calculations. Do not
+        # redistribute the missing arm's budget to surviving models when the joint
+        # risk snapshot is incomplete; quarantine the whole proposal to CASH.
+        zero_weights = {candidate.arm_id: 0.0 for candidate in ordered}
+        clusters = {candidate.correlation_cluster: 0.0 for candidate in ordered}
+        incomplete_reasons: dict[str, tuple[str, ...]] = {
+            candidate.arm_id: ("PORTFOLIO_HALTED_FOR_INCOMPLETE_RISK_DATA",)
+            for candidate in ordered
+        }
+        body = {
+            "status": "NO_ALLOCATION_INCOMPLETE_PORTFOLIO_DATA",
+            "decision_at": decision_utc.isoformat(),
+            "correlation_available_at": correlation_utc.isoformat(),
+            "correlation_evidence_sha256": correlation_evidence_sha256,
+            "policy": {
+                name: (dict(sorted(value.items())) if isinstance(value, Mapping) else value)
+                for name, value in ((name, getattr(policy, name))
+                                    for name in policy.__dataclass_fields__)
+            },
+            "incomplete_arms": incomplete,
+            "candidate_inputs": [
+                {name: (getattr(candidate, name).isoformat()
+                        if name == "available_at" else getattr(candidate, name))
+                 for name in candidate.__dataclass_fields__}
+                for candidate in ordered
+            ],
+            "correlation_matrix": correlation_matrix,
+            "physical_execution_authorized": False,
+        }
+        allocation_sha = hashlib.sha256(json.dumps(
+            body, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode()).hexdigest()
+        digest = hashlib.sha256(json.dumps(
+            {**body, "allocation_sha256": allocation_sha, "cash_weight": 1.0,
+             "arm_weights": zero_weights, "cluster_weights": clusters,
+             "limit_reasons": incomplete_reasons},
+            sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode()).hexdigest()
+        return BanditPortfolioProjection(
+            MappingProxyType(zero_weights), 1.0, 0.0, 0.0,
+            MappingProxyType(clusters), MappingProxyType(incomplete_reasons), allocation_sha,
+            digest, False,
+        )
     sectors = {candidate.correlation_cluster for candidate in ordered}
     if sectors != set(policy.sector_caps):
         raise BanditPortfolioError("policy cluster caps must exactly cover candidate correlation clusters")

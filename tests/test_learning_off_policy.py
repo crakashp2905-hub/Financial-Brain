@@ -1,4 +1,5 @@
 import pytest
+from hypothesis import given, settings, strategies as st
 
 from financial_brain.learning.off_policy import (
     LoggedBanditDecision,
@@ -85,3 +86,22 @@ def test_invalid_probabilities_and_duplicate_ids_are_rejected() -> None:
     row = LoggedBanditDecision("same", "A", 0.0, {"A": 1.0}, {"A": 1.0})
     with pytest.raises(OffPolicyError, match="unique"):
         evaluate_logged_policy((row, row), variant_id="duplicate-v1")
+
+
+@given(target_a_percent=st.integers(min_value=1, max_value=99))
+@settings(max_examples=50, derandomize=True)
+def test_property_any_positive_target_mass_without_behavior_support_blocks_ope(
+    target_a_percent: int,
+) -> None:
+    target_a = target_a_percent / 100.0
+    row = LoggedBanditDecision(
+        "generated-support-case", "B", 1.0,
+        {"A": target_a, "B": 1.0 - target_a},
+        {"A": 0.0, "B": 1.0},
+    )
+    report = evaluate_logged_policy(
+        (row,), variant_id="property-unsupported-v1", minimum_effective_sample_size=1,
+    )
+    assert report["status"] == "NO_VALID_OPE"
+    assert report["reason"] == "TARGET_ACTION_OUTSIDE_BEHAVIOR_SUPPORT"
+    assert report["estimates"] == {}
