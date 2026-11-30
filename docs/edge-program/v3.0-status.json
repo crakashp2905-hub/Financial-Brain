@@ -20056,7 +20056,7 @@
       ],
       "blocker": "The paper runner close report does not emit an authenticated forced-liquidation event; the adapter still accepts a caller-supplied flag, so production liquidation provenance is not proven.",
       "last_audited_at_utc": "2026-11-30T13:07:19Z",
-      "commit": "PENDING",
+      "commit": "d7f17473c45794a91e596e663b19d134df775a15",
       "test_evidence": [
         "python -m pytest tests/test_episode_terminal.py tests/test_forward_edge_runner_risk_report.py -q: 10 passed.",
         "python -m ruff check src/financial_brain/learning/episode_terminal.py tests/test_episode_terminal.py tests/test_forward_edge_runner_risk_report.py: passed.",
