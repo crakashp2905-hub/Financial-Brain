@@ -19646,13 +19646,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Bellman discount and CQL-style penalty are explicit inputs, but no preregistered sensitivity report covers algorithm and economic assumptions."
+        "src/financial_brain/learning/offline_rl_sensitivity.py freezes the six-dimensional full-factorial grid against dataset/evaluator hashes, freeze time and seed, then computes descriptive per-axis utility ranges without selecting a winner.",
+        "tests/test_offline_rl_sensitivity.py: 11 passed, covering full grid, missing and failed variants, duplicate/out-of-plan results, value bounds and provenance requirements.",
+        "docs/research/offline-rl-sensitivity-v1.md describes the design and evidence limits.",
+        "docs/edge-program/SL-13-10-offline-rl-sensitivity-acceptance-2026-11-30.json records implementation and remaining empirical work."
       ],
-      "blocker": "Only hand-authored contract tests; no sensitivity study.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "Training/evaluation is not integrated, and no leakage-controlled market-data sensitivity cohort with realistic Indian costs and execution assumptions has been run.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "55f3959a8da91d0a3f0713bb83ed352773b54ac7",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_offline_rl_sensitivity.py -q --basetemp .pytest-sl13-10: 11 passed.",
+        "python -m ruff check src/financial_brain/learning/offline_rl_sensitivity.py tests/test_offline_rl_sensitivity.py: passed.",
+        "python -m mypy src/financial_brain/learning/offline_rl_sensitivity.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "0f374725c0054c5ae62e81135b2979d2332dccdac8f48ba245a48ff64aacc45c",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-13-10-offline-rl-sensitivity-acceptance-2026-11-30.json",
+          "sha256": "0f374725c0054c5ae62e81135b2979d2332dccdac8f48ba245a48ff64aacc45c"
+        }
       ]
     },
     {
