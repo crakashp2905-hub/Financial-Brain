@@ -58,6 +58,8 @@ class QUncertaintyReport:
     resamples: int
     seed: int
     minimum_lower_bound: float
+    input_evidence_sha256: tuple[str, ...]
+    action_support: Mapping[str, frozenset[str]]
     report_sha256: str
     promotion_authorized: bool = False
 
@@ -123,10 +125,13 @@ def bootstrap_q_uncertainty(*, observations: tuple[BootstrapQObservation, ...],
         eligible = bool(enough and reconciled and lower is not None and lower > minimum_lower_bound)
         result[key] = QUncertaintyEstimate(key[0], key[1], mean, lower, upper,
                                            len(episode_means), reconciled, True, eligible)
+    input_hashes = tuple(sorted(row.evidence_sha256 for row in observations))
+    frozen_support = MappingProxyType({state: frozenset(actions)
+                                       for state, actions in sorted(support.items())})
     body = {
         "schema": "fb.learning.q_episode_bootstrap_uncertainty.v1",
-        "input_hashes": sorted(row.evidence_sha256 for row in observations),
-        "support": {state: sorted(actions) for state, actions in sorted(support.items())},
+        "input_hashes": list(input_hashes),
+        "support": {state: sorted(actions) for state, actions in frozen_support.items()},
         "confidence_level": confidence_level,
         "minimum_independent_episodes": minimum_independent_episodes,
         "resamples": resamples, "seed": seed, "minimum_lower_bound": minimum_lower_bound,
@@ -139,8 +144,33 @@ def bootstrap_q_uncertainty(*, observations: tuple[BootstrapQObservation, ...],
                                        allow_nan=False).encode()).hexdigest()
     return QUncertaintyReport(MappingProxyType(result), confidence_level,
                               minimum_independent_episodes, resamples, seed,
-                              minimum_lower_bound, digest)
+                              minimum_lower_bound, input_hashes, frozen_support, digest)
+
+
+def verify_q_uncertainty_report(report: QUncertaintyReport) -> bool:
+    """Recompute the report receipt from immutable bootstrap outputs and provenance."""
+    if not isinstance(report, QUncertaintyReport):
+        return False
+    body = {
+        "schema": "fb.learning.q_episode_bootstrap_uncertainty.v1",
+        "input_hashes": list(report.input_evidence_sha256),
+        "support": {state: sorted(actions) for state, actions in sorted(report.action_support.items())},
+        "confidence_level": report.confidence_level,
+        "minimum_independent_episodes": report.minimum_independent_episodes,
+        "resamples": report.resamples, "seed": report.seed,
+        "minimum_lower_bound": report.minimum_lower_bound,
+        "estimates": [[state, action, value.mean_net_q, value.lower_bound, value.upper_bound,
+                       value.independent_episode_count, value.costs_reconciled, value.capital_eligible]
+                      for (state, action), value in sorted(report.estimates.items())],
+        "promotion_authorized": False,
+    }
+    try:
+        digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
+                                          allow_nan=False).encode()).hexdigest()
+    except (TypeError, ValueError):
+        return False
+    return digest == report.report_sha256
 
 
 __all__ = ["BootstrapQObservation", "QUncertaintyError", "QUncertaintyEstimate",
-           "QUncertaintyReport", "bootstrap_q_uncertainty"]
+           "QUncertaintyReport", "bootstrap_q_uncertainty", "verify_q_uncertainty_report"]

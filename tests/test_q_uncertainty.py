@@ -1,4 +1,5 @@
 import hashlib
+from dataclasses import replace
 
 import pytest
 
@@ -6,6 +7,7 @@ from financial_brain.learning.q_uncertainty import (
     BootstrapQObservation,
     QUncertaintyError,
     bootstrap_q_uncertainty,
+    verify_q_uncertainty_report,
 )
 
 
@@ -30,6 +32,8 @@ def test_episode_bootstrap_interval_is_deterministic_and_bounds_positive_edge():
     assert estimate.lower_bound <= estimate.mean_net_q <= estimate.upper_bound
     assert estimate.capital_eligible is True
     assert first.promotion_authorized is False
+    assert verify_q_uncertainty_report(first)
+    assert not verify_q_uncertainty_report(replace(first, report_sha256="0" * 64))
 
 
 def test_lower_bound_and_reconciled_costs_control_capital_eligibility():

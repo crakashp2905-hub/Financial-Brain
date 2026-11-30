@@ -5,22 +5,28 @@
   "delivered": [
     "Added policy abstention using bootstrap net-return lower bound, minimum edge hurdle, and remaining risk budget.",
     "Added fractional sizing capped by stress lower-bound loss per unit and a configured maximum allocation.",
-    "Tests cover partial sizing, abstention, zero-budget and favorable-stress paths, and invalid intervals/inputs."
+    "Connected episode-bootstrap Q lower/upper intervals and a frozen stress scenario family to one evidence-hashed sizing study.",
+    "Every frozen scenario must have one matching policy outcome hash; unreconciled stress costs, incomplete bootstrap evidence, or invalid source report digests fail closed to zero allocation.",
+    "Tests cover source-bound bootstrap/stress sizing, incomplete scenario/cost evidence, digest tampering, abstention and invalid inputs."
   ],
   "remaining": [
-    "Bounds and costs are caller-supplied and not calibrated/authenticated; correlation, discrete lots, and allocator integration are absent.",
-    "No matched bootstrap/stress paper-trading study has been performed."
+    "Policy outcomes under each stress scenario and the shared return-horizon contract remain caller-supplied; prospective calibration and matched paper evaluation are absent.",
+    "Portfolio correlation, discrete-lot constraints, and capital allocator integration remain outstanding."
   ],
   "verification": {
-    "pytest": "python -m pytest tests/test_uncertainty_sizing.py -q --basetemp .pytest-sl14-07: 7 passed",
-    "ruff": "python -m ruff check src/financial_brain/learning/uncertainty_sizing.py tests/test_uncertainty_sizing.py: passed",
-    "mypy": "python -m mypy src/financial_brain/learning/uncertainty_sizing.py: passed",
+    "pytest": "python -m pytest tests/test_uncertainty_sizing.py tests/test_q_uncertainty.py tests/test_stress_scenarios.py -q: 18 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/uncertainty_sizing.py src/financial_brain/learning/q_uncertainty.py tests/test_uncertainty_sizing.py tests/test_q_uncertainty.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/uncertainty_sizing.py src/financial_brain/learning/q_uncertainty.py: passed",
     "diff_check": "git diff --check: passed"
   },
   "files_sha256": {
-    "src/financial_brain/learning/uncertainty_sizing.py": "884a6677c3f789aff5dbf5dba5cd89ad1bbde0001b2873f8463a1a2ce433cdde",
-    "tests/test_uncertainty_sizing.py": "7562d794b2f78233e66ceefad8c9250d7ee44e591555cf69e118a57c468c1197",
-    "docs/research/uncertainty-aware-sizing-v1.md": "a21111801a14a17782471a01eb048c1d7ffe35469085ae7fca7d73b6ef67ac37"
+    "src/financial_brain/learning/uncertainty_sizing.py": "fd3d9f55e95965b681114b3f81d507f8d22e21149ea611eecd79576739ad062a",
+    "src/financial_brain/learning/q_uncertainty.py": "6add3020f010e9642ab227c70be532706c942ceebf2d88ffc40c724b2c88556f",
+    "src/financial_brain/learning/stress_scenarios.py": "0bc7f528a3f0df39ca578dcb715c6f18cf8eb1572b3a082231bc7bc626be2d36",
+    "tests/test_uncertainty_sizing.py": "8c59dbb88436b44909b4c78f34542558b58ad2e381b8a018fd6894e776e150fd",
+    "tests/test_q_uncertainty.py": "2aad099995ae07c7c7a2a390cd19ce2d99df56ea776ac7ee1ad7dabf9473db98",
+    "tests/test_stress_scenarios.py": "59084894cfb510cc2e10315f6134187648017fb48d0b9ec68c3f96b3092f1f00",
+    "docs/research/uncertainty-aware-sizing-v1.md": "51ee24f1b081d9c40f4fb0f49acb196dbe3844e5349259a90edc2a803f700a75"
   },
-  "acceptance": "Uncertainty-aware abstention and stress-budgeted fractional sizing are implemented and tested; evidence generation and portfolio integration remain open."
+  "acceptance": "Bootstrap Q intervals and a digest-verified full stress scenario family now drive a source-bound research sizing receipt with explicit abstention and zero-size failure behavior. Prospective validation, portfolio correlation, discrete sizing and allocator integration remain open."
 }
