@@ -19346,7 +19346,7 @@
       ],
       "blocker": "The gate is not enforced by PolicyRegistry or every offline-RL policy consumer; no qualifying independent OOS and prospective forward cohort exists.",
       "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "6ad46916e84d258eb4fd75e96ec659e7f68f0a56",
+      "commit": "0874414ddef4adde093b8a0b563693e6b6da9df7",
       "test_evidence": [
         "python -m pytest tests/test_offline_rl_gate.py -q --basetemp .pytest-sl12-17: 6 passed.",
         "python -m ruff check src/financial_brain/learning/offline_rl_gate.py tests/test_offline_rl_gate.py: passed.",
