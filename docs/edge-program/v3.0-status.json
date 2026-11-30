@@ -6267,14 +6267,28 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Existing options forward runner monitors quote-driven paper positions; not connected to a 15-minute index forecaster.",
-        "Related repository implementations exist, but the index-specific checklist acceptance path is not integrated; see the source audit in docs/edge-program/V3.0_PROGRESS.md."
+        "src/financial_brain/forward_edge/index_option_monitor.py implements frozen-policy quote monitoring, durable monitor samples, unresolved exposure, stable paper exits, and duplicate-exit suppression during OMS ambiguity.",
+        "src/financial_brain/forward_edge/session_runner.py accepts the typed option close contract and allows risk-reducing expiry-day closes despite entry rejection policy.",
+        "docs/forward-edge/index-option-monitor-v1.md documents 15-minute forecast and per-event risk-monitor wiring.",
+        "docs/edge-program/FB-2423-index-option-monitor-2026-11-30.json (SHA-256 61fdb3051cb3fc3f48c2b4a7ef27041a8980ec737857338974d765988cc8be8b)"
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
-      "test_evidence": [],
-      "test_result": null
+      "last_audited_at_utc": "2026-11-30T22:07:07Z",
+      "commit": "ef4a24c6",
+      "test_evidence": [
+        "33 passed in 20.18s.",
+        "All checks passed.",
+        "Success: no issues found in 6 source files.",
+        "Passed before commit."
+      ],
+      "test_result": "Focused option monitor, forecast adapter, strategy pipeline, durable candidate-to-accounting integration, and expiry-day close regression pass. Item remains PARTIAL pending a prospective market session, independent source/clock attestation, and end-to-end orchestrator evidence.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-2423-index-option-monitor-2026-11-30.json",
+          "sha256": "61fdb3051cb3fc3f48c2b4a7ef27041a8980ec737857338974d765988cc8be8b"
+        }
+      ],
+      "artifact_hash": "61fdb3051cb3fc3f48c2b4a7ef27041a8980ec737857338974d765988cc8be8b"
     },
     {
       "id": "FB-2424",
