@@ -14994,22 +14994,28 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json (SHA-256 6b527267b8faf5c054dfce4044e12f3d3ad12e1fea764fb02e610b6469e16937)"
+        "src/financial_brain/agents/rejections.py provides a typed, stable six-code rejection taxonomy with all-failure reporting and evidence digest binding.",
+        "src/financial_brain/agents/gated_evaluator.py implements the Evaluator contract, routes completed experiments through the shared gate and returns deterministic BLOCKED reasons; incomplete runs are INCONCLUSIVE.",
+        "docs/research/agent-gated-evaluator-v1.md defines input provider and remaining wiring limits.",
+        "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json (SHA-256 6c96a1c74e861603c68d0446a74b273b4b58bb982d8ab0f8c19f524cd33f9717)"
       ],
-      "blocker": "Shared gate is not yet wired into strategy validators, campaign runner, or policy evaluator.",
-      "last_audited_at_utc": "2026-11-29T16:46:29Z",
+      "blocker": "Strategy validators and the campaign runner still use local rejection logic and are not wired to the shared gate.",
+      "last_audited_at_utc": "2026-11-30T18:20:00Z",
       "commit": null,
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-03-06-reason-coded-rejection-acceptance-2026-11-29.json",
-          "sha256": "6b527267b8faf5c054dfce4044e12f3d3ad12e1fea764fb02e610b6469e16937"
+          "sha256": "6c96a1c74e861603c68d0446a74b273b4b58bb982d8ab0f8c19f524cd33f9717"
         }
       ],
       "test_evidence": [
-        "python -m pytest -q tests/test_agent_rejections.py: 14 passed",
-        "Ruff passed",
-        "mypy passed"
-      ]
+        "python -m pytest -q tests/test_agent_rejections.py: 14 passed.",
+        "python -m pytest -q tests/test_agent_gated_evaluator.py: 6 passed.",
+        "python -m pytest -q tests/test_agent_gated_evaluator.py tests/test_agent_rejections.py tests/test_agent_contracts.py: 41 passed.",
+        "Ruff and mypy passed on GatedEvaluator, shared gate exports and focused tests."
+      ],
+      "test_result": "Shared research rejection rules now feed the agent Evaluator contract. Campaign and strategy validator integrations remain incomplete, so the checklist item remains PARTIAL.",
+      "artifact_hash": "6c96a1c74e861603c68d0446a74b273b4b58bb982d8ab0f8c19f524cd33f9717"
     },
     {
       "id": "SL-03-07",

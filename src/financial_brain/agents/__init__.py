@@ -25,6 +25,7 @@ from .contracts import (
     RiskVerdict,
 )
 from .permissions import AgentPermissionError, WriteDomain, authorize_write, capabilities_for
+from .gated_evaluator import GatedEvaluator
 from .rejections import (
     RejectionCode,
     ResearchGateError,
@@ -57,6 +58,7 @@ __all__ = [
     "PolicyDecision",
     "PolicyRegistry", "ResearchAgent", "ResearchRequest", "RiskGovernor", "RiskRequest",
     "AgentPermissionError", "WriteDomain", "authorize_write", "capabilities_for",
+    "GatedEvaluator",
     "RejectionCode", "ResearchGateError", "ResearchGateInputs", "ResearchGateResult",
     "evaluate_research_gate",
     "ResearchRuntimeBudget", "ResearchRuntimeLimits", "RuntimeBudgetError",
