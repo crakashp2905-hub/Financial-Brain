@@ -38,7 +38,7 @@ def _trace_digest(event: "TraceEvent") -> str:
 def _validate_long_horizon_risk(value: dict[str, object]) -> None:
     """Accept only an intact report emitted by the canonical long-horizon calculator."""
     expected = {
-        "schema", "sessions", "evidence_status", "rolling_window_sessions",
+        "schema", "sessions", "input_evidence", "evidence_status", "rolling_window_sessions",
         "rolling_max_drawdown", "rolling_max_drawdown_windows", "observed_max_drawdown",
         "time_underwater_sessions", "time_underwater_fraction", "longest_time_underwater_sessions",
         "historical_cvar_95_loss_fraction", "cash_drag_inr", "cash_drag_definition",
@@ -50,6 +50,22 @@ def _validate_long_horizon_risk(value: dict[str, object]) -> None:
     status = value.get("evidence_status")
     if status not in {"SUFFICIENT", "INSUFFICIENT"}:
         raise TraderDashboardError("long-horizon risk report needs an explicit evidence status")
+    input_evidence = value.get("input_evidence")
+    if not isinstance(input_evidence, list) or len(input_evidence) != value.get("sessions"):
+        raise TraderDashboardError("long-horizon risk report must retain one source-evidence row per session")
+    for row in input_evidence:
+        if (not isinstance(row, dict)
+                or set(row) != {"session", "source_ids", "source_sha256", "cash_weight_basis"}
+                or not isinstance(row.get("session"), str)
+                or not isinstance(row.get("source_ids"), dict)
+                or not isinstance(row.get("source_sha256"), dict)
+                or not isinstance(row.get("cash_weight_basis"), str)
+                or set(row["source_ids"]) != set(row["source_sha256"])
+                or any(not isinstance(source, str) or not source.strip()
+                       for source in row["source_ids"].values())
+                or any(not isinstance(digest, str) or not _SHA.fullmatch(digest)
+                       for digest in row["source_sha256"].values())):
+            raise TraderDashboardError("long-horizon risk input provenance is incomplete or malformed")
     integer_fields = ("sessions", "rolling_window_sessions", "rolling_max_drawdown_windows",
                       "time_underwater_sessions", "longest_time_underwater_sessions",
                       "ruin_horizon_sessions")

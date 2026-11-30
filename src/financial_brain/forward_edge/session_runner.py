@@ -4,10 +4,11 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 import re
 import sqlite3
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import InvalidOperation, ROUND_CEILING, ROUND_HALF_EVEN, Decimal
 from pathlib import Path
 from typing import Any, Callable, Iterable
@@ -1813,6 +1814,191 @@ class ForwardSessionRunner:
         result["operating_mode_events"] = self.operating_modes.events(session_id)
         result["handler_recovery_events"] = self.recovery.events(session_id)
         return result
+
+    def build_long_horizon_risk_report_from_ledger(
+        self, *, ledger_id: str, benchmark_id: str, expected_sessions: tuple[date, ...],
+        benchmark_returns: dict[str, dict[str, Any]], cash_returns: dict[str, dict[str, Any]],
+        rolling_window_sessions: int = 250, ruin_horizon_sessions: int = 250,
+        ruin_threshold_fraction: float = 0.5, bootstrap_paths: int = 2000,
+        block_size: int = 10, minimum_history_sessions: int = 250, seed: int = 1729,
+    ) -> dict[str, Any]:
+        """Build long-horizon risk only from complete ledger closes and point-in-time returns.
+
+        ``benchmark_returns`` and ``cash_returns`` are keyed by ISO exchange date. Each
+        observation must contain ``return``, ``source_id``, ``source_sha256`` and
+        ``available_at_utc``. Every expected session must have one unique closed runner
+        session and both return observations available by that session's reconciliation.
+        Cash weight is the mean of opening and closing cash/equity snapshots.
+        """
+        from financial_brain.forward_edge.performance_report import (
+            LongHorizonRiskSession, PerformanceReportError, build_long_horizon_risk_report,
+        )
+
+        if not ledger_id.strip() or not benchmark_id.strip() or not expected_sessions:
+            raise ForwardSessionRunnerError("long-horizon reporting requires a ledger, benchmark and dates")
+        expected = tuple(expected_sessions)
+        if expected != tuple(sorted(expected)) or len(set(expected)) != len(expected):
+            raise ForwardSessionRunnerError("long-horizon expected sessions must be unique and chronological")
+        expected_keys = {value.isoformat() for value in expected}
+        if set(benchmark_returns) != expected_keys or set(cash_returns) != expected_keys:
+            raise ForwardSessionRunnerError(
+                "benchmark and cash-return evidence must cover exactly every expected session")
+
+        ledger_configs: list[tuple[str, ForwardRunConfig]] = []
+        sessions_by_date: dict[date, list[tuple[str, ForwardRunConfig]]] = {}
+        for candidate_id in self.state_store.session_ids():
+            config = self.state_store.config(candidate_id)
+            if config.ledger_id != ledger_id:
+                continue
+            ledger_configs.append((candidate_id, config))
+            if expected[0] <= config.exchange_date <= expected[-1]:
+                sessions_by_date.setdefault(config.exchange_date, []).append((candidate_id, config))
+        if any(config.exchange_date < expected[0] for _, config in ledger_configs):
+            raise ForwardSessionRunnerError(
+                "long-horizon series must start at the ledger's first session or include a persisted opening checkpoint")
+        if set(sessions_by_date) != set(expected) or any(len(rows) != 1 for rows in sessions_by_date.values()):
+            raise ForwardSessionRunnerError(
+                "paper ledger needs exactly one runner session for every expected exchange date")
+
+        rows: list[LongHorizonRiskSession] = []
+        previous_equity: Decimal | None = None
+        previous_cash: Decimal | None = None
+        opening_capital: Decimal | None = None
+        for exchange_date in expected:
+            session_id, config = sessions_by_date[exchange_date][0]
+            if config.benchmark != benchmark_id:
+                raise ForwardSessionRunnerError("paper session benchmark differs from supplied benchmark evidence")
+            if self.state_store.state(session_id) is not SessionState.CLOSED:
+                raise ForwardSessionRunnerError(f"paper session {session_id} is not completely closed")
+            records = self.records(session_id)
+            reports = records["session_reports"]
+            if len(reports) != 1 or not isinstance(reports[0], dict):
+                raise ForwardSessionRunnerError(f"paper session {session_id} lacks one persisted close report")
+            close_report = reports[0]
+            report_body = {key: value for key, value in close_report.items() if key != "report_sha256"}
+            report_hash = self._sha256(report_body)
+            reconciliation = close_report.get("day_end_reconciliation")
+            if (close_report.get("status") != "CLOSED"
+                    or close_report.get("report_sha256") != report_hash
+                    or not isinstance(reconciliation, dict)):
+                raise ForwardSessionRunnerError(f"paper session {session_id} close report is invalid")
+            reconciliation_body = {
+                key: value for key, value in reconciliation.items() if key != "reconciliation_sha256"
+            }
+            reconciliation_hash = self._sha256(reconciliation_body)
+            accounting = records.get("accounting")
+            if not isinstance(accounting, dict):
+                raise ForwardSessionRunnerError(f"paper session {session_id} has no rebuilt accounting")
+            try:
+                accounting_charges = Decimal(str(accounting.get("charges_inr", "NaN")))
+                accounting_cash = Decimal(str(accounting.get("cash_inr", "NaN")))
+            except InvalidOperation as exc:
+                raise ForwardSessionRunnerError(
+                    f"paper session {session_id} accounting cash or charges are malformed") from exc
+            flat_cash_day = (
+                accounting.get("status") in {"RECONCILED_GROSS", "RECONCILED_NET"}
+                and accounting.get("cash_reconciled") is True
+                and accounting.get("errors") == []
+                and accounting.get("unresolved_order_ids") == []
+                and type(accounting.get("filled_order_count")) is int
+                and accounting.get("filled_order_count") == 0
+                and accounting.get("positions") == {}
+                and accounting_charges.is_finite() and accounting_charges == 0
+                and accounting_cash.is_finite() and accounting_cash == config.capital
+            )
+            if (reconciliation.get("reconciliation_sha256") != reconciliation_hash
+                    or reconciliation.get("reconciled") is not True
+                    or (reconciliation.get("profitability_eligible") is not True and not flat_cash_day)
+                    or reconciliation.get("cash_reconciled") is not True
+                    or reconciliation.get("fees_reconciled") is not True
+                    or reconciliation.get("inventory_reconciled") is not True
+                    or reconciliation.get("fixture_gross_only") is True):
+                raise ForwardSessionRunnerError(
+                    f"paper session {session_id} lacks reconciled, cost-complete observed-book evidence")
+            try:
+                close_at = datetime.fromisoformat(str(reconciliation["reconciled_at_utc"]))
+                closing_equity = Decimal(str(reconciliation["marked_equity_inr"]))
+                closing_cash = Decimal(str(reconciliation["cash_inr"]))
+                reconciled_charges = Decimal(str(reconciliation["charges_inr"]))
+                capital = Decimal(config.capital)
+            except (KeyError, TypeError, ValueError, InvalidOperation) as exc:
+                raise ForwardSessionRunnerError(f"paper session {session_id} has malformed equity data") from exc
+            if (close_at.tzinfo is None or not closing_equity.is_finite() or closing_equity <= 0
+                    or not closing_cash.is_finite() or closing_cash < 0 or closing_cash > closing_equity):
+                raise ForwardSessionRunnerError(f"paper session {session_id} equity/cash snapshots are invalid")
+            if (not reconciled_charges.is_finite() or reconciled_charges < 0
+                    or accounting_cash != closing_cash or accounting_charges != reconciled_charges
+                    or accounting.get("positions") != reconciliation.get("positions")):
+                raise ForwardSessionRunnerError(
+                    f"paper session {session_id} close report differs from rebuilt ledger accounting")
+            if opening_capital is None:
+                opening_capital = capital
+                previous_equity = capital
+                previous_cash = capital
+            elif capital != opening_capital:
+                raise ForwardSessionRunnerError("sessions sharing a paper ledger changed opening capital")
+            assert previous_equity is not None and previous_cash is not None
+            if previous_equity <= 0 or previous_cash < 0 or previous_cash > previous_equity:
+                raise ForwardSessionRunnerError("prior paper close cannot support a cash allocation estimate")
+            opening_equity = previous_equity
+            net_return = float(closing_equity / opening_equity - Decimal(1))
+            cash_weight = float((previous_cash / previous_equity
+                                 + closing_cash / closing_equity) / Decimal(2))
+
+            def observation(source_rows: dict[str, dict[str, Any]], label: str,
+                            session_key: str, cutoff: datetime) -> tuple[float, str, str]:
+                value = source_rows[session_key]
+                if not isinstance(value, dict) or set(value) != {
+                    "return", "source_id", "source_sha256", "available_at_utc"
+                }:
+                    raise ForwardSessionRunnerError(f"{label} observation fields are incomplete")
+                result = value["return"]
+                source_id, source_hash = value["source_id"], value["source_sha256"]
+                try:
+                    available_at = datetime.fromisoformat(str(value["available_at_utc"]).replace("Z", "+00:00"))
+                    numeric = float(result)
+                except (TypeError, ValueError) as exc:
+                    raise ForwardSessionRunnerError(f"{label} observation is malformed") from exc
+                if (isinstance(result, bool) or not math.isfinite(numeric) or numeric <= -1
+                        or not isinstance(source_id, str) or not source_id.strip()
+                        or not isinstance(source_hash, str)
+                        or re.fullmatch(r"[0-9a-f]{64}", source_hash) is None
+                        or available_at.tzinfo is None or available_at > cutoff):
+                    raise ForwardSessionRunnerError(
+                        f"{label} observation is invalid or was unavailable at the paper session close")
+                return numeric, source_id, source_hash
+
+            try:
+                benchmark_return, benchmark_source_id, benchmark_hash = observation(
+                    benchmark_returns, "benchmark", exchange_date.isoformat(), close_at)
+                cash_return, cash_source_id, cash_hash = observation(
+                    cash_returns, "cash-rate", exchange_date.isoformat(), close_at)
+                rows.append(LongHorizonRiskSession(
+                    session=exchange_date, net_return=net_return, opening_equity=float(opening_equity),
+                    cash_weight=cash_weight, benchmark_return=benchmark_return, cash_return=cash_return,
+                    source_ids=tuple(sorted((
+                        ("benchmark_return", benchmark_source_id), ("cash_return", cash_source_id),
+                        ("paper_session_report", session_id),
+                    ))),
+                    source_hashes=tuple(sorted((
+                        ("benchmark_return", benchmark_hash), ("cash_return", cash_hash),
+                        ("paper_session_report", report_hash),
+                    ))),
+                    cash_weight_basis="MEAN_OPEN_CLOSE_RECONCILED_CASH_TO_EQUITY",
+                ))
+            except PerformanceReportError as exc:
+                raise ForwardSessionRunnerError(f"paper history cannot form risk-report session: {exc}") from exc
+            previous_equity, previous_cash = closing_equity, closing_cash
+
+        try:
+            return build_long_horizon_risk_report(
+                sessions=tuple(rows), rolling_window_sessions=rolling_window_sessions,
+                ruin_horizon_sessions=ruin_horizon_sessions,
+                ruin_threshold_fraction=ruin_threshold_fraction, bootstrap_paths=bootstrap_paths,
+                block_size=block_size, minimum_history_sessions=minimum_history_sessions, seed=seed,
+            )
+        except PerformanceReportError as exc:
+            raise ForwardSessionRunnerError(f"long-horizon risk report inputs are invalid: {exc}") from exc
 
     def read_events_after(self, session_id: str, consumer_id: str, *, limit: int = 500) -> list[dict[str, Any]]:
         """Read persisted market events after a consumer's acknowledged insertion offset."""

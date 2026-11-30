@@ -1,0 +1,212 @@
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from financial_brain.forward_edge.trader_dashboard import (
+    DESKS, DeskDashboardSnapshot, build_trader_dashboard, render_trader_dashboard,
+)
+from financial_brain.forward_edge.session_runner import ForwardSessionRunner, ForwardSessionRunnerError
+from financial_brain.forward_edge.session_state import ForwardRunConfig, SessionState
+from financial_brain.forward_edge.session_state import ForwardSessionStore
+from financial_brain.forward_edge.session_ops import REQUIRED_PREFLIGHT
+
+
+class _FakeStore:
+    def __init__(self, configs: dict[str, ForwardRunConfig]) -> None:
+        self.configs = configs
+
+    def session_ids(self) -> tuple[str, ...]:
+        return tuple(sorted(self.configs))
+
+    def config(self, session_id: str) -> ForwardRunConfig:
+        return self.configs[session_id]
+
+    def state(self, session_id: str) -> SessionState:
+        return SessionState.CLOSED
+
+
+class _RunnerHarness:
+    build_long_horizon_risk_report_from_ledger = (
+        ForwardSessionRunner.build_long_horizon_risk_report_from_ledger
+    )
+    _sha256 = staticmethod(ForwardSessionRunner._sha256)
+
+    def __init__(self, configs: dict[str, ForwardRunConfig], reports: dict[str, dict]) -> None:
+        self.state_store = _FakeStore(configs)
+        self._reports = reports
+
+    def records(self, session_id: str) -> dict:
+        report = self._reports[session_id]
+        reconciliation = report["day_end_reconciliation"]
+        return {
+            "session_reports": [report],
+            "accounting": {
+                "status": "RECONCILED_NET", "cash_reconciled": True, "errors": [],
+                "unresolved_order_ids": [], "filled_order_count": 1, "positions": {},
+                "charges_inr": "0", "cash_inr": reconciliation["cash_inr"],
+            },
+        }
+
+
+def _history(count: int = 8) -> tuple[_RunnerHarness, tuple[date, ...], dict, dict]:
+    expected = tuple(date(2026, 1, 5) + timedelta(days=index) for index in range(count))
+    configs = {}
+    reports = {}
+    benchmark = {}
+    cash = {}
+    for index, session in enumerate(expected):
+        session_id = f"paper-{index}"
+        configs[session_id] = ForwardRunConfig(
+            exchange_date=session, cohort="paper", strategy_sha256="a" * 64,
+            benchmark="NIFTY50", instrument_universe=("NSE:ABC",),
+            capital=Decimal("100000"), constraints={}, ledger_id="ledger",
+        )
+        reconciled_at = datetime.combine(session, datetime.min.time(), timezone.utc) + timedelta(hours=11)
+        reconciliation = {
+            "schema": "fb.forward-day-end-reconciliation.v1",
+            "session_id": session_id,
+            "exchange_date": session.isoformat(),
+            "reconciled_at_utc": reconciled_at.isoformat(),
+            "cash_inr": str(100_000 * (1 + .001 * index)),
+            "charges_inr": "0",
+            "positions": {},
+            "marked_equity_inr": str(100_000 * (1 + .001 * index)),
+            "reconciled": True,
+            "profitability_eligible": True,
+            "cash_reconciled": True,
+            "fees_reconciled": True,
+            "inventory_reconciled": True,
+            "fixture_gross_only": False,
+        }
+        reconciliation["reconciliation_sha256"] = _RunnerHarness._sha256(reconciliation)
+        close_body = {
+            "session_id": session_id,
+            "status": "CLOSED",
+            "closed_at": reconciled_at.isoformat(),
+            "day_end_reconciliation": reconciliation,
+        }
+        reports[session_id] = close_body | {"report_sha256": _RunnerHarness._sha256(close_body)}
+        available_at = (reconciled_at - timedelta(minutes=1)).isoformat()
+        benchmark[session.isoformat()] = {
+            "return": .002, "source_id": f"kite-benchmark-{session}",
+            "source_sha256": f"{index + 1:064x}", "available_at_utc": available_at,
+        }
+        cash[session.isoformat()] = {
+            "return": .0001, "source_id": f"cash-rate-{session}",
+            "source_sha256": f"{index + 101:064x}", "available_at_utc": available_at,
+        }
+    return _RunnerHarness(configs, reports), expected, benchmark, cash
+
+
+def test_runner_builds_long_horizon_risk_from_reconciled_paper_ledger_and_point_in_time_inputs():
+    runner, expected, benchmark, cash = _history()
+    report = runner.build_long_horizon_risk_report_from_ledger(
+        ledger_id="ledger", benchmark_id="NIFTY50", expected_sessions=expected,
+        benchmark_returns=benchmark, cash_returns=cash, rolling_window_sessions=5,
+        ruin_horizon_sessions=8, minimum_history_sessions=5, bootstrap_paths=20, block_size=2,
+    )
+
+    assert report["evidence_status"] == "SUFFICIENT"
+    assert report["sessions"] == len(expected)
+    assert report["input_evidence"][0]["source_ids"]["paper_session_report"] == "paper-0"
+    assert report["input_evidence"][0]["source_sha256"]["benchmark_return"] == "0" * 63 + "1"
+    assert report["input_evidence"][0]["cash_weight_basis"] == (
+        "MEAN_OPEN_CLOSE_RECONCILED_CASH_TO_EQUITY"
+    )
+    assert report["cash_drag_inr"] > 0
+
+
+def test_runner_refuses_missing_session_or_return_coverage():
+    runner, expected, benchmark, cash = _history()
+    partial_expected = expected[:4] + expected[5:]
+    partial_dates = {value.isoformat() for value in partial_expected}
+    with pytest.raises(ForwardSessionRunnerError, match="exactly one runner session"):
+        runner.build_long_horizon_risk_report_from_ledger(
+            ledger_id="ledger", benchmark_id="NIFTY50", expected_sessions=partial_expected,
+            benchmark_returns={key: value for key, value in benchmark.items() if key in partial_dates},
+            cash_returns={key: value for key, value in cash.items() if key in partial_dates},
+        )
+    with pytest.raises(ForwardSessionRunnerError, match="cover exactly every expected session"):
+        runner.build_long_horizon_risk_report_from_ledger(
+            ledger_id="ledger", benchmark_id="NIFTY50", expected_sessions=expected,
+            benchmark_returns={key: value for key, value in benchmark.items() if key != expected[-1].isoformat()},
+            cash_returns=cash,
+        )
+
+
+def test_runner_refuses_future_return_evidence_and_corrupt_paper_report():
+    runner, expected, benchmark, cash = _history()
+    benchmark[expected[0].isoformat()]["available_at_utc"] = (
+        datetime(2026, 1, 6, tzinfo=timezone.utc).isoformat()
+    )
+    with pytest.raises(ForwardSessionRunnerError, match="unavailable at the paper session close"):
+        runner.build_long_horizon_risk_report_from_ledger(
+            ledger_id="ledger", benchmark_id="NIFTY50", expected_sessions=expected,
+            benchmark_returns=benchmark, cash_returns=cash,
+        )
+
+
+def test_real_forward_runner_cash_sessions_flow_into_auditable_long_horizon_report(tmp_path: Path):
+    state = ForwardSessionStore(tmp_path / "state.sqlite")
+    runner = ForwardSessionRunner(state, tmp_path / "journal.sqlite")
+    expected = (date(2026, 1, 5), date(2026, 1, 6), date(2026, 1, 7))
+    for index, session in enumerate(expected):
+        session_id = f"cash-day-{index}"
+        config = ForwardRunConfig(
+            exchange_date=session, cohort="paper", strategy_sha256="a" * 64,
+            benchmark="NIFTY50", instrument_universe=("NSE:ABC",),
+            capital=Decimal("100000"), constraints={}, ledger_id="cash-ledger",
+        )
+        opened_at = datetime.combine(session, datetime.min.time(), timezone.utc) + timedelta(hours=9)
+        closed_at = opened_at + timedelta(hours=7)
+        runner.begin(session_id, config, now=opened_at,
+                     preflight={key: True for key in REQUIRED_PREFLIGHT})
+        close = runner.close_session(session_id, complete=True, now=closed_at)
+        assert close["status"] == "CLOSED"
+    def evidence(prefix: str, rate: float) -> dict[str, dict[str, object]]:
+        return {
+            session.isoformat(): {
+                "return": rate,
+                "source_id": f"{prefix}-{session.isoformat()}",
+                "source_sha256": f"{index + (1 if prefix == 'benchmark' else 101):064x}",
+                "available_at_utc": (
+                    datetime.combine(session, datetime.min.time(), timezone.utc)
+                    + timedelta(hours=15, minutes=59)
+                ).isoformat(),
+            }
+            for index, session in enumerate(expected)
+        }
+
+    report = runner.build_long_horizon_risk_report_from_ledger(
+        ledger_id="cash-ledger", benchmark_id="NIFTY50", expected_sessions=expected,
+        benchmark_returns=evidence("benchmark", .002), cash_returns=evidence("cash", .0001),
+        rolling_window_sessions=2, ruin_horizon_sessions=3, minimum_history_sessions=2,
+        bootstrap_paths=20, block_size=2,
+    )
+    assert report["evidence_status"] == "SUFFICIENT"
+    assert report["input_evidence"][0]["source_ids"]["paper_session_report"] == "cash-day-0"
+    assert report["observed_max_drawdown"] == 0
+    assert report["cash_drag_inr"] > 0
+    snapshots = tuple(DeskDashboardSnapshot(
+        desk=desk, as_of=datetime(2026, 1, 7, 16, tzinfo=timezone.utc), source_mode="PAPER",
+        source_sha256=f"{index + 1:064x}", newest_quote_age_seconds=1.0,
+        maximum_quote_age_seconds=10.0, risk_policy_status="PASS", holdings=(),
+        free_cash_inr=100_000.0, daily_net_pnl_inr=0.0, historical_net_pnl_inr=0.0,
+    ) for index, desk in enumerate(sorted(DESKS)))
+    dashboard = build_trader_dashboard(snapshots=snapshots, long_horizon_risk=report)
+    page = render_trader_dashboard(dashboard, tmp_path / "risk-report.html").read_text(encoding="utf-8")
+    assert "Long-horizon portfolio risk" in page
+    assert report["report_sha256"] in page
+    runner.close()
+
+    runner, expected, benchmark, cash = _history()
+    runner._reports["paper-0"]["day_end_reconciliation"]["cash_inr"] = "1"
+    with pytest.raises(ForwardSessionRunnerError, match="close report is invalid"):
+        runner.build_long_horizon_risk_report_from_ledger(
+            ledger_id="ledger", benchmark_id="NIFTY50", expected_sessions=expected,
+            benchmark_returns=benchmark, cash_returns=cash,
+        )

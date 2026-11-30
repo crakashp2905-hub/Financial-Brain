@@ -41,6 +41,9 @@ class LongHorizonRiskSession:
     cash_weight: float
     benchmark_return: float
     cash_return: float
+    source_ids: tuple[tuple[str, str], ...] = ()
+    source_hashes: tuple[tuple[str, str], ...] = ()
+    cash_weight_basis: str = "CALLER_SUPPLIED"
 
 
 def _compound(values: list[float]) -> float:
@@ -185,6 +188,15 @@ def build_long_horizon_risk_report(*, sessions: tuple[LongHorizonRiskSession, ..
         if (row.net_return <= -1 or row.benchmark_return <= -1 or row.cash_return <= -1
                 or row.opening_equity <= 0 or not 0 <= row.cash_weight <= 1):
             raise PerformanceReportError("returns, opening equity or cash weight are out of bounds")
+        if (not row.cash_weight_basis.strip()
+                or tuple(sorted(row.source_ids)) != row.source_ids
+                or tuple(sorted(row.source_hashes)) != row.source_hashes
+                or {key for key, _ in row.source_ids} != {key for key, _ in row.source_hashes}
+                or any(not key.strip() or not source.strip() for key, source in row.source_ids)
+                or any(not key.strip() or len(digest) != 64
+                       or any(char not in "0123456789abcdef" for char in digest)
+                       for key, digest in row.source_hashes)):
+            raise PerformanceReportError("long-horizon input source identities or hashes are malformed")
 
     returns = [float(row.net_return) for row in sessions]
     equity = peak = 1.0
@@ -249,6 +261,12 @@ def build_long_horizon_risk_report(*, sessions: tuple[LongHorizonRiskSession, ..
     report: dict[str, object] = {
         "schema": "fb.long_horizon_portfolio_risk.v1",
         "sessions": len(sessions),
+        "input_evidence": [{
+            "session": row.session.isoformat(),
+            "source_ids": dict(row.source_ids),
+            "source_sha256": dict(row.source_hashes),
+            "cash_weight_basis": row.cash_weight_basis,
+        } for row in sessions],
         "evidence_status": "SUFFICIENT" if len(sessions) >= minimum_history_sessions else "INSUFFICIENT",
         "rolling_window_sessions": rolling_window_sessions,
         "rolling_max_drawdown": max(rolling_drawdowns) if rolling_drawdowns else None,
