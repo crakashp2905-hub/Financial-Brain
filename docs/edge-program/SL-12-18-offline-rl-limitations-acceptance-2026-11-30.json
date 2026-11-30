@@ -1,0 +1,22 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-12-18",
+  "assessment": "COMPLETE",
+  "delivered": [
+    "Documented why offline market observations cannot identify arbitrary unchosen-action rewards or subsequent states with fidelity.",
+    "Explained execution, queue, cost, inventory, margin, option lifecycle, support, and market-impact effects that make replay counterfactuals assumption-dependent.",
+    "Specified fail-closed OPE, evidence-class separation, unsupported-action fallback, and non-promotion requirements.",
+    "Added a documentation contract test protecting the failure statement and required limitations."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_offline_rl_limitations_doc.py tests/test_learning_dataset_adequacy_doc.py -q --basetemp .pytest-sl12-18-final2: 2 passed",
+    "ruff": "python -m ruff check tests/test_offline_rl_limitations_doc.py: passed",
+    "mypy": "python -m mypy tests/test_offline_rl_limitations_doc.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "docs/research/offline-rl-limitations-v1.md": "e4fa009ad6030e75d43c03d15f03c42440d2d1035c62c29b00fe665a031fbbcd",
+    "tests/test_offline_rl_limitations_doc.py": "e228c615c6bd0157f4f4dbfb1cf0785009d0fa41c5419433cfa47eab523dd7ed"
+  },
+  "acceptance": "The counterfactual-identifiability limitation and required evidence treatment are explicitly documented and protected by a contract test. No profitability or arbitrary-action outcome claim is made."
+}
