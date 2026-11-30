@@ -2,17 +2,18 @@
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "PA-18-11",
   "assessment": "PARTIAL",
-  "commit": "7978fc34",
+  "commit": "2d2c898d",
   "delivered": [
     "PaperOperationalPlan binds the exact session ID and ForwardRunConfig digest to strategy digest, capital-source evidence, allocated capital, loss ceilings, freeze/session times, and emergency runbook/actions.",
     "Exact-scope PAPER_SESSION_OPERATIONS Ed25519 human approval and fresh-through-session capital evidence are mandatory for LIVE_PAPER in ForwardSessionRunner.",
     "ForwardSessionRunner persists authorization proof in preflight evidence, requires revalidation on restart, and applies an expiry-bound process-local latch before new TRADE decisions and paper entry orders. Monitoring/ingestion and position-close decisions remain possible without new-entry authorization.",
     "Legacy paper-intraday live mode requires an exact-scope signed plan before ledger creation or quote polling, binds the session/config/strategy/universe/data permission/cohort, revalidates at market open, and applies the signed capital, per-trade/daily/drawdown caps.",
     "Legacy paper-intraday stops new entries at the approved session end while continuing to manage open positions. CLI exposes plan, approval database, and trusted Ed25519 actor-key inputs.",
+    "Prospective options_forward.record_intent requires a signed exact-scope plan per intent, stores the authorization proof with the frozen intent, reserves maximum per-trade risk across overlapping intents from the same paper capital source, and rejects observed option debit above the approved cap.",
     "The authorization remains separate from strategy validation scores and cannot emit or enable physical broker orders."
   ],
   "remaining": [
-    "Wire the gate into options paper entry points.",
+    "Wire authorization into the separate derivatives-subledger package/fill API and any other option admission paths.",
     "Independently retrieve and authenticate capital-source evidence and emergency runbook content.",
     "Execute and drill emergency procedures; the system records the reviewed sequence but does not run all actions automatically.",
     "Provision and operate deployed trusted-human identity, key rotation, and revocation."
@@ -21,13 +22,13 @@
     "Paper-only authorization contract; it cannot authorize or emit physical broker orders."
   ],
   "verification": {
-    "pytest": "python -m pytest tests/test_phase5_intraday_runner.py tests/test_phase5_intraday_paper.py -q: 40 passed in 373.48s.",
-    "targeted_pytest": "Operational authorization fail-closed, loss-latch, and exit-after-entry-halt regressions are included in the 40 passing cases.",
-    "ruff": "Ruff check on operational authorization, legacy paper engine/runner, CLI, and tests: passed.",
-    "mypy": "Mypy on operational authorization and legacy paper engine/runner: passed (3 source files).",
+    "pytest": "python -m pytest tests/test_phase5_intraday_runner.py tests/test_phase5_intraday_paper.py -q: 40 passed; python -m pytest tests/test_paper_options_forward.py tests/test_paper_options_runner.py -q: 17 passed.",
+    "targeted_pytest": "Authorization fail-closed, per-trade premium cap, overlapping risk reservation/daily-limit, loss-latch, and exit-after-entry-halt regressions pass.",
+    "ruff": "Ruff check on operational authorization, legacy paper engine/runner, CLI, option forward ledger, and tests: passed.",
+    "mypy": "Mypy on operational authorization, legacy paper engine/runner, and option forward ledger: passed.",
     "cli": "PYTHONPATH=src python -m financial_brain.cli paper-intraday --help exposes all three operational authorization inputs.",
     "capability_ownership": "40 capability contracts and 739 modules verified.",
-    "source_inventory": "994 Python files inventoried; current; generated source hash c23a3c88404c3757ad811e93ffd8776ab4160885b2b9abefaa1e7fbaf5ceb00a.",
+    "source_inventory": "994 Python files inventoried; current; generated source hash d8361d247327cb8147804f2a3e084c920cc4e689797678b78a9b7349422ca48a.",
     "dependency_graph": "Forward-engine dependency graph regenerated and verified.",
     "completion_gate": "Strict completion gate reports 0/203 COMPLETE items have evidence gaps.",
     "diff_check": "git diff --check: passed."
@@ -37,18 +38,20 @@
     "src/financial_brain/paper/intraday.py": "6a2bdeb0e0e3edafebde720e147f169f134a4f7787996cc7f397720a35f57f6d",
     "src/financial_brain/paper/intraday_runner.py": "1dbcad1ff3dcb01572996a9fcb98ef9900e637193d2ef1315da53fbd46a83055",
     "src/financial_brain/cli.py": "e609b67ba4b42bcb55e84e9839fa1ffdd64972fceb67051fdaecffebb0c9aeae",
+    "src/financial_brain/paper/options_forward.py": "8569641a864f6b4053b24fa5257b636366014d530ed11355f4aad7440bcf2f29",
     "src/financial_brain/forward_edge/approvals.py": "9be7e63297662e6b6b71ec29df964e93509c30a4bbcbaca57cb0674083f09fdb",
     "src/financial_brain/forward_edge/session_runner.py": "7cd2c373b13b614c1a78c6cc3a395c640beb52f5d44b5e07a4b87efba6e2423d",
     "tests/test_operational_authorization.py": "541ecd15e355cbd8e3782ea7b5ea63ddfe68848de42393aec21e428c6b65fdf2",
     "tests/test_forward_edge_session_runner.py": "7ff668062c542f9dff2646384dacbe49cac9a273cd0fcb14987ec067f8011bb6",
     "tests/test_phase5_intraday_runner.py": "c7f7e716e8248af143286d734e7fa6055e8d674100ab01509a6fd4a14f2e0b7b",
     "tests/test_phase5_intraday_paper.py": "c4b6a178695e78a44ac1c231f4b592adfade119883004e48d1603de314a0c98c",
-    "scripts/capability_ownership.py": "bb2daa46ff5cca2b54ec6f6b2556847f59bda3df6ff8f127416b876c99683bc3",
-    "docs/edge-program/paper-operational-authorization-contract.md": "722d1c46f4fcae07aef1bb62a431843a1ae08c12b248546bf3f651fd7bd98352",
-    "docs/edge-program/capability-ownership.v1.json": "b4e5522cf92084e90d7de7340c439a7336a1da2983a891d6c0efc251abbc95a7",
-    "docs/edge-program/source-inventory.v2.json": "eca2363cc63d335c8b3fc70503e91888b737da6ef1ff2b597f212461947d3d5a",
-    "docs/edge-program/forward-engine-dependency-graph.v1.json": "446585198dfd63cd54620ea48cbc6b370a162ff1956c115b66b9f809409f1a97",
+    "tests/test_paper_options_forward.py": "4128f1a3f988b0f5c6389a0d68b403a8621c83b5cec97db7833e6e6573fd2a6a",
+    "scripts/capability_ownership.py": "20105bc3a9559dff3a7dc4e23d879e14f43c308f7882c5ea791184c3674b505a",
+    "docs/edge-program/paper-operational-authorization-contract.md": "5cfcb5e438cfe6303297f573e61b1ca1becd7b9a215a8cdc84ac5b8891ed46c5",
+    "docs/edge-program/capability-ownership.v1.json": "9b566162b9913de6f64b6371f484578ee54b335f9b334787abd094007622ad56",
+    "docs/edge-program/source-inventory.v2.json": "4b1a4a97c1bc0326cd7bdcd96c1c8680df6e0743414d9f204e5fac20d81f7b7a",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "7865a606d1eac7c532af3f19a58891b265926e7224264e74eb9cb107b1083200",
     "docs/edge-program/data-permission-operations.md": "a1030b1556df91eb46dd8e2e47044e63e7b1567a18945d02fe0b9b9d7b053190"
   },
-  "acceptance": "Forward LIVE_PAPER and legacy Kite intraday paper sessions require signed operations approval bound to the exact session and configuration. Both paths fail closed before entry without approval; forward sessions persist proof and revalidate on restart, while legacy mode revalidates at market open and applies approved capital/loss limits. Checklist remains partial because options paths, independent source/runbook authentication, complete emergency action execution/drills, and deployed identity lifecycle remain."
+  "acceptance": "Forward LIVE_PAPER, legacy Kite intraday paper, and prospective options_forward intents require signed operations approval bound to their exact session and configuration. Covered paths fail closed before new entries without approval; options reserve session risk and reject entry debit above approved limits. Checklist remains partial because separate derivatives-subledger admission paths, independent source/runbook authentication, complete emergency action execution/drills, and deployed identity lifecycle remain."
 }
