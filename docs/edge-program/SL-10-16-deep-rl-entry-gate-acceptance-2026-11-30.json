@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-10-16",
+  "assessment": "PARTIAL",
+  "feature_commit": "6cae798e7ab14254fb390d3bf9696708401d6d73",
+  "delivered": [
+    "Added a fail-closed gate that requires prospective evidence from a supervised or simple policy, positive matched after-cost lower bound, at least 100 effective observations, and 60 independent sessions by default.",
+    "Historical replay and local paper alone are rejected; decision binds baseline registry, matched comparison, and outcome evidence hashes.",
+    "Allowed status permits research proposal only and grants no protected-trial, promotion, or execution authority."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_deep_rl_gate.py",
+    "result": "4 passed in 2.86s",
+    "ruff": "python -m ruff check src/financial_brain/learning/deep_rl_gate.py tests/test_deep_rl_gate.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/deep_rl_gate.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests cover prospective entry, replay/local-paper denial, negative after-cost advantage, independent sample thresholds, and invalid threshold configuration."
+  },
+  "file_sha256": {
+    "src/financial_brain/learning/deep_rl_gate.py": "5ba09e1c8543ed7f50dbb8638e17abfbcd6adc9c44f7f5c2d6ab3e22dbe35a8b",
+    "tests/test_deep_rl_gate.py": "af194f9fbfce779415c285d3df6fdd4e6e93702fcd4ba7d43bccec140dc32c9f",
+    "docs/research/deep-rl-entry-gate-v1.md": "1ab485f93ea88e4a700f07c6f6996e75d13929f093440f3fac9f30b5a33bdd4d"
+  },
+  "remaining": [
+    "Verify decision hashes against protected paper/custody source receipts and require this gate in the deep-RL trainer/experiment authorization path."
+  ]
+}
