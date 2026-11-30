@@ -1,0 +1,38 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "PA-18-14",
+  "assessment": "PARTIAL",
+  "commit": "cec52346",
+  "delivered": [
+    "Paper champion state is stored in an immutable hash chain; the live-account release SHA-256 is pinned separately and cannot be changed by paper champion transitions.",
+    "Automatic rollback switches to SAFE_HOLD, disables entries and live execution, and requires identities for every active/unknown paper order. Active orders are staged for cancellation; unknown orders require reconciliation.",
+    "Per-order OMS resolution states and evidence digests persist across restart. Nonterminal states remain pending and block paper champion changes; only terminal OMS outcomes complete the staged rollback.",
+    "No broker cancellation is submitted by the governance store. Live release identity remains unchanged."
+  ],
+  "remaining": [
+    "Wire runtime drift/outage/accounting monitors to invoke rollback automatically.",
+    "Connect the durable paper OMS to dispatch staged cancellations and supply verified order-state evidence; caller-supplied hashes are not authenticated by this store."
+  ],
+  "scope_limitations": [
+    "This is a durable, fail-closed paper rollback state machine, not an automated production cancel service. Physical order routing remains disabled."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_forward_edge_champion_governance.py tests/test_oms.py -q --basetemp .pytest-rollback-final: 44 passed.",
+    "ruff": "python -m ruff check src/financial_brain/forward_edge/champion_governance.py tests/test_forward_edge_champion_governance.py scripts/capability_ownership.py: passed.",
+    "mypy": "python -m mypy src/financial_brain/forward_edge/champion_governance.py: passed.",
+    "capability_ownership": "39 capability contracts and 738 modules verified.",
+    "source_inventory": "993 Python files inventoried; current.",
+    "dependency_graph": "Forward-engine dependency graph check passed.",
+    "diff_check": "git diff --check: passed."
+  },
+  "files_sha256": {
+    "src/financial_brain/forward_edge/champion_governance.py": "657f42259d3b49947ca47d66eb5748fcff67705fdf5ff4a44de0042f6397f2c3",
+    "tests/test_forward_edge_champion_governance.py": "05ade06e1179059e049821bab85ab9afc02ce8516f572cf27b4c5a6e9236fc94",
+    "scripts/capability_ownership.py": "aea487467daa4b0157b0466dfe9734db8232b88cd7361950dfe7e8b6b85667ea",
+    "docs/edge-program/rollback-safe-hold-contract.md": "0368551110eac2270df9c6d15f0eed76154f159dea032a3d409fd721c44f99a3",
+    "docs/edge-program/capability-ownership.v1.json": "e50f4abbc413b8069c88d63f2f713b0ccbee5288e53cb8c32921bf8fbeb9dea8",
+    "docs/edge-program/source-inventory.v2.json": "0198b22c1c56f5c3886c4c01a1a9ce3d8ad99ffcfdf6b16afbb8306f4bc902b1",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "ea22adb3aa8490523e090101dac7d2edcf932dda597f8ad4fc834e6eed9c16b5"
+  },
+  "acceptance": "The software now stages reversible paper-only rollback, records order cancellation/reconciliation state, keeps new entries disabled until the paper OMS reports terminal outcomes, and cannot silently mutate the independently pinned live-account release. Runtime monitor/OMS automation remains incomplete."
+}

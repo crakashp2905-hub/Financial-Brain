@@ -13339,12 +13339,28 @@
     {
       "id": "PA-18-14",
       "text": "Implement staged rollback and transaction-cancel safety; changing a paper strategy cannot silently mutate a live-account release.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "Immutable paper-only champion transitions preserve a separate live-release SHA-256 pin. Rollback enters SAFE_HOLD, records paper-order cancellation/reconciliation state, and blocks champion changes until OMS states are terminal.",
+        "Acceptance artifact: docs/edge-program/PA-18-14-staged-rollback-acceptance-2026-11-30.json (SHA-256 e1dd73608b70718280c61df23500fa67f31086b10abf1e7a5763f21447f64b74)."
+      ],
+      "blocker": "Runtime monitors are not wired to invoke the rollback automatically, and the governance store does not dispatch staged cancellations or authenticate caller-supplied OMS resolution digests.",
+      "last_audited_at_utc": "2026-11-30T15:45:50Z",
+      "commit": "cec52346",
+      "test_evidence": [
+        "python -m pytest tests/test_forward_edge_champion_governance.py tests/test_oms.py -q --basetemp .pytest-rollback-final: 44 passed.",
+        "Ruff and mypy passed for modified governance code.",
+        "Capability ownership, source inventory, dependency graph, and diff checks passed."
+      ],
+      "test_result": "Safe-hold and per-order cancellation-resolution state persist across restart; missing, unknown, or nonterminal orders continue to block strategy changes. Runtime monitor dispatch and authenticated OMS evidence remain incomplete.",
+      "artifact_hash": "e1dd73608b70718280c61df23500fa67f31086b10abf1e7a5763f21447f64b74",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-18-14-staged-rollback-acceptance-2026-11-30.json",
+          "sha256": "e1dd73608b70718280c61df23500fa67f31086b10abf1e7a5763f21447f64b74"
+        }
+      ]
     },
     {
       "id": "PA-18-15",
@@ -26022,7 +26038,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T15:33:18Z",
+    "as_of_utc": "2026-11-30T15:45:50Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -26729,6 +26745,7 @@
       "PA-18-07",
       "PA-18-08",
       "PA-18-09",
+      "PA-18-14",
       "PA-18-15",
       "PA-18-16",
       "SL-00-01",
@@ -27226,13 +27243,13 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1201,
+    "audited_count": 1202,
     "status_counts": {
       "COMPLETE": 202,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 988,
-      "UNASSESSED": 177
+      "PARTIAL": 989,
+      "UNASSESSED": 176
     },
     "verified_complete_count": 202,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27471,15 +27488,16 @@
       "tests/test_learning_iql.py",
       "tests/test_constrained_mdp.py",
       "docs/edge-program/PA-18-16-production-launch-gate-acceptance-2026-11-30.json",
-      "docs/edge-program/PA-18-15-public-claim-labels-acceptance-2026-11-30.json"
+      "docs/edge-program/PA-18-15-public-claim-labels-acceptance-2026-11-30.json",
+      "docs/edge-program/PA-18-14-staged-rollback-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1201 of 1378 items assessed; 202 COMPLETE, 988 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 177 UNASSESSED."
+    "evidence_update": "Current snapshot: 1202 of 1378 items assessed; 202 COMPLETE, 989 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 176 UNASSESSED."
   },
   "counts_by_status": {
     "COMPLETE": 202,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 988,
-    "UNASSESSED": 177
+    "PARTIAL": 989,
+    "UNASSESSED": 176
   }
 }
