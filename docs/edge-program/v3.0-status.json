@@ -19730,13 +19730,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Existing portfolio/evaluation modules report some regime/liquidity/risk dimensions; no learned-policy regime/sector/capital performance report exists."
+        "src/financial_brain/learning/offline_rl_slices.py aggregates typed outcomes by volatility regime, direction, sector, liquidity and capital bucket; missing outcomes and UNKNOWN classifications stay explicit.",
+        "tests/test_offline_rl_slices.py: 3 passed, covering all five dimensions, failures, category completeness, unique observations and finite utilities.",
+        "docs/research/offline-rl-performance-slices-v1.md documents descriptive scope and inferential/data limits.",
+        "docs/edge-program/SL-13-13-offline-rl-performance-slices-acceptance-2026-11-30.json records partial acceptance and integration gaps."
       ],
-      "blocker": "No learned trading policy results.",
-      "last_audited_at_utc": "2026-11-24T23:05:00Z",
-      "commit": "PENDING",
+      "blocker": "No learned-policy result feed or point-in-time classification source is wired; minimum-support, inferential and cost-reconciliation controls remain absent.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "47595559dc223c2fff92e8822b611625c3f2ecaa",
       "test_evidence": [
-        "Learning Bellman/support mathematical contract tests only; no market-data or profitability evidence."
+        "python -m pytest tests/test_offline_rl_slices.py -q --basetemp .pytest-sl13-13: 3 passed.",
+        "python -m ruff check src/financial_brain/learning/offline_rl_slices.py tests/test_offline_rl_slices.py: passed.",
+        "python -m mypy src/financial_brain/learning/offline_rl_slices.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "a9cd9ae4fcea10e4158bc1eb67b5689d9cc4c407b8b7410c9632933d25104052",
+      "acceptance_artifacts": [
+        {
+          "sha256": "a9cd9ae4fcea10e4158bc1eb67b5689d9cc4c407b8b7410c9632933d25104052",
+          "path": "docs/edge-program/SL-13-13-offline-rl-performance-slices-acceptance-2026-11-30.json"
+        }
       ]
     },
     {
