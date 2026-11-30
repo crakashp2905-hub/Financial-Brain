@@ -17058,12 +17058,30 @@
     {
       "id": "SL-08-07",
       "text": "Implement algebraic and semantic canonicalization so duplicate strategies share trial identity even if expressions differ syntactically.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "Semantic identity is structurally derived from reachable strategy behavior; presentation labels and aliases do not fork equivalent trials.",
+        "Tests confirm alpha-renaming/order normalization, threshold/source sensitivity, dead-code removal, lag algebra and cycle rejection.",
+        "Acceptance artifact: docs/edge-program/SL-08-07-semantic-trial-identity-acceptance-2026-11-30.json"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T00:25:03Z",
+      "commit": "46801b30b969e3716abc702dafebdd3259fcde59",
+      "test_evidence": [
+        "python -m pytest tests/test_strategy_identity.py tests/test_strategy_grammar.py -q: 10 passed.",
+        "python -m ruff check src/financial_brain/research/strategy_identity.py tests/test_strategy_identity.py: passed",
+        "python -m mypy src/financial_brain/research/strategy_identity.py: passed",
+        "git diff --check: passed"
+      ],
+      "test_result": "Syntactically renamed/reordered equivalent strategy graphs share a semantic trial hash; behavioral differences produce different hashes.",
+      "artifact_hash": "6acfe302c1b6fc3fef3ca3e6ae5104987f2541b9bf4a6c3550a4c99e86602067",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-08-07-semantic-trial-identity-acceptance-2026-11-30.json",
+          "sha256": "6acfe302c1b6fc3fef3ca3e6ae5104987f2541b9bf4a6c3550a4c99e86602067"
+        }
+      ]
     },
     {
       "id": "SL-08-08",
@@ -24264,7 +24282,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T00:16:46Z",
+    "as_of_utc": "2026-11-30T00:25:03Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25122,6 +25140,7 @@
       "SL-08-04",
       "SL-08-05",
       "SL-08-06",
+      "SL-08-07",
       "SL-10-01",
       "SL-10-02",
       "SL-10-03",
@@ -25435,15 +25454,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1168,
+    "audited_count": 1169,
     "status_counts": {
-      "COMPLETE": 136,
+      "COMPLETE": 137,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 1021,
-      "UNASSESSED": 210
+      "UNASSESSED": 209
     },
-    "verified_complete_count": 136,
+    "verified_complete_count": 137,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -25598,13 +25617,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-08-06 now applies declarative point-in-time, explicit join, pivot and calendar-coverage constraints inside the strategy interpreter. SL-08-04/05 acceptance records refreshed for the shared evaluator changes."
+    "evidence_update": "SL-08-07 adds behavior-derived trial identity that canonicalizes equivalent transform graphs and prevents presentation-only relabeling from splitting cloned candidates."
   },
   "counts_by_status": {
-    "COMPLETE": 136,
+    "COMPLETE": 137,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 1021,
-    "UNASSESSED": 210
+    "UNASSESSED": 209
   }
 }
