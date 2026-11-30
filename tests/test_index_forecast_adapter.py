@@ -223,6 +223,8 @@ def test_verified_forecast_routes_exact_option_through_canonical_paper_pipeline(
         assert len(decision_payload["forecast_payload_sha256"]) == 64
         assert decision_payload["forecast_model_sha256"] == MODEL_SHA
         assert decision_payload["index_portfolio_risk"]["allowed"] is True
+        assert decision_payload["index_portfolio_risk_evidence"]["evidence_sha256"] == \
+            decision_payload["index_portfolio_risk"]["evidence_sha256"]
         manifest_sources = runner.calls[1][1]["manifest"]["sources"]
         assert any(row["source_id"] == f"index-cross-asset-risk:{forecast_id}"
                    for row in manifest_sources)

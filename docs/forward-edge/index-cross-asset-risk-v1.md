@@ -33,10 +33,11 @@ constituents, sleeve coverage, or dimensions must not be encoded as zero; the po
 keys and unresolved-gross cap are intended to make such omissions visible and deny unsafe
 entries.
 
-The route adds the evidence digest to the canonical decision manifest's source list and the
-complete computed risk verdict to the immutable decision payload. A denied aggregate verdict
-is combined with the existing typed tail-risk verdict; it cannot turn another risk denial into
-an approval.
+The route adds the evidence digest to the canonical decision manifest's source list and both
+the full input vectors and computed risk verdict to the immutable decision payload. The raw
+inputs therefore remain available to reproduce the exposure calculation from the journal. A
+denied aggregate verdict is combined with the existing typed tail-risk verdict; it cannot turn
+another risk denial into an approval.
 
 ## Limitations
 

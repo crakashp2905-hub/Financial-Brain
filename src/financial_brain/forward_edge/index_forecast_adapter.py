@@ -235,6 +235,7 @@ def execute_index_forecast_candidate(
     }))
     signal_payload = dict(signal.signal_payload)
     signal_payload["index_portfolio_risk"] = exposure_verdict.as_dict()
+    signal_payload["index_portfolio_risk_evidence"] = dict(cross_evidence)
     signal = replace(signal, signal_payload=signal_payload)
     source_rows = manifest.get("sources")
     if not isinstance(source_rows, list):

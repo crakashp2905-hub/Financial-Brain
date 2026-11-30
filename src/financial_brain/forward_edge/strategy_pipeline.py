@@ -193,12 +193,16 @@ def execute_candidate(
         decision_payload["option_exit_policy_sha256"] = exit_policy.sha256
     cross_asset_risk = signal.signal_payload.get("index_portfolio_risk")
     if cross_asset_risk is not None:
+        cross_asset_evidence = signal.signal_payload.get("index_portfolio_risk_evidence")
         if (not isinstance(cross_asset_risk, dict) or
                 cross_asset_risk.get("schema") != "fb.index-portfolio-risk-verdict.v1" or
                 not isinstance(cross_asset_risk.get("policy_sha256"), str) or
-                not isinstance(cross_asset_risk.get("evidence_sha256"), str)):
+                not isinstance(cross_asset_risk.get("evidence_sha256"), str) or
+                not isinstance(cross_asset_evidence, dict) or
+                cross_asset_evidence.get("evidence_sha256") != cross_asset_risk.get("evidence_sha256")):
             raise StrategyPipelineError("index cross-asset risk evidence is malformed")
         decision_payload["index_portfolio_risk"] = cross_asset_risk
+        decision_payload["index_portfolio_risk_evidence"] = cross_asset_evidence
     forecast_fields = {"decision_at_utc", "predicted_return_fraction", "predicted_cost_fraction",
                        "forecast", "model_sha256", "cost_model_sha256"}
     if forecast_fields.issubset(manifest):
