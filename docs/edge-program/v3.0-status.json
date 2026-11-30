@@ -19283,13 +19283,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "No target-network/replay implementation or numerical-loss/checkpoint tests for offline RL; the execution-study QLearner is a separate order-scheduling experiment."
+        "src/financial_brain/learning/target_q.py implements chronological tabular target-Q updates, explicit support-limited Bellman targets, Huber loss, Polyak target updates, and config-bound hashed JSON checkpoints.",
+        "tests/test_target_q.py verifies terminal math, supported targets, bounded gradients, chronology, and checkpoint round trips/tampering.",
+        "docs/research/tabular-target-q-v1.md documents scope and missing market replay integration.",
+        "docs/edge-program/SL-12-15-target-q-replay-acceptance-2026-11-30.json records test evidence and remaining neural/market validation."
       ],
-      "blocker": "No maintainable offline RL learner package.",
-      "last_audited_at_utc": "2026-11-24T22:35:00Z",
-      "commit": "PENDING",
+      "blocker": "Neural target-network/optimizer integration and training on rights-eligible market replay cohorts have not been implemented or validated.",
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "3d22986ccbc48dcafa5d6e29ab70d0f257f9d09d",
       "test_evidence": [
-        "tests/test_learning_bellman.py: hand-derived two-step/three-step Bellman/FQI contracts; 6 passed. tests/test_learning_trajectory.py: 7 passed. Ruff and mypy passed for learning package."
+        "python -m pytest tests/test_target_q.py -q --basetemp .pytest-sl12-15: 5 passed.",
+        "python -m ruff check src/financial_brain/learning/target_q.py tests/test_target_q.py: passed.",
+        "python -m mypy src/financial_brain/learning/target_q.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "aff40e6e48139d0d05f4f6014b71ac9d0627fff8f0043613ec4b75a7ab98ca60",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-12-15-target-q-replay-acceptance-2026-11-30.json",
+          "sha256": "aff40e6e48139d0d05f4f6014b71ac9d0627fff8f0043613ec4b75a7ab98ca60"
+        }
       ]
     },
     {
