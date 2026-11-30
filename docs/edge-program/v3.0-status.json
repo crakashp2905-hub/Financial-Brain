@@ -1,7 +1,7 @@
 {
   "schema": "fb.financial_brain.unified_checklist_status.v1",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
-  "source_sha256": "72990da72f64fd1afa13d19b4dca59a2710248dee7bb4e0e3a11936636d85209",
+  "source_sha256": "d5188e6c9e8261d56ec967de2e15f9c030e880607eb70403bde1511beffb0a38",
   "download_source": "C:\\Users\\CR Ramesh\\Downloads\\Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "total_items": 1378,
   "items_by_prefix": {
@@ -19168,15 +19168,28 @@
       "id": "SL-12-11",
       "text": "Use chronological replay buffers and contiguous sequences; no uniform mixing that makes training test regimes indistinguishable.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "Forecasting includes chronological windows; no RL trajectory replay buffer or contiguous chronology preserving market/session regimes exists."
+        "src/financial_brain/learning/chronological_replay.py builds deterministic contiguous replay windows within complete EpisodeKey groups, validates chronology/state links, and binds hashes without shuffling.",
+        "tests/test_chronological_replay.py verifies contiguity, episode isolation, determinism, rights/maturity, terminal boundaries, and invalid configurations.",
+        "docs/research/chronological-replay-buffer-v1.md documents behavior and limits.",
+        "docs/edge-program/SL-12-11-chronological-replay-acceptance-2026-11-30.json records verified acceptance and its SHA-256."
       ],
-      "blocker": "Trajectory persistence and replay ordering absent.",
-      "last_audited_at_utc": "2026-11-24T22:35:00Z",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
       "commit": "PENDING",
       "test_evidence": [
-        "tests/test_learning_bellman.py: hand-derived two-step/three-step Bellman/FQI contracts; 6 passed. tests/test_learning_trajectory.py: 7 passed. Ruff and mypy passed for learning package."
+        "python -m pytest tests/test_chronological_replay.py -q --basetemp .pytest-sl12-11: 4 passed.",
+        "python -m ruff check src/financial_brain/learning/chronological_replay.py tests/test_chronological_replay.py: passed.",
+        "python -m mypy src/financial_brain/learning/chronological_replay.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "872181c65cae8f673ad79ed5e9395825b63729aa213270db2d64a867e43ffce7",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-12-11-chronological-replay-acceptance-2026-11-30.json",
+          "sha256": "872181c65cae8f673ad79ed5e9395825b63729aa213270db2d64a867e43ffce7"
+        }
       ]
     },
     {
@@ -26618,11 +26631,11 @@
     "status_counts": {
       "UNASSESSED": 180,
       "NOT_STARTED": 4,
-      "PARTIAL": 1006,
-      "COMPLETE": 181,
+      "PARTIAL": 1005,
+      "COMPLETE": 182,
       "EXTERNAL_BLOCKED": 7
     },
-    "verified_complete_count": 181,
+    "verified_complete_count": 182,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -26831,15 +26844,16 @@
       "docs/edge-program/SL-12-06-tabular-fqi-fqe-acceptance-2026-11-30.json",
       "docs/edge-program/SL-12-07-market-bellman-acceptance-2026-11-30.json",
       "docs/edge-program/SL-12-09-policy-action-comparison-acceptance-2026-11-30.json",
-      "docs/edge-program/SL-12-10-evaluation-channel-separation-acceptance-2026-11-30.json"
+      "docs/edge-program/SL-12-10-evaluation-channel-separation-acceptance-2026-11-30.json",
+      "docs/edge-program/SL-12-11-chronological-replay-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 181 COMPLETE, 1006 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-12-10 enforces distinct logged and simulator evaluation channels."
+    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 182 COMPLETE, 1005 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-12-11 adds chronologically ordered, contiguous, rights-gated replay windows with no shuffle."
   },
   "counts_by_status": {
     "UNASSESSED": 180,
     "NOT_STARTED": 4,
-    "PARTIAL": 1006,
-    "COMPLETE": 181,
+    "PARTIAL": 1005,
+    "COMPLETE": 182,
     "EXTERNAL_BLOCKED": 7
   }
 }

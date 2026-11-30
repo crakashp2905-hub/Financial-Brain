@@ -1908,7 +1908,7 @@ An item is DONE only with: `(1) source code or explicit documented decision, (2)
 - [x] **SL-12-08** Implement safe fallback to behavior policy or CASH when uncertainty or support tests fail.
 - [x] **SL-12-09** Compare offline learned policy with behavior cloning and old behavior, not with an irrelevant random-action agent.
 - [x] **SL-12-10** Keep deterministic evaluation on logged actions separate from simulator-based counterfactual rollouts.
-- [ ] **SL-12-11** Use chronological replay buffers and contiguous sequences; no uniform mixing that makes training test regimes indistinguishable.
+- [x] **SL-12-11** Use chronological replay buffers and contiguous sequences; no uniform mixing that makes training test regimes indistinguishable.
 - [ ] **SL-12-12** Split trajectories by decision time and correlated session/account event group; embargo overlapping forward rewards.
 - [ ] **SL-12-13** Track conservative policy improvement by entire monthly/session portfolio P&L, not only training loss convergence.
 - [ ] **SL-12-14** Add propensity-sensitive evaluation only for data with legitimate behavior policy logging.
