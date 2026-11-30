@@ -13314,22 +13314,22 @@
       "evidence": [
         "New signed operational authorization binds a frozen paper plan to capital-source identity/digest, hard loss caps, freeze/session windows and an emergency runbook/actions; the API accepts no strategy validation score and cannot emit broker orders.",
         "Focused operational-auth, signed-human-review and offline preflight suites passed (17 tests); Ruff/mypy and generated inventories passed.",
-        "Acceptance artifact: D:/Finance-Brain/.worktrees/v3-sl03-02-learning-state-machine-20261129/docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json (SHA-256 56bee572dde79b0f93efd63d7f2c8ba5f883dfd246c0d953054d91273f5e86b0)."
+        "Acceptance artifact: docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json (SHA-256 cf394a6d08e28e8b2592430464821cb6c9d40fd2031bcfed8290ee5684e5faed)."
       ],
       "blocker": "The gate is not enforced in every runner; capital/runbook content is not independently authenticated; emergency actions are recorded but not executed; deployed human identity/key lifecycle remains external.",
-      "last_audited_at_utc": "2026-11-30T16:15:02Z",
-      "commit": "pending package commit",
+      "last_audited_at_utc": "2026-11-30T16:16:21Z",
+      "commit": "89dc50ae",
       "test_evidence": [
         "python -m pytest tests/test_operational_authorization.py tests/test_forward_edge_human_review.py tests/test_broker_dry_run.py -q --basetemp .pytest-operational-authorization-final: 17 passed.",
         "Ruff and mypy passed on operational authorization and signed approval modules.",
         "Capability ownership (40 contracts, 739 modules), 994-file source inventory, dependency graph and diff checks passed."
       ],
       "test_result": "Exact-scope signed paper authorization succeeds only within a frozen and currently evidenced session; missing/changed approval, stale capital evidence, invalid loss hierarchy, incomplete emergency actions and receipt tampering are blocked. The authorization is not yet connected to every session runner.",
-      "artifact_hash": "56bee572dde79b0f93efd63d7f2c8ba5f883dfd246c0d953054d91273f5e86b0",
+      "artifact_hash": "cf394a6d08e28e8b2592430464821cb6c9d40fd2031bcfed8290ee5684e5faed",
       "acceptance_artifacts": [
         {
-          "path": "D:/Finance-Brain/.worktrees/v3-sl03-02-learning-state-machine-20261129/docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json",
-          "sha256": "56bee572dde79b0f93efd63d7f2c8ba5f883dfd246c0d953054d91273f5e86b0"
+          "path": "docs/edge-program/PA-18-11-operational-authorization-acceptance-2026-11-30.json",
+          "sha256": "cf394a6d08e28e8b2592430464821cb6c9d40fd2031bcfed8290ee5684e5faed"
         }
       ]
     },

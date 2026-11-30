@@ -2,7 +2,7 @@
   "schema": "fb.checklist.acceptance.v1",
   "checklist_item": "PA-18-11",
   "assessment": "PARTIAL",
-  "commit": "pending package commit",
+  "commit": "89dc50ae",
   "delivered": [
     "New PaperOperationalPlan binds a strategy digest to hashed capital-source evidence, available/allocated capital, per-trade/daily/drawdown loss limits, freeze/session times, and hashed emergency exit runbook/actions.",
     "A separate exact-scope PAPER_SESSION_OPERATIONS Ed25519 human approval is required; approval remains valid through the session and capital evidence is fresh through session end.",
