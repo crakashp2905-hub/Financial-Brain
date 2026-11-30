@@ -18037,13 +18037,27 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Versioned probability calibration and out-of-time scoring exist in forecasting/calibration.py and kernel/probability_calibration.py. RL baseline pipeline integration and per-window fitted calibration across all asset classes are absent."
+        "Added walk-forward Platt, isotonic, and temperature calibrators, each trained on prior validation outcomes that mature before the evaluation window.",
+        "Model identity, timestamps, ordered windows, low-sample fallbacks, and evidence hashes are enforced; evaluation outcomes do not fit the calibrator.",
+        "Calibration transforms are not yet integrated into model training/inference paths or evaluated across prospective asset classes.",
+        "Acceptance artifact: docs/edge-program/SL-10-04-walkforward-calibration-acceptance-2026-11-30.json"
       ],
-      "blocker": "No unified walk-forward baseline calibration artifact across RL tasks.",
-      "last_audited_at_utc": "2026-11-24T18:34:00Z",
-      "commit": "f86c6beb",
+      "blocker": "Integrate the calibrator into forecast pipelines and accumulate out-of-time per-asset evidence.",
+      "last_audited_at_utc": "2026-11-30T04:17:58Z",
+      "commit": "b498aae2ffb6af0cb51cb08bfb8c74b573bd3468",
       "test_evidence": [
-        "Source audit of forecasting nulls, walk-forward calibration, ensemble comparison, trade-admissibility and champion/trial governance; no baseline-wave integration test found."
+        "python -m pytest -q tests/test_walkforward_calibration.py: 6 passed in 8.52s",
+        "python -m ruff check src/financial_brain/forecasting/walkforward_calibration.py tests/test_walkforward_calibration.py: passed",
+        "python -m mypy src/financial_brain/forecasting/walkforward_calibration.py: passed",
+        "git diff --check: passed"
+      ],
+      "test_result": "Calibration methods use only prior matured validation outcomes and preserve raw scores when calibration support is inadequate.",
+      "artifact_hash": "e0c3edc392e64925b509e671bf80d8afaf53669eb05ae1d0344aba8dadd2ce4d",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-10-04-walkforward-calibration-acceptance-2026-11-30.json",
+          "sha256": "e0c3edc392e64925b509e671bf80d8afaf53669eb05ae1d0344aba8dadd2ce4d"
+        }
       ]
     },
     {
@@ -24895,7 +24909,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T04:13:48Z",
+    "as_of_utc": "2026-11-30T04:17:58Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -26303,7 +26317,7 @@
       "docs/edge-program/SL-09-04-family-search-budget-acceptance-2026-11-30.json",
       "docs/research/strategy-family-search-budget-v1.md"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 162 COMPLETE, 1025 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-10-03 adds bounded chronological tree tuning; shared model-comparison workflow remains open."
+    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 162 COMPLETE, 1025 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-10-04 adds walk-forward probability calibrators; forecast pipeline integration remains open."
   },
   "counts_by_status": {
     "COMPLETE": 162,
