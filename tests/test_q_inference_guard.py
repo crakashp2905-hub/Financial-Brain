@@ -17,7 +17,7 @@ def config(**changes):
         "observed_quote_regimes": frozenset({"NORMAL", "WIDE"}),
         "maximum_training_leverage": 2.0,
         "absolute_maximum_leverage": 3.0,
-        "safe_fallback_action": "CASH",
+        "safe_fallback_action": "CASH", "maximum_q_uncertainty": 0.5,
     }
     values.update(changes)
     return QInferenceGuardConfig(**values)
@@ -37,6 +37,7 @@ def request(**changes):
         "quote_regime": "NORMAL", "feasible_actions": ("CASH", "LONG"),
         "action_support": (support("CASH"), support("LONG")),
         "q_values": {"CASH": 0.0, "LONG": 1.2},
+        "q_uncertainty": {"CASH": 0.1, "LONG": 0.2},
     }
     values.update(changes)
     return QInferenceRequest(**values)
@@ -92,3 +93,13 @@ def test_fallback_must_be_feasible_and_training_leverage_cap_is_bounded():
     else:
         raise AssertionError("training leverage must respect the absolute configured cap")
 
+
+
+def test_uncertain_q_values_fall_back_to_cash_without_disclosing_a_q_value():
+    result = guard_offline_q_inference(
+        request(q_uncertainty={"CASH": 0.1, "LONG": 0.6}), config=config(),
+    )
+    assert result.authorized is False
+    assert result.selected_action == "CASH"
+    assert result.q_value is None
+    assert "Q_UNCERTAINTY_ABOVE_LIMIT" in result.reason_codes

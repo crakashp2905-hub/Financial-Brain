@@ -25,6 +25,7 @@ class QInferenceGuardConfig:
     maximum_training_leverage: float
     absolute_maximum_leverage: float
     safe_fallback_action: str = "CASH"
+    maximum_q_uncertainty: float = 1.0
 
     def __post_init__(self) -> None:
         if not isinstance(self.training_manifest_sha256, str) or _SHA256.fullmatch(
@@ -45,6 +46,10 @@ class QInferenceGuardConfig:
             raise QInferenceGuardError("training leverage cannot exceed the absolute inference cap")
         if not isinstance(self.safe_fallback_action, str) or not self.safe_fallback_action.strip():
             raise QInferenceGuardError("safe fallback action is required")
+        if (isinstance(self.maximum_q_uncertainty, bool)
+                or not isinstance(self.maximum_q_uncertainty, (int, float))
+                or not math.isfinite(self.maximum_q_uncertainty) or self.maximum_q_uncertainty < 0):
+            raise QInferenceGuardError("maximum Q uncertainty must be finite and nonnegative")
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +61,7 @@ class QInferenceRequest:
     feasible_actions: tuple[str, ...]
     action_support: tuple[ActionSupportResult, ...]
     q_values: Mapping[str, float]
+    q_uncertainty: Mapping[str, float]
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +108,22 @@ def guard_offline_q_inference(
         raise QInferenceGuardError("unique decision-time feasible actions are required")
     if config.safe_fallback_action not in request.feasible_actions:
         raise QInferenceGuardError("safe fallback action must remain in feasible support")
+    if not isinstance(request.q_uncertainty, Mapping) or not request.q_uncertainty:
+        reasons.append("Q_UNCERTAINTY_MISSING")
+    elif (not isinstance(request.q_values, Mapping)
+          or set(request.q_uncertainty) != set(request.q_values)):
+        reasons.append("Q_UNCERTAINTY_SUPPORT_MISMATCH")
+    else:
+        for action, uncertainty in request.q_uncertainty.items():
+            if (not isinstance(action, str) or action not in request.feasible_actions
+                    or isinstance(uncertainty, bool)
+                    or not isinstance(uncertainty, (int, float))
+                    or not math.isfinite(uncertainty) or uncertainty < 0):
+                reasons.append("INVALID_Q_UNCERTAINTY")
+                break
+            if uncertainty > config.maximum_q_uncertainty:
+                reasons.append("Q_UNCERTAINTY_ABOVE_LIMIT")
+                break
     if not isinstance(request.q_values, Mapping) or not request.q_values:
         reasons.append("Q_VALUES_MISSING")
     else:
@@ -140,6 +162,11 @@ def guard_offline_q_inference(
         "instrument_type": request.instrument_type, "contract_id": request.contract_id,
         "leverage": request.leverage, "quote_regime": request.quote_regime,
         "feasible_actions": request.feasible_actions,
+        "q_uncertainty": {str(key): (float(value) if isinstance(value, (int, float))
+                                       and not isinstance(value, bool) and math.isfinite(value)
+                                       else repr(value))
+                          for key, value in request.q_uncertainty.items()}
+                         if isinstance(request.q_uncertainty, Mapping) else {},
         "q_values": {str(key): (float(value) if isinstance(value, (int, float))
                                   and not isinstance(value, bool) and math.isfinite(value)
                                   else repr(value))
