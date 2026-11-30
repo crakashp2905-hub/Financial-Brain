@@ -1,7 +1,7 @@
 {
   "schema": "fb.financial_brain.unified_checklist_status.v1",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
-  "source_sha256": "01bbdcd27b4cdc8ae0e4428b51e2ec1a3310f23214d586ee801416638ab1386f",
+  "source_sha256": "efbb7df25143d4b54de7b0f44bff790736a85e4d48195d28d68138eb2a8775a6",
   "download_source": "C:\\Users\\CR Ramesh\\Downloads\\Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "total_items": 1378,
   "items_by_prefix": {
@@ -19009,18 +19009,18 @@
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "a363c9aa",
+      "commit": "22e820b7",
       "test_evidence": [
         "python -m pytest tests/test_q_inference_guard.py -q --basetemp .pytest-sl12-05: 4 passed.",
         "python -m ruff check src/financial_brain/learning/q_inference_guard.py tests/test_q_inference_guard.py: passed.",
         "python -m mypy src/financial_brain/learning/q_inference_guard.py: passed.",
         "git diff --check: passed."
       ],
-      "artifact_hash": "2dce73db6bde416c3369119ac34667f5e1972f2fb5b0036f65b0159f54b3f220",
+      "artifact_hash": "0c04eb7db0aa9ba0ec10512e4ebfa0d1bd1b86e9fe24b5e0592e35503bcdc458",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-12-05-q-inference-guard-acceptance-2026-11-30.json",
-          "sha256": "2dce73db6bde416c3369119ac34667f5e1972f2fb5b0036f65b0159f54b3f220"
+          "sha256": "0c04eb7db0aa9ba0ec10512e4ebfa0d1bd1b86e9fe24b5e0592e35503bcdc458"
         }
       ]
     },
@@ -19058,15 +19058,27 @@
       "id": "SL-12-08",
       "text": "Implement safe fallback to behavior policy or CASH when uncertainty or support tests fail.",
       "source_checked": true,
-      "status": "PARTIAL",
+      "status": "COMPLETE",
       "evidence": [
-        "No uncertainty/support fallback to behavior policy or CASH is implemented."
+        "src/financial_brain/learning/q_inference_guard.py requires per-action uncertainty below a frozen threshold and uses a configured safe fallback for uncertainty or support failures.",
+        "docs/research/offline-q-inference-guard-v1.md documents the policy and limits.",
+        "docs/edge-program/SL-12-08-safe-fallback-acceptance-2026-11-30.json records verified acceptance and its SHA-256."
       ],
-      "blocker": "Policy selection and fallback absent.",
-      "last_audited_at_utc": "2026-11-24T22:35:00Z",
-      "commit": "PENDING",
+      "blocker": null,
+      "last_audited_at_utc": "2026-11-30T00:00:00Z",
+      "commit": "22e820b7",
       "test_evidence": [
-        "tests/test_learning_bellman.py: hand-derived two-step/three-step Bellman/FQI contracts; 6 passed. tests/test_learning_trajectory.py: 7 passed. Ruff and mypy passed for learning package."
+        "python -m pytest tests/test_q_inference_guard.py -q --basetemp .pytest-sl12-05: 5 passed.",
+        "python -m ruff check src/financial_brain/learning/q_inference_guard.py tests/test_q_inference_guard.py: passed.",
+        "python -m mypy src/financial_brain/learning/q_inference_guard.py: passed.",
+        "git diff --check: passed."
+      ],
+      "artifact_hash": "f0673c5b93f2dc8a883d2dbce6aadb88dad49634501f5ec8c2c19bfc7f2f750c",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-12-08-safe-fallback-acceptance-2026-11-30.json",
+          "sha256": "f0673c5b93f2dc8a883d2dbce6aadb88dad49634501f5ec8c2c19bfc7f2f750c"
+        }
       ]
     },
     {
@@ -26553,11 +26565,11 @@
     "status_counts": {
       "UNASSESSED": 180,
       "NOT_STARTED": 4,
-      "PARTIAL": 1011,
-      "COMPLETE": 176,
+      "PARTIAL": 1010,
+      "COMPLETE": 177,
       "EXTERNAL_BLOCKED": 7
     },
-    "verified_complete_count": 176,
+    "verified_complete_count": 177,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -26761,15 +26773,16 @@
       "docs/edge-program/SL-12-02-discrete-environment-acceptance-2026-11-30.json",
       "docs/edge-program/SL-12-03-behavior-cloning-validation-acceptance-2026-11-30.json",
       "docs/edge-program/SL-12-04-state-action-support-acceptance-2026-11-30.json",
-      "docs/edge-program/SL-12-05-q-inference-guard-acceptance-2026-11-30.json"
+      "docs/edge-program/SL-12-05-q-inference-guard-acceptance-2026-11-30.json",
+      "docs/edge-program/SL-12-08-safe-fallback-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 176 COMPLETE, 1011 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-12-05 blocks offline Q extrapolation outside contract, leverage, regime, and state/action support."
+    "evidence_update": "Current snapshot: 1198 of 1378 items audited; 177 COMPLETE, 1010 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 180 UNASSESSED. SL-12-08 safe fallback on uncertainty/support is implemented and tested."
   },
   "counts_by_status": {
     "UNASSESSED": 180,
     "NOT_STARTED": 4,
-    "PARTIAL": 1011,
-    "COMPLETE": 176,
+    "PARTIAL": 1010,
+    "COMPLETE": 177,
     "EXTERNAL_BLOCKED": 7
   }
 }

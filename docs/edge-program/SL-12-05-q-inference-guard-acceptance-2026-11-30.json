@@ -4,21 +4,21 @@
   "assessment": "COMPLETE",
   "delivered": [
     "Added a frozen-manifest Q inference gate that refuses unseen option contract IDs, leverage beyond observed/absolute limits, and unobserved quote regimes.",
-    "Requires feasible action support, finite Q values, and an in-distribution action support receipt for every candidate Q action.",
+    "Requires feasible action support, finite Q values, a per-action state-support receipt, and finite per-action uncertainty below a frozen maximum.",
     "Failure selects the configured feasible CASH fallback with reason codes and no Q value; no broker execution authority is granted.",
     "Documented data-representation and market-calibration limitations."
   ],
   "verification": {
-    "pytest": "python -m pytest tests/test_q_inference_guard.py -q --basetemp .pytest-sl12-05: 4 passed",
+    "pytest": "python -m pytest tests/test_q_inference_guard.py -q --basetemp .pytest-sl12-05: 5 passed",
     "ruff": "python -m ruff check src/financial_brain/learning/q_inference_guard.py tests/test_q_inference_guard.py: passed",
     "mypy": "python -m mypy src/financial_brain/learning/q_inference_guard.py: passed",
     "diff_check": "git diff --check: passed"
   },
   "files_sha256": {
-    "src/financial_brain/learning/q_inference_guard.py": "58aed0056cf51133959399ba167840591d274950a552004d90ff6d1f3451909e",
-    "tests/test_q_inference_guard.py": "7e1cacc820deee8d27a21e314454b18cd8a44114f423fe540bdb952f4fa79347",
-    "docs/research/offline-q-inference-guard-v1.md": "78fc85640fa7c7f14af7e4336d4ca43c459c80d202ec6ae7aa452c62a81cc3d3"
+    "src/financial_brain/learning/q_inference_guard.py": "a172767a521062eafcb06c96488fa896155edb313b47968c7d31ae4443b40396",
+    "tests/test_q_inference_guard.py": "f652f21f8e7931d2ac4d9bc3d53016193fbeed57e40b6c0d81bd23a66d25ba22",
+    "docs/research/offline-q-inference-guard-v1.md": "f39bbbd2aa98aa7a8d376bcd16201646f7799c4edbea55c1ee47dcee9f96c547"
   },
   "acceptance": "The specified offline Q extrapolation blocks are implemented and tested, including the safe fallback and explicit refusal states. Market-risk calibration is not claimed.",
-  "feature_commit": "a363c9aa"
+  "feature_commit": "22e820b7"
 }
