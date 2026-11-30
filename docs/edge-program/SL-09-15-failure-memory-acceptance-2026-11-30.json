@@ -1,0 +1,33 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-15",
+  "assessment": "PARTIAL",
+  "feature_commit": "dc846bb8e9535f4fc353556595b02cc648ac8a66",
+  "delivered": [
+    "Added an append-only SQLite failure memory with a tamper-evident hash chain, exact behavior-variant identity, mechanism identity, reason codes, result/source hashes, and evidence quality.",
+    "Priority adjustment is 1/(1+n) for direct failures of the exact same variant. New variants and changed mechanisms receive no family-wide penalty; summary-only records cannot penalize.",
+    "Imported all 128 Four-Node v1 rows with their discovery/validation metrics, choices, and explicit disclosure that the 2024+ TEST outcomes are contaminated and original NPZ arrays are absent.",
+    "Added an importer CLI and documented limits and usage. A real import of the committed grid accepted all 128 rows."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_failure_memory.py",
+    "result": "3 passed in 3.91s",
+    "ruff": "python -m ruff check src/financial_brain/research/failure_memory.py scripts/research/import_four_node_failures.py tests/test_failure_memory.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/failure_memory.py: passed",
+    "diff_check": "git diff --check: passed",
+    "historical_import": "python scripts/research/import_four_node_failures.py docs/strategies/four_node/results/grid.json <temporary database>: imported 128 exact failed variants; historical TEST metrics remain contaminated",
+    "coverage": "Tests cover exact-repeat decay, no penalty for novel mechanisms, reason retrieval, summary-only penalty exclusion, complete 128-row import and hash-chain validation."
+  },
+  "file_sha256": {
+    "src/financial_brain/research/failure_memory.py": "3d8a158f2b2833f700fa28f2973bd755b2c89c9d5f89402fe458612b0c6a2c9e",
+    "scripts/research/import_four_node_failures.py": "432641b0e577c32b05ef5136308ae4d47e2e74d097701de1ee671f302607f08f",
+    "tests/test_failure_memory.py": "18cc2f5d923a846aba13e1ebc5dd5609f64a8a56caf3465d85e87199e653d256",
+    "docs/research/failure-memory-v1.md": "5a77bbe61774ae2edff85d460bd98792b50ede42d5a17aa7ca0044582295a6c1"
+  },
+  "remaining": [
+    "The repository has only summary-level v2/v3 failure claims, without exact variant identities, parameter snapshots, or detailed result rows; these are not fabricated into repeat penalties.",
+    "Original v1 NPZ inputs are absent, so stored metrics cannot be independently replayed from this checkout.",
+    "No corpus of other intraday idea outcomes is available to seed the memory.",
+    "Failure-memory priority adjustment is not yet wired into the research-budget allocator; callers must supply exact variant identity and apply the adjustment."
+  ]
+}
