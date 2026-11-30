@@ -122,7 +122,7 @@ def _fixture(tmp_path, *, eligible: bool = True, observation_tier: str = "LIVE_O
 
 
 def _route(runner: _Runner, journal, forecast_id: str,
-           *, predicted_cost_fraction: str = "0.00125"):
+           *, predicted_cost_fraction: str = "0.00125", decision_id: str | None = None):
     decision_at = END + timedelta(seconds=7)
     spec = _spec()
     eligibility = StrategyEligibility(
@@ -130,14 +130,15 @@ def _route(runner: _Runner, journal, forecast_id: str,
         "c" * 64, "approved for paper only", spec.hash(),
     )
     risk_evidence = RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.01, 0.08)
+    decision_id = decision_id or f"index-option:{forecast_id}:{INSTRUMENT}"
     exit_policy = OptionExitPolicy(
-        position_id="decision-1", instrument_id=INSTRUMENT, underlying_index_id="NIFTY_50",
+        position_id=decision_id, instrument_id=INSTRUMENT, underlying_index_id="NIFTY_50",
         expiry=date(2026, 12, 31), quantity=25, lot_size=25, quantity_unit="OPTION_CONTRACTS",
         time_exit_at=datetime(2026, 11, 25, 15, 20, tzinfo=IST), max_quote_age_ms=1500,
         stop_bid=Decimal("70"), target_bid=Decimal("150"),
     )
     manifest: dict[str, Any] = {
-        "decision_id": "decision-1", "decision_at_utc": decision_at.isoformat(),
+        "decision_id": decision_id, "decision_at_utc": decision_at.isoformat(),
         "selections": [{"symbol": INSTRUMENT, "quantity": 25}],
         "sources": [{"source_id": f"index-forecast:{forecast_id}", "sha256": "PLACEHOLDER"}],
         "model_sha256": "6" * 64,
@@ -151,7 +152,7 @@ def _route(runner: _Runner, journal, forecast_id: str,
         "tail_risk_evidence_sha256": evaluate_risk_model_guard(risk_evidence).evidence_sha256,
     }
     signal = CandidateSignal(
-        "nifty-15m-options", "v1", INSTRUMENT, "BUY", 25, "decision-1",
+        "nifty-15m-options", "v1", INSTRUMENT, "BUY", 25, decision_id,
         decision_at.isoformat(), Decimal("101"),
         {"feature_ids": ["index.direction"], "feature_schema_sha256": "4" * 64,
          "forecast_id": forecast_id, "forecast_payload_sha256": "PLACEHOLDER",
@@ -221,6 +222,16 @@ def test_ineligible_or_nonmatching_forecast_never_reaches_oms(
     try:
         with pytest.raises(IndexForecastRouteError, match=message):
             _route(runner, journal, forecast_id)
+        assert runner.calls == []
+    finally:
+        journal.close()
+
+
+def test_forecast_refresh_rejects_nondeterministic_decision_id_before_pipeline(tmp_path):
+    journal, forecast_id, runner = _fixture(tmp_path)
+    try:
+        with pytest.raises(IndexForecastRouteError, match="deterministic forecast/contract decision ID"):
+            _route(runner, journal, forecast_id, decision_id="new-id-on-refresh")
         assert runner.calls == []
     finally:
         journal.close()

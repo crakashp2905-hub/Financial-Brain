@@ -141,6 +141,10 @@ def execute_index_forecast_candidate(
     if (quote["instrument_id"] != signal.symbol or quote["underlying_index_id"] != payload["index_id"]
             or signal.quantity_unit != "OPTION_CONTRACTS"):
         raise IndexForecastRouteError("candidate does not match the forecast's exact option contract")
+    expected_decision_id = f"index-option:{forecast_id}:{signal.symbol}"
+    if signal.decision_id != expected_decision_id:
+        raise IndexForecastRouteError(
+            "forecast refresh must reuse the deterministic forecast/contract decision ID")
     if (not isinstance(quote["exchange"], str) or not quote["exchange"].strip() or
             not isinstance(quote["source_id"], str) or not quote["source_id"].strip() or
             not isinstance(quote["symbol"], str) or not quote["symbol"].strip() or

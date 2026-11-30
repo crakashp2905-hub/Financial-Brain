@@ -10,6 +10,8 @@ The issue must carry an observed option snapshot with the complete effective con
 
 The candidate must bind the forecast ID, payload hash, model hash, and a canonical manifest source row. The option-return distribution is a separate input from directional class probabilities: the adapter requires its forecasted return less the exact forecast-journal cost estimate to be positive, with probability of exceeding cost above 0.5. Existing frozen strategy eligibility, risk-model guard, session cost model, canonical decision manifest, OMS execution, accounting, and fill evidence checks still apply.
 
+The route decision ID is deterministic: `index-option:{forecast_id}:{instrument_id}`. A refresh of the same issued forecast and contract must reuse this identity; a caller-supplied alternate ID is rejected before the strategy pipeline. This prevents duplicate submissions from replaying one forecast refresh. Later 15-minute issues have different forecast IDs and still require portfolio-level exposure limits to prevent unintended accumulation.
+
 If any gate fails, the adapter raises `IndexForecastRouteError` before calling the canonical strategy pipeline. It does not create an order or position on an unqualified signal.
 
 ## Use
