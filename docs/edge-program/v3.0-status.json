@@ -17172,12 +17172,31 @@
     {
       "id": "SL-08-11",
       "text": "Define event hypotheses against publication timestamp, not fiscal quarter label or later revised filing.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
+      "source_checked": true,
+      "status": "COMPLETE",
+      "evidence": [
+        "Event hypothesis clock is publication-only; period-end labels cannot drive event inclusion or age.",
+        "As-of selection requires both publication and availability before decision and preserves source/value hashes and visible revision lineage.",
+        "No clock is fabricated when source publication timestamps are absent; external exchange-clock coverage remains explicit.",
+        "Acceptance artifact: docs/edge-program/SL-08-11-publication-time-event-acceptance-2026-11-30.json"
+      ],
       "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "last_audited_at_utc": "2026-11-30T00:48:38Z",
+      "commit": "a15722ba70c9bb0464923c74988ab6df6248eecf",
+      "test_evidence": [
+        "python -m pytest tests/test_strategy_event_hypothesis.py -q: 5 passed.",
+        "python -m ruff check src/financial_brain/research/strategy_event_hypothesis.py tests/test_strategy_event_hypothesis.py: passed",
+        "python -m mypy src/financial_brain/research/strategy_event_hypothesis.py: passed",
+        "git diff --check: passed"
+      ],
+      "test_result": "Five tests verify publication-time selection, fiscal-label independence, revision timing, future/not-yet-available exclusion, invalid clocks and branched lineage rejection.",
+      "artifact_hash": "e330a2362db35e8cba2c004449552a9941fdcfc6b5b4869d90988957021f08b2",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-08-11-publication-time-event-acceptance-2026-11-30.json",
+          "sha256": "e330a2362db35e8cba2c004449552a9941fdcfc6b5b4869d90988957021f08b2"
+        }
+      ]
     },
     {
       "id": "SL-08-12",
@@ -24338,7 +24357,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T00:43:42Z",
+    "as_of_utc": "2026-11-30T00:48:38Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -25200,6 +25219,7 @@
       "SL-08-08",
       "SL-08-09",
       "SL-08-10",
+      "SL-08-11",
       "SL-10-01",
       "SL-10-02",
       "SL-10-03",
@@ -25513,15 +25533,15 @@
       "SL-26-19",
       "SL-26-20"
     ],
-    "audited_count": 1172,
+    "audited_count": 1173,
     "status_counts": {
-      "COMPLETE": 140,
+      "COMPLETE": 141,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
       "PARTIAL": 1021,
-      "UNASSESSED": 206
+      "UNASSESSED": 205
     },
-    "verified_complete_count": 140,
+    "verified_complete_count": 141,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
     "artifact_updates": [
       "docs/RUNBOOK-LIVE.md",
@@ -25676,13 +25696,13 @@
       "tests/test_source_inventory.py",
       "docs/edge-program/PA-18-07-physical-order-lock-acceptance-2026-11-27.json"
     ],
-    "evidence_update": "SL-08-10 adds outcome-free matched null suites and a local hash-chained register-before-outcome permit boundary keyed by semantic strategy identity."
+    "evidence_update": "SL-08-11 now defines event hypotheses and as-of version selection on sourced publication/availability clocks, retaining revisions without using fiscal-period labels as timestamps."
   },
   "counts_by_status": {
-    "COMPLETE": 140,
+    "COMPLETE": 141,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
     "PARTIAL": 1021,
-    "UNASSESSED": 206
+    "UNASSESSED": 205
   }
 }
