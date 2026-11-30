@@ -1,0 +1,59 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "PA-18-16",
+  "assessment": "COMPLETE",
+  "commit": "505850a0",
+  "delivered": [
+    "Added a production readiness evaluator for data-rights, compliance, liquidity, cash/positions, unresolved-order and forward-evidence gates. Missing, unknown, non-green, and unexpected gate states fail closed.",
+    "Derived all six gate states from the canonical v3 checklist, the external launch prerequisites, and the verified forward-evidence report. The generated readiness report records the gate inputs, blocked gates, reasons and digest.",
+    "Added capability ownership and regression coverage. Even when all six evidence gates are green, physical order routing remains disabled by build policy, so this evaluator cannot authorize launch."
+  ],
+  "remaining": [],
+  "scope_limitations": [
+    "The current evidence-derived result is RED; external rights/compliance evidence and forward validation remain unresolved. Completion means the software gate enforces the checklist requirement, not that those gates are satisfied or that production is approved."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_launch_gates.py tests/test_profit_readiness.py -q --basetemp .pytest-launch-gate: 17 passed.",
+    "ruff": "python -m ruff check src/financial_brain/forward_edge/release.py scripts/profit_readiness.py scripts/capability_ownership.py tests/test_launch_gates.py tests/test_profit_readiness.py: passed.",
+    "mypy": "python -m mypy src/financial_brain/forward_edge/release.py scripts/profit_readiness.py: passed.",
+    "launch_contract": "python scripts/validate_launch_gates.py --check: passed; fail-closed contract validated.",
+    "capability_inventory": "python scripts/capability_ownership.py --check: passed; 38 contracts and 738 modules.",
+    "source_inventory": "python scripts/source_inventory.py --output docs/edge-program/source-inventory.v2.json --check: passed; 993 Python files.",
+    "dependency_graph": "python scripts/forward_engine_graph.py --check: passed.",
+    "readiness_report": "python scripts/profit_readiness.py --check: passed; report overall RED and launch_permitted=false.",
+    "completion_evidence_gate": "python scripts/checklist_completion_gate.py: passed; 0/200 previously COMPLETE items had evidence gaps before this acceptance was added.",
+    "diff_check": "git diff --check: passed."
+  },
+  "observed_gate_state": {
+    "status": "RED",
+    "required_gate_states": {
+      "data_rights": "RED",
+      "compliance": "RED",
+      "liquidity": "RED",
+      "cash_positions": "AMBER",
+      "unresolved_orders": "RED",
+      "forward_evidence": "RED"
+    },
+    "blocked_gates": [
+      "data_rights",
+      "compliance",
+      "liquidity",
+      "cash_positions",
+      "unresolved_orders",
+      "forward_evidence",
+      "physical_order_policy"
+    ],
+    "launch_permitted": false
+  },
+  "files_sha256": {
+    "src/financial_brain/forward_edge/release.py": "4cf335c59f112ecff3b3de26d7a4050f2cf9c41e4a991a26cf58f93a55aa3df4",
+    "scripts/profit_readiness.py": "886281db1586db546a3768230627af9f50d2e2ba7f9eb2b8ebba8f07ecffaae8",
+    "scripts/capability_ownership.py": "e268a0d7e0bcf3763776fb59efee9316922d22593ae332c5ac28c0dad6fed19f",
+    "tests/test_launch_gates.py": "8abe13ea6c7a48aefc95e6162b7601eef742813bd9a115cf9ac69617f7caccf3",
+    "tests/test_profit_readiness.py": "5cdbe7b5ba9e47ce559e9e3463d17daedd9e18998a2a936128eb8b3f0df1c842",
+    "docs/edge-program/capability-ownership.v1.json": "874b49ae28087657f448dceceb3a5c3c23425e4e3aa881fb2a12b8388a337070",
+    "docs/edge-program/source-inventory.v2.json": "7f671c8926dcab41c64ee44ab08784aaa2d1e5268d47f909073d270a378485c3",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "8a4562877567b68926ae23d37b7ddf2e113d6c7891ffc81f878ea63a2189eee1"
+  },
+  "acceptance": "A source-derived production launch decision now fails closed for any red or unknown named gate and permanently remains non-authorizing while the current build disables physical order routing."
+}
