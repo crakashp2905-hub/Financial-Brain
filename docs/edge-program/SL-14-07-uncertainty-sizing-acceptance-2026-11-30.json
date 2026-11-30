@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-14-07",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added policy abstention using bootstrap net-return lower bound, minimum edge hurdle, and remaining risk budget.",
+    "Added fractional sizing capped by stress lower-bound loss per unit and a configured maximum allocation.",
+    "Tests cover partial sizing, abstention, zero-budget and favorable-stress paths, and invalid intervals/inputs."
+  ],
+  "remaining": [
+    "Bounds and costs are caller-supplied and not calibrated/authenticated; correlation, discrete lots, and allocator integration are absent.",
+    "No matched bootstrap/stress paper-trading study has been performed."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_uncertainty_sizing.py -q --basetemp .pytest-sl14-07: 7 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/uncertainty_sizing.py tests/test_uncertainty_sizing.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/uncertainty_sizing.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/uncertainty_sizing.py": "884a6677c3f789aff5dbf5dba5cd89ad1bbde0001b2873f8463a1a2ce433cdde",
+    "tests/test_uncertainty_sizing.py": "7562d794b2f78233e66ceefad8c9250d7ee44e591555cf69e118a57c468c1197",
+    "docs/research/uncertainty-aware-sizing-v1.md": "a21111801a14a17782471a01eb048c1d7ffe35469085ae7fca7d73b6ef67ac37"
+  },
+  "acceptance": "Uncertainty-aware abstention and stress-budgeted fractional sizing are implemented and tested; evidence generation and portfolio integration remain open."
+}
