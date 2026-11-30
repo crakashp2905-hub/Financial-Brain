@@ -20244,7 +20244,7 @@
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-11-30T00:00:00Z",
-      "commit": "PENDING",
+      "commit": "5178f7570eda5a885a8b81d867eb33fcfa61ea2c",
       "test_evidence": [
         "python -m pytest tests/test_risk_model_guard.py tests/test_forward_edge_strategy_pipeline.py -q: 25 passed.",
         "python -m pytest tests/test_forward_edge_session_runner.py -q --basetemp D:\\Finance-Brain\\.pytest-sl03-risk-full-20261130: 143 passed before the final solver-error parameter was added; the added runner integration case was then rerun independently: 6 passed.",
