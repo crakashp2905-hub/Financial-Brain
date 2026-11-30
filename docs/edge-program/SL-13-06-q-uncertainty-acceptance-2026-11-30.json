@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-06",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added deterministic episode-level bootstrap intervals for net Q estimates.",
+    "Intervals require explicit supported actions and minimum independent episode counts; insufficient sample yields no interval.",
+    "Capital eligibility requires reconciled-cost flags and a conservative lower bound above a predeclared threshold.",
+    "Output is research-only and never authorizes policy promotion or order sizing."
+  ],
+  "remaining": [
+    "The function does not authenticate cost reconciliation or episode independence.",
+    "No trainer/replay pipeline integration or prospective market Q cohort has been validated."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_q_uncertainty.py -q --basetemp .pytest-sl13-06: 4 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/q_uncertainty.py tests/test_q_uncertainty.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/q_uncertainty.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/q_uncertainty.py": "3073c1867400c4c3339d4086a23d828e04110520329f5dd20436b874f3af514f",
+    "tests/test_q_uncertainty.py": "f678f84e09a4f63119d93af41025576bb2179ee9b8ee10117c99e6843b186b0b",
+    "docs/research/q-episode-bootstrap-v1.md": "1200ac2596c1f0ff4fe290e4a5dcfc4ebf1fc991c424db9efb6e17a9a3db76da"
+  },
+  "acceptance": "Episode-bootstrap uncertainty and conservative eligibility contracts are implemented and tested. Authenticated market integration and independent prospective evidence remain outstanding."
+}
