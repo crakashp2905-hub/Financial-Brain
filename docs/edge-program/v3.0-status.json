@@ -23863,25 +23863,24 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "CostedPnl requires source-ledger, cost-schedule, market-snapshot and refusal-rule SHA-256 identities.",
-        "Comparison rejects per-session snapshot/refusal mismatches, unequal capital, incomplete challenger family, and inconsistent cohort cost/refusal contracts.",
-        "Report exposes and hashes the session-to-market-snapshot map and frozen cost/refusal identities.",
-        "docs/edge-program/SL-25-04-champion-challenger-parity-acceptance-2026-11-30.json (SHA-256 eecc9b567f0ad324215bb0554c13fb5e1e823eacbfc6471cf51e3d3efcb93614)",
-        "docs/research/champion-challenger-parity-v2.md documents data-custody limits."
+        "Each CostedPnl binds ledger, cost schedule, market snapshot and refusal-policy digests; cohort comparison requires strategy parity per session and common frozen cost/refusal contracts.",
+        "Report now also records position outcome state and mark digest; unresolved rows are preserved and make result status incomplete, never promotion eligible.",
+        "docs/edge-program/SL-25-04-champion-challenger-parity-acceptance-2026-11-30.json (SHA-256 bf61056be2d344e4a698eb9780b0503020d52968e2b9a4dfc363f79e12b68a82)",
+        "docs/research/champion-challenger-parity-v2.md documents hash-custody limitations."
       ],
       "blocker": "The comparator checks hash identity consistency but does not verify the hashes against trusted market/evaluator inputs; shared snapshot capture and refusal execution are not integrated with a trusted prospective runner.",
-      "last_audited_at_utc": "2026-11-30T19:16:49.686513Z",
-      "commit": "b6d7f9b0",
+      "last_audited_at_utc": "2026-11-30T19:25:21.224063Z",
+      "commit": "b53b6416",
       "test_evidence": [
-        "python -m pytest -q tests/test_forward_edge_champion_challenger.py tests/test_forward_edge_familywise.py: 11 passed, including parity rejection cases.",
+        "python -m pytest -q tests/test_forward_edge_champion_challenger.py tests/test_forward_edge_familywise.py: 15 passed.",
         "Ruff and mypy passed for comparator and focused tests."
       ],
-      "test_result": "Champion/challenger comparison now requires consistent input identities and exposes them in its evidence report. SL-25-04 remains PARTIAL pending trusted hash custody and runtime integration.",
-      "artifact_hash": "eecc9b567f0ad324215bb0554c13fb5e1e823eacbfc6471cf51e3d3efcb93614",
+      "test_result": "Input parity and outcome completeness are explicit and report-bound. SL-25-04 remains PARTIAL pending trusted market/evaluator hash custody and prospective runner integration.",
+      "artifact_hash": "bf61056be2d344e4a698eb9780b0503020d52968e2b9a4dfc363f79e12b68a82",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-25-04-champion-challenger-parity-acceptance-2026-11-30.json",
-          "sha256": "eecc9b567f0ad324215bb0554c13fb5e1e823eacbfc6471cf51e3d3efcb93614"
+          "sha256": "bf61056be2d344e4a698eb9780b0503020d52968e2b9a4dfc363f79e12b68a82"
         }
       ]
     },
@@ -23891,15 +23890,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Champion comparison pairs every expected session and requires complete challenger rows; it can represent zero-return cash days, but open-position marks/unresolved outcomes are not an explicit required state."
+        "Paired cohort report includes every expected date and per-strategy outcome state; CASH is explicit zero return, MARKED_OPEN requires mark evidence.",
+        "UNRESOLVED is explicit, carries no invented P&L, remains counted in total denominator, and forces an incomplete/non-promotion result; paired inference uses only resolved paired sessions.",
+        "docs/edge-program/SL-25-05-paired-cohort-outcome-accounting-acceptance-2026-11-30.json (SHA-256 157d721f3430bc68ee30a6826f3123e53b038ae06767d501155c143de041d83b)",
+        "docs/research/champion-challenger-parity-v2.md describes limits and diagnostic interpretation."
       ],
-      "blocker": "Cash and unresolved-position semantics are not mandatory fields in paired sessions.",
-      "last_audited_at_utc": "2026-11-24T19:15:26Z",
-      "commit": "5e649584",
+      "blocker": "Unresolved numeric returns are unknowable and correctly withheld; supplied mark/source hashes lack independent custody, and the complete paired accounting path is not yet integrated with prospective paper sessions.",
+      "last_audited_at_utc": "2026-11-30T19:25:21.224133Z",
+      "commit": "b53b6416",
       "test_evidence": [
-        "Champion/policy-governance verification: 35 passed across tests/test_learning_policy_registry.py, test_forward_edge_champion_governance.py, test_forward_edge_champion_challenger.py, test_forward_edge_registry.py, test_phase5_champion.py and test_trial_preservation_audit.py after adding repository root to pytest pythonpath; Ruff and mypy passed for the new registry."
+        "python -m pytest -q tests/test_forward_edge_champion_challenger.py tests/test_forward_edge_familywise.py: 15 passed, including cash, marked-open and unresolved cases.",
+        "Ruff and mypy passed for comparator and focused tests."
       ],
-      "test_result": "Policy registry/champion governance: 35 tests passed; Ruff and targeted mypy passed for the registry."
+      "test_result": "Cash sessions stay in paired returns; marked open positions carry mark digest; unresolved positions stay in report but block a complete conclusion and promotion. SL-25-05 remains PARTIAL pending trusted marks and prospective runner linkage.",
+      "artifact_hash": "157d721f3430bc68ee30a6826f3123e53b038ae06767d501155c143de041d83b",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-25-05-paired-cohort-outcome-accounting-acceptance-2026-11-30.json",
+          "sha256": "157d721f3430bc68ee30a6826f3123e53b038ae06767d501155c143de041d83b"
+        }
+      ]
     },
     {
       "id": "SL-25-06",

@@ -4,20 +4,23 @@
   "title": "Run challenger and champion on same eligible market snapshots with identical capital, costs and refusal rules.",
   "status": "PARTIAL",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-11-30T19:16:49.650411Z",
-  "verification_commit": "b6d7f9b0",
+  "verified_at_utc": "2026-11-30T19:25:21.183064Z",
+  "verification_commit": "b53b6416",
   "acceptance": [
     "Every strategy P&L record carries SHA-256 identities for its source ledger, cost schedule, market snapshot and refusal-rule configuration.",
     "For each session, champion and every challenger must share the same market snapshot digest and refusal-rule digest.",
     "The complete frozen challenger family must appear on every expected session; allocated capital must match per session.",
     "One cost-schedule digest and one refusal-rule digest must remain frozen across the comparison cohort.",
-    "Report output and report hash expose session-to-snapshot mapping plus cohort refusal-rule and cost-schedule identities."
+    "Report output and report hash expose session-to-snapshot mapping plus cohort refusal-rule and cost-schedule identities.",
+    "Each expected strategy/session explicitly records CLOSED, CASH, MARKED_OPEN, or UNRESOLVED position outcome.",
+    "Cash outcomes have zero P&L/cost and stay in the paired denominator; open positions require mark-source evidence.",
+    "Unresolved sessions remain in the denominator and report but carry no invented P&L, are excluded from paired inference, and force INCOMPLETE_UNRESOLVED_POSITIONS with promotion disabled."
   ],
   "verification": [
     {
       "command": "python -m pytest -q tests/test_forward_edge_champion_challenger.py tests/test_forward_edge_familywise.py",
       "exit_code": 0,
-      "result": "11 passed, including mismatched per-session market snapshot, cost schedule and refusal-rule rejection."
+      "result": "15 passed, including cash-day denominator, unresolved-position completeness, open-position mark evidence, and input-parity rejection."
     },
     {
       "command": "python -m ruff check src/financial_brain/forward_edge/champion_challenger.py tests/test_forward_edge_champion_challenger.py",
@@ -31,14 +34,14 @@
     }
   ],
   "source_sha256": {
-    "src/financial_brain/forward_edge/champion_challenger.py": "d6e1d1cec343c98e065c1592c3b8f540a17729e863bf222839b0679c7eb0919c",
-    "tests/test_forward_edge_champion_challenger.py": "3900d920db1be17a16dc4d93f62f8f23e1565c56f9b91c2ce16fdd4265c75733",
-    "docs/research/champion-challenger-parity-v2.md": "e8b9e5e84244aead6ee56dbea7ee3019bff5de7f8d168d25fac056326bed68a4"
+    "src/financial_brain/forward_edge/champion_challenger.py": "b3f17234116f0c92668443cf68d0e1b9df6591ffe0ca2f6c083a8ed1b99ba4b0",
+    "tests/test_forward_edge_champion_challenger.py": "fa16fd5c2f27539e196685a1289e917dff1f825076aab3e5de28960c524188ae",
+    "docs/research/champion-challenger-parity-v2.md": "1b4cf9eb8443f5ecfa504a98f6c77b4cd5092a8f6aeb577d3fd4724061ffcc3e"
   },
   "limitations": [
-    "Hashes prove identity consistency only; the comparison API does not verify their source custody or recompute them from actual market/evaluator inputs.",
-    "Shared eligible-snapshot production and refusal decisions are not yet wired to a trusted prospective runner.",
-    "The report is evidence for evaluation and never grants promotion authority."
+    "Hash identities are consistency checks only; trusted capture/custody from actual market and evaluator inputs remains unintegrated.",
+    "Unresolved rows are visibly retained and block complete-result status, but unknown numeric outcomes cannot be fabricated or included in net-return differences.",
+    "The report does not establish profitability, capacity, or promotion eligibility."
   ],
   "research_note": "docs/research/champion-challenger-parity-v2.md"
 }
