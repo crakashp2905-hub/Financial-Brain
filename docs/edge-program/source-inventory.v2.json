@@ -15506,7 +15506,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/capacity_optimizer.py",
-      "source_sha256": "a9557747f2e992ee518bbfc2e04b12217509b10c75e5a6d9951a6b152ab4152e",
+      "source_sha256": "8aaa763307c7f82ba3eed771b66336a63559cb027879250281f5ce3f24d16215",
       "test_paths": []
     },
     {

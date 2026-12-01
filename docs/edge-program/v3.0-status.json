@@ -23406,17 +23406,25 @@
       "evidence": [
         "`portfolio.capacity_optimizer.optimize_capacity` now maximizes expected INR P&L after caller-supplied variable fees, transaction taxes, positive-gain tax assumptions, fixed charges and financing, using integer whole-share lots and explicit gross-leverage, margin and cumulative settlement-date cash constraints.",
         "Every candidate input is bound to one as-of timestamp and a lowercase source hash. Four focused tests cover discrete lot selection and resource caps, fee/tax/financing arithmetic, fixed-charge rejection, uncovered settlement dates, malformed source identity and mismatched as-of clocks; Ruff and targeted mypy pass.",
-        "`docs/edge-program/discrete-capacity-optimizer-audit-2026-11-25.md` records scope and limitations. The module is paper/research-only and does not source fee/tax schedules or provide tax advice."
+        "`docs/edge-program/discrete-capacity-optimizer-audit-2026-11-25.md` records scope and limitations. The module is paper/research-only and does not source fee/tax schedules or provide tax advice.",
+        "Solver output is now independently audited for integer lots, active-order consistency, per-candidate bounds, cash/margin/leverage constraints and objective-to-net-P&L reconciliation; constraint inputs are included in the reproducibility digest.",
+        "Acceptance artifact: `docs/edge-program/SL-22-13-capacity-solver-integrity-acceptance-2026-12-01.json` (SHA-256 2e250bba13788b874e2c9c955fe8e36ce305f30b95ab0c216e93fb96d725d5cd)."
       ],
       "blocker": "No independently sourced current India fee/tax schedules, settlement calendars, margin/haircut inputs, or financing data are connected. Long-only equity lots only; derivative/short/currency/corporate-action cases and paper OMS integration and prospective validation remain absent.",
-      "last_audited_at_utc": "2026-11-25T01:50:40Z",
-      "commit": "67e700e8",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "python -m pytest tests/test_portfolio_capacity_optimizer.py tests/test_portfolio_scenario_optimizer.py tests/test_portfolio_allocator_benchmarks.py -q: 10 passed.",
+        "python -m pytest tests/test_portfolio_capacity_optimizer.py tests/test_portfolio_scenario_optimizer.py tests/test_portfolio_allocator_benchmarks.py -q --basetemp=.pytest-sl2213-integrity: 14 passed.",
         "python -m ruff check src/financial_brain/portfolio/capacity_optimizer.py tests/test_portfolio_capacity_optimizer.py: passed.",
         "python -m mypy src/financial_brain/portfolio/capacity_optimizer.py: no issues found."
       ],
-      "test_result": "The optimizer accounts for variable and fixed charges, transaction/gain taxes, financing, whole-share lots, gross leverage, margin and cumulative settlement cash in a discrete paper allocation; provider schedule sourcing, broader product support and lifecycle integration remain incomplete."
+      "test_result": "The optimizer independently rejects malformed/fractional solver results, infeasible rounded allocations and inconsistent net-P&L outputs; 14 focused optimizer tests pass. Provider schedule sourcing, broader product support and lifecycle integration remain incomplete.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-22-13-capacity-solver-integrity-acceptance-2026-12-01.json",
+          "sha256": "2e250bba13788b874e2c9c955fe8e36ce305f30b95ab0c216e93fb96d725d5cd"
+        }
+      ]
     },
     {
       "id": "SL-22-14",

@@ -4,8 +4,8 @@
   "as_of_utc": "2026-12-01T04:26:51Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "64d89989ae86be2aaa0585e3eec11b0f71519c19c876fa07c25e955efd6b07d0",
-  "status_ledger_sha256": "78af1339319fbd01bef809ed123941f4b29208febf2b9cc53ba29e7701b93b39",
-  "audit_export_sha256": "0670446016f5663b17940e618fced983138177e056b15544c6889251cf414f3d",
+  "status_ledger_sha256": "64b53900c9e47a95e3ccbb1aecdc720f23e7f3d885db778501fe5ba52d1a1dc8",
+  "audit_export_sha256": "847088f16384bf853b55460da673e610f2f2cc0c33e361b2372bd960b46f59d8",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 205,
@@ -2026,15 +2026,17 @@
             "path": "docs/edge-program/Financial_Brain_Unified_Master_Checklist_v3_0.md",
             "text": "Include taxes, whole shares, margin, settlement and leverage financing in capacity optimization."
           },
-          "commit": "67e700e8",
+          "commit": "PENDING",
           "blocker": "No independently sourced current India fee/tax schedules, settlement calendars, margin/haircut inputs, or financing data are connected. Long-only equity lots only; derivative/short/currency/corporate-action cases and paper OMS integration and prospective validation remain absent.",
           "evidence": [
             "`portfolio.capacity_optimizer.optimize_capacity` now maximizes expected INR P&L after caller-supplied variable fees, transaction taxes, positive-gain tax assumptions, fixed charges and financing, using integer whole-share lots and explicit gross-leverage, margin and cumulative settlement-date cash constraints.",
             "Every candidate input is bound to one as-of timestamp and a lowercase source hash. Four focused tests cover discrete lot selection and resource caps, fee/tax/financing arithmetic, fixed-charge rejection, uncovered settlement dates, malformed source identity and mismatched as-of clocks; Ruff and targeted mypy pass.",
-            "`docs/edge-program/discrete-capacity-optimizer-audit-2026-11-25.md` records scope and limitations. The module is paper/research-only and does not source fee/tax schedules or provide tax advice."
+            "`docs/edge-program/discrete-capacity-optimizer-audit-2026-11-25.md` records scope and limitations. The module is paper/research-only and does not source fee/tax schedules or provide tax advice.",
+            "Solver output is now independently audited for integer lots, active-order consistency, per-candidate bounds, cash/margin/leverage constraints and objective-to-net-P&L reconciliation; constraint inputs are included in the reproducibility digest.",
+            "Acceptance artifact: `docs/edge-program/SL-22-13-capacity-solver-integrity-acceptance-2026-12-01.json` (SHA-256 2e250bba13788b874e2c9c955fe8e36ce305f30b95ab0c216e93fb96d725d5cd)."
           ],
           "tests": [
-            "python -m pytest tests/test_portfolio_capacity_optimizer.py tests/test_portfolio_scenario_optimizer.py tests/test_portfolio_allocator_benchmarks.py -q: 10 passed.",
+            "python -m pytest tests/test_portfolio_capacity_optimizer.py tests/test_portfolio_scenario_optimizer.py tests/test_portfolio_allocator_benchmarks.py -q --basetemp=.pytest-sl2213-integrity: 14 passed.",
             "python -m ruff check src/financial_brain/portfolio/capacity_optimizer.py tests/test_portfolio_capacity_optimizer.py: passed.",
             "python -m mypy src/financial_brain/portfolio/capacity_optimizer.py: no issues found."
           ]
@@ -3728,5 +3730,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "e516c0b41c0f9f28e76fe730f4387b4843885f6c5ef11446f5015ea919ec6804"
+  "report_sha256": "846a29ee2886f4fb4d8d5f71798bb22b2c3e1e701dbb84813c32cea4b5d7fcb5"
 }

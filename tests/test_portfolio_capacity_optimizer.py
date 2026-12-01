@@ -1,7 +1,10 @@
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
+import financial_brain.portfolio.capacity_optimizer as capacity_optimizer
 from financial_brain.portfolio.capacity_optimizer import (
     CapacityCandidate,
     CapacityOptimizationError,
@@ -107,4 +110,33 @@ def test_as_of_mismatch_is_rejected():
             candidates=(_candidate("A", as_of=datetime(2026, 11, 24, tzinfo=timezone.utc)),),
             as_of=AS_OF, cash_available_by_settlement_date_inr={"2026-11-26": 1_000.0},
             margin_budget_inr=1_000.0, gross_leverage_limit_inr=1_000.0,
+        )
+
+
+def test_solver_solution_is_rejected_if_non_integral(monkeypatch):
+    monkeypatch.setattr(
+        capacity_optimizer,
+        "milp",
+        lambda **_: SimpleNamespace(success=True, status=0, x=np.array([0.5, 1.0]), fun=0.0, message="mock"),
+    )
+    with pytest.raises(CapacityOptimizationError, match="non-integral"):
+        optimize_capacity(
+            candidates=(_candidate("A"),), as_of=AS_OF,
+            cash_available_by_settlement_date_inr={"2026-11-26": 10_000.0},
+            margin_budget_inr=10_000.0, gross_leverage_limit_inr=10_000.0,
+        )
+
+
+def test_solver_solution_is_rejected_if_rounded_allocation_exceeds_cash(monkeypatch):
+    candidate = _candidate("A", maximum_lots=1)
+    monkeypatch.setattr(
+        capacity_optimizer,
+        "milp",
+        lambda **_: SimpleNamespace(success=True, status=0, x=np.array([1.0, 1.0]), fun=-80.0, message="mock"),
+    )
+    with pytest.raises(CapacityOptimizationError, match="over cash"):
+        optimize_capacity(
+            candidates=(candidate,), as_of=AS_OF,
+            cash_available_by_settlement_date_inr={"2026-11-26": 10.0},
+            margin_budget_inr=10_000.0, gross_leverage_limit_inr=10_000.0,
         )
