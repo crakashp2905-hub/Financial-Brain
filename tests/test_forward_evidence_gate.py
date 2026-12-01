@@ -73,6 +73,21 @@ def _complete_inputs():
     return plan, sessions, attribution, benchmark
 
 
+def _clear_profit_integrity_report():
+    control_names = (
+        "no_unclosed_economic_exposures", "cash_reconciled", "no_fabricated_closes",
+        "order_outcomes_known", "broker_permissions_valid",
+    )
+    report = {
+        "schema": "fb.profit-integrity-report.v1",
+        "checks": {name: True for name in control_names},
+        "counts": {name: 0 for name in control_names},
+        "source_sha256": {name: "e" * 64 for name in control_names},
+    }
+    report["report_sha256"] = _hash(report)
+    return report
+
+
 def test_gate_is_red_when_prospective_evidence_is_missing():
     report = evaluate_forward_evidence_gate(plan=None, sessions=[], attribution=None, benchmark=None)
     assert report["status"] == "RED"
@@ -85,11 +100,12 @@ def test_gate_green_review_required_only_for_exact_clean_frozen_window():
     inputs = _complete_inputs()
     report = evaluate_forward_evidence_gate(
         plan=inputs[0], sessions=inputs[1], attribution=inputs[2], benchmark=inputs[3],
-        unresolved_monetary_invariants=[])
+        unresolved_monetary_invariants=[], profit_integrity_report=_clear_profit_integrity_report())
     assert report["status"] == "GREEN_REVIEW_REQUIRED"
     assert report["release_blocked"] is False
     assert report["promotion_allowed"] is False
     assert report["trading_authorized"] is False
+    assert report["profit_claim_eligible"] is True
 
 
 def test_unresolved_monetary_invariant_blocks_even_positive_strategy_and_benchmark_metrics():
@@ -97,11 +113,13 @@ def test_unresolved_monetary_invariant_blocks_even_positive_strategy_and_benchma
     report = evaluate_forward_evidence_gate(
         plan=plan, sessions=sessions, attribution=attribution, benchmark=benchmark,
         unresolved_monetary_invariants=[{"incident_id": "cash-variance-1",
-                                         "invariant": "cash ledger reconciliation", "resolved": False}])
+                                         "invariant": "cash ledger reconciliation", "resolved": False}],
+        profit_integrity_report=_clear_profit_integrity_report())
     assert report["status"] == "RED"
     assert report["release_blocked"] is True
     assert report["checks"]["benchmark_superiority_observed"] is True
     assert report["checks"]["monetary_invariants_resolved"] is False
+    assert report["checks"]["profit_integrity_verified"] is True
     assert any("cash-variance-1" in issue for issue in report["issues"])
 
 
@@ -116,6 +134,24 @@ def test_missing_or_malformed_monetary_incident_register_fails_closed():
         unresolved_monetary_invariants=[{"incident_id": "unresolved-without-status",
                                          "invariant": "cash", "resolved": True}])
     assert malformed["checks"]["monetary_invariants_resolved"] is False
+
+
+def test_missing_or_failed_profit_integrity_report_blocks_profit_claim():
+    clear_report = _clear_profit_integrity_report()
+    missing = evaluate_forward_evidence_gate(
+        plan=None, sessions=[], attribution=None, benchmark=None,
+        unresolved_monetary_invariants=[], profit_integrity_report=None)
+    assert missing["checks"]["profit_integrity_verified"] is False
+    assert missing["profit_claim_eligible"] is False
+
+    failed_report = clear_report | {"checks": clear_report["checks"] | {"cash_reconciled": False}}
+    failed_report["report_sha256"] = _hash({key: value for key, value in failed_report.items()
+                                            if key != "report_sha256"})
+    failed = evaluate_forward_evidence_gate(
+        plan=None, sessions=[], attribution=None, benchmark=None,
+        unresolved_monetary_invariants=[], profit_integrity_report=failed_report)
+    assert failed["checks"]["profit_integrity_verified"] is False
+    assert any("cash_reconciled" in issue for issue in failed["issues"])
 
 
 def test_dirty_session_or_nonpositive_benchmark_lower_bound_keeps_gate_red():

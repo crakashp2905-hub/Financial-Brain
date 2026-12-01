@@ -23,6 +23,13 @@ class ForwardEvidenceGateError(ValueError):
 
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+_PROFIT_INTEGRITY_CHECKS = (
+    "no_unclosed_economic_exposures",
+    "cash_reconciled",
+    "no_fabricated_closes",
+    "order_outcomes_known",
+    "broker_permissions_valid",
+)
 
 
 def _digest(value: Any) -> str:
@@ -44,11 +51,46 @@ def _report_digest_valid(value: Any) -> bool:
         {key: item for key, item in value.items() if key != "report_sha256"})
 
 
+def _profit_integrity_report_valid(value: Any) -> tuple[bool, list[str]]:
+    """Check that every profit-integrity control is explicitly clear and source-linked.
+
+    This validates report structure and checksums, not the truth of caller-supplied source data.
+    """
+    if not isinstance(value, dict):
+        return False, ["profit integrity report is missing"]
+    issues: list[str] = []
+    checks, counts, source_hashes = (
+        value.get("checks"), value.get("counts"), value.get("source_sha256"))
+    if value.get("schema") != "fb.profit-integrity-report.v1":
+        issues.append("profit integrity report schema is invalid")
+    for label, mapping in (("checks", checks), ("incident counts", counts),
+                           ("source digests", source_hashes)):
+        if not isinstance(mapping, dict) or set(mapping) != set(_PROFIT_INTEGRITY_CHECKS):
+            issues.append(f"profit integrity report must contain every required {label}")
+    if isinstance(checks, dict) and set(checks) == set(_PROFIT_INTEGRITY_CHECKS):
+        failed = sorted(key for key, result in checks.items() if result is not True)
+        if failed:
+            issues.append(f"profit integrity controls failed or unverified: {failed}")
+    if isinstance(counts, dict) and set(counts) == set(_PROFIT_INTEGRITY_CHECKS):
+        invalid = sorted(key for key, count in counts.items() if type(count) is not int or count != 0)
+        if invalid:
+            issues.append(f"profit integrity incident counts are nonzero or invalid: {invalid}")
+    if isinstance(source_hashes, dict) and set(source_hashes) == set(_PROFIT_INTEGRITY_CHECKS):
+        invalid = sorted(key for key, digest in source_hashes.items()
+                         if _sha(digest, f"source_sha256.{key}") is None)
+        if invalid:
+            issues.append(f"profit integrity source digests are missing or invalid: {invalid}")
+    if not _report_digest_valid(value):
+        issues.append("profit integrity report checksum is missing or invalid")
+    return not issues, issues
+
+
 def evaluate_forward_evidence_gate(*, plan: dict[str, Any] | None,
                                    sessions: list[dict[str, Any]] | None,
                                    attribution: dict[str, Any] | None,
                                    benchmark: dict[str, Any] | None,
-                                   unresolved_monetary_invariants: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                                   unresolved_monetary_invariants: list[dict[str, Any]] | None = None,
+                                   profit_integrity_report: dict[str, Any] | None = None) -> dict[str, Any]:
     """Return RED unless evidence is complete and no unresolved monetary invariant exists.
 
     ``None`` means incident state was not audited and therefore fails closed. An explicit
@@ -61,6 +103,7 @@ def evaluate_forward_evidence_gate(*, plan: dict[str, Any] | None,
         "attribution_complete_and_reconciled": False,
         "benchmark_superiority_observed": False,
         "monetary_invariants_resolved": False,
+        "profit_integrity_verified": False,
     }
     issues: list[str] = []
     if unresolved_monetary_invariants is None:
@@ -84,6 +127,9 @@ def evaluate_forward_evidence_gate(*, plan: dict[str, Any] | None,
             issues.append(f"unresolved monetary invariants block release: {sorted(set(ids))[:10]}")
     else:
         checks["monetary_invariants_resolved"] = True
+    integrity_valid, integrity_issues = _profit_integrity_report_valid(profit_integrity_report)
+    checks["profit_integrity_verified"] = integrity_valid
+    issues.extend(integrity_issues)
     expected_dates: list[str] = []
     benchmark_id: str | None = None
     if not isinstance(plan, dict):
@@ -105,7 +151,7 @@ def evaluate_forward_evidence_gate(*, plan: dict[str, Any] | None,
             raw_roots = plan["trusted_custody_roots"]
             if not isinstance(raw_roots, list) or not raw_roots:
                 raise ValueError("trusted_custody_roots must be non-empty")
-            trust_roots = {}
+            trust_roots: dict[tuple[str, str], TrustRoot] = {}
             for root in raw_roots:
                 if not isinstance(root, dict):
                     raise ValueError("custody trust root must be an object")
@@ -114,6 +160,9 @@ def evaluate_forward_evidence_gate(*, plan: dict[str, Any] | None,
                 if not all(isinstance(value, str) and value.strip()
                            for value in (provider_id, key_id, public_key_b64)):
                     raise ValueError("custody trust root identity and key are required")
+                assert isinstance(provider_id, str)
+                assert isinstance(key_id, str)
+                assert isinstance(public_key_b64, str)
                 identity = (provider_id, key_id)
                 if identity in trust_roots:
                     raise ValueError("duplicate custody trust root")
@@ -159,21 +208,36 @@ def evaluate_forward_evidence_gate(*, plan: dict[str, Any] | None,
                         is not None for day in expected_dates if day in observed)
         custody_valid = True
         for day in expected_dates:
-            row = observed.get(day)
-            if row is None:
+            session_row = observed.get(day)
+            if session_row is None:
                 custody_valid = False
                 continue
-            receipt_data = row.get("custody_receipt")
-            decision_at = _timestamp(row.get("decision_at_utc"))
-            entry_at = _timestamp(row.get("entry_earliest_at_utc"))
+            receipt_data = session_row.get("custody_receipt")
+            if not isinstance(receipt_data, dict):
+                custody_valid = False
+                continue
+            decision_at = _timestamp(session_row.get("decision_at_utc"))
+            entry_at = _timestamp(session_row.get("entry_earliest_at_utc"))
+            anchored_at = _timestamp(receipt_data.get("anchored_at_utc"))
             try:
+                provider_id = receipt_data.get("provider_id")
+                key_id = receipt_data.get("key_id")
+                digest_sha256 = receipt_data.get("digest_sha256")
+                signature_b64 = receipt_data.get("signature_b64")
+                if (not all(isinstance(value, str) for value in
+                            (provider_id, key_id, digest_sha256, signature_b64))
+                        or anchored_at is None):
+                    raise ValueError("custody receipt fields are invalid")
+                assert isinstance(provider_id, str)
+                assert isinstance(key_id, str)
+                assert isinstance(digest_sha256, str)
+                assert isinstance(signature_b64, str)
                 receipt = Receipt(
-                    provider_id=receipt_data["provider_id"], key_id=receipt_data["key_id"],
-                    digest_sha256=receipt_data["digest_sha256"],
-                    anchored_at_utc=_timestamp(receipt_data["anchored_at_utc"]),
-                    signature_b64=receipt_data["signature_b64"])
+                    provider_id=provider_id, key_id=key_id,
+                    digest_sha256=digest_sha256, anchored_at_utc=anchored_at,
+                    signature_b64=signature_b64)
                 custody_status = (classify_custody(
-                    manifest_sha256=row["raw_audit_sha256"], decision_at_utc=decision_at,
+                    manifest_sha256=session_row["raw_audit_sha256"], decision_at_utc=decision_at,
                     entry_earliest_at_utc=entry_at, receipt=receipt, trust_roots=trust_roots)
                     if decision_at is not None and entry_at is not None else CustodyStatus.CONFLICTED)
             except (KeyError, TypeError, ValueError, AttributeError):
@@ -237,6 +301,7 @@ def evaluate_forward_evidence_gate(*, plan: dict[str, Any] | None,
         "trading_authorized": False,
         "promotion_allowed": False,
         "benchmark_id": benchmark_id,
+        "profit_claim_eligible": ready,
         "expected_session_count": len(expected_dates),
         "observed_expected_session_count": sum(day in observed for day in expected_dates),
         "checks": checks,
