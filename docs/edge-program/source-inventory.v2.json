@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1019,
+  "source_count": 1020,
   "sources": [
     {
       "capability_ids": [],
@@ -13625,7 +13625,28 @@
       "owner_role_hint": "Paper",
       "parse_status": "ok",
       "source": "src/financial_brain/paper/capabilities.py",
-      "source_sha256": "1d2fb1007fef61499c06c82cc3729d86539a6e89aa36f674440546e11aecb05c",
+      "source_sha256": "abb4f960fe6035138f90632cc7eac35c36bb047f149befe272361de6bd5413de",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "enum",
+        "financial_brain.forward_edge.data_permissions",
+        "financial_brain.paper.capabilities",
+        "hashlib",
+        "json",
+        "re"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Paper",
+      "parse_status": "ok",
+      "source": "src/financial_brain/paper/capability_admission.py",
+      "source_sha256": "771474117ff31c37c24d5c09cda5d33a8bf2fb32978a128e9659f84651a1be3a",
       "test_paths": []
     },
     {
@@ -18958,6 +18979,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 984,
+  "unassessed_count": 985,
   "unassigned_role_count": 603
 }

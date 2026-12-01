@@ -1,0 +1,23 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-21-13",
+  "status": "PARTIAL",
+  "scope": "Shared paper strategy inventory and a deterministic point-in-time admission evaluator for declared data-use permissions and per-instrument data capabilities.",
+  "implementation": [
+    "Every current paper capability declares the minimum data class it requires.",
+    "Admission requires an exact match between strategy-declared needs and supplied requirements.",
+    "Admission checks one effective permission for each exact source/use pair and one reviewed, hash-referenced capability record for every required instrument/data-class/source tuple.",
+    "Missing, unknown, denied, expired, duplicated, or undeclared evidence blocks admission; the output hashes all supplied decision evidence."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_paper_capability_admission.py tests/test_paper_capabilities.py -q",
+    "result": "9 passed",
+    "ruff": "passed",
+    "mypy": "passed for src/financial_brain/paper/capability_admission.py"
+  },
+  "limitations": [
+    "This gate validates declared evidence shape and effective dates; it cannot authenticate the underlying contract or source facts.",
+    "Existing paper adapters do not yet consume this common admission result; runtime propagation across every ETF, MF, equity, futures, and options desk remains incomplete.",
+    "No external permission is created by this code; unknown rights continue to deny operational admission."
+  ]
+}

@@ -22970,15 +22970,18 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Option archive is license-gated, source-specific providers and strategy eligibility checks exist; a universal permission/capability gate for every ETF/MF/equity/futures strategy input is not verified."
+        "All seven registered paper capabilities now declare the minimum input class they need. evaluate_paper_admission requires an exact needs match, current source/use permission, and per-instrument reviewed capability evidence with validity dates; unknown, denied, missing, expired, duplicated, or undeclared evidence blocks admission. The result binds declared evidence with a deterministic SHA-256. The gate does not authenticate source facts and existing adapters do not yet consume it across all desks."
       ],
-      "blocker": "Data-rights and operational capability checks are not consistently propagated to all desks.",
-      "last_audited_at_utc": "2026-11-24T18:37:08Z",
-      "commit": "101b1bdd",
+      "blocker": "Common admission is not yet wired through every ETF, MF, equity, futures, and options runner; source permissions and provider facts also remain externally reviewed inputs.",
+      "last_audited_at_utc": "2026-12-01T02:51:56Z",
+      "commit": "pending",
       "test_evidence": [
-        "Desk-focused verification: 34 passed in 181.74s across tests/test_etf_valuation.py, test_etf_pricing.py, test_etf_cross_asset_rotation.py, test_mf_decisions.py, test_forward_edge_futures_roll.py and test_kernel_accounting_extra.py. The MF decision panel test was made date-relative after it failed against a hard-coded 2026-11-24 as-of date on 2026-11-25 Asia/Kolkata; isolated rerun passed, then all six modules passed."
+        "python -m pytest tests/test_paper_capability_admission.py tests/test_paper_capabilities.py -q: 9 passed.",
+        "ruff check on the admission module and paper capability tests: passed.",
+        "mypy src/financial_brain/paper/capability_admission.py: passed.",
+        "docs/edge-program/SL-21-13-paper-capability-admission-acceptance-2026-12-01.json records implementation scope and remaining integration limits."
       ],
-      "test_result": "Representative ETF/MF/futures suite: 34 passed after correcting the date-relative MF decision panel test."
+      "test_result": "Nine focused tests pass for required-data coverage, source/use permission, effective dates, instrument capability evidence, duplicate ambiguity, evidence digest changes, and type rejection; universal adapter enforcement remains unverified."
     },
     {
       "id": "SL-21-14",
