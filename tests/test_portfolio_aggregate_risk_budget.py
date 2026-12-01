@@ -177,6 +177,18 @@ def test_canonical_history_cannot_be_deleted_before_aggregate_risk_check(tmp_pat
     assert result.order_permitted
 
 
+def test_aggregate_risk_gate_blocks_history_deleted_after_trigger_bypass(tmp_path):
+    ledger_path = tmp_path / "bypassed-delete.sqlite"
+    ledger = _ledger(ledger_path)
+    with sqlite3.connect(ledger_path) as connection:
+        connection.execute("DROP TRIGGER portfolio_events_no_delete")
+        connection.execute("DELETE FROM portfolio_events WHERE source_event_id='equity-buy'")
+    result = _evaluate(ledger=ledger, policy=_policy())
+    assert result.disposition is AggregateRiskDisposition.BLOCKED_LEDGER_UNCERTAIN
+    assert "LEDGER_READ_FAILED" in result.reason
+    assert not result.order_permitted
+
+
 def test_future_or_mismatched_as_of_risk_estimate_blocks(tmp_path):
     ledger = _ledger(tmp_path / "portfolio.sqlite")
     future = list(_risks())

@@ -49,6 +49,12 @@ _HASH = re.compile(r"^[0-9a-f]{64}$")
 _CURRENCY = re.compile(r"^[A-Z]{3}$")
 
 
+def _event_chain_step(previous_sha256: str, sequence: int, account_id: str,
+                      payload_sha256: str) -> str:
+    material = f"{previous_sha256}:{sequence}:{account_id}:{payload_sha256}".encode("utf-8")
+    return hashlib.sha256(material).hexdigest()
+
+
 def _decimal(value: Decimal | str | int, field: str) -> Decimal:
     try:
         result = value if isinstance(value, Decimal) else Decimal(str(value))
@@ -313,12 +319,34 @@ class CanonicalPortfolioLedger:
                 source_sha256 TEXT NOT NULL, payload_sha256 TEXT NOT NULL,
                 event_json TEXT NOT NULL,
                 UNIQUE (account_id, source_system, source_event_id))""")
+            con.execute("""CREATE TABLE IF NOT EXISTS portfolio_event_checkpoints (
+                checkpoint_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                account_id TEXT NOT NULL,
+                event_count INTEGER NOT NULL,
+                last_sequence INTEGER NOT NULL,
+                chain_sha256 TEXT NOT NULL)""")
             con.execute("CREATE TRIGGER IF NOT EXISTS portfolio_events_no_update "
                         "BEFORE UPDATE ON portfolio_events BEGIN "
                         "SELECT RAISE(ABORT,'canonical portfolio events are immutable'); END")
             con.execute("CREATE TRIGGER IF NOT EXISTS portfolio_events_no_delete "
                         "BEFORE DELETE ON portfolio_events BEGIN "
                         "SELECT RAISE(ABORT,'canonical portfolio events are immutable'); END")
+            con.execute("CREATE TRIGGER IF NOT EXISTS portfolio_checkpoints_no_update "
+                        "BEFORE UPDATE ON portfolio_event_checkpoints BEGIN "
+                        "SELECT RAISE(ABORT,'canonical portfolio checkpoints are immutable'); END")
+            con.execute("CREATE TRIGGER IF NOT EXISTS portfolio_checkpoints_no_delete "
+                        "BEFORE DELETE ON portfolio_event_checkpoints BEGIN "
+                        "SELECT RAISE(ABORT,'canonical portfolio checkpoints are immutable'); END")
+            # One-time local baseline for accounts created before checkpoint support.
+            account_ids = [str(row[0]) for row in con.execute(
+                "SELECT DISTINCT account_id FROM portfolio_events ORDER BY account_id").fetchall()]
+            for account_id in account_ids:
+                exists = con.execute(
+                    "SELECT 1 FROM portfolio_event_checkpoints WHERE account_id=? LIMIT 1",
+                    (account_id,),
+                ).fetchone()
+                if exists is None:
+                    self._append_checkpoint(con, account_id)
 
     def _connect(self) -> sqlite3.Connection:
         con = sqlite3.connect(self.path, timeout=30)
@@ -357,6 +385,7 @@ class CanonicalPortfolioLedger:
                         (row["account_id"], row["sleeve_id"], row["source_system"], row["source_event_id"],
                          row["source_sha256"], payload_hash, body))
             self._validate_position_transitions(con, str(row["account_id"]))
+            self._append_checkpoint(con, str(row["account_id"]))
         return True
 
     def import_events(self, events: list[PortfolioEvent]) -> dict[str, int]:
@@ -385,6 +414,7 @@ class CanonicalPortfolioLedger:
                 changed_accounts.add(str(row["account_id"]))
             for account_id in sorted(changed_accounts):
                 self._validate_position_transitions(con, account_id)
+                self._append_checkpoint(con, account_id)
         return {"received": len(events), "added": added, "already_present": len(events) - added}
 
     @staticmethod
@@ -545,8 +575,36 @@ class CanonicalPortfolioLedger:
         with self._connection() as con:
             return int(con.execute("SELECT COUNT(*) FROM portfolio_events").fetchone()[0])
 
+    def _append_checkpoint(self, con: sqlite3.Connection, account_id: str) -> None:
+        """Append an immutable local count/head/hash anchor after an account write."""
+        prior = con.execute(
+            "SELECT event_count,last_sequence,chain_sha256 FROM portfolio_event_checkpoints "
+            "WHERE account_id=? ORDER BY checkpoint_id DESC LIMIT 1", (account_id,),
+        ).fetchone()
+        if prior is None:
+            count = 0
+            last_sequence = 0
+            chain = hashlib.sha256(b"fb.canonical_portfolio_ledger.v1").hexdigest()
+        else:
+            count, last_sequence, chain = int(prior["event_count"]), int(prior["last_sequence"]), str(prior["chain_sha256"])
+        rows = con.execute(
+            "SELECT sequence,account_id,payload_sha256 FROM portfolio_events "
+            "WHERE account_id=? AND sequence>? ORDER BY sequence", (account_id, last_sequence),
+        ).fetchall()
+        if not rows:
+            return
+        for row in rows:
+            chain = _event_chain_step(chain, int(row["sequence"]), str(row["account_id"]),
+                                      str(row["payload_sha256"]))
+        count += len(rows)
+        last_sequence = int(rows[-1]["sequence"])
+        con.execute(
+            "INSERT INTO portfolio_event_checkpoints(account_id,event_count,last_sequence,chain_sha256) "
+            "VALUES (?,?,?,?)", (account_id, count, last_sequence, chain),
+        )
+
     def integrity_report(self, account_id: str | None = None) -> dict[str, object]:
-        """Verify stored canonical event payload hashes before a projection is trusted."""
+        """Verify event hashes and the latest local append-only count/head/hash checkpoint."""
         sql = "SELECT sequence, account_id, payload_sha256, event_json FROM portfolio_events"
         args: tuple[object, ...] = ()
         if account_id is not None:
@@ -573,9 +631,41 @@ class CanonicalPortfolioLedger:
                                     "payload_sha256": actual_hash})
             except (TypeError, ValueError, json.JSONDecodeError):
                 invalid.append(sequence)
+        checkpoint_state: list[dict[str, object]] = []
+        with self._connection() as con:
+            account_ids = ([account_id] if account_id is not None else sorted(
+                {str(row["account_id"]) for row in rows} | {
+                    str(row[0]) for row in con.execute(
+                        "SELECT DISTINCT account_id FROM portfolio_event_checkpoints").fetchall()
+                }))
+            for current_account in account_ids:
+                checkpoint = con.execute(
+                    "SELECT event_count,last_sequence,chain_sha256 FROM portfolio_event_checkpoints "
+                    "WHERE account_id=? ORDER BY checkpoint_id DESC LIMIT 1", (current_account,),
+                ).fetchone()
+                account_rows = [row for row in rows if str(row["account_id"]) == current_account]
+                chain = hashlib.sha256(b"fb.canonical_portfolio_ledger.v1").hexdigest()
+                for row in account_rows:
+                    chain = _event_chain_step(chain, int(row["sequence"]), current_account,
+                                              str(row["payload_sha256"]))
+                count = len(account_rows)
+                last_sequence = int(account_rows[-1]["sequence"]) if account_rows else 0
+                mismatch = (checkpoint is None and count > 0) or (
+                    checkpoint is not None and (
+                        int(checkpoint["event_count"]) != count
+                        or int(checkpoint["last_sequence"]) != last_sequence
+                        or str(checkpoint["chain_sha256"]) != chain
+                    )
+                )
+                if mismatch:
+                    invalid.append(-1)
+                checkpoint_state.append({"account_id": current_account, "event_count": count,
+                                         "last_sequence": last_sequence, "chain_sha256": chain,
+                                         "checkpoint_valid": not mismatch})
         report_body: dict[str, object] = {"account_id": account_id, "event_count": len(rows),
                                           "valid_count": len(digest_rows), "invalid_sequences": invalid,
-                                          "events": digest_rows}
+                                          "events": digest_rows,
+                                          "checkpoints": checkpoint_state}
         report_body["report_sha256"] = hashlib.sha256(json.dumps(
             report_body, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
         return report_body

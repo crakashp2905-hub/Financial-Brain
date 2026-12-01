@@ -552,3 +552,23 @@ def test_canonical_ledger_event_rows_reject_sql_update_and_delete(tmp_path):
             connection.execute("DELETE FROM portfolio_events WHERE source_event_id='opening'")
     assert ledger.integrity_report("paper-main")["invalid_sequences"] == []
 
+
+def test_append_only_checkpoint_detects_event_deletion_after_trigger_bypass(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "checkpoint.sqlite"
+    ledger = CanonicalPortfolioLedger(path)
+    ledger.import_events([
+        event("cash", EventKind.CASH_FLOW, cash_delta="1000"),
+        event("fee", EventKind.FEE, cash_delta="-10"),
+    ])
+    with sqlite3.connect(path) as connection:
+        with pytest.raises(sqlite3.IntegrityError, match="immutable"):
+            connection.execute("DELETE FROM portfolio_event_checkpoints WHERE account_id='paper-main'")
+        connection.execute("DROP TRIGGER portfolio_events_no_delete")
+        connection.execute("DELETE FROM portfolio_events WHERE source_event_id='fee'")
+
+    integrity = ledger.integrity_report("paper-main")
+    assert integrity["invalid_sequences"] == [-1]
+    assert integrity["checkpoints"][0]["checkpoint_valid"] is False
+

@@ -15480,7 +15480,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/canonical_ledger.py",
-      "source_sha256": "1b7a8d0781b8edfac2ee9ee51ad94c2b085c69f11a1d99f2f5f26a2608cecec4",
+      "source_sha256": "99342ceb1616dd2d5584372d9b20472f29329643247f318a3ae89fd32109c8bc",
       "test_paths": []
     },
     {
