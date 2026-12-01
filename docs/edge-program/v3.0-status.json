@@ -5941,15 +5941,25 @@
       "status": "PARTIAL",
       "evidence": [
         "New complete 15-minute index OHLC primitive; Kite provider still implements daily historical candles, and live index quote ingestion is not wired.",
-        "src/financial_brain/forecasting/index_market.py: point-in-time `IndexCatalogue`, separate effective-dated optionability records, complete availability-gated 15-minute OHLC builder without equity volume/depth, same-session 15/30/60-minute realized-return labels, and frozen-threshold UP/DOWN/FLAT categorizer."
+        "src/financial_brain/forecasting/index_market.py: point-in-time `IndexCatalogue`, separate effective-dated optionability records, complete availability-gated 15-minute OHLC builder without equity volume/depth, same-session 15/30/60-minute realized-return labels, and frozen-threshold UP/DOWN/FLAT categorizer.",
+        "`KiteTickerStream` now routes explicitly declared index tokens through a distinct INR-validated tick adapter; it preserves exchange and local receipt/availability clocks without requiring/fabricating equity depth or volume.",
+        "Acceptance artifact: `docs/edge-program/FB-2403-kite-index-tick-ingress-acceptance-2026-12-01.json` (SHA-256 56f3591927e034a565aa406b2a32d594db817e641eacec9b1b5e3de756b1b23b)."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
+      "blocker": "No live index-tick to 15-minute aggregation path or prospective source-clock evidence is wired. Provider permission/account access must remain separately authenticated.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "tests/test_forecasting_index_market.py: 6 new tests for effective periods, distinct option universe, complete/partial/open/delayed bars, label horizons and fail-closed inputs; combined index/ETF bar suites passed 14 tests; Ruff and targeted mypy passed."
+        "python -m pytest tests/test_kite_stream.py tests/test_forward_edge_market_events.py tests/test_forecasting_index_market.py -q --basetemp=.pytest-fb2403-live-index: 44 passed.",
+        "python -m ruff check src/financial_brain/providers/kite_stream.py tests/test_kite_stream.py: passed.",
+        "python -m mypy src/financial_brain/providers/kite_stream.py: no issues found."
       ],
-      "test_result": "Index-market contract tests: 14 passed with existing index/ETF bar suites; Ruff and targeted mypy passed."
+      "test_result": "The Kite stream accepts a full-mode index tick with no equity depth/volume, preserves exchange/receipt/availability clocks, and still rejects invalid INR levels; 44 focused stream, event-contract and index-market tests pass.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-2403-kite-index-tick-ingress-acceptance-2026-12-01.json",
+          "sha256": "56f3591927e034a565aa406b2a32d594db817e641eacec9b1b5e3de756b1b23b"
+        }
+      ]
     },
     {
       "id": "FB-2404",

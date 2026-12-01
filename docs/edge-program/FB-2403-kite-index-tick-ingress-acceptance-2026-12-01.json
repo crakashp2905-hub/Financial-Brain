@@ -1,0 +1,21 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "FB-2403",
+  "status": "PARTIAL",
+  "scope": "Route Kite index packets with their distinct no-depth/no-volume schema into the existing permission-gated market event stream.",
+  "implementation": [
+    "KiteTickerStream accepts an explicit index-token subset of the frozen underlying subscriptions and routes those tokens through an index-specific adapter.",
+    "The adapter emits INR-validated TICK events with exchange event time and local receipt/availability time; optional day OHLC is preserved separately.",
+    "Index packet handling does not require or fabricate equity bid/ask depth, traded quantity or volume and remains behind the existing effective Kite PAPER_SIMULATION permission gate."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_kite_stream.py tests/test_forward_edge_market_events.py tests/test_forecasting_index_market.py -q --basetemp=.pytest-fb2403-live-index",
+    "result": "44 passed",
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "limitations": [
+    "The ingress is not yet connected to an index-specific tick-to-15-minute bar aggregator or prospective session evidence.",
+    "External Kite permissions and live account access remain separately required; FB-2403 stays PARTIAL."
+  ]
+}

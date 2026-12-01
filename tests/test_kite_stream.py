@@ -6,7 +6,11 @@ from financial_brain.forward_edge.clock import FixedClock
 from financial_brain.forward_edge.data_permissions import (
     DataPermission, DataUse, PermissionStatus,
 )
-from financial_brain.providers.kite_stream import KiteStreamError, KiteTickerStream
+from financial_brain.forward_edge.market_data import KiteQuoteNormalizationError
+from financial_brain.forward_edge.market_events import EventKind
+from financial_brain.providers.kite_stream import (
+    KiteStreamError, KiteTickerStream, event_from_kite_tick,
+)
 
 
 NOW = datetime(2026, 11, 24, 4, 0, tzinfo=timezone.utc)
@@ -83,6 +87,51 @@ def test_kite_stream_subscribes_frozen_tokens_in_full_mode_and_normalizes_ticks(
     assert stream.health()["evidence_quality"] == "STREAM_HEALTHY_UNATTESTED"
     assert "token-hidden" not in repr(stream.health())
     stream.stop()
+
+
+def test_kite_index_tick_needs_no_equity_volume_or_depth_and_preserves_clocks():
+    tick = {"instrument_token": 33, "mode": "full", "exchange_timestamp": NOW,
+            "last_price": 25123.4,
+            "ohlc": {"open": 25000.0, "high": 25200.0, "low": 24900.0, "close": 25100.0}}
+    received = NOW + timedelta(milliseconds=12)
+    event = event_from_kite_tick(tick, token_to_instrument={33: "NSE:NIFTY 50"},
+                                 received_at=received, index_tokens={33})
+
+    assert event.kind is EventKind.TICK
+    assert event.instrument_id == "NSE:NIFTY 50"
+    assert event.event_time == NOW
+    assert event.received_at == event.available_at == received
+    assert event.payload["price"] == 25123.4
+    assert event.payload["session_ohlc"] == {
+        "open": 25000.0, "high": 25200.0, "low": 24900.0, "close": 25100.0,
+    }
+    assert "volume" not in event.payload and "depth" not in event.payload
+
+
+def test_kite_stream_routes_index_packets_separately_from_equity_quotes():
+    stream = KiteTickerStream(
+        token_to_instrument={11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
+        underlying_tokens={11, 33}, option_tokens={22}, index_tokens={33},
+        permission=permission(), clock=FixedClock(NOW), ticker_factory=FakeTicker,
+        credentials_provider=lambda: ("key", "token"),
+    )
+    index_tick = {"instrument_token": 33, "mode": "full", "exchange_timestamp": NOW,
+                  "last_price": 25123.4}
+    stream._on_ticks(None, [quote_tick(11, NOW), index_tick])
+    events = stream.drain_fresh_events(decision_time=NOW + timedelta(milliseconds=5),
+                                       max_quote_age=timedelta(seconds=1))
+    assert [(event.instrument_id, event.kind) for event in events] == [
+        ("NSE:INFY", EventKind.QUOTE), ("NSE:NIFTY 50", EventKind.TICK),
+    ]
+    stream.stop()
+
+
+def test_kite_index_tick_rejects_bad_level_without_falling_back_to_quote_schema():
+    tick = {"instrument_token": 33, "mode": "full", "exchange_timestamp": NOW,
+            "last_price": 0}
+    with pytest.raises(KiteQuoteNormalizationError, match="positive finite INR level"):
+        event_from_kite_tick(tick, token_to_instrument={33: "NSE:NIFTY 50"},
+                             received_at=NOW, index_tokens={33})
 
 
 def test_kite_stream_fails_closed_without_effective_paper_permission():

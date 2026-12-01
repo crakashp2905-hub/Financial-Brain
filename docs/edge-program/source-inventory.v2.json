@@ -16342,10 +16342,14 @@
       "imports": [
         "__future__",
         "datetime",
+        "decimal",
         "financial_brain.forward_edge.clock",
         "financial_brain.forward_edge.data_permissions",
         "financial_brain.forward_edge.market_data",
         "financial_brain.forward_edge.market_events",
+        "financial_brain.kernel.units",
+        "hashlib",
+        "json",
         "kiteconnect",
         "queue",
         "threading",
@@ -16356,7 +16360,7 @@
       "owner_role_hint": "Integration",
       "parse_status": "ok",
       "source": "src/financial_brain/providers/kite_stream.py",
-      "source_sha256": "4af6fcc5d4c1e42e7d39df981f1e86947bc830cc85697bfa0c96d9addd966c3d",
+      "source_sha256": "7ef4628f56ef073bdec8c4cde7e3922f156943b234e6437dff88765f68ec40b8",
       "test_paths": []
     },
     {

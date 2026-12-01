@@ -6,7 +6,10 @@ existing ``ForwardSessionRunner``; it applies its own frozen session permissions
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 from queue import Empty, Full, Queue
 from threading import Lock
 from typing import Any, Callable
@@ -18,6 +21,7 @@ from financial_brain.forward_edge.market_data import (
     KiteQuoteNormalizationError, executable_quote, normalize_kite_quote,
 )
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
+from financial_brain.kernel.units import Price, UnitError
 
 SOURCE_ID = "KITE_CONNECT_READ_ONLY"
 MAX_SUBSCRIPTIONS = 3000
@@ -49,7 +53,8 @@ def _sdk_exchange_time(value: Any) -> datetime:
 
 
 def event_from_kite_tick(tick: dict[str, Any], *, token_to_instrument: dict[int, str],
-                         received_at: datetime) -> MarketEvent:
+                         received_at: datetime,
+                         index_tokens: frozenset[int] | set[int] = frozenset()) -> MarketEvent:
     """Convert one official SDK full-mode tick, preserving exchange and local receipt clocks."""
     if not isinstance(tick, dict):
         raise KiteQuoteNormalizationError("KiteTicker tick must be an object")
@@ -59,6 +64,37 @@ def event_from_kite_tick(tick: dict[str, Any], *, token_to_instrument: dict[int,
     if tick.get("mode") not in (None, "full"):
         raise KiteQuoteNormalizationError("KiteTicker tick is not in full quote mode")
     timestamp = _sdk_exchange_time(tick.get("exchange_timestamp"))
+    if token in index_tokens:
+        # Kite index packets have a different schema: price and optional day OHLC, but
+        # no equity bid/ask book, traded quantity, or volume. Never invent those fields.
+        try:
+            price = Price(Decimal(str(tick["last_price"])), "INR").value
+        except (KeyError, UnitError, InvalidOperation, TypeError, ValueError, OverflowError) as exc:
+            raise KiteQuoteNormalizationError("Kite index tick requires a positive finite INR level") from exc
+        payload: dict[str, Any] = {"price": float(price), "schema": "KITE_INDEX_TICK_V1"}
+        raw_ohlc = tick.get("ohlc")
+        if raw_ohlc is not None:
+            if not isinstance(raw_ohlc, dict):
+                raise KiteQuoteNormalizationError("Kite index OHLC must be an object")
+            session_ohlc: dict[str, float] = {}
+            for name in ("open", "high", "low", "close"):
+                if name not in raw_ohlc:
+                    continue
+                try:
+                    session_ohlc[name] = float(Price(Decimal(str(raw_ohlc[name])), "INR").value)
+                except (UnitError, InvalidOperation, TypeError, ValueError, OverflowError) as exc:
+                    raise KiteQuoteNormalizationError(
+                        f"Kite index {name} level must be positive finite INR") from exc
+            if session_ohlc:
+                payload["session_ohlc"] = session_ohlc
+        instrument = token_to_instrument[token]
+        exchange = instrument.split(":", 1)[0]
+        identity = json.dumps({"token": token, "instrument": instrument,
+                               "event_time": timestamp.isoformat(), "payload": payload},
+                              sort_keys=True, separators=(",", ":"), allow_nan=False)
+        event_id = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+        return MarketEvent(event_id, EventKind.TICK, exchange, instrument, timestamp,
+                           received_at, received_at, payload, SOURCE_ID)
     quote = {
         "timestamp": timestamp,
         "last_price": tick.get("last_price"),
@@ -82,6 +118,7 @@ class KiteTickerStream:
 
     def __init__(self, *, token_to_instrument: dict[int, str], underlying_tokens: set[int],
                  option_tokens: set[int], permission: DataPermission,
+                 index_tokens: set[int] | None = None,
                  clock: ClockProvider | None = None, queue_capacity: int = 10_000,
                  ticker_factory: Callable[..., Any] | None = None,
                  credentials_provider: Callable[[], tuple[str, str]] | None = None):
@@ -94,6 +131,9 @@ class KiteTickerStream:
         requested = set(underlying_tokens) | set(option_tokens)
         if not requested <= set(token_to_instrument):
             raise KiteStreamError("every subscription must resolve in the frozen token map")
+        index_set = set(index_tokens or ())
+        if not index_set <= set(underlying_tokens):
+            raise KiteStreamError("index tokens must be included in the underlying subscription set")
         if len(requested) > MAX_SUBSCRIPTIONS:
             raise KiteStreamError(f"Kite supports at most {MAX_SUBSCRIPTIONS} instruments per connection")
         if any(not isinstance(token_to_instrument[token], str) or ":" not in token_to_instrument[token]
@@ -115,6 +155,7 @@ class KiteTickerStream:
 
         self.token_to_instrument = {token: token_to_instrument[token] for token in requested}
         self.underlying_tokens = frozenset(underlying_tokens)
+        self.index_tokens = frozenset(index_set)
         self.option_tokens = frozenset(option_tokens)
         self.option_instruments = frozenset(token_to_instrument[token] for token in option_tokens)
         self.permission = permission
@@ -220,7 +261,7 @@ class KiteTickerStream:
                 self._received += 1
             try:
                 event = event_from_kite_tick(tick, token_to_instrument=self.token_to_instrument,
-                                             received_at=received_at)
+                                             received_at=received_at, index_tokens=self.index_tokens)
             except (KiteQuoteNormalizationError, TypeError, ValueError) as exc:
                 with self._lock:
                     self._rejected += 1
