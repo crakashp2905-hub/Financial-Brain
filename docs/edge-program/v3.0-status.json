@@ -13826,12 +13826,28 @@
     {
       "id": "PA-19-12",
       "text": "Classify each family as `REJECTED`, `SHADOW`, `PAPER_UNPROVEN`, `PAPER_PROMISING`, `PAPER_CONFIRMED`, `CASH_REVIEW_ONLY`, or `BROKER_APPROVAL_ELIGIBLE` using frozen gates.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "Added a frozen classifier for all seven requested strategy-family economic statuses, with source-hashed results for paper, predictive, net-after-cost, risk, forward-custody, benchmark-alpha, stress-cost, cash, compliance, permissions, rehearsal, and approval gates.",
+        "PAPER_CONFIRMED requires 60+ sessions and independent-forward evidence; cash/broker review statuses remain fail closed and all outputs deny live/broker authorization.",
+        "Acceptance artifact: docs/edge-program/PA-19-12-family-status-acceptance-2026-12-01.json (SHA-256 e8fff3a7c186439ee0da656adf9a2e7cc60201da53b12bd2a82437b522f695a2)."
+      ],
+      "blocker": "Partial: gate reports are caller supplied and not independently authenticated or generated from the canonical prospective paper ledger; family lifecycle and launch-control wiring and empirical threshold validation remain open.",
+      "last_audited_at_utc": "2026-12-01T00:43:44Z",
+      "commit": "36b50205",
+      "test_evidence": [
+        "python -m pytest tests/test_family_economic_status.py -q --basetemp .pytest-pa1912-final: 4 passed.",
+        "Ruff and mypy on classifier and focused tests: passed."
+      ],
+      "test_result": "4 focused tests passed for each family status path, independent 60-session confirmation, fail-closed cash/broker review and frozen-gate validation.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-19-12-family-status-acceptance-2026-12-01.json",
+          "sha256": "e8fff3a7c186439ee0da656adf9a2e7cc60201da53b12bd2a82437b522f695a2"
+        }
+      ],
+      "artifact_hash": "e8fff3a7c186439ee0da656adf9a2e7cc60201da53b12bd2a82437b522f695a2"
     },
     {
       "id": "PA-19-13",
@@ -27223,6 +27239,7 @@
       "PA-19-09",
       "PA-19-10",
       "PA-19-11",
+      "PA-19-12",
       "PA-19-13",
       "PA-19-14",
       "SL-00-01",
@@ -27721,13 +27738,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1219,
+    "audited_count": 1220,
     "status_counts": {
       "COMPLETE": 205,
-      "PARTIAL": 1003,
+      "PARTIAL": 1004,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "UNASSESSED": 159
+      "UNASSESSED": 158
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27982,10 +27999,10 @@
   },
   "counts_by_status": {
     "COMPLETE": 205,
-    "PARTIAL": 1003,
+    "PARTIAL": 1004,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "UNASSESSED": 159
+    "UNASSESSED": 158
   },
-  "evidence_update": "Current snapshot: 1219 of 1378 assessed; 205 COMPLETE, 1003 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 159 UNASSESSED."
+  "evidence_update": "Current snapshot: 1220 of 1378 assessed; 205 COMPLETE, 1004 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 158 UNASSESSED."
 }

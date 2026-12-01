@@ -2120,6 +2120,12 @@
       "module_owner": "src/financial_brain/forward_edge/falsification.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/family_economic_status.py",
+      "path": "src/financial_brain/forward_edge/family_economic_status.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/family_economic_status.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/familywise.py",
       "path": "src/financial_brain/forward_edge/familywise.py",
       "module_role": "forward_trading_contract_or_support",
