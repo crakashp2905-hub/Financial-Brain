@@ -576,7 +576,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/attribution/pipeline.py",
-      "source_sha256": "31becf4b87882d33220c827b76605fd0eda4da8bd56d3a24ca834760b691e2bd",
+      "source_sha256": "ba9f0f135240585b359fc859c42aad69d661d9a48b9e252268a6252aabdd83d5",
       "test_paths": []
     },
     {
@@ -5601,7 +5601,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/decision_journal.py",
-      "source_sha256": "9b1e3e467f306cedffdbbbfbb152088ae1d3af049a8316fc64eb839a290ab70b",
+      "source_sha256": "dbb7bb1bb5206e8df9bfd9432aa7b9dc3172a7f385469d2fa9ad75439e589388",
       "test_paths": []
     },
     {
@@ -15647,6 +15647,7 @@
         "datetime",
         "decimal",
         "enum",
+        "financial_brain.portfolio.durable_reservations",
         "hashlib",
         "json",
         "re"
@@ -15655,7 +15656,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/daily_budgets.py",
-      "source_sha256": "a1801ee4eab9800ec02d25f0cb021b1e7613bb4f4e5cb8e8556265c2104ad501",
+      "source_sha256": "1db790614313aba7dfca1d8d5c3429b6dc39b9b0ddbbb3ac4c0b9baff7e829b2",
       "test_paths": []
     },
     {
