@@ -4,8 +4,8 @@
   "as_of_utc": "2026-12-01T04:26:51Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "64d89989ae86be2aaa0585e3eec11b0f71519c19c876fa07c25e955efd6b07d0",
-  "status_ledger_sha256": "7aef2bb149b33aa103799cc0669e0123f08cf51f31a2c56a1aca73f048b05b43",
-  "audit_export_sha256": "7b5715aca085fad5dbcbc72d7712612fe611939600db2753d18106e2f28a5b62",
+  "status_ledger_sha256": "170d342a671c7d27895fbbf8b8a1c7643bf6a3996200d87f00523f916aee73e4",
+  "audit_export_sha256": "768cb1e9b151dacc2c22dfc9b032b8a19880143b54e24b62881ec60e786f395f",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 205,
@@ -1813,13 +1813,18 @@
             "path": "docs/edge-program/Financial_Brain_Unified_Master_Checklist_v3_0.md",
             "text": "Use robust shrinkage covariance, factor exposure and volatility scaling baselines before black-box allocation."
           },
-          "commit": "013b0640",
-          "blocker": "No matched baseline suite for shrinkage, factor and volatility scaling.",
+          "commit": "7bf107be",
+          "blocker": "A governed point-in-time factor source and production covariance contract are not wired; matched historical/prospective paper comparisons, regime stress and allocator integration remain outstanding.",
           "evidence": [
-            "`portfolio/optimizer.py::shrunk_cov` uses Ledoit-Wolf; `risk/covariance.py` supplies data-aware constant-correlation shrinkage; volatility scaling and robust factor-exposure baselines are not unified."
+            "Adds estimate_ledoit_wolf_covariance in src/financial_brain/learning/risk_baselines.py: complete finite return panel, explicit periods/year, annualized Ledoit-Wolf matrix, exact input SHA-256 and covariance SHA-256.",
+            "The matched cash-aware momentum, volatility-targeted and robust mean-variance suite now reports covariance-model provenance gaps and, when point-in-time loadings are supplied, portfolio factor exposures for each baseline.",
+            "Documentation: docs/research/risk-model-baselines-v1.md; missing source hash/factor inputs are explicitly surfaced, not inferred.",
+            "Acceptance artifact docs/edge-program/SL-22-03-risk-model-baselines-acceptance-2026-12-01.json; SHA-256 9232f4afd4d7f43ccdacd97b51369317c783f969d21c8d26777b4a4d40799101."
           ],
           "tests": [
-            "Portfolio allocation verification: 33 passed across tests/test_portfolio_constraints.py, test_phase5_risk_controls.py, test_capital_allocator.py, test_forward_edge_capital_allocation.py and test_portfolio_stress.py; Ruff and mypy passed for portfolio/constraints.py."
+            "python -m pytest -q tests/test_risk_baselines.py --basetemp .pytest-risk-baselines: 9 passed.",
+            "ruff check src/financial_brain/learning/risk_baselines.py tests/test_risk_baselines.py: passed.",
+            "mypy src/financial_brain/learning/risk_baselines.py: passed."
           ]
         },
         {
@@ -3712,5 +3717,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "7b0544897c23282260ed710415fb4d70472935241c36fdecb1cef00324576928"
+  "report_sha256": "5e3399a1edcc12235bf2e37eaeb05579132e6fe4cedeb9b2908686a25408c277"
 }

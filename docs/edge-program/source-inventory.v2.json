@@ -12916,13 +12916,15 @@
         "dataclasses",
         "hashlib",
         "json",
-        "math"
+        "math",
+        "numpy",
+        "sklearn.covariance"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/learning/risk_baselines.py",
-      "source_sha256": "93b65584c4a895d98df4f43404559a2d2564217d4e59016b46cb4c620d760781",
+      "source_sha256": "036996616e70c379b3367d802676d4dbb6e9385dfef8575a13d92b49ac81dc0c",
       "test_paths": []
     },
     {
