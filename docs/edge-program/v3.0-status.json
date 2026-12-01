@@ -25056,6 +25056,8 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
+        "src/financial_brain/research/causal_evidence_report.py and docs/research/causal-evidence-report-v1.md (owner-readable evidence tiers distinguish proposed economic mechanisms, measured associations, and identification designs; report never claims causal proof or trading authority)",
+        "tests/test_causal_evidence_report.py (5 focused tests pass; malformed inputs fail closed and reviewed designs remain not proof)",
         "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
         "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
         "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
@@ -25063,9 +25065,9 @@
         "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
         "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
       ],
-      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
-      "last_audited_at_utc": "2026-12-01T00:00:00Z",
-      "commit": "4054d8bc"
+      "blocker": "Caller-supplied hashes, assumptions, and diagnostics are not authenticated or custody-bound; no production evaluation-cohort integration or independent causal review exists. See the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "last_audited_at_utc": "2026-12-01T01:45:33Z",
+      "commit": "pending"
     },
     {
       "id": "SL-27-07",
