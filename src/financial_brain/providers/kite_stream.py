@@ -22,6 +22,7 @@ from financial_brain.forward_edge.market_data import (
     KiteQuoteNormalizationError, executable_quote, normalize_kite_quote,
 )
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
+from financial_brain.forward_edge.venue_calendar import VenueCalendar
 from financial_brain.forecasting.index_market import (
     DurableIndexTickBarAggregator, IndexMarketError, IndexTickBarAggregator,
     IndexTickBarEmission,
@@ -130,6 +131,7 @@ class KiteTickerStream:
                  option_tokens: set[int], permission: DataPermission,
                  index_tokens: set[int] | None = None,
                  index_maximum_gap: timedelta | None = None,
+                 index_calendar: VenueCalendar | None = None,
                  durable_index_connections: dict[int, sqlite3.Connection] | None = None,
                  index_session_id: str | None = None,
                  index_session_date: date | None = None,
@@ -150,6 +152,10 @@ class KiteTickerStream:
             raise KiteStreamError("index tokens must be included in the underlying subscription set")
         if index_set and not isinstance(index_maximum_gap, timedelta):
             raise KiteStreamError("index subscriptions require an explicit maximum tick gap")
+        if index_set and not isinstance(index_calendar, VenueCalendar):
+            raise KiteStreamError("index subscriptions require a source-versioned venue session calendar")
+        if not index_set and index_calendar is not None:
+            raise KiteStreamError("an index calendar requires at least one frozen index token")
         durable_connections = durable_index_connections or {}
         if durable_connections and (set(durable_connections) != index_set
                                     or not isinstance(index_session_id, str)
@@ -166,6 +172,9 @@ class KiteTickerStream:
         if any(not isinstance(token_to_instrument[token], str) or ":" not in token_to_instrument[token]
                for token in requested):
             raise KiteStreamError("each subscribed instrument must be exchange-qualified")
+        if any(token_to_instrument[token].split(":", 1)[0].upper() not in {"NSE", "BSE"}
+               for token in index_set):
+            raise KiteStreamError("index token identities must use NSE or BSE sessions")
         if any(token_to_instrument[token].split(":", 1)[0].upper() not in {"NFO", "BFO"}
                for token in option_tokens):
             raise KiteStreamError("option token identities must use NFO or BFO")
@@ -174,6 +183,17 @@ class KiteTickerStream:
             raise KiteStreamError("a Kite PAPER_SIMULATION permission object is required")
         self.clock = clock or SystemClock()
         now = _aware_utc(self.clock.now(), "stream clock")
+        if index_set and index_calendar is not None:
+            if index_calendar.source_as_of < now.astimezone(IST).date():
+                raise KiteStreamError("index calendar does not cover the current exchange date")
+            if durable_connections and index_session_date is not None:
+                for token in index_set:
+                    try:
+                        if not index_calendar.is_session(
+                                token_to_instrument[token].split(":", 1)[0].upper(), index_session_date):
+                            raise KiteStreamError("durable index session date is not an exchange session")
+                    except ValueError as exc:
+                        raise KiteStreamError(f"durable index session is outside calendar coverage: {exc}") from exc
         if not permission.allows(source_id=SOURCE_ID, use=DataUse.PAPER_SIMULATION,
                                  on=now.astimezone(IST).date()):
             raise KiteStreamError("effective Kite PAPER_SIMULATION permission is absent")
@@ -198,11 +218,12 @@ class KiteTickerStream:
                         aggregator = DurableIndexTickBarAggregator(
                             durable_connections[token], session_id=f"{index_session_id}:{token}",
                             instrument_id=token_to_instrument[token], session_date=index_session_date,
-                            maximum_gap=index_maximum_gap)
+                            maximum_gap=index_maximum_gap, calendar=index_calendar)
                         self._index_recovered_emissions[token] = aggregator.emissions()
                     else:
                         aggregator = IndexTickBarAggregator(
-                            instrument_id=token_to_instrument[token], maximum_gap=index_maximum_gap)
+                            instrument_id=token_to_instrument[token], maximum_gap=index_maximum_gap,
+                            calendar=index_calendar)
                     self._index_aggregators[token] = aggregator
                 except ValueError as exc:
                     raise KiteStreamError(f"invalid index tick aggregation policy: {exc}") from exc

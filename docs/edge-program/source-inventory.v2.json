@@ -4488,6 +4488,7 @@
         "datetime",
         "financial_brain.forward_edge.durable",
         "financial_brain.forward_edge.market_events",
+        "financial_brain.forward_edge.venue_calendar",
         "hashlib",
         "json",
         "math",
@@ -4499,7 +4500,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/forecasting/index_market.py",
-      "source_sha256": "5597d80ab8816635e67ce9c45428b9f2e68493c71ed693ecf35e160a6ed211a9",
+      "source_sha256": "59698cfbe5c928bc07457fa903ce7c57ceb19432c8160e656fed334e20e69378",
       "test_paths": []
     },
     {
@@ -16354,6 +16355,7 @@
         "financial_brain.forward_edge.data_permissions",
         "financial_brain.forward_edge.market_data",
         "financial_brain.forward_edge.market_events",
+        "financial_brain.forward_edge.venue_calendar",
         "financial_brain.kernel.units",
         "hashlib",
         "json",
@@ -16368,7 +16370,7 @@
       "owner_role_hint": "Integration",
       "parse_status": "ok",
       "source": "src/financial_brain/providers/kite_stream.py",
-      "source_sha256": "78bd608b26906e1b15c1345f362eb990949e38da4cccd434ccedf060933faecd",
+      "source_sha256": "196ef498086f6113a16773e194934f58d0e9a10510d6784f24285c6a3de0f5eb",
       "test_paths": []
     },
     {

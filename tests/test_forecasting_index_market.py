@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
+from datetime import time as wall_time
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
+from financial_brain.forward_edge.venue_calendar import Session, VenueCalendar
 from financial_brain.forecasting.index_market import (
     IndexCatalogue,
     IndexMarketError,
@@ -49,8 +51,8 @@ def minute_rows(count: int, *, start_minute: int = 15, base: float = 25000.0,
     return rows
 
 
-def index_ticks(count: int = 15) -> list[MarketEvent]:
-    start = datetime(2026, 11, 25, 9, 15, 2, tzinfo=IST)
+def index_ticks(count: int = 15, *, start_time=wall_time(9, 15)) -> list[MarketEvent]:
+    start = datetime.combine(date(2026, 11, 25), start_time, tzinfo=IST) + timedelta(seconds=2)
     rows = []
     for n in range(count):
         observed = start + timedelta(minutes=n)
@@ -143,6 +145,37 @@ def test_live_kite_index_ticks_build_asof_bar_with_explicit_coverage_provenance(
     assert (bar.open, bar.high, bar.low, bar.close) == (25000.0, 25014.0, 25000.0, 25014.0)
     assert bar.minute_count == 15
     assert bar.source_type == "KITE_INDEX_TICKS"
+
+
+def test_live_index_bar_builder_uses_sourced_special_session_and_skips_holiday():
+    day = date(2026, 11, 25)
+    calendar = VenueCalendar([
+        Session("NSE", day, wall_time(10, 0), wall_time(10, 15), "SPECIAL",
+                "fixture-special-session", "a" * 64,
+                datetime(2026, 11, 24, 12, 0, tzinfo=IST))], source_as_of=day)
+    special_ticks = index_ticks(start_time=wall_time(10, 0))
+    bars = build_15m_bars_from_kite_ticks(
+        special_ticks, instrument_id="NSE:NIFTY 50",
+        as_of=datetime(2026, 11, 25, 10, 15, tzinfo=IST),
+        maximum_gap=timedelta(minutes=1), calendar=calendar)
+    assert [(bar.start, bar.end) for bar in bars] == [(
+        datetime(2026, 11, 25, 10, 0, tzinfo=IST),
+        datetime(2026, 11, 25, 10, 15, tzinfo=IST))]
+
+    holiday_calendar = VenueCalendar([], source_as_of=day)
+    assert build_15m_bars_from_kite_ticks(
+        index_ticks(), instrument_id="NSE:NIFTY 50",
+        as_of=datetime(2026, 11, 25, 10, 0, tzinfo=IST),
+        maximum_gap=timedelta(minutes=1), calendar=holiday_calendar) == []
+
+
+def test_live_index_bar_builder_fails_closed_beyond_calendar_horizon():
+    calendar = VenueCalendar([], source_as_of=date(2026, 11, 24))
+    with pytest.raises(IndexMarketError, match="outside sourced calendar coverage"):
+        build_15m_bars_from_kite_ticks(
+            index_ticks(), instrument_id="NSE:NIFTY 50",
+            as_of=datetime(2026, 11, 25, 10, 0, tzinfo=IST),
+            maximum_gap=timedelta(minutes=1), calendar=calendar)
 
 
 @pytest.mark.parametrize(

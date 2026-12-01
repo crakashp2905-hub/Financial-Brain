@@ -5945,21 +5945,22 @@
         "`KiteTickerStream` now routes explicitly declared index tokens through a distinct INR-validated tick adapter; it preserves exchange and local receipt/availability clocks without requiring/fabricating equity depth or volume.",
         "`forecasting.index_market.build_15m_bars_from_kite_ticks` creates only closed as-of bars with all 15 minute buckets, bounded inter-tick and edge gaps, and per-tick availability no later than the cutoff; it labels provenance as `KITE_INDEX_TICKS`.",
         "`KiteTickerStream` drains a bounded per-index queue into source-bound bar emissions; rejected batches are retained for retry and aggregator state commits atomically. Optional durable mode journals drained batches and recovers bars through the stream API after process restart.",
-        "Acceptance artifact: `docs/edge-program/FB-2403-kite-index-tick-ingress-acceptance-2026-12-01.json` (SHA-256 4de790fd940e490db28bee72f068f689475b8f1cefd7d66b31e55b8f6ff3ff1b)."
+        "Live index streaming now requires a source-versioned VenueCalendar; effective daily bounds, special sessions, calendar scope hashing and closed/out-of-horizon behavior are covered by tests.",
+        "Acceptance artifact: `docs/edge-program/FB-2403-kite-index-tick-ingress-acceptance-2026-12-01.json` (SHA-256 ab07fb4becc2cd0a4bb450a8a3cada46c9a4a65cc9cdbc47f80be9128874e317)."
       ],
       "blocker": "Durable mode is opt-in and only persists batches once the caller drains the bounded volatile queue; pre-drain crash recovery, default ForwardSessionRunner integration, continuous prospective index sessions, authenticated live access, and prospective source-clock evidence remain unverified.",
       "last_audited_at_utc": "2026-12-01T00:00:00Z",
       "commit": "9fe1a53489bd2d7122b41f4c17805f62459f41b8",
       "test_evidence": [
-        "python -m pytest tests/test_kite_stream.py tests/test_forecasting_index_market.py -q: 31 passed, including local SQLite close/reopen, tamper detection, transaction rollback, and Kite stream recovery integration.",
+        "python -m pytest tests/test_kite_stream.py tests/test_forecasting_index_market.py -q: 33 passed, including local SQLite close/reopen, tamper detection, transaction rollback, calendar horizons/special sessions, and Kite stream recovery integration.",
         "python -m ruff check src/financial_brain/providers/kite_stream.py src/financial_brain/forecasting/index_market.py tests/test_kite_stream.py tests/test_forecasting_index_market.py: passed.",
         "python -m mypy src/financial_brain/providers/kite_stream.py src/financial_brain/forecasting/index_market.py: no issues found."
       ],
-      "test_result": "Kite index packets flow through their separate schema adapter and bounded stream queue into source-bound 15-minute as-of bars. Optional SQLite-backed stream mode recovers drained batches and emissions after restart; undrained queue entries and prospective evidence remain open.",
+      "test_result": "Kite index packets flow through their separate schema adapter and bounded stream queue into source-bound, session-calendar-bounded 15-minute as-of bars. Optional SQLite-backed stream mode recovers drained batches and emissions after restart; undrained queue entries and prospective evidence remain open.",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/FB-2403-kite-index-tick-ingress-acceptance-2026-12-01.json",
-          "sha256": "4de790fd940e490db28bee72f068f689475b8f1cefd7d66b31e55b8f6ff3ff1b"
+          "sha256": "ab07fb4becc2cd0a4bb450a8a3cada46c9a4a65cc9cdbc47f80be9128874e317"
         }
       ]
     },
@@ -5984,14 +5985,25 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Existing exchange calendar and expiry utilities provide partial date/expiry handling; no unified effective exchange-session/auction/feed-availability calendar for this pipeline.",
-        "Related repository implementations exist, but the index-specific checklist acceptance path is not integrated; see the source audit in docs/edge-program/V3.0_PROGRESS.md."
+        "Existing `VenueCalendar` provides source-versioned date-specific NSE/BSE session bounds; `KiteTickerStream` now requires it for live index subscriptions, and the tick bar builder applies special open/close times and skips closed dates.",
+        "Calendar dates beyond the sourced horizon fail closed and durable aggregation binds replay scope to the calendar content hash.",
+        "Acceptance artifact: `docs/edge-program/FB-2405-index-session-calendar-acceptance-2026-12-01.json` (SHA-256 e86f44c9b3087ecbb6599bcc9e170482cabf77a6d649c4e677abca40222358cc)."
       ],
-      "blocker": null,
-      "last_audited_at_utc": "2026-11-25T00:00:00Z",
-      "commit": null,
-      "test_evidence": [],
-      "test_result": null
+      "blocker": "Auction-phase rules, exchange expiry cutoffs, intraday halt records, provider disconnect/backfill and authenticated calendar source/entitlement evidence remain unintegrated.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "PENDING",
+      "test_evidence": [
+        "python -m pytest tests/test_kite_stream.py tests/test_forecasting_index_market.py -q: 33 passed, including special-session bounds, holiday omission and calendar source-horizon failure.",
+        "python -m ruff check src/financial_brain/providers/kite_stream.py src/financial_brain/forecasting/index_market.py tests/test_kite_stream.py tests/test_forecasting_index_market.py: passed.",
+        "python -m mypy src/financial_brain/providers/kite_stream.py src/financial_brain/forecasting/index_market.py: no issues found."
+      ],
+      "test_result": "The live index stream requires a source-versioned calendar; complete bars follow its date-specific session bounds and remain omitted during closed or partial intervals. Auctions, halts, expiry rules, provider recovery and external source-rights proof remain open.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/FB-2405-index-session-calendar-acceptance-2026-12-01.json",
+          "sha256": "e86f44c9b3087ecbb6599bcc9e170482cabf77a6d649c4e677abca40222358cc"
+        }
+      ]
     },
     {
       "id": "FB-2406",

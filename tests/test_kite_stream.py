@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 import sqlite3
 from zoneinfo import ZoneInfo
 
@@ -10,6 +10,7 @@ from financial_brain.forward_edge.data_permissions import (
 )
 from financial_brain.forward_edge.market_data import KiteQuoteNormalizationError
 from financial_brain.forward_edge.market_events import EventKind
+from financial_brain.forward_edge.venue_calendar import Session, VenueCalendar
 from financial_brain.providers.kite_stream import (
     KiteStreamError, KiteTickerStream, event_from_kite_tick,
 )
@@ -26,6 +27,14 @@ def permission(*, status=PermissionStatus.USE_ALLOWED):
         evidence_ref="tests/fixture-kite-paper-grant",
         reviewer="test-fixture" if status is PermissionStatus.USE_ALLOWED else None,
     )
+
+
+def index_calendar(day=date(2026, 11, 24)):
+    return VenueCalendar([
+        Session("NSE", day, time(9, 15), time(15, 30), "REGULAR",
+                "fixture-nse-session", "a" * 64,
+                datetime(2026, 11, 23, 12, 0, tzinfo=timezone.utc)),
+    ], source_as_of=day)
 
 
 class FakeTicker:
@@ -117,6 +126,7 @@ def test_kite_stream_routes_index_packets_separately_from_equity_quotes():
         token_to_instrument={11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
         underlying_tokens={11, 33}, option_tokens={22}, index_tokens={33},
         index_maximum_gap=timedelta(minutes=1),
+        index_calendar=index_calendar(),
         permission=permission(), clock=FixedClock(NOW), ticker_factory=FakeTicker,
         credentials_provider=lambda: ("key", "token"),
     )
@@ -136,6 +146,7 @@ def test_kite_stream_drains_index_ticks_into_source_bound_asof_bars():
         token_to_instrument={11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
         underlying_tokens={11, 33}, option_tokens={22}, index_tokens={33},
         index_maximum_gap=timedelta(minutes=1),
+        index_calendar=index_calendar(),
         permission=permission(), clock=FixedClock(NOW), ticker_factory=FakeTicker,
         credentials_provider=lambda: ("key", "token"),
     )
@@ -173,7 +184,8 @@ def test_kite_stream_can_use_durable_index_bars_across_process_restarts(tmp_path
     kwargs = {
         "token_to_instrument": {11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
         "underlying_tokens": {11, 33}, "option_tokens": {22}, "index_tokens": {33},
-        "index_maximum_gap": timedelta(minutes=1), "permission": permission(),
+        "index_maximum_gap": timedelta(minutes=1), "index_calendar": index_calendar(),
+        "permission": permission(),
         "clock": FixedClock(NOW), "ticker_factory": FakeTicker,
         "credentials_provider": lambda: ("key", "token"),
         "durable_index_connections": {33: connection},
@@ -205,6 +217,7 @@ def test_kite_index_drain_retains_batch_when_asof_rewinds_and_retries_it():
         token_to_instrument={11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
         underlying_tokens={11, 33}, option_tokens={22}, index_tokens={33},
         index_maximum_gap=timedelta(minutes=1),
+        index_calendar=index_calendar(),
         permission=permission(), clock=FixedClock(NOW), ticker_factory=FakeTicker,
         credentials_provider=lambda: ("key", "token"),
     )

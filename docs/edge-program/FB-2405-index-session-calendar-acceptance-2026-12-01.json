@@ -1,0 +1,22 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "FB-2405",
+  "status": "PARTIAL",
+  "scope": "Bind live Kite index-tick aggregation to source-versioned, exchange-date-specific NSE/BSE session bounds.",
+  "implementation": [
+    "KiteTickerStream requires a VenueCalendar whenever index tokens are configured; callers cannot silently use the fixed-hours fallback for the live index stream.",
+    "The index bar builder applies the sourced session open and close, skips dates explicitly absent from the covered session calendar, and rejects dates beyond calendar source_as_of.",
+    "Special sessions can use their effective open and close; incomplete final 15-minute intervals are omitted, and bars are never emitted beyond the sourced close.",
+    "The durable index journal binds its recovery scope to the calendar content hash, so restart with changed session evidence fails closed."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_kite_stream.py tests/test_forecasting_index_market.py -q",
+    "result": "33 passed",
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "limitations": [
+    "The calendar data itself must be supplied and authorized by the caller; repository tests use synthetic fixture records.",
+    "Auction-phase policy, expiry cutoffs, provider disconnect/backfill workflows, intraday halt records, and external provider entitlement/retention evidence are not yet integrated. FB-2405 remains PARTIAL."
+  ]
+}

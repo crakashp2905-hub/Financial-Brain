@@ -9,11 +9,12 @@
     "Index packet handling does not require or fabricate equity bid/ask depth, traded quantity or volume and remains behind the existing effective Kite PAPER_SIMULATION permission gate.",
     "Adds as-of 15-minute tick aggregation requiring a tick in each aligned minute, complete bar closure, a caller-frozen maximum gap no greater than one minute, and availability before the cutoff; output provenance distinguishes KITE_INDEX_TICKS from historical minute candles.",
     "KiteTickerStream maintains a bounded queue per index token and exposes `drain_index_bars`; emissions bind source event IDs and raw packet evidence hashes. Failed batches remain pending for retry, aggregation state changes atomically, duplicate replays are idempotent, and already-emitted bars are never revised.",
-    "DurableIndexTickBarAggregator appends each input batch and deterministic emission digest to the shared SQLite audit chain in one transaction. KiteTickerStream can use it through an explicit per-token SQLite connection map and frozen session id/date; restart replays committed inputs, rejects scope/date mismatches and makes recovered emissions available to the stream consumer."
+    "Live index aggregation requires a source-versioned VenueCalendar and applies its effective daily session bounds, including special hours; closure dates are skipped and out-of-horizon dates fail closed.",
+    "DurableIndexTickBarAggregator appends each input batch and deterministic emission digest to the shared SQLite audit chain in one transaction. KiteTickerStream can use it through an explicit per-token SQLite connection map and frozen session id/date; restart replays committed inputs, rejects scope/date/calendar mismatches and makes recovered emissions available to the stream consumer."
   ],
   "verification": {
     "command": "python -m pytest tests/test_kite_stream.py tests/test_forecasting_index_market.py -q",
-    "result": "31 passed",
+    "result": "33 passed",
     "ruff": "passed",
     "mypy": "passed"
   },

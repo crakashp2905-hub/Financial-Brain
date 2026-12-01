@@ -16,8 +16,8 @@ from typing import Sequence
 from zoneinfo import ZoneInfo
 
 from financial_brain.forward_edge.durable import DurableJournalError, DurableSessionJournal
-
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
+from financial_brain.forward_edge.venue_calendar import CalendarError, VenueCalendar
 
 IST = ZoneInfo("Asia/Kolkata")
 BAR = timedelta(minutes=15)
@@ -285,7 +285,8 @@ def build_15m_bars(minutes: list[IndexMinute], *, as_of: datetime) -> list[Index
 
 
 def build_15m_bars_from_kite_ticks(ticks: Sequence[MarketEvent], *, instrument_id: str,
-                                  as_of: datetime, maximum_gap: timedelta) -> list[IndexBar15m]:
+                                  as_of: datetime, maximum_gap: timedelta,
+                                  calendar: VenueCalendar | None = None) -> list[IndexBar15m]:
     """Build complete, as-of index bars from Kite index ticks without equity fields.
 
     A bar is emitted only when every aligned minute bucket has an observed index tick,
@@ -300,6 +301,7 @@ def build_15m_bars_from_kite_ticks(ticks: Sequence[MarketEvent], *, instrument_i
             or maximum_gap > timedelta(minutes=1)):
         raise IndexMarketError("maximum_gap must be positive and no more than one minute")
     eligible: list[tuple[datetime, datetime, float, str, int | None]] = []
+    bounds_by_day: dict[date, tuple[datetime, datetime]] = {}
     seen: dict[str, tuple[datetime, float]] = {}
     for event in ticks:
         if not isinstance(event, MarketEvent):
@@ -330,15 +332,31 @@ def build_15m_bars_from_kite_ticks(ticks: Sequence[MarketEvent], *, instrument_i
         if available < observed:
             raise IndexMarketError("index tick cannot be available before its exchange observation")
         local = observed.astimezone(IST)
-        session_start = datetime.combine(local.date(), SESSION_OPEN, tzinfo=IST)
-        session_end = datetime.combine(local.date(), SESSION_CLOSE, tzinfo=IST)
+        if calendar is None:
+            session_start = datetime.combine(local.date(), SESSION_OPEN, tzinfo=IST)
+            session_end = datetime.combine(local.date(), SESSION_CLOSE, tzinfo=IST)
+        else:
+            venue = instrument_id.split(":", 1)[0].upper()
+            try:
+                if not calendar.is_session(venue, local.date()):
+                    continue
+                opens_utc, closes_utc = calendar.session_bounds_utc(venue, local.date())
+            except CalendarError as exc:
+                raise IndexMarketError(f"index event date is outside sourced calendar coverage: {exc}") from exc
+            session_start, session_end = opens_utc.astimezone(IST), closes_utc.astimezone(IST)
+            if any(value.second or value.microsecond for value in (session_start, session_end)):
+                raise IndexMarketError("sourced index session boundaries must align to whole minutes")
+            bounds_by_day[local.date()] = (session_start, session_end)
         if session_start <= local < session_end:
             eligible.append((local, available, price, event.event_id, event.sequence))
 
     grouped: dict[datetime, list[tuple[datetime, datetime, float, str, int | None]]] = {}
     for row in eligible:
         local = row[0]
-        session_start = datetime.combine(local.date(), SESSION_OPEN, tzinfo=IST)
+        if calendar is None:
+            session_start = datetime.combine(local.date(), SESSION_OPEN, tzinfo=IST)
+        else:
+            session_start = bounds_by_day[local.date()][0]
         bucket = int((local - session_start).total_seconds() // 60)
         start = session_start + (bucket // 15) * BAR
         grouped.setdefault(start, []).append(row)
@@ -346,7 +364,9 @@ def build_15m_bars_from_kite_ticks(ticks: Sequence[MarketEvent], *, instrument_i
     bars: list[IndexBar15m] = []
     for start, rows in sorted(grouped.items()):
         end = start + BAR
-        if end > cutoff:
+        session_end = (datetime.combine(start.date(), SESSION_CLOSE, tzinfo=IST)
+                       if calendar is None else bounds_by_day[start.date()][1])
+        if end > cutoff or end > session_end:
             continue
         rows.sort(key=lambda row: (row[0], row[4] if row[4] is not None else -1, row[3]))
         minute_buckets = {int((row[0] - start).total_seconds() // 60) for row in rows}
@@ -371,7 +391,8 @@ class IndexTickBarAggregator:
     """
 
     def __init__(self, *, instrument_id: str, maximum_gap: timedelta,
-                 max_buffered_events: int = 50_000) -> None:
+                 max_buffered_events: int = 50_000,
+                 calendar: VenueCalendar | None = None) -> None:
         if not isinstance(instrument_id, str) or ":" not in instrument_id or not instrument_id.strip():
             raise IndexMarketError("an exchange-qualified index instrument_id is required")
         if (not isinstance(maximum_gap, timedelta) or maximum_gap <= timedelta(0)
@@ -382,6 +403,7 @@ class IndexTickBarAggregator:
         self.instrument_id = instrument_id
         self.maximum_gap = maximum_gap
         self.max_buffered_events = max_buffered_events
+        self.calendar = calendar
         self._events: dict[str, MarketEvent] = {}
         self._last_as_of: datetime | None = None
         self._last_emitted_end: datetime | None = None
@@ -399,7 +421,8 @@ class IndexTickBarAggregator:
         """Copy in-memory state so a caller can commit work before swapping state."""
         duplicate = IndexTickBarAggregator(instrument_id=self.instrument_id,
                                            maximum_gap=self.maximum_gap,
-                                           max_buffered_events=self.max_buffered_events)
+                                           max_buffered_events=self.max_buffered_events,
+                                           calendar=self.calendar)
         duplicate._events = dict(self._events)
         duplicate._last_as_of = self._last_as_of
         duplicate._last_emitted_end = self._last_emitted_end
@@ -440,7 +463,7 @@ class IndexTickBarAggregator:
 
         bars = build_15m_bars_from_kite_ticks(
             tuple(candidate_events.values()), instrument_id=self.instrument_id,
-            as_of=cutoff, maximum_gap=self.maximum_gap,
+            as_of=cutoff, maximum_gap=self.maximum_gap, calendar=self.calendar,
         )
         emitted: list[IndexTickBarEmission] = []
         for bar in bars:
@@ -490,7 +513,8 @@ class DurableIndexTickBarAggregator:
 
     def __init__(self, connection: sqlite3.Connection, *, session_id: str,
                  instrument_id: str, session_date: date, maximum_gap: timedelta,
-                 max_buffered_events: int = 50_000) -> None:
+                 max_buffered_events: int = 50_000,
+                 calendar: VenueCalendar | None = None) -> None:
         if not session_id.strip():
             raise IndexMarketError("durable index aggregation requires a session_id")
         if not isinstance(session_date, date) or isinstance(session_date, datetime):
@@ -498,10 +522,11 @@ class DurableIndexTickBarAggregator:
         self.connection = connection
         self.session_id = session_id
         self.session_date = session_date
+        self.calendar = calendar
         self._journal = DurableSessionJournal(connection)
         self._aggregator = IndexTickBarAggregator(
             instrument_id=instrument_id, maximum_gap=maximum_gap,
-            max_buffered_events=max_buffered_events)
+            max_buffered_events=max_buffered_events, calendar=calendar)
         self._emissions: list[IndexTickBarEmission] = []
         self._batch_ids: dict[str, str] = {}
         self._scope = {
@@ -510,6 +535,7 @@ class DurableIndexTickBarAggregator:
             "instrument_id": instrument_id,
             "maximum_gap_microseconds": int(maximum_gap.total_seconds() * 1_000_000),
             "max_buffered_events": max_buffered_events,
+            "calendar_sha256": calendar.sha256() if calendar is not None else None,
         }
         self._recover()
 
