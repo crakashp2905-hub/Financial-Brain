@@ -5650,13 +5650,14 @@
         "decimal",
         "hashlib",
         "json",
+        "portfolio.canonical_ledger",
         "re"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/desk_account_audit.py",
-      "source_sha256": "eef82262503b5442093c165268ee4d7d9683f14124ac8718e72c13e22a92d2d9",
+      "source_sha256": "06e22cc6d0fec7cf79e5877beaed23c8605c65be1304dbbf089539c4f8610d8c",
       "test_paths": []
     },
     {
