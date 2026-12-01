@@ -1,0 +1,24 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-21-14",
+  "status": "PARTIAL",
+  "scope": "Reusable point-in-time report joining sourced scheme NAV publication timestamps with sourced fund and NSE/BSE session calendars under explicit NAV delay scenarios.",
+  "implementation": [
+    "The stress evaluator takes source-versioned NAV publication facts, a scheme BusinessCalendar, a VenueCalendar, an explicit exchange-calendar coverage start, and named non-negative delay scenarios.",
+    "For every publication and delay scenario it reports the first exchange-session close at which the NAV would be visible, plus fund-only, market-only, and shared-open dates through that close.",
+    "It fails closed on calendar identity/domain mismatch, missing source coverage, duplicate evidence, invalid delays, or no market close within the sourced venue horizon.",
+    "The report binds calendar hashes, publication sources, timestamps, delay scenarios, and output rows in a deterministic SHA-256 receipt.",
+    "Synthetic delay cases are labeled sensitivity-only and cannot be interpreted as observed publication behavior, return evidence, or execution fills."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_nav_calendar_stress.py",
+    "result": "4 passed",
+    "ruff": "passed",
+    "mypy": "passed for src/financial_brain/forward_edge/nav_calendar_stress.py"
+  },
+  "limitations": [
+    "Current tests use synthetic calendars and publication timestamps; official source calendars and measured NAV publication-delay cohorts have not been supplied or authenticated.",
+    "The evaluator is not yet integrated with ETF/MF decision desks or a prospective matched paper-book comparison.",
+    "First session close with NAV visible is a timing measure, not proof that a trade could fill or improve net outcomes."
+  ]
+}

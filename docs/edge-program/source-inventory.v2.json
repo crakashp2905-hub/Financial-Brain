@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1021,
+  "source_count": 1022,
   "sources": [
     {
       "capability_ids": [],
@@ -6691,6 +6691,26 @@
         "tests/test_forward_edge_f00.py",
         "tests/test_forward_edge_session_runner.py"
       ]
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "financial_brain.forward_edge.venue_calendar",
+        "financial_brain.kernel.trading_clock",
+        "hashlib",
+        "json",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/forward_edge/nav_calendar_stress.py",
+      "source_sha256": "1ba644b3dfc84328afada7e8c16e26fa4cea1a6769a1731797b7e2a64116129c",
+      "test_paths": []
     },
     {
       "capability_ids": [],
@@ -19000,6 +19020,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 986,
-  "unassigned_role_count": 603
+  "unassessed_count": 987,
+  "unassigned_role_count": 604
 }
