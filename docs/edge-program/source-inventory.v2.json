@@ -4486,14 +4486,16 @@
         "__future__",
         "dataclasses",
         "datetime",
+        "financial_brain.forward_edge.market_events",
         "math",
+        "typing",
         "zoneinfo"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/forecasting/index_market.py",
-      "source_sha256": "6ce93e1eb9cff118676d151fc7b6489f3377b93409ac3a1cfa7669454cd966f7",
+      "source_sha256": "c4958125afca363b00b58b680c7c85ea20712bbebe894bcece94326ebb1bd22d",
       "test_paths": []
     },
     {

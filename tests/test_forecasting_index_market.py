@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
 
+from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 from financial_brain.forecasting.index_market import (
     IndexCatalogue,
     IndexMarketError,
@@ -13,6 +14,7 @@ from financial_brain.forecasting.index_market import (
     ListedOptionContract,
     OptionableIndexRecord,
     build_15m_bars,
+    build_15m_bars_from_kite_ticks,
     direction_label,
     forward_return,
     forward_targets,
@@ -41,6 +43,24 @@ def minute_rows(count: int, *, start_minute: int = 15, base: float = 25000.0,
         if delayed_last and n == count - 1:
             available += timedelta(minutes=1)
         rows.append(IndexMinute(ts, available, px, px + 1, px - 1, px + 0.5))
+    return rows
+
+
+def index_ticks(count: int = 15) -> list[MarketEvent]:
+    start = datetime(2026, 11, 25, 9, 15, 2, tzinfo=IST)
+    rows = []
+    for n in range(count):
+        observed = start + timedelta(minutes=n)
+        available = observed + timedelta(milliseconds=250)
+        rows.append(MarketEvent(
+            f"index-tick-{n}", EventKind.TICK, "NSE", "NSE:NIFTY 50",
+            observed.astimezone(timezone.utc), available.astimezone(timezone.utc),
+            available.astimezone(timezone.utc),
+            {"price": 25000.0 + n, "schema": "KITE_INDEX_TICK_V1"},
+            "KITE_CONNECT_READ_ONLY", evidence_id=f"{n + 1:064x}",
+            source_at=observed.astimezone(timezone.utc),
+            exchange_at=observed.astimezone(timezone.utc),
+        ))
     return rows
 
 
@@ -105,6 +125,50 @@ def test_15m_cutoff_never_emits_still_open_bar() -> None:
     with_open_bar = minute_rows(15) + minute_rows(15, start_minute=30)
     bars = build_15m_bars(with_open_bar, as_of=datetime(2026, 11, 25, 9, 44, tzinfo=IST))
     assert len(bars) == 1
+
+
+def test_live_kite_index_ticks_build_asof_bar_with_explicit_coverage_provenance():
+    ticks = index_ticks()
+    bars = build_15m_bars_from_kite_ticks(
+        list(reversed(ticks)) + [ticks[0]], instrument_id="NSE:NIFTY 50",
+        as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST), maximum_gap=timedelta(minutes=1))
+
+    assert len(bars) == 1
+    bar = bars[0]
+    assert bar.start == datetime(2026, 11, 25, 9, 15, tzinfo=IST)
+    assert bar.end == datetime(2026, 11, 25, 9, 30, tzinfo=IST)
+    assert (bar.open, bar.high, bar.low, bar.close) == (25000.0, 25014.0, 25000.0, 25014.0)
+    assert bar.minute_count == 15
+    assert bar.source_type == "KITE_INDEX_TICKS"
+
+
+@pytest.mark.parametrize(
+    "ticks,as_of,max_gap",
+    [
+        (index_ticks()[:7] + index_ticks()[8:], datetime(2026, 11, 25, 9, 30, tzinfo=IST),
+         timedelta(minutes=1)),
+        (index_ticks(), datetime(2026, 11, 25, 9, 29, 59, tzinfo=IST), timedelta(minutes=1)),
+        (index_ticks(), datetime(2026, 11, 25, 9, 30, tzinfo=IST), timedelta(seconds=30)),
+    ],
+)
+def test_live_index_tick_bars_fail_closed_on_missing_minute_cutoff_or_gap(ticks, as_of, max_gap):
+    assert build_15m_bars_from_kite_ticks(
+        ticks, instrument_id="NSE:NIFTY 50", as_of=as_of, maximum_gap=max_gap) == []
+
+
+def test_live_index_tick_bars_require_normalized_packet_evidence_and_single_instrument():
+    ticks = index_ticks()
+    malformed = MarketEvent(
+        "foreign", EventKind.TICK, "NSE", "NSE:NIFTY 50", ticks[0].event_time,
+        ticks[0].received_at, ticks[0].available_at, {"price": 25000.0}, "SYNTHETIC")
+    with pytest.raises(IndexMarketError, match="normalized Kite index schema"):
+        build_15m_bars_from_kite_ticks(
+            [malformed], instrument_id="NSE:NIFTY 50",
+            as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST), maximum_gap=timedelta(minutes=1))
+    with pytest.raises(IndexMarketError, match="another instrument"):
+        build_15m_bars_from_kite_ticks(
+            [ticks[0]], instrument_id="NSE:BANK NIFTY",
+            as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST), maximum_gap=timedelta(minutes=1))
 
 
 def test_forward_return_and_frozen_noise_labels() -> None:

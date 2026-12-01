@@ -6,16 +6,17 @@
   "implementation": [
     "KiteTickerStream accepts an explicit index-token subset of the frozen underlying subscriptions and routes those tokens through an index-specific adapter.",
     "The adapter emits INR-validated TICK events with source/exchange event clocks, local receipt/availability clocks, and a hash of the original Kite packet; optional day OHLC is preserved separately.",
-    "Index packet handling does not require or fabricate equity bid/ask depth, traded quantity or volume and remains behind the existing effective Kite PAPER_SIMULATION permission gate."
+    "Index packet handling does not require or fabricate equity bid/ask depth, traded quantity or volume and remains behind the existing effective Kite PAPER_SIMULATION permission gate.",
+    "Adds as-of 15-minute tick aggregation requiring a tick in each aligned minute, complete bar closure, a caller-frozen maximum gap no greater than one minute, and availability before the cutoff; output provenance distinguishes KITE_INDEX_TICKS from historical minute candles."
   ],
   "verification": {
-    "command": "python -m pytest tests/test_kite_stream.py tests/test_forward_edge_market_events.py tests/test_forecasting_index_market.py -q --basetemp=.pytest-fb2403-live-index",
-    "result": "44 passed",
+    "command": "python -m pytest tests/test_kite_stream.py tests/test_forecasting_index_market.py tests/test_forecasting_index_15m.py tests/test_index_forecast_adapter.py -q --basetemp=.pytest-fb2403-live-bars",
+    "result": "52 passed",
     "ruff": "passed",
     "mypy": "passed"
   },
   "limitations": [
-    "The ingress is not yet connected to an index-specific tick-to-15-minute bar aggregator or prospective session evidence.",
+    "The stream's drained events still require caller orchestration into the bar builder; no continuous prospective index cohort or authenticated live-market access was exercised.",
     "External Kite permissions and live account access remain separately required; FB-2403 stays PARTIAL."
   ]
 }

@@ -9,7 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from math import isfinite
+from typing import Sequence
 from zoneinfo import ZoneInfo
+
+from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 
 IST = ZoneInfo("Asia/Kolkata")
 BAR = timedelta(minutes=15)
@@ -188,6 +191,7 @@ class IndexBar15m:
     low: float
     close: float
     minute_count: int = 15
+    source_type: str = "HISTORICAL_MINUTES"
 
 
 @dataclass(frozen=True)
@@ -260,6 +264,84 @@ def build_15m_bars(minutes: list[IndexMinute], *, as_of: datetime) -> list[Index
             continue
         bars.append(IndexBar15m(start, end, available, rows[0].open,
                                 max(r.high for r in rows), min(r.low for r in rows), rows[-1].close))
+    return bars
+
+
+def build_15m_bars_from_kite_ticks(ticks: Sequence[MarketEvent], *, instrument_id: str,
+                                  as_of: datetime, maximum_gap: timedelta) -> list[IndexBar15m]:
+    """Build complete, as-of index bars from Kite index ticks without equity fields.
+
+    A bar is emitted only when every aligned minute bucket has an observed index tick,
+    all tick availability clocks are within the requested cutoff, and both edge gaps
+    plus every inter-tick gap are within the explicit ``maximum_gap`` (at most one
+    minute). This is deliberately stricter than carrying prices across missing feed data.
+    """
+    cutoff = _aware(as_of)
+    if not isinstance(instrument_id, str) or ":" not in instrument_id or not instrument_id.strip():
+        raise IndexMarketError("an exchange-qualified index instrument_id is required")
+    if (not isinstance(maximum_gap, timedelta) or maximum_gap <= timedelta(0)
+            or maximum_gap > timedelta(minutes=1)):
+        raise IndexMarketError("maximum_gap must be positive and no more than one minute")
+    eligible: list[tuple[datetime, datetime, float, str, int | None]] = []
+    seen: dict[str, tuple[datetime, float]] = {}
+    for event in ticks:
+        if not isinstance(event, MarketEvent):
+            raise IndexMarketError("index tick inputs must be normalized MarketEvent values")
+        if event.instrument_id != instrument_id:
+            raise IndexMarketError("index tick batch contains another instrument")
+        if (event.kind is not EventKind.TICK or event.source != "KITE_CONNECT_READ_ONLY"
+                or event.payload.get("schema") != "KITE_INDEX_TICK_V1"
+                or not event.evidence_id):
+            raise IndexMarketError("index tick does not have the normalized Kite index schema and packet evidence")
+        try:
+            price = float(event.payload["price"])
+        except (KeyError, TypeError, ValueError, OverflowError) as exc:
+            raise IndexMarketError("index tick price is missing or invalid") from exc
+        if not isfinite(price) or price <= 0:
+            raise IndexMarketError("index tick price must be positive and finite")
+        observed = _aware(event.event_time)
+        available = _aware(event.available_at)
+        prior = seen.get(event.event_id)
+        fingerprint = (observed, price)
+        if prior is not None:
+            if prior != fingerprint:
+                raise IndexMarketError("duplicate index tick identity has conflicting data")
+            continue
+        seen[event.event_id] = fingerprint
+        if observed > cutoff or available > cutoff:
+            continue
+        if available < observed:
+            raise IndexMarketError("index tick cannot be available before its exchange observation")
+        local = observed.astimezone(IST)
+        session_start = datetime.combine(local.date(), SESSION_OPEN, tzinfo=IST)
+        session_end = datetime.combine(local.date(), SESSION_CLOSE, tzinfo=IST)
+        if session_start <= local < session_end:
+            eligible.append((local, available, price, event.event_id, event.sequence))
+
+    grouped: dict[datetime, list[tuple[datetime, datetime, float, str, int | None]]] = {}
+    for row in eligible:
+        local = row[0]
+        session_start = datetime.combine(local.date(), SESSION_OPEN, tzinfo=IST)
+        bucket = int((local - session_start).total_seconds() // 60)
+        start = session_start + (bucket // 15) * BAR
+        grouped.setdefault(start, []).append(row)
+
+    bars: list[IndexBar15m] = []
+    for start, rows in sorted(grouped.items()):
+        end = start + BAR
+        if end > cutoff:
+            continue
+        rows.sort(key=lambda row: (row[0], row[4] if row[4] is not None else -1, row[3]))
+        minute_buckets = {int((row[0] - start).total_seconds() // 60) for row in rows}
+        if minute_buckets != set(range(15)):
+            continue
+        points = [start, *(row[0] for row in rows), end]
+        if any(right - left > maximum_gap for left, right in zip(points, points[1:])):
+            continue
+        prices = [row[2] for row in rows]
+        available = max(row[1] for row in rows)
+        bars.append(IndexBar15m(start, end, available, prices[0], max(prices), min(prices), prices[-1],
+                                minute_count=15, source_type="KITE_INDEX_TICKS"))
     return bars
 
 
