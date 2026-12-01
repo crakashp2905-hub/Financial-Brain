@@ -2,7 +2,7 @@
   "schema": "fb.checklist.acceptance.v1",
   "package": "SL-27-role-and-disagreement-controls",
   "status": "PARTIAL",
-  "recorded_at_utc": "2026-12-01T00:00:00Z",
+  "recorded_at_utc": "2026-12-01T01:33:28Z",
   "implementation": [
     "src/financial_brain/agents/roles.py",
     "src/financial_brain/agents/disagreement.py",

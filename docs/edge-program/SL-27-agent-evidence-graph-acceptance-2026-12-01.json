@@ -2,7 +2,7 @@
   "schema": "fb.checklist.acceptance.v1",
   "package": "SL-27-agent-evidence-graph",
   "status": "PARTIAL",
-  "recorded_at_utc": "2026-12-01T00:00:00Z",
+  "recorded_at_utc": "2026-12-01T01:33:28Z",
   "implementation": [
     "src/financial_brain/agents/evidence_graph.py",
     "tests/test_agent_evidence_graph.py",

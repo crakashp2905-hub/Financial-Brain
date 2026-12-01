@@ -2,7 +2,7 @@
   "schema": "fb.checklist.acceptance.v1",
   "checklist_id": "PA-19-15",
   "status": "PARTIAL",
-  "recorded_at_utc": "2026-12-01T00:55:37.066878Z",
+  "recorded_at_utc": "2026-12-01T01:33:28Z",
   "implementation": [
     "docs/research/owner-economic-report-v1.md",
     "src/financial_brain/forward_edge/owner_economic_report.py",

@@ -2,7 +2,7 @@
   "schema": "fb.checklist.acceptance.v1",
   "package": "SL-27-failure-taxonomy",
   "status": "PARTIAL",
-  "recorded_at_utc": "2026-12-01T00:00:00Z",
+  "recorded_at_utc": "2026-12-01T01:33:28Z",
   "implementation": [
     "src/financial_brain/research/failure_taxonomy.py",
     "tests/test_failure_taxonomy.py",

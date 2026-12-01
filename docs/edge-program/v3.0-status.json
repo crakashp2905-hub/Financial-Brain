@@ -13915,10 +13915,10 @@
         "Ruff, mypy, and git diff --check passed"
       ],
       "blocker": "Caller-provided source data is not authenticated or checked for ledger completeness; the durable paper ledger and production session runner are not wired to this report. It cannot establish actual strategy profitability.",
-      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "last_audited_at_utc": "2026-12-01T01:33:28Z",
       "commit": null,
-      "artifact_hash": "b718594331c0a271ebaf2a5c2567eaa034c78ea4f07bdb5a65e461c3a542e30f",
-      "artifact_sha256": "b718594331c0a271ebaf2a5c2567eaa034c78ea4f07bdb5a65e461c3a542e30f"
+      "artifact_hash": "0c23a18a7e5d609460a1342fc857378d297c948b726573a208c272707179bccb",
+      "artifact_sha256": "0c23a18a7e5d609460a1342fc857378d297c948b726573a208c272707179bccb"
     },
     {
       "id": "SL-00-01",
@@ -24976,10 +24976,10 @@
         "docs/edge-program/SL-27-role-and-disagreement-acceptance-2026-12-01.json (source hashes and limitations)"
       ],
       "blocker": "Application controls are not integrated with deployed independent agents or the production coordinator, and market-data hashes are not independently authenticated.",
-      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "last_audited_at_utc": "2026-12-01T01:33:28Z",
       "commit": null,
-      "artifact_hash": "4ba1b1166497d303fbed97c23415589fd41e5662d550ce2c0159203be2809f6e",
-      "artifact_sha256": "4ba1b1166497d303fbed97c23415589fd41e5662d550ce2c0159203be2809f6e"
+      "artifact_hash": "f529a35def56f7f848dd3e4496f53762ae21d3191e4c1a84572bd3f83c88ea92",
+      "artifact_sha256": "f529a35def56f7f848dd3e4496f53762ae21d3191e4c1a84572bd3f83c88ea92"
     },
     {
       "id": "SL-27-02",
@@ -24993,10 +24993,10 @@
         "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json (source hashes, 59 adjacent regression tests, limits)"
       ],
       "blocker": "Graph is an evidence-lineage component only; complete per-agent belief/checkpoint memory, external source authentication, prospective calibration, and production linkage remain absent.",
-      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "last_audited_at_utc": "2026-12-01T01:33:28Z",
       "commit": null,
-      "artifact_hash": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08",
-      "artifact_sha256": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08"
+      "artifact_hash": "13cd591670d12144116ffd3439d3c4c5ca893c326cbcfaae54f519e11668b4fa",
+      "artifact_sha256": "13cd591670d12144116ffd3439d3c4c5ca893c326cbcfaae54f519e11668b4fa"
     },
     {
       "id": "SL-27-03",
@@ -25010,10 +25010,10 @@
         "docs/edge-program/SL-27-agent-decision-memory-acceptance-2026-12-01.json (source hashes and validation)"
       ],
       "blocker": "Local hashed journal is not independently time-attested, wired to all agents/session runner, or calibrated prospectively against matured outcomes; see acceptance artifact.",
-      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "last_audited_at_utc": "2026-12-01T01:33:28Z",
       "commit": null,
-      "artifact_hash": "251b15a51a137a6a7f895a3df126a136cf2275973f8fd47df4703c71ba6dbaa6",
-      "artifact_sha256": "251b15a51a137a6a7f895a3df126a136cf2275973f8fd47df4703c71ba6dbaa6"
+      "artifact_hash": "e2bdee3805ede27ed869e7d4de3f6c5499bd2b2c25562baf2eae5b1a5822b647",
+      "artifact_sha256": "e2bdee3805ede27ed869e7d4de3f6c5499bd2b2c25562baf2eae5b1a5822b647"
     },
     {
       "id": "SL-27-04",
@@ -25044,10 +25044,10 @@
         "docs/edge-program/SL-27-failure-taxonomy-acceptance-2026-12-01.json (source hashes and limitations)"
       ],
       "blocker": "Taxonomy entries are currently human-supplied; all production failure modes and strategy families are not covered, and no prospective classification/learning validation exists.",
-      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "last_audited_at_utc": "2026-12-01T01:33:28Z",
       "commit": null,
-      "artifact_hash": "a12f20fc8bd72ff501fc33c657c3f8bec79fa6c061a9263f5a1bc7507a118667",
-      "artifact_sha256": "a12f20fc8bd72ff501fc33c657c3f8bec79fa6c061a9263f5a1bc7507a118667"
+      "artifact_hash": "46f4d2253f9f4e4291a90adc2c30c6a7989ec1ee4769e24cdaddf12fd51e93d0",
+      "artifact_sha256": "46f4d2253f9f4e4291a90adc2c30c6a7989ec1ee4769e24cdaddf12fd51e93d0"
     },
     {
       "id": "SL-27-06",
@@ -25096,10 +25096,10 @@
         "docs/edge-program/SL-27-role-and-disagreement-acceptance-2026-12-01.json (source hashes and limitations)"
       ],
       "blocker": "Application controls are not integrated with deployed independent agents or the production coordinator, and market-data hashes are not independently authenticated.",
-      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "last_audited_at_utc": "2026-12-01T01:33:28Z",
       "commit": null,
-      "artifact_hash": "4ba1b1166497d303fbed97c23415589fd41e5662d550ce2c0159203be2809f6e",
-      "artifact_sha256": "4ba1b1166497d303fbed97c23415589fd41e5662d550ce2c0159203be2809f6e"
+      "artifact_hash": "56449e9a840f3002e64703759c929ca505cb723379056e503854dd3a5db3da42",
+      "artifact_sha256": "56449e9a840f3002e64703759c929ca505cb723379056e503854dd3a5db3da42"
     },
     {
       "id": "SL-27-09",
@@ -25144,10 +25144,10 @@
         "docs/edge-program/SL-27-agent-decision-memory-acceptance-2026-12-01.json (source hashes and validation)"
       ],
       "blocker": "Local hashed journal is not independently time-attested, wired to all agents/session runner, or calibrated prospectively against matured outcomes; see acceptance artifact.",
-      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "last_audited_at_utc": "2026-12-01T01:33:28Z",
       "commit": null,
-      "artifact_hash": "251b15a51a137a6a7f895a3df126a136cf2275973f8fd47df4703c71ba6dbaa6",
-      "artifact_sha256": "251b15a51a137a6a7f895a3df126a136cf2275973f8fd47df4703c71ba6dbaa6"
+      "artifact_hash": "e2bdee3805ede27ed869e7d4de3f6c5499bd2b2c25562baf2eae5b1a5822b647",
+      "artifact_sha256": "e2bdee3805ede27ed869e7d4de3f6c5499bd2b2c25562baf2eae5b1a5822b647"
     },
     {
       "id": "SL-27-12",
@@ -25207,10 +25207,10 @@
         "docs/edge-program/SL-27-role-and-disagreement-acceptance-2026-12-01.json (source hashes and limitations)"
       ],
       "blocker": "Application controls are not integrated with deployed independent agents or the production coordinator, and market-data hashes are not independently authenticated.",
-      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "last_audited_at_utc": "2026-12-01T01:33:28Z",
       "commit": null,
-      "artifact_hash": "4ba1b1166497d303fbed97c23415589fd41e5662d550ce2c0159203be2809f6e",
-      "artifact_sha256": "4ba1b1166497d303fbed97c23415589fd41e5662d550ce2c0159203be2809f6e"
+      "artifact_hash": "56449e9a840f3002e64703759c929ca505cb723379056e503854dd3a5db3da42",
+      "artifact_sha256": "56449e9a840f3002e64703759c929ca505cb723379056e503854dd3a5db3da42"
     },
     {
       "id": "SL-27-16",
@@ -25258,10 +25258,10 @@
         "docs/edge-program/SL-27-agent-decision-memory-acceptance-2026-12-01.json (source hashes and validation)"
       ],
       "blocker": "Local hashed journal is not independently time-attested, wired to all agents/session runner, or calibrated prospectively against matured outcomes; see acceptance artifact.",
-      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "last_audited_at_utc": "2026-12-01T01:33:28Z",
       "commit": null,
-      "artifact_hash": "251b15a51a137a6a7f895a3df126a136cf2275973f8fd47df4703c71ba6dbaa6",
-      "artifact_sha256": "251b15a51a137a6a7f895a3df126a136cf2275973f8fd47df4703c71ba6dbaa6"
+      "artifact_hash": "e2bdee3805ede27ed869e7d4de3f6c5499bd2b2c25562baf2eae5b1a5822b647",
+      "artifact_sha256": "e2bdee3805ede27ed869e7d4de3f6c5499bd2b2c25562baf2eae5b1a5822b647"
     },
     {
       "id": "SL-28-01",
@@ -26642,7 +26642,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T23:59:24Z",
+    "as_of_utc": "2026-12-01T01:33:28Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
