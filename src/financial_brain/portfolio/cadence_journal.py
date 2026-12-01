@@ -139,7 +139,7 @@ class CadenceJournal:
         self.connection.execute("BEGIN IMMEDIATE")
         try:
             self._verify_chain(account_id, policy_sha)
-            cursor = self.cursor(account_id=account_id, policy_sha256=policy_sha, _verified=True)
+            cursor = self._cursor(account_id=account_id, policy_sha256=policy_sha)
             if cursor is not None and stamp < cursor:
                 raise CadenceJournalError("cadence checkpoint cannot move backwards")
             decision_rows = []
@@ -178,16 +178,18 @@ class CadenceJournal:
             self.connection.rollback()
             raise
 
-    def cursor(self, *, account_id: str, policy_sha256: str, _verified: bool = False) -> datetime | None:
-        """Return the last committed evaluation time after validating the event chain."""
-        if not _verified:
-            self._verify_chain(account_id, policy_sha256)
+    def _cursor(self, *, account_id: str, policy_sha256: str) -> datetime | None:
         row = self.connection.execute(
             "SELECT occurred_at FROM cadence_journal_events WHERE account_id=? AND policy_sha256=? "
             "AND event_type='CHECKPOINT' ORDER BY sequence DESC LIMIT 1",
             (account_id, policy_sha256),
         ).fetchone()
         return datetime.fromisoformat(row[0]) if row else None
+
+    def cursor(self, *, account_id: str, policy_sha256: str) -> datetime | None:
+        """Return the last committed evaluation time after validating the event chain."""
+        self._verify_chain(account_id, policy_sha256)
+        return self._cursor(account_id=account_id, policy_sha256=policy_sha256)
 
 
 __all__ = ["CadenceJournal", "CadenceJournalError"]
