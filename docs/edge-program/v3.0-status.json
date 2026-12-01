@@ -5950,7 +5950,7 @@
       ],
       "blocker": "Durable mode is opt-in and only persists batches once the caller drains the bounded volatile queue; pre-drain crash recovery, default ForwardSessionRunner integration, continuous prospective index sessions, authenticated live access, and prospective source-clock evidence remain unverified.",
       "last_audited_at_utc": "2026-12-01T00:00:00Z",
-      "commit": "9fe1a53489bd2d7122b41f4c17805f62459f41b8",
+      "commit": "0689a743fe7941227c2f9ea7004b788561e56c8d",
       "test_evidence": [
         "python -m pytest tests/test_kite_stream.py tests/test_forecasting_index_market.py -q: 33 passed, including local SQLite close/reopen, tamper detection, transaction rollback, calendar horizons/special sessions, and Kite stream recovery integration.",
         "python -m ruff check src/financial_brain/providers/kite_stream.py src/financial_brain/forecasting/index_market.py tests/test_kite_stream.py tests/test_forecasting_index_market.py: passed.",
@@ -5991,7 +5991,7 @@
       ],
       "blocker": "Auction-phase rules, exchange expiry cutoffs, intraday halt records, provider disconnect/backfill and authenticated calendar source/entitlement evidence remain unintegrated.",
       "last_audited_at_utc": "2026-12-01T00:00:00Z",
-      "commit": "PENDING",
+      "commit": "0689a743fe7941227c2f9ea7004b788561e56c8d",
       "test_evidence": [
         "python -m pytest tests/test_kite_stream.py tests/test_forecasting_index_market.py -q: 33 passed, including special-session bounds, holiday omission and calendar source-horizon failure.",
         "python -m ruff check src/financial_brain/providers/kite_stream.py src/financial_brain/forecasting/index_market.py tests/test_kite_stream.py tests/test_forecasting_index_market.py: passed.",
