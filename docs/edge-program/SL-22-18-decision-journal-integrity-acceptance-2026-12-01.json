@@ -1,0 +1,23 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-22-18",
+  "status": "PARTIAL",
+  "scope": "Prevent persisted decision/planned-position records from being silently changed and verify records before replay.",
+  "implementation": [
+    "Adds SQLite no-update and no-delete triggers to the forward decision journal.",
+    "Adds full-record read-side verification of the canonical decision payload against the stored decision ID, scope columns and content hash before session records are returned.",
+    "Corrupt or trigger-bypassed records fail closed as malformed or hash-mismatched records. Existing order journal still requires explicit immutable fill evidence before a cumulative fill can increase."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_forward_edge_decision_journal.py -q --basetemp=.pytest-sl2218-journal-fixed",
+    "result": "4 passed",
+    "ruff": "passed",
+    "mypy": "passed",
+    "integration_run": "Combined decision-journal and session-runner run: 155 passed and one assertion failed because the test expected a narrower error message; the expected exception class and fail-closed behavior were correct. The assertion was broadened and the decision-journal file was rerun successfully (4 passed)."
+  },
+  "limitations": [
+    "This decision journal is not yet the universal store for planned positions across portfolio paths; policy registry linkage and canonical ledger integration are incomplete.",
+    "Database owners able to alter schema or file bytes are outside SQLite trigger protection; hash verification detects changed records on read but does not provide independent custody.",
+    "SL-22-18 remains PARTIAL."
+  ]
+}

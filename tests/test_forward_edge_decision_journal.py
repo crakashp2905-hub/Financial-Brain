@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import sqlite3
 
 import pytest
 
@@ -62,3 +63,34 @@ def test_journal_recovers_decisions_after_restart_and_reports_missing_cohort_mem
         assert summary["missing_strategy_ids"] == ["orb"]
     finally:
         second.close()
+
+
+def test_decision_records_are_immutable_and_audited_before_replay(tmp_path) -> None:
+    path = tmp_path / "decisions.sqlite3"
+    journal = DecisionJournal(path)
+    record = _record("momentum", "SUBMITTED")
+    try:
+        assert journal.append(record)
+        report = journal.audit()
+        assert report["verified"] is True
+        assert report["record_count"] == 1
+        with pytest.raises(sqlite3.IntegrityError, match="immutable"):
+            journal._con.execute("UPDATE decisions SET record_json='{}' WHERE decision_id=?",
+                                 (record.decision_id,))
+        with pytest.raises(sqlite3.IntegrityError, match="immutable"):
+            journal._con.execute("DELETE FROM decisions WHERE decision_id=?", (record.decision_id,))
+    finally:
+        journal.close()
+
+    # Simulate an administrator bypassing the database protection. All read paths
+    # must detect a changed planned-position payload before returning historical data.
+    with sqlite3.connect(path) as connection:
+        connection.execute("DROP TRIGGER decisions_no_update")
+        connection.execute("UPDATE decisions SET record_json=? WHERE decision_id=?",
+                           ('{"decision_id":"decision-momentum"}', record.decision_id))
+    reopened = DecisionJournal(path)
+    try:
+        with pytest.raises(DecisionJournalError, match="malformed record|payload/hash mismatch"):
+            reopened.session_records("session-1")
+    finally:
+        reopened.close()

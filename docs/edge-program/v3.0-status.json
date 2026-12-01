@@ -23503,15 +23503,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "`portfolio/canonical_ledger.py` is append-only and requires source-bound explicit fill events, preventing inferred fills; policy updates are not yet linked to a frozen planned-position journal across every portfolio path."
+        "`portfolio/canonical_ledger.py` is append-only and requires source-bound explicit fill events, preventing inferred fills.",
+        "`forward_edge/decision_journal.py` now has database-level no-update/no-delete guards and verifies persisted decision payload hashes before returning historical session records; trigger-bypassed tampering fails closed.",
+        "Acceptance artifact: `docs/edge-program/SL-22-18-decision-journal-integrity-acceptance-2026-12-01.json` (SHA-256 0363a3a2f7b16805bb572fd607cfa926077193bfd9542dc9e8bcb6dad980a857)."
       ],
-      "blocker": "Historical intent immutability and actual-fill-only enforcement are not proven end to end.",
-      "last_audited_at_utc": "2026-11-24T18:41:44Z",
-      "commit": "013b0640",
+      "blocker": "This journal is not yet the universal planned-position store across portfolio paths, policy registry linkage is absent, and independent custody and end-to-end actual-fill-only enforcement remain unverified.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "Portfolio allocation verification: 33 passed across tests/test_portfolio_constraints.py, test_phase5_risk_controls.py, test_capital_allocator.py, test_forward_edge_capital_allocation.py and test_portfolio_stress.py; Ruff and mypy passed for portfolio/constraints.py."
+        "`python -m pytest tests/test_forward_edge_decision_journal.py -q --basetemp=.pytest-sl2218-journal-fixed`: 4 passed.",
+        "Combined decision-journal/session-runner run: 155 passed; one assertion failed only because it expected a narrower error message. The corrected decision-journal file passed all four tests.",
+        "`ruff check src/financial_brain/forward_edge/decision_journal.py tests/test_forward_edge_decision_journal.py`: passed.",
+        "`mypy src/financial_brain/forward_edge/decision_journal.py`: passed."
       ],
-      "test_result": "Portfolio controls suite: 33 passed; Ruff and targeted mypy passed for the new projection."
+      "test_result": "Decision journal immutability/hash-audit tests: 4 passed; Ruff and mypy passed. Item remains PARTIAL.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-22-18-decision-journal-integrity-acceptance-2026-12-01.json",
+          "sha256": "0363a3a2f7b16805bb572fd607cfa926077193bfd9542dc9e8bcb6dad980a857"
+        }
+      ]
     },
     {
       "id": "SL-23-01",

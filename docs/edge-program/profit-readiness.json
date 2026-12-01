@@ -4,8 +4,8 @@
   "as_of_utc": "2026-12-01T04:26:51Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "64d89989ae86be2aaa0585e3eec11b0f71519c19c876fa07c25e955efd6b07d0",
-  "status_ledger_sha256": "37da7c3d233f97bcc44fc1389604edfdcedae21f9b3415c825219c2a7e8da708",
-  "audit_export_sha256": "c86cac4884d6e0f7379c9a8b5f1eb1483e076044979509c0cccb10ef0471cdc1",
+  "status_ledger_sha256": "bbff28366d17bb5e4274bc00292d9ff20733bcb726ba77780729616eb3dadd0e",
+  "audit_export_sha256": "68257fb213595218457446e6cb32e71b8b09db4dac2e36490f1503bd15fc3116",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 205,
@@ -2130,13 +2130,18 @@
             "path": "docs/edge-program/Financial_Brain_Unified_Master_Checklist_v3_0.md",
             "text": "Prohibit policy updates from changing past planned positions in the journal or simulating nonexistent fills."
           },
-          "commit": "013b0640",
-          "blocker": "Historical intent immutability and actual-fill-only enforcement are not proven end to end.",
+          "commit": "PENDING",
+          "blocker": "This journal is not yet the universal planned-position store across portfolio paths, policy registry linkage is absent, and independent custody and end-to-end actual-fill-only enforcement remain unverified.",
           "evidence": [
-            "`portfolio/canonical_ledger.py` is append-only and requires source-bound explicit fill events, preventing inferred fills; policy updates are not yet linked to a frozen planned-position journal across every portfolio path."
+            "`portfolio/canonical_ledger.py` is append-only and requires source-bound explicit fill events, preventing inferred fills.",
+            "`forward_edge/decision_journal.py` now has database-level no-update/no-delete guards and verifies persisted decision payload hashes before returning historical session records; trigger-bypassed tampering fails closed.",
+            "Acceptance artifact: `docs/edge-program/SL-22-18-decision-journal-integrity-acceptance-2026-12-01.json` (SHA-256 0363a3a2f7b16805bb572fd607cfa926077193bfd9542dc9e8bcb6dad980a857)."
           ],
           "tests": [
-            "Portfolio allocation verification: 33 passed across tests/test_portfolio_constraints.py, test_phase5_risk_controls.py, test_capital_allocator.py, test_forward_edge_capital_allocation.py and test_portfolio_stress.py; Ruff and mypy passed for portfolio/constraints.py."
+            "`python -m pytest tests/test_forward_edge_decision_journal.py -q --basetemp=.pytest-sl2218-journal-fixed`: 4 passed.",
+            "Combined decision-journal/session-runner run: 155 passed; one assertion failed only because it expected a narrower error message. The corrected decision-journal file passed all four tests.",
+            "`ruff check src/financial_brain/forward_edge/decision_journal.py tests/test_forward_edge_decision_journal.py`: passed.",
+            "`mypy src/financial_brain/forward_edge/decision_journal.py`: passed."
           ]
         }
       ]
@@ -3719,5 +3724,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "5d7b3482ed4f4cfce21c884871f0e3fcb2b1eddbc15168c099574353697fc2a9"
+  "report_sha256": "f8797da37ad284d667283b67b21227164cea9be037212a8b69ce1f0d6f98fb8c"
 }
