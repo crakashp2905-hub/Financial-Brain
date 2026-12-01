@@ -1,0 +1,23 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-22-02",
+  "status": "PARTIAL",
+  "scope": "Research allocation optimizer combining uncertainty-adjusted expected excess, covariance, turnover costs and a hard portfolio risk budget.",
+  "implementation": [
+    "Adds a long-only constrained optimizer using expected excess minus a configurable confidence multiple of standard error.",
+    "Enforces a hard covariance risk budget, gross exposure budget and per-sleeve maximum weight; cash remains feasible.",
+    "Includes turnover costs from prior weights, and rejects malformed/non-finite inputs, asymmetric or indefinite covariance and optimizer failure.",
+    "Requires all estimates, covariance, costs and risk budgets to use an aligned horizon; no profitability or execution claim is made."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_risk_budget_optimizer.py --basetemp .pytest-risk-budget",
+    "result": "6 passed",
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "limitations": [
+    "Expected returns, standard errors, covariance, costs and risk budget are supplied by callers and have not been calibrated as one production source contract.",
+    "No prospective paper cohort, benchmark ablation, factor exposure integration or cross-desk orchestration is connected.",
+    "SL-22-02 remains PARTIAL until estimate quality, costs, risk budget and full portfolio behavior are validated on governed prospective data."
+  ]
+}
