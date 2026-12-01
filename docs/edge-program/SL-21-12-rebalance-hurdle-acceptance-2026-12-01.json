@@ -1,0 +1,22 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-21-12",
+  "status": "PARTIAL",
+  "scope": "Shared paper decision hurdle for drift-triggered ETF/MF rebalance proposals.",
+  "implementation": [
+    "The caller must explicitly supply expected improvement, transaction fees, settlement opportunity cost, exit load/tax, uncertainty buffer, settlement lag, source availability time, and a source snapshot hash.",
+    "The decision is REBALANCE only when the caller-supplied estimated improvement strictly exceeds every explicit cost and uncertainty hurdle; equality or a negative estimate yields HOLD.",
+    "The result binds all inputs with a deterministic SHA-256 and never authorizes or places an order."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_rebalance_hurdle.py -q",
+    "result": "8 passed",
+    "ruff": "passed",
+    "mypy": "passed for src/financial_brain/features/rebalance_hurdle.py"
+  },
+  "limitations": [
+    "Expected improvement and cost estimates are caller-supplied and have no demonstrated predictive accuracy here.",
+    "The shared gate is not yet wired into ETF/MF drift decision or paper order adapters.",
+    "Matched prospective no-trade versus rebalance acceptance across ETF and MF desks is still missing."
+  ]
+}

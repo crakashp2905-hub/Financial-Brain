@@ -22954,15 +22954,18 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "ETF cash/no-action controls and MF HOLD/decision-only actions exist; no common cost/settlement-aware drift gate proves that ETF/MF rebalances are suppressed when holding is preferable."
+        "A shared \u001bvaluate_rebalance_hurdle decision contract requires explicit estimated improvement, transaction fees, settlement opportunity cost, exit load/tax, uncertainty buffer, settlement lag, point-in-time source availability, and a source snapshot hash. It returns REBALANCE only when estimated benefit strictly clears the total hurdle; equality, zero, and negative estimates return HOLD. It creates no order and binds all inputs. ETF/MF adapters do not yet consume it and no matched prospective hold-versus-rebalance cohort exists."
       ],
-      "blocker": "No prospective no-trade versus rebalance acceptance across ETF and MF desks.",
-      "last_audited_at_utc": "2026-11-24T18:37:08Z",
-      "commit": "101b1bdd",
+      "blocker": "The hurdle is not yet integrated into ETF/MF drift and paper-book adapters, estimates are caller-supplied, and matched prospective no-trade versus rebalance acceptance is absent.",
+      "last_audited_at_utc": "2026-12-01T03:39:12Z",
+      "commit": "pending",
       "test_evidence": [
-        "Desk-focused verification: 34 passed in 181.74s across tests/test_etf_valuation.py, test_etf_pricing.py, test_etf_cross_asset_rotation.py, test_mf_decisions.py, test_forward_edge_futures_roll.py and test_kernel_accounting_extra.py. The MF decision panel test was made date-relative after it failed against a hard-coded 2026-11-24 as-of date on 2026-11-25 Asia/Kolkata; isolated rerun passed, then all six modules passed."
+        "python -m pytest tests/test_rebalance_hurdle.py -q: 8 passed.",
+        "Ruff and mypy for the hurdle module and tests: passed.",
+        "Source availability later than the decision timestamp is rejected.",
+        "docs/edge-program/SL-21-12-rebalance-hurdle-acceptance-2026-12-01.json documents bounded scope and gaps."
       ],
-      "test_result": "Representative ETF/MF/futures suite: 34 passed after correcting the date-relative MF decision panel test."
+      "test_result": "Eight tests pass for strict cost coverage, the HOLD boundary at equality, negative estimates, invalid costs/clocks, future source availability, deterministic evidence binding, and paper-only/non-execution semantics. ETF/MF integration and prospective acceptance remain outstanding."
     },
     {
       "id": "SL-21-13",

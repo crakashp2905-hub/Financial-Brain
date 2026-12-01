@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1020,
+  "source_count": 1021,
   "sources": [
     {
       "capability_ids": [],
@@ -4119,6 +4119,25 @@
       "parse_status": "ok",
       "source": "src/financial_brain/features/proxy_leakage.py",
       "source_sha256": "f805d13b73f218b64864987eac8c557f27df367adc018951d36d61581dbf3db7",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "decimal",
+        "enum",
+        "hashlib",
+        "json"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/features/rebalance_hurdle.py",
+      "source_sha256": "46a3ea1e08b82c3d1af220ff92f74d558115facd84dadbe1f2ffd1076b6d45b9",
       "test_paths": []
     },
     {
@@ -18981,6 +19000,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 985,
+  "unassessed_count": 986,
   "unassigned_role_count": 603
 }
