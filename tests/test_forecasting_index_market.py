@@ -11,6 +11,7 @@ from financial_brain.forecasting.index_market import (
     IndexMarketError,
     IndexMinute,
     IndexRecord,
+    IndexTickBarAggregator,
     ListedOptionContract,
     OptionableIndexRecord,
     build_15m_bars,
@@ -169,6 +170,28 @@ def test_live_index_tick_bars_require_normalized_packet_evidence_and_single_inst
         build_15m_bars_from_kite_ticks(
             [ticks[0]], instrument_id="NSE:BANK NIFTY",
             as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST), maximum_gap=timedelta(minutes=1))
+
+
+def test_live_index_aggregator_commits_batches_atomically_and_never_revises_emitted_bars():
+    ticks = index_ticks()
+    aggregator = IndexTickBarAggregator(instrument_id="NSE:NIFTY 50",
+                                        maximum_gap=timedelta(minutes=1))
+    malformed = MarketEvent(
+        "wrong-instrument", EventKind.TICK, "NSE", "NSE:BANK NIFTY", ticks[0].event_time,
+        ticks[0].received_at, ticks[0].available_at,
+        {"price": 25000.0, "schema": "KITE_INDEX_TICK_V1"}, "KITE_CONNECT_READ_ONLY",
+        evidence_id="f" * 64)
+    with pytest.raises(IndexMarketError, match="another instrument"):
+        aggregator.ingest(ticks[:10] + [malformed],
+                          as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST))
+
+    assert aggregator.ingest(ticks[:14],
+                             as_of=datetime(2026, 11, 25, 9, 29, tzinfo=IST)) == ()
+    emitted = aggregator.ingest(ticks[14:],
+                                as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST))
+    assert len(emitted) == 1
+    assert aggregator.ingest(ticks, as_of=datetime(2026, 11, 25, 9, 31, tzinfo=IST)) == ()
+    assert aggregator.late_events_rejected == 15
 
 
 def test_forward_return_and_frozen_noise_labels() -> None:

@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -114,6 +115,7 @@ def test_kite_stream_routes_index_packets_separately_from_equity_quotes():
     stream = KiteTickerStream(
         token_to_instrument={11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
         underlying_tokens={11, 33}, option_tokens={22}, index_tokens={33},
+        index_maximum_gap=timedelta(minutes=1),
         permission=permission(), clock=FixedClock(NOW), ticker_factory=FakeTicker,
         credentials_provider=lambda: ("key", "token"),
     )
@@ -125,6 +127,58 @@ def test_kite_stream_routes_index_packets_separately_from_equity_quotes():
     assert [(event.instrument_id, event.kind) for event in events] == [
         ("NSE:INFY", EventKind.QUOTE), ("NSE:NIFTY 50", EventKind.TICK),
     ]
+    stream.stop()
+
+
+def test_kite_stream_drains_index_ticks_into_source_bound_asof_bars():
+    stream = KiteTickerStream(
+        token_to_instrument={11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
+        underlying_tokens={11, 33}, option_tokens={22}, index_tokens={33},
+        index_maximum_gap=timedelta(minutes=1),
+        permission=permission(), clock=FixedClock(NOW), ticker_factory=FakeTicker,
+        credentials_provider=lambda: ("key", "token"),
+    )
+    first = datetime(2026, 11, 24, 9, 15, 2, tzinfo=ZoneInfo("Asia/Kolkata"))
+    ticks = [
+        {"instrument_token": 33, "mode": "full",
+         "exchange_timestamp": first + timedelta(minutes=index),
+         "last_price": 25000.0 + index}
+        for index in range(15)
+    ]
+    stream._on_ticks(None, ticks)
+    emitted = stream.drain_index_bars(token=33, as_of=NOW)
+
+    assert len(emitted) == 1
+    assert emitted[0].instrument_id == "NSE:NIFTY 50"
+    assert emitted[0].bar.source_type == "KITE_INDEX_TICKS"
+    assert len(emitted[0].source_event_ids) == len(emitted[0].source_evidence_sha256) == 15
+    assert emitted[0].emitted_at == NOW
+    assert len(emitted[0].emission_sha256) == 64
+    assert stream.drain_index_bars(token=33, as_of=NOW) == ()
+    assert stream.health()["index_queue_depth"] == 0
+    stream.stop()
+
+
+def test_kite_index_drain_retains_batch_when_asof_rewinds_and_retries_it():
+    stream = KiteTickerStream(
+        token_to_instrument={11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
+        underlying_tokens={11, 33}, option_tokens={22}, index_tokens={33},
+        index_maximum_gap=timedelta(minutes=1),
+        permission=permission(), clock=FixedClock(NOW), ticker_factory=FakeTicker,
+        credentials_provider=lambda: ("key", "token"),
+    )
+    first = datetime(2026, 11, 24, 9, 15, 2, tzinfo=ZoneInfo("Asia/Kolkata"))
+    stream._on_ticks(None, [{"instrument_token": 33, "mode": "full",
+                             "exchange_timestamp": first, "last_price": 25000.0}])
+    assert stream.drain_index_bars(token=33, as_of=NOW) == ()
+
+    stream._on_ticks(None, [{"instrument_token": 33, "mode": "full",
+                             "exchange_timestamp": first + timedelta(minutes=1), "last_price": 25001.0}])
+    with pytest.raises(KiteStreamError, match="cannot move backwards"):
+        stream.drain_index_bars(token=33, as_of=NOW - timedelta(seconds=1))
+    assert stream.health()["index_queue_depth"] == 1
+    assert stream.drain_index_bars(token=33, as_of=NOW + timedelta(seconds=1)) == ()
+    assert stream.health()["index_queue_depth"] == 0
     stream.stop()
 
 

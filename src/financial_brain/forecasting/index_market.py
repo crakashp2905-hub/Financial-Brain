@@ -6,6 +6,8 @@ Index packets have no required equity volume/depth fields.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from math import isfinite
@@ -22,6 +24,18 @@ SESSION_CLOSE = time(15, 30)
 
 class IndexMarketError(ValueError):
     """Invalid point-in-time index metadata, bars, or labels."""
+
+
+@dataclass(frozen=True)
+class IndexTickBarEmission:
+    """Immutable bar plus exact source tick identities and the local emission clock."""
+
+    instrument_id: str
+    bar: IndexBar15m
+    source_event_ids: tuple[str, ...]
+    source_evidence_sha256: tuple[str, ...]
+    emitted_at: datetime
+    emission_sha256: str
 
 
 @dataclass(frozen=True)
@@ -343,6 +357,108 @@ def build_15m_bars_from_kite_ticks(ticks: Sequence[MarketEvent], *, instrument_i
         bars.append(IndexBar15m(start, end, available, prices[0], max(prices), min(prices), prices[-1],
                                 minute_count=15, source_type="KITE_INDEX_TICKS"))
     return bars
+
+
+class IndexTickBarAggregator:
+    """Continuously assemble immutable index bars from drained Kite index events.
+
+    Replayed events are idempotent, out-of-order batches are sorted by event time and
+    source sequence, and a previously emitted bar is never revised by a late packet.
+    Unemitted state is bounded so a stalled feed cannot grow memory without limit.
+    """
+
+    def __init__(self, *, instrument_id: str, maximum_gap: timedelta,
+                 max_buffered_events: int = 50_000) -> None:
+        if not isinstance(instrument_id, str) or ":" not in instrument_id or not instrument_id.strip():
+            raise IndexMarketError("an exchange-qualified index instrument_id is required")
+        if (not isinstance(maximum_gap, timedelta) or maximum_gap <= timedelta(0)
+                or maximum_gap > timedelta(minutes=1)):
+            raise IndexMarketError("maximum_gap must be positive and no more than one minute")
+        if type(max_buffered_events) is not int or max_buffered_events < 15:
+            raise IndexMarketError("max_buffered_events must be an integer of at least 15")
+        self.instrument_id = instrument_id
+        self.maximum_gap = maximum_gap
+        self.max_buffered_events = max_buffered_events
+        self._events: dict[str, MarketEvent] = {}
+        self._last_as_of: datetime | None = None
+        self._last_emitted_end: datetime | None = None
+        self._late_events_rejected = 0
+
+    @property
+    def late_events_rejected(self) -> int:
+        return self._late_events_rejected
+
+    @staticmethod
+    def _event_order(event: MarketEvent) -> tuple[datetime, int, str]:
+        return (_aware(event.event_time), event.sequence if event.sequence is not None else -1, event.event_id)
+
+    def ingest(self, events: Sequence[MarketEvent], *, as_of: datetime) -> tuple[IndexTickBarEmission, ...]:
+        """Append a batch and return only newly completed, source-bound bars."""
+        cutoff = _aware(as_of)
+        if self._last_as_of is not None and cutoff < self._last_as_of:
+            raise IndexMarketError("index bar aggregation as-of clock cannot move backwards")
+        candidate_events = dict(self._events)
+        last_emitted_end = self._last_emitted_end
+        late_rejected = 0
+        for event in events:
+            if not isinstance(event, MarketEvent) or event.instrument_id != self.instrument_id:
+                raise IndexMarketError("index aggregator received a non-event or another instrument")
+            if (event.kind is not EventKind.TICK or event.source != "KITE_CONNECT_READ_ONLY"
+                    or event.payload.get("schema") != "KITE_INDEX_TICK_V1"
+                    or not event.evidence_id):
+                raise IndexMarketError("index tick does not have the normalized Kite index schema and packet evidence")
+            if last_emitted_end is not None and _aware(event.event_time) < last_emitted_end:
+                # Late source events cannot alter a published bar; retain an explicit count.
+                late_rejected += 1
+                continue
+            prior = candidate_events.get(event.event_id)
+            if prior is not None:
+                if prior.as_dict() != event.as_dict():
+                    raise IndexMarketError("duplicate index tick identity has conflicting data")
+                continue
+            candidate_events[event.event_id] = event
+        if len(candidate_events) > self.max_buffered_events:
+            raise IndexMarketError("index tick backlog exceeds the frozen in-memory bound")
+
+        bars = build_15m_bars_from_kite_ticks(
+            tuple(candidate_events.values()), instrument_id=self.instrument_id,
+            as_of=cutoff, maximum_gap=self.maximum_gap,
+        )
+        emitted: list[IndexTickBarEmission] = []
+        for bar in bars:
+            if last_emitted_end is not None and bar.end <= last_emitted_end:
+                continue
+            start, end = _aware(bar.start), _aware(bar.end)
+            source_events = sorted(
+                (event for event in candidate_events.values()
+                 if start <= _aware(event.event_time) < end and _aware(event.available_at) <= cutoff),
+                key=self._event_order,
+            )
+            event_ids = tuple(event.event_id for event in source_events)
+            evidence_hashes = tuple(event.evidence_id for event in source_events if event.evidence_id is not None)
+            body = {
+                "instrument_id": self.instrument_id,
+                "bar": {"start": bar.start.isoformat(), "end": bar.end.isoformat(),
+                        "available_at": bar.available_at.isoformat(), "open": bar.open,
+                        "high": bar.high, "low": bar.low, "close": bar.close,
+                        "source_type": bar.source_type},
+                "source_event_ids": event_ids,
+                "source_evidence_sha256": evidence_hashes,
+                "emitted_at": cutoff.isoformat(),
+            }
+            encoded = json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False)
+            digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+            emitted.append(IndexTickBarEmission(self.instrument_id, bar, event_ids,
+                                                evidence_hashes, cutoff, digest))
+            last_emitted_end = end
+        if last_emitted_end is not None:
+            candidate_events = {event_id: event for event_id, event in candidate_events.items()
+                                if _aware(event.event_time) >= last_emitted_end}
+        self._events = candidate_events
+        self._last_emitted_end = last_emitted_end
+        self._last_as_of = cutoff
+        self._late_events_rejected += late_rejected
+        return tuple(emitted)
 
 
 def forward_return(bars: list[IndexBar15m], index: int, *, horizon_bars: int = 1) -> float:

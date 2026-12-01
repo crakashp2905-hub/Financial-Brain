@@ -21,10 +21,14 @@ from financial_brain.forward_edge.market_data import (
     KiteQuoteNormalizationError, executable_quote, normalize_kite_quote,
 )
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
+from financial_brain.forecasting.index_market import (
+    IndexMarketError, IndexTickBarAggregator, IndexTickBarEmission,
+)
 from financial_brain.kernel.units import Price, UnitError
 
 SOURCE_ID = "KITE_CONNECT_READ_ONLY"
 MAX_SUBSCRIPTIONS = 3000
+MAX_PENDING_INDEX_EVENTS = 50_000
 IST = ZoneInfo("Asia/Kolkata")
 
 
@@ -123,6 +127,7 @@ class KiteTickerStream:
     def __init__(self, *, token_to_instrument: dict[int, str], underlying_tokens: set[int],
                  option_tokens: set[int], permission: DataPermission,
                  index_tokens: set[int] | None = None,
+                 index_maximum_gap: timedelta | None = None,
                  clock: ClockProvider | None = None, queue_capacity: int = 10_000,
                  ticker_factory: Callable[..., Any] | None = None,
                  credentials_provider: Callable[[], tuple[str, str]] | None = None):
@@ -138,6 +143,8 @@ class KiteTickerStream:
         index_set = set(index_tokens or ())
         if not index_set <= set(underlying_tokens):
             raise KiteStreamError("index tokens must be included in the underlying subscription set")
+        if index_set and not isinstance(index_maximum_gap, timedelta):
+            raise KiteStreamError("index subscriptions require an explicit maximum tick gap")
         if len(requested) > MAX_SUBSCRIPTIONS:
             raise KiteStreamError(f"Kite supports at most {MAX_SUBSCRIPTIONS} instruments per connection")
         if any(not isinstance(token_to_instrument[token], str) or ":" not in token_to_instrument[token]
@@ -160,6 +167,16 @@ class KiteTickerStream:
         self.token_to_instrument = {token: token_to_instrument[token] for token in requested}
         self.underlying_tokens = frozenset(underlying_tokens)
         self.index_tokens = frozenset(index_set)
+        self._index_queues = {token: Queue[MarketEvent](maxsize=queue_capacity) for token in index_set}
+        self._index_pending: dict[int, list[MarketEvent]] = {token: [] for token in index_set}
+        self._index_aggregators: dict[int, IndexTickBarAggregator] = {}
+        if index_maximum_gap is not None:
+            for token in index_set:
+                try:
+                    self._index_aggregators[token] = IndexTickBarAggregator(
+                        instrument_id=token_to_instrument[token], maximum_gap=index_maximum_gap)
+                except ValueError as exc:
+                    raise KiteStreamError(f"invalid index tick aggregation policy: {exc}") from exc
         self.option_tokens = frozenset(option_tokens)
         self.option_instruments = frozenset(token_to_instrument[token] for token in option_tokens)
         self.permission = permission
@@ -263,6 +280,7 @@ class KiteTickerStream:
         for tick in ticks or []:
             with self._lock:
                 self._received += 1
+            token = tick.get("instrument_token") if isinstance(tick, dict) else None
             try:
                 event = event_from_kite_tick(tick, token_to_instrument=self.token_to_instrument,
                                              received_at=received_at, index_tokens=self.index_tokens)
@@ -280,6 +298,49 @@ class KiteTickerStream:
             with self._lock:
                 self._queued += 1
                 self._last_received_at = received_at
+            if token in self._index_queues:
+                try:
+                    self._index_queues[token].put_nowait(event)
+                except Full:
+                    with self._lock:
+                        self._queue_dropped += 1
+
+    def drain_index_bars(self, *, token: int, as_of: datetime,
+                         limit: int = 50_000, wait_seconds: float = 0) -> tuple[IndexTickBarEmission, ...]:
+        """Drain one frozen index subscription and return newly completed 15-minute bars."""
+        if token not in self._index_queues:
+            raise KiteStreamError("token is not in the frozen index subscription set")
+        if not self._permission_is_effective():
+            self._halt_for_expired_permission()
+            return ()
+        as_of = _aware_utc(as_of, "index bar as_of")
+        if type(limit) is not int or limit < 1:
+            raise KiteStreamError("index bar drain limit must be a positive integer")
+        if not isinstance(wait_seconds, (int, float)) or not 0 <= wait_seconds <= 60:
+            raise KiteStreamError("index bar wait_seconds must be between zero and 60")
+        queue = self._index_queues[token]
+        batch = list(self._index_pending[token])
+        available_slots = MAX_PENDING_INDEX_EVENTS - len(batch)
+        if available_slots <= 0:
+            raise KiteStreamError("pending index tick batch reached its in-memory safety bound")
+        for index in range(min(limit, available_slots)):
+            try:
+                event = queue.get(timeout=wait_seconds if index == 0 else 0)
+            except Empty:
+                break
+            batch.append(event)
+        try:
+            emissions = self._index_aggregators[token].ingest(batch, as_of=as_of)
+        except IndexMarketError as exc:
+            # Keep the drained batch for retry. The aggregator commits state only after
+            # validation and emission construction have succeeded.
+            self._index_pending[token] = batch
+            raise KiteStreamError(f"index bar aggregation failed: {exc}") from exc
+        except Exception:
+            self._index_pending[token] = batch
+            raise
+        self._index_pending[token] = []
+        return emissions
 
     def _on_error(self, _ws, code, reason) -> None:
         self._record(_state="DEGRADED", _last_error=f"Kite stream error {code}: {reason}")
@@ -365,7 +426,12 @@ class KiteTickerStream:
                     "subscribed_instruments": len(self.token_to_instrument),
                     "underlying_subscriptions": len(self.underlying_tokens),
                     "option_subscriptions": len(self.option_tokens),
+                    "index_subscriptions": len(self.index_tokens),
                     "queue_depth": self._queue.qsize(), "received": self._received,
+                    "index_queue_depth": sum(queue.qsize() for queue in self._index_queues.values())
+                    + sum(len(batch) for batch in self._index_pending.values()),
+                    "index_late_events_rejected": sum(
+                        aggregator.late_events_rejected for aggregator in self._index_aggregators.values()),
                     "queued": self._queued, "rejected": self._rejected,
                     "stale": self._stale, "option_book_rejected": self._option_book_rejected,
                     "queue_dropped": self._queue_dropped,
