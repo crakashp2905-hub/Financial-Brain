@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+from ..portfolio.canonical_ledger import CanonicalPortfolioLedger
+
 
 class DeskAccountAuditError(ValueError):
     """A desk snapshot is incomplete, inconsistent, or invalid."""
@@ -106,6 +108,7 @@ class DeskAccountSnapshot:
     nav: Decimal | int | str
     opening_nav: Decimal | int | str
     external_flows: Decimal | int | str
+    cash_receivables: Decimal | int | str
     settled_units: tuple[tuple[str, Decimal | int | str], ...] | None
     positions: tuple[DeskPosition, ...]
     pending_instructions: tuple[PendingInstruction, ...] | None
@@ -164,8 +167,11 @@ def build_desk_account_audit(*, report_id: str, snapshots: tuple[DeskAccountSnap
             raise DeskAccountAuditError("position IDs must be unique within a desk")
         marked_value = sum((_amount(row["nav_contribution_inr"], "NAV contribution")
                             for row in positions), Decimal(0))
-        if abs(cash + marked_value - nav) > tolerance:
-            raise DeskAccountAuditError("cash plus marked positions does not reconcile to NAV")
+        receivables = _amount(snapshot.cash_receivables, "cash receivables")
+        if receivables < 0:
+            raise DeskAccountAuditError("cash receivables cannot be negative")
+        if abs(cash + receivables + marked_value - nav) > tolerance:
+            raise DeskAccountAuditError("cash, receivables and NAV-contributing positions do not reconcile to NAV")
         net_pnl = nav - opening - flows
         pending = None if snapshot.pending_instructions is None else [
             row.normalized() for row in snapshot.pending_instructions]
@@ -187,6 +193,7 @@ def build_desk_account_audit(*, report_id: str, snapshots: tuple[DeskAccountSnap
                      "as_of": snapshot.as_of, "period_start": snapshot.period_start,
                      "currency": snapshot.currency,
                      "cash_inr": str(cash), "nav_inr": str(nav),
+                     "cash_receivables_inr": str(receivables),
                      "opening_nav_inr": str(opening), "external_flows_inr": str(flows),
                      "net_pnl_inr": str(net_pnl), "net_return": str(net_pnl / opening),
                      "settled_units": units, "positions": positions,
@@ -204,5 +211,83 @@ def build_desk_account_audit(*, report_id: str, snapshots: tuple[DeskAccountSnap
     return body
 
 
+def snapshot_from_canonical_ledger(*, ledger: CanonicalPortfolioLedger, desk_id: str,
+                                   account_id: str, as_of: str, period_start: str,
+                                   opening_nav: Decimal | int | str,
+                                   external_flows: Decimal | int | str,
+                                   settled_units: tuple[tuple[str, Decimal | int | str], ...] | None,
+                                   pending_instructions: tuple[PendingInstruction, ...] | None,
+                                   source_ref: str | None = None) -> DeskAccountSnapshot:
+    """Project one isolated canonical paper account into the desk-audit contract.
+
+    Opening NAV and period flows, settled MF units, and open/pending orders remain
+    separately sourced inputs because the canonical fill ledger does not own them.
+    """
+    integrity = ledger.integrity_report(account_id)
+    if integrity.get("invalid_sequences"):
+        raise DeskAccountAuditError("canonical ledger integrity check failed for this account")
+    events = ledger.events(account_id, as_of=as_of)
+    if not events:
+        raise DeskAccountAuditError("canonical ledger has no events for the requested desk account")
+    source_sha256 = str(integrity["report_sha256"])
+    projection = ledger.snapshot(account_id, as_of=as_of)
+    try:
+        as_of_date = date.fromisoformat(as_of[:10]).isoformat()
+        if any(currency != "INR" and _amount(value, "non-INR canonical cash") != 0
+               for currency, value in projection["cash"].items()):
+            raise DeskAccountAuditError("canonical account contains non-INR cash")
+        cash = _amount(projection["cash"].get("INR", 0), "canonical INR cash")
+        receivables = sum((_amount(row["amount"], "canonical INR receivable")
+                           for row in projection["cash_receivables"]
+                           if row["currency"] == "INR"), Decimal(0))
+        if any(row["currency"] != "INR" for row in projection["cash_receivables"]):
+            raise DeskAccountAuditError("canonical ledger contains non-INR receivables")
+        positions: list[DeskPosition] = []
+        for row in projection["positions"]:
+            if row["currency"] != "INR":
+                raise DeskAccountAuditError("canonical account contains a non-INR position without FX conversion")
+            quantity = _amount(row["quantity"], "canonical position quantity")
+            if not quantity:
+                continue
+            mark = row["mark"]
+            if mark is None:
+                raise DeskAccountAuditError("canonical open position lacks an as-of mark")
+            mark_value = _amount(mark, "canonical position mark")
+            multiplier = _amount(row["multiplier"], "canonical position multiplier")
+            exposure = quantity * mark_value * multiplier
+            asset_class = str(row["asset_class"])
+            if asset_class == "FUTURE":
+                nav_contribution = row["unrealized_pnl"]
+                if nav_contribution is None:
+                    raise DeskAccountAuditError("canonical future lacks variation-margin NAV evidence")
+                basis = "FUTURES_VARIATION_MARGIN"
+            else:
+                nav_contribution = exposure
+                basis = "CASH_ASSET_MARK_TO_MARKET"
+            identity = f"{asset_class}:{row['instrument_id']}:{','.join(row['sleeves'])}"
+            positions.append(DeskPosition(
+                position_id=identity, instrument_id=str(row["instrument_id"]), asset_class=asset_class,
+                quantity=quantity, mark_inr=mark_value, multiplier=multiplier,
+                exposure_inr=exposure, nav_contribution_inr=nav_contribution,
+                valuation_basis=basis, source_ref=f"{source_ref or 'canonical-ledger'}:{identity}",
+                source_sha256=source_sha256,
+            ))
+    except (KeyError, TypeError, ValueError) as exc:
+        if isinstance(exc, DeskAccountAuditError):
+            raise
+        raise DeskAccountAuditError("canonical ledger projection is incomplete or malformed") from exc
+    nav = cash + receivables + sum(
+        (_amount(position.nav_contribution_inr, "position NAV contribution") for position in positions),
+        Decimal(0),
+    )
+    return DeskAccountSnapshot(
+        desk_id=desk_id, account_id=account_id, as_of=as_of_date, period_start=period_start,
+        currency="INR", cash=cash, cash_receivables=receivables, nav=nav,
+        opening_nav=opening_nav, external_flows=external_flows, settled_units=settled_units,
+        positions=tuple(positions), pending_instructions=pending_instructions,
+        source_ref=source_ref or f"canonical-ledger:{account_id}", source_sha256=source_sha256,
+    )
+
+
 __all__ = ["DeskAccountAuditError", "DeskAccountSnapshot", "DeskPosition",
-           "PendingInstruction", "build_desk_account_audit"]
+           "PendingInstruction", "build_desk_account_audit", "snapshot_from_canonical_ledger"]
