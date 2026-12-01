@@ -1,0 +1,23 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-22-03",
+  "status": "PARTIAL",
+  "scope": "Reproducible shrinkage covariance, volatility-target and factor-exposure diagnostics for allocation baselines.",
+  "implementation": [
+    "Adds an annualized Ledoit-Wolf covariance estimator that rejects incomplete/non-finite panels and binds the exact aligned return input and output matrix with hashes.",
+    "Adds estimator identity and source-hash gaps to the common frozen risk-baseline decision records.",
+    "Reports factor exposures for all cash-aware momentum, volatility-targeted and robust mean-variance baselines when factor loadings are supplied; it makes missing factor data explicit.",
+    "Keeps every baseline research-only and not promotion-authorized."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_risk_baselines.py --basetemp .pytest-risk-baselines",
+    "result": "9 passed",
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "limitations": [
+    "No governed point-in-time factor-loading provider or covariance production pipeline is wired to this suite.",
+    "Matched historical and prospective paper comparisons, regime stress and allocation-gate integration remain open; no profitability claim is made.",
+    "SL-22-03 remains PARTIAL pending validated sources and out-of-sample baseline evidence."
+  ]
+}

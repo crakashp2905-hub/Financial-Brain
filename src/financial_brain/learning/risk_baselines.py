@@ -6,6 +6,9 @@ import json
 import math
 from dataclasses import dataclass
 
+import numpy as np
+from sklearn.covariance import LedoitWolf
+
 
 class RiskBaselineError(ValueError):
     """Invalid frozen baseline observation or policy configuration."""
@@ -23,6 +26,10 @@ class RiskBaselineSnapshot:
     volatility: tuple[float, ...]
     transaction_costs: tuple[float, ...]
     covariance: tuple[tuple[float, ...], ...]
+    covariance_model_id: str = "CALLER_SUPPLIED"
+    covariance_source_sha256: str | None = None
+    factor_names: tuple[str, ...] = ()
+    factor_loadings: tuple[tuple[float, ...], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +55,50 @@ class RiskBaselineDecision:
     report_sha256: str
     research_only: bool = True
     promotion_authorized: bool = False
+    factor_exposures: tuple[tuple[str, float], ...] = ()
+    covariance_model_id: str = "CALLER_SUPPLIED"
+    provenance_gaps: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class RiskCovarianceEstimate:
+    estimator_id: str
+    observations: int
+    assets: int
+    periods_per_year: int
+    covariance: tuple[tuple[float, ...], ...]
+    annualized_volatility: tuple[float, ...]
+    source_sha256: str
+    covariance_sha256: str
+
+
+def estimate_ledoit_wolf_covariance(
+    returns: np.ndarray | list[list[float]], *, periods_per_year: int,
+) -> RiskCovarianceEstimate:
+    """Estimate annualized Ledoit-Wolf covariance and bind exact input bytes.
+
+    The caller owns return alignment, point-in-time eligibility, and the meaning of
+    one period. This function rejects missing/non-finite rows instead of filling them.
+    """
+    try:
+        matrix = np.asarray(returns, dtype="<f8")
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise RiskBaselineError("returns must be a finite observations-by-assets matrix") from exc
+    if (matrix.ndim != 2 or matrix.shape[0] < 20 or matrix.shape[1] < 1
+            or not np.isfinite(matrix).all()):
+        raise RiskBaselineError("returns need at least 20 complete finite rows and one asset")
+    if type(periods_per_year) is not int or periods_per_year <= 0:
+        raise RiskBaselineError("periods_per_year must be a positive integer")
+    annualized = LedoitWolf().fit(matrix).covariance_ * periods_per_year
+    volatility = np.sqrt(np.maximum(np.diag(annualized), 0.0))
+    source_hash = hashlib.sha256(matrix.tobytes(order="C")).hexdigest()
+    covariance_rows = tuple(tuple(float(value) for value in row) for row in annualized)
+    volatility_values = tuple(float(value) for value in volatility)
+    covariance_hash = _digest({"estimator": "LEDOIT_WOLF", "periods_per_year": periods_per_year,
+                               "source_sha256": source_hash, "covariance": covariance_rows})
+    return RiskCovarianceEstimate("LEDOIT_WOLF", int(matrix.shape[0]), int(matrix.shape[1]),
+                                  periods_per_year, covariance_rows, volatility_values,
+                                  source_hash, covariance_hash)
 
 
 BASELINE_IDS = ("RISK_BUDGETED_CASH_MOMENTUM", "VOLATILITY_TARGETED", "ROBUST_MEAN_VARIANCE")
@@ -86,15 +137,26 @@ def evaluate_risk_baseline_suite(snapshot: RiskBaselineSnapshot, *,
         variance = max(0.0, _quadratic(weights, snapshot.covariance))
         objective = expected - config.risk_aversion * variance if baseline_id == "ROBUST_MEAN_VARIANCE" else expected
         weights_by_asset = tuple(zip(snapshot.asset_ids, weights, strict=True))
+        factor_exposures = tuple((factor, math.fsum(
+            weights[i] * snapshot.factor_loadings[i][factor_index] for i in range(count)))
+            for factor_index, factor in enumerate(snapshot.factor_names))
+        provenance_gaps = tuple(gap for gap, missing in (
+            ("COVARIANCE_SOURCE_HASH_MISSING", snapshot.covariance_source_sha256 is None),
+            ("FACTOR_LOADINGS_MISSING", not snapshot.factor_loadings),
+        ) if missing)
         body = {"schema": "fb.learning.risk_baseline_decision.v1", "baseline_id": baseline_id,
                 "as_of_id": snapshot.as_of_id, "snapshot_sha256": _snapshot_hash(snapshot),
                 "weights": weights_by_asset, "cash_weight": 1.0 - math.fsum(weights),
                 "forecast_volatility": forecast_vol, "expected_net_return": expected,
+                "factor_exposures": factor_exposures,
+                "covariance_model_id": snapshot.covariance_model_id,
+                "provenance_gaps": provenance_gaps,
                 "objective_value": objective, "cost_model_sha256": snapshot.cost_model_sha256}
         digest = _digest(body)
         decisions.append(RiskBaselineDecision(baseline_id, snapshot.as_of_id,
             _snapshot_hash(snapshot), weights_by_asset, 1.0 - math.fsum(weights),
-            forecast_vol, expected, objective, digest))
+            forecast_vol, expected, objective, digest, factor_exposures=factor_exposures,
+            covariance_model_id=snapshot.covariance_model_id, provenance_gaps=provenance_gaps))
     return tuple(decisions)
 
 
@@ -113,6 +175,13 @@ def _validate(snapshot: RiskBaselineSnapshot, config: RiskBaselineConfig) -> Non
             or any(not isinstance(asset, str) or not asset.strip() for asset in snapshot.asset_ids)
             or any(not isinstance(vector, tuple) or len(vector) != n for vector in vectors)):
         raise RiskBaselineError("snapshot identities and all aligned asset vectors are required")
+    if not isinstance(snapshot.covariance_model_id, str) or not snapshot.covariance_model_id.strip():
+        raise RiskBaselineError("covariance model identity is required")
+    if snapshot.covariance_source_sha256 is not None and (
+            not isinstance(snapshot.covariance_source_sha256, str)
+            or len(snapshot.covariance_source_sha256) != 64
+            or any(c not in "0123456789abcdef" for c in snapshot.covariance_source_sha256)):
+        raise RiskBaselineError("covariance source identity must be lowercase SHA-256")
     if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
            for vector in vectors for value in vector):
         raise RiskBaselineError("snapshot inputs must be finite numbers")
@@ -132,6 +201,19 @@ def _validate(snapshot: RiskBaselineSnapshot, config: RiskBaselineConfig) -> Non
             if not math.isclose(snapshot.covariance[i][j], snapshot.covariance[j][i], abs_tol=1e-10):
                 raise RiskBaselineError("covariance matrix must be symmetric")
     _require_positive_semidefinite(snapshot.covariance)
+    if (not isinstance(snapshot.factor_names, tuple) or not isinstance(snapshot.factor_loadings, tuple)
+            or bool(snapshot.factor_names) != bool(snapshot.factor_loadings)):
+        raise RiskBaselineError("factor names and asset loadings must both be supplied or both omitted")
+    if snapshot.factor_loadings:
+        if (len(snapshot.factor_loadings) != n or not snapshot.factor_names
+                or len(set(snapshot.factor_names)) != len(snapshot.factor_names)
+                or any(not isinstance(name, str) or not name.strip() for name in snapshot.factor_names)
+                or any(not isinstance(row, tuple) or len(row) != len(snapshot.factor_names)
+                       for row in snapshot.factor_loadings)
+                or any(isinstance(value, bool) or not isinstance(value, (int, float))
+                       or not math.isfinite(value)
+                       for row in snapshot.factor_loadings for value in row)):
+            raise RiskBaselineError("factor names and finite asset-aligned factor loadings are required")
     if any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in (
             config.maximum_invested_fraction, config.maximum_name_fraction, config.target_volatility,
             config.risk_aversion, config.uncertainty_multiplier)):
@@ -231,7 +313,11 @@ def _snapshot_hash(snapshot: RiskBaselineSnapshot) -> str:
                     "expected_returns": snapshot.expected_returns,
                     "return_uncertainty": snapshot.return_uncertainty,
                     "volatility": snapshot.volatility, "transaction_costs": snapshot.transaction_costs,
-                    "covariance": snapshot.covariance})
+                    "covariance": snapshot.covariance,
+                    "covariance_model_id": snapshot.covariance_model_id,
+                    "covariance_source_sha256": snapshot.covariance_source_sha256,
+                    "factor_names": snapshot.factor_names,
+                    "factor_loadings": snapshot.factor_loadings})
 
 
 def _digest(value: object) -> str:
@@ -240,4 +326,5 @@ def _digest(value: object) -> str:
 
 
 __all__ = ["BASELINE_IDS", "RiskBaselineConfig", "RiskBaselineDecision", "RiskBaselineError",
-           "RiskBaselineSnapshot", "evaluate_risk_baseline_suite"]
+           "RiskBaselineSnapshot", "RiskCovarianceEstimate", "estimate_ledoit_wolf_covariance",
+           "evaluate_risk_baseline_suite"]
