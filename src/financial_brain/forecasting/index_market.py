@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from math import isfinite
 from typing import Sequence
 from zoneinfo import ZoneInfo
+
+from financial_brain.forward_edge.durable import DurableJournalError, DurableSessionJournal
 
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 
@@ -388,6 +391,21 @@ class IndexTickBarAggregator:
     def late_events_rejected(self) -> int:
         return self._late_events_rejected
 
+    @property
+    def as_of(self) -> datetime | None:
+        return self._last_as_of
+
+    def fork(self) -> IndexTickBarAggregator:
+        """Copy in-memory state so a caller can commit work before swapping state."""
+        duplicate = IndexTickBarAggregator(instrument_id=self.instrument_id,
+                                           maximum_gap=self.maximum_gap,
+                                           max_buffered_events=self.max_buffered_events)
+        duplicate._events = dict(self._events)
+        duplicate._last_as_of = self._last_as_of
+        duplicate._last_emitted_end = self._last_emitted_end
+        duplicate._late_events_rejected = self._late_events_rejected
+        return duplicate
+
     @staticmethod
     def _event_order(event: MarketEvent) -> tuple[datetime, int, str]:
         return (_aware(event.event_time), event.sequence if event.sequence is not None else -1, event.event_id)
@@ -459,6 +477,125 @@ class IndexTickBarAggregator:
         self._last_as_of = cutoff
         self._late_events_rejected += late_rejected
         return tuple(emitted)
+
+
+class DurableIndexTickBarAggregator:
+    """SQLite-backed crash-recoverable wrapper for the Kite index bar aggregator.
+
+    Each accepted batch and its deterministic emissions are stored in the shared
+    append-only audit journal. Restart reconstructs state by replay and verifies
+    every emission digest before exposing it. SQLite durability is local evidence,
+    not an independently witnessed or tamper-proof archive.
+    """
+
+    def __init__(self, connection: sqlite3.Connection, *, session_id: str,
+                 instrument_id: str, session_date: date, maximum_gap: timedelta,
+                 max_buffered_events: int = 50_000) -> None:
+        if not session_id.strip():
+            raise IndexMarketError("durable index aggregation requires a session_id")
+        if not isinstance(session_date, date) or isinstance(session_date, datetime):
+            raise IndexMarketError("session_date must be a calendar date")
+        self.connection = connection
+        self.session_id = session_id
+        self.session_date = session_date
+        self._journal = DurableSessionJournal(connection)
+        self._aggregator = IndexTickBarAggregator(
+            instrument_id=instrument_id, maximum_gap=maximum_gap,
+            max_buffered_events=max_buffered_events)
+        self._emissions: list[IndexTickBarEmission] = []
+        self._batch_ids: dict[str, str] = {}
+        self._scope = {
+            "session_id": session_id,
+            "session_date": session_date.isoformat(),
+            "instrument_id": instrument_id,
+            "maximum_gap_microseconds": int(maximum_gap.total_seconds() * 1_000_000),
+            "max_buffered_events": max_buffered_events,
+        }
+        self._recover()
+
+    @property
+    def as_of(self) -> datetime | None:
+        return self._aggregator.as_of
+
+    @property
+    def late_events_rejected(self) -> int:
+        return self._aggregator.late_events_rejected
+
+    def emissions(self) -> tuple[IndexTickBarEmission, ...]:
+        """Return all committed emissions, including those recovered after restart."""
+        return tuple(self._emissions)
+
+    def _recover(self) -> None:
+        try:
+            rows = self._journal.audit_records(self.session_id)
+            for row in rows:
+                if row["kind"] != "kite_index_tick_batch":
+                    continue
+                record = row["record"]
+                if record.get("scope") != self._scope:
+                    raise IndexMarketError("durable index journal scope differs from requested session")
+                batch_id = str(record["batch_id"])
+                event_rows = record["events"]
+                events = tuple(MarketEvent.from_dict(event) for event in event_rows)
+                cutoff = datetime.fromisoformat(record["as_of"])
+                if cutoff.date() != self.session_date or any(
+                        event.event_time.astimezone(IST).date() != self.session_date
+                        for event in events):
+                    raise IndexMarketError("durable index batch contains data outside its frozen session date")
+                actual_id = self._batch_identity(events, cutoff)
+                if actual_id != batch_id:
+                    raise IndexMarketError("durable index batch identity does not match its payload")
+                candidate = self._aggregator.fork()
+                emitted = candidate.ingest(events, as_of=cutoff)
+                digests = [item.emission_sha256 for item in emitted]
+                if digests != record.get("emission_sha256"):
+                    raise IndexMarketError("durable index replay emission digest mismatch")
+                self._aggregator = candidate
+                self._emissions.extend(emitted)
+                self._batch_ids[batch_id] = row["record_sha256"]
+        except (DurableJournalError, KeyError, TypeError, ValueError) as exc:
+            if isinstance(exc, IndexMarketError):
+                raise
+            raise IndexMarketError(f"durable index journal recovery failed: {exc}") from exc
+
+    @staticmethod
+    def _batch_identity(events: Sequence[MarketEvent], cutoff: datetime) -> str:
+        body = {"as_of": _aware(cutoff).isoformat(),
+                "events": [event.as_dict() for event in events]}
+        encoded = json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+    def process(self, events: Sequence[MarketEvent], *, as_of: datetime
+                ) -> tuple[IndexTickBarEmission, ...]:
+        """Commit a batch atomically; exact retry is idempotent and returns no new bars."""
+        cutoff = _aware(as_of)
+        if cutoff.date() != self.session_date or any(
+                event.event_time.astimezone(IST).date() != self.session_date for event in events):
+            raise IndexMarketError("durable index batch must stay within its frozen session date")
+        event_rows = [event.as_dict() for event in events]
+        batch_id = self._batch_identity(events, cutoff)
+        record = {"scope": self._scope, "batch_id": batch_id,
+                  "as_of": cutoff.isoformat(), "events": event_rows}
+        if batch_id in self._batch_ids:
+            return ()
+
+        candidate = self._aggregator.fork()
+        try:
+            emitted = candidate.ingest(events, as_of=cutoff)
+            record["emission_sha256"] = [item.emission_sha256 for item in emitted]
+            self.connection.execute("BEGIN IMMEDIATE")
+            self._journal.append_audit(
+                session_id=self.session_id, kind="kite_index_tick_batch", record_id=batch_id,
+                occurred_at=cutoff, record=record)
+            self.connection.commit()
+        except Exception:
+            self.connection.rollback()
+            raise
+        self._aggregator = candidate
+        self._emissions.extend(emitted)
+        _, record_digest = self._journal.canonical(record)
+        self._batch_ids[batch_id] = record_digest
+        return emitted
 
 
 def forward_return(bars: list[IndexBar15m], index: int, *, horizon_bars: int = 1) -> float:

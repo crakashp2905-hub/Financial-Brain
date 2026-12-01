@@ -8,16 +8,17 @@
     "The adapter emits INR-validated TICK events with source/exchange event clocks, local receipt/availability clocks, and a hash of the original Kite packet; optional day OHLC is preserved separately.",
     "Index packet handling does not require or fabricate equity bid/ask depth, traded quantity or volume and remains behind the existing effective Kite PAPER_SIMULATION permission gate.",
     "Adds as-of 15-minute tick aggregation requiring a tick in each aligned minute, complete bar closure, a caller-frozen maximum gap no greater than one minute, and availability before the cutoff; output provenance distinguishes KITE_INDEX_TICKS from historical minute candles.",
-    "KiteTickerStream maintains a bounded queue per index token and exposes `drain_index_bars`; emissions bind source event IDs and raw packet evidence hashes. Failed batches remain pending for retry, aggregation state changes atomically, duplicate replays are idempotent, and already-emitted bars are never revised."
+    "KiteTickerStream maintains a bounded queue per index token and exposes `drain_index_bars`; emissions bind source event IDs and raw packet evidence hashes. Failed batches remain pending for retry, aggregation state changes atomically, duplicate replays are idempotent, and already-emitted bars are never revised.",
+    "DurableIndexTickBarAggregator appends each input batch and deterministic emission digest to the shared SQLite audit chain in one transaction. It replays the frozen session on restart, rejects scope/date mismatches and returns previously committed emissions without duplicating them."
   ],
   "verification": {
-    "command": "python -m pytest tests/test_kite_stream.py tests/test_forecasting_index_market.py tests/test_forecasting_index_15m.py tests/test_index_forecast_adapter.py -q --basetemp=.pytest-fb2403-stream-final",
-    "result": "55 passed",
+    "command": "python -m pytest tests/test_kite_stream.py tests/test_forecasting_index_market.py -q",
+    "result": "30 passed",
     "ruff": "passed",
     "mypy": "passed"
   },
   "limitations": [
-    "Aggregator state is in-memory and not crash/restart durable; no automated continuous prospective index session or authenticated live-market access was exercised.",
+    "Durable aggregation is an opt-in wrapper and is not yet wired into KiteTickerStream or ForwardSessionRunner. Restart recovery was verified with a local SQLite fixture, not an automated continuous prospective index session or authenticated live-market access.",
     "External Kite permissions and live account access remain separately required; FB-2403 stays PARTIAL."
   ]
 }

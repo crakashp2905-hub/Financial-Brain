@@ -4486,10 +4486,12 @@
         "__future__",
         "dataclasses",
         "datetime",
+        "financial_brain.forward_edge.durable",
         "financial_brain.forward_edge.market_events",
         "hashlib",
         "json",
         "math",
+        "sqlite3",
         "typing",
         "zoneinfo"
       ],
@@ -4497,7 +4499,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/forecasting/index_market.py",
-      "source_sha256": "d03af6475eef830d63a105af6220c239000a45f8a3b5c570edd7847337280036",
+      "source_sha256": "5597d80ab8816635e67ce9c45428b9f2e68493c71ed693ecf35e160a6ed211a9",
       "test_paths": []
     },
     {

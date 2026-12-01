@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -12,6 +13,7 @@ from financial_brain.forecasting.index_market import (
     IndexMinute,
     IndexRecord,
     IndexTickBarAggregator,
+    DurableIndexTickBarAggregator,
     ListedOptionContract,
     OptionableIndexRecord,
     build_15m_bars,
@@ -192,6 +194,79 @@ def test_live_index_aggregator_commits_batches_atomically_and_never_revises_emit
     assert len(emitted) == 1
     assert aggregator.ingest(ticks, as_of=datetime(2026, 11, 25, 9, 31, tzinfo=IST)) == ()
     assert aggregator.late_events_rejected == 15
+
+
+def test_durable_index_aggregator_recovers_partial_window_and_emits_after_restart(tmp_path):
+    ticks = index_ticks()
+    database = tmp_path / "index-bars.sqlite"
+    connection = sqlite3.connect(database)
+    first = DurableIndexTickBarAggregator(
+        connection, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+        session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    assert first.process(ticks[:14], as_of=datetime(2026, 11, 25, 9, 29, tzinfo=IST)) == ()
+    connection.close()
+
+    recovered_connection = sqlite3.connect(database)
+    recovered = DurableIndexTickBarAggregator(
+        recovered_connection, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+        session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    emitted = recovered.process(ticks[14:], as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST))
+    assert len(emitted) == 1
+    assert len(recovered.emissions()) == 1
+    assert recovered.process(ticks[14:], as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST)) == ()
+    recovered_connection.close()
+
+    final_connection = sqlite3.connect(database)
+    final = DurableIndexTickBarAggregator(
+        final_connection, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+        session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    assert [item.emission_sha256 for item in final.emissions()] == [emitted[0].emission_sha256]
+    final_connection.close()
+
+
+def test_durable_index_aggregator_rejects_cross_session_data(tmp_path):
+    connection = sqlite3.connect(tmp_path / "index-bars.sqlite")
+    aggregator = DurableIndexTickBarAggregator(
+        connection, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+        session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    with pytest.raises(IndexMarketError, match="frozen session date"):
+        aggregator.process(index_ticks()[:1], as_of=datetime(2026, 11, 26, 9, 29, tzinfo=IST))
+    connection.close()
+
+
+def test_durable_index_aggregator_rolls_back_state_when_audit_insert_fails(tmp_path):
+    ticks = index_ticks()
+    connection = sqlite3.connect(tmp_path / "index-bars.sqlite")
+    aggregator = DurableIndexTickBarAggregator(
+        connection, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+        session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    connection.execute("""CREATE TRIGGER fail_index_batch BEFORE INSERT ON runner_audit_log
+                         BEGIN SELECT RAISE(ABORT, 'injected journal failure'); END""")
+    with pytest.raises(sqlite3.IntegrityError, match="injected journal failure"):
+        aggregator.process(ticks[:14], as_of=datetime(2026, 11, 25, 9, 29, tzinfo=IST))
+    assert aggregator.as_of is None
+    connection.execute("DROP TRIGGER fail_index_batch")
+    assert aggregator.process(ticks[:14], as_of=datetime(2026, 11, 25, 9, 29, tzinfo=IST)) == ()
+    connection.close()
+
+
+def test_durable_index_aggregator_detects_audit_payload_tampering(tmp_path):
+    connection = sqlite3.connect(tmp_path / "index-bars.sqlite")
+    aggregator = DurableIndexTickBarAggregator(
+        connection, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+        session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    aggregator.process(index_ticks()[:14], as_of=datetime(2026, 11, 25, 9, 29, tzinfo=IST))
+    connection.executescript("DROP TRIGGER runner_audit_no_update;")
+    connection.execute("UPDATE runner_audit_log SET record_json='{}'")
+    connection.commit()
+    connection.close()
+
+    corrupted = sqlite3.connect(tmp_path / "index-bars.sqlite")
+    with pytest.raises(IndexMarketError, match="recovery failed"):
+        DurableIndexTickBarAggregator(
+            corrupted, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+            session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    corrupted.close()
 
 
 def test_forward_return_and_frozen_noise_labels() -> None:
