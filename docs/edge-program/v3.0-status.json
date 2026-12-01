@@ -23477,17 +23477,25 @@
       "status": "PARTIAL",
       "evidence": [
         "`attribution/pipeline.py::decompose_trader_layers` now combines strategy selection, sizing, market beta, timing, execution, taxes and other costs as additive decimal returns on a common opening-capital denominator. The available-evidence wrapper returns no total and lists missing components rather than silently substituting zero. This is an arithmetic combiner, not a causal attribution estimator.",
-        "Existing `attribution/pnl.py` and `forward_edge/portfolio_alpha.py` provide complementary benchmark and account-return reports; inputs are not yet auto-derived and reconciled from every desk and canonical account ledger."
+        "`attribution/pipeline.py::reconcile_trader_layers` now checks that the component sum matches the reported net account return, surfaces the residual, and refuses to mark incomplete inputs reconciled. This is an arithmetic consistency check, not a causal attribution estimator.",
+        "Existing `attribution/pnl.py` and `forward_edge/portfolio_alpha.py` provide complementary benchmark and account-return reports; inputs are not yet auto-derived and reconciled from every desk and canonical account ledger.",
+        "Acceptance artifact: `docs/edge-program/SL-22-17-attribution-reconciliation-acceptance-2026-12-01.json` (SHA-256 801c09af785c328ae13eba23ace4fb22e5ff0919a1bfa1928ad34c39208074d2)."
       ],
       "blocker": "Component inputs remain caller supplied; beta/timing identification, canonical account ledger integration, cross-desk reconciliation and prospective validation remain open.",
-      "last_audited_at_utc": "2026-11-25T03:30:00Z",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
       "commit": "PENDING",
       "test_evidence": [
-        "`python -m pytest tests/test_portfolio_trader_layer_attribution.py tests/test_phase5_trader_layers.py tests/test_forward_edge_portfolio_alpha.py -q --basetemp=.pytest-sl2217`: 33 passed.",
-        "Ruff and targeted mypy passed for attribution/pipeline.py.",
-        "Source inventory, capability ownership, dependency graph and checklist audit export validators passed."
+        "`python -m pytest tests/test_portfolio_trader_layer_attribution.py tests/test_phase5_trader_layers.py tests/test_forward_edge_portfolio_alpha.py -q --basetemp=.pytest-sl2217-reconcile`: 40 passed.",
+        "`ruff check src/financial_brain/attribution/pipeline.py tests/test_portfolio_trader_layer_attribution.py`: passed.",
+        "`mypy src/financial_brain/attribution/pipeline.py`: passed."
       ],
-      "test_result": "Trader-layer attribution tests: 33 passed; Ruff and targeted mypy passed."
+      "test_result": "Trader-layer attribution and account-return reconciliation tests: 40 passed; Ruff and mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-22-17-attribution-reconciliation-acceptance-2026-12-01.json",
+          "sha256": "801c09af785c328ae13eba23ace4fb22e5ff0919a1bfa1928ad34c39208074d2"
+        }
+      ]
     },
     {
       "id": "SL-22-18",

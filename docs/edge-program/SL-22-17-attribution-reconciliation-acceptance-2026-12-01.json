@@ -1,0 +1,22 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-22-17",
+  "status": "PARTIAL",
+  "scope": "Reconcile arithmetic trader-layer return attribution with reported realized net account return.",
+  "implementation": [
+    "Adds a reconciliation API that checks that supplied strategy selection, sizing, market beta, timing, execution, taxes and other costs sum to the reported net return on the same opening-capital denominator.",
+    "Incomplete attribution remains explicitly unreconciled with no residual; numeric mismatch is reported and cannot be mistaken for a valid decomposition.",
+    "This verifies arithmetic consistency only and makes no causal attribution claim."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_portfolio_trader_layer_attribution.py tests/test_phase5_trader_layers.py tests/test_forward_edge_portfolio_alpha.py -q --basetemp=.pytest-sl2217-reconcile",
+    "result": "40 passed",
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "limitations": [
+    "Component values remain caller-supplied and are not derived or reconciled from canonical ledgers across desks.",
+    "Market beta and timing identification, source authentication, prospective validation and causal validity are not established.",
+    "SL-22-17 remains PARTIAL."
+  ]
+}

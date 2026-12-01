@@ -4,8 +4,8 @@
   "as_of_utc": "2026-12-01T04:26:51Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "64d89989ae86be2aaa0585e3eec11b0f71519c19c876fa07c25e955efd6b07d0",
-  "status_ledger_sha256": "170d342a671c7d27895fbbf8b8a1c7643bf6a3996200d87f00523f916aee73e4",
-  "audit_export_sha256": "768cb1e9b151dacc2c22dfc9b032b8a19880143b54e24b62881ec60e786f395f",
+  "status_ledger_sha256": "37da7c3d233f97bcc44fc1389604edfdcedae21f9b3415c825219c2a7e8da708",
+  "audit_export_sha256": "c86cac4884d6e0f7379c9a8b5f1eb1483e076044979509c0cccb10ef0471cdc1",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 205,
@@ -2112,12 +2112,14 @@
           "blocker": "Component inputs remain caller supplied; beta/timing identification, canonical account ledger integration, cross-desk reconciliation and prospective validation remain open.",
           "evidence": [
             "`attribution/pipeline.py::decompose_trader_layers` now combines strategy selection, sizing, market beta, timing, execution, taxes and other costs as additive decimal returns on a common opening-capital denominator. The available-evidence wrapper returns no total and lists missing components rather than silently substituting zero. This is an arithmetic combiner, not a causal attribution estimator.",
-            "Existing `attribution/pnl.py` and `forward_edge/portfolio_alpha.py` provide complementary benchmark and account-return reports; inputs are not yet auto-derived and reconciled from every desk and canonical account ledger."
+            "`attribution/pipeline.py::reconcile_trader_layers` now checks that the component sum matches the reported net account return, surfaces the residual, and refuses to mark incomplete inputs reconciled. This is an arithmetic consistency check, not a causal attribution estimator.",
+            "Existing `attribution/pnl.py` and `forward_edge/portfolio_alpha.py` provide complementary benchmark and account-return reports; inputs are not yet auto-derived and reconciled from every desk and canonical account ledger.",
+            "Acceptance artifact: `docs/edge-program/SL-22-17-attribution-reconciliation-acceptance-2026-12-01.json` (SHA-256 801c09af785c328ae13eba23ace4fb22e5ff0919a1bfa1928ad34c39208074d2)."
           ],
           "tests": [
-            "`python -m pytest tests/test_portfolio_trader_layer_attribution.py tests/test_phase5_trader_layers.py tests/test_forward_edge_portfolio_alpha.py -q --basetemp=.pytest-sl2217`: 33 passed.",
-            "Ruff and targeted mypy passed for attribution/pipeline.py.",
-            "Source inventory, capability ownership, dependency graph and checklist audit export validators passed."
+            "`python -m pytest tests/test_portfolio_trader_layer_attribution.py tests/test_phase5_trader_layers.py tests/test_forward_edge_portfolio_alpha.py -q --basetemp=.pytest-sl2217-reconcile`: 40 passed.",
+            "`ruff check src/financial_brain/attribution/pipeline.py tests/test_portfolio_trader_layer_attribution.py`: passed.",
+            "`mypy src/financial_brain/attribution/pipeline.py`: passed."
           ]
         },
         {
@@ -3717,5 +3719,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "5e3399a1edcc12235bf2e37eaeb05579132e6fe4cedeb9b2908686a25408c277"
+  "report_sha256": "5d7b3482ed4f4cfce21c884871f0e3fcb2b1eddbc15168c099574353697fc2a9"
 }
