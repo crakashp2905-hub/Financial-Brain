@@ -98,6 +98,28 @@ class PendingInstruction:
 
 
 @dataclass(frozen=True, slots=True)
+class UnresolvedDeskPosition:
+    unresolved_id: str
+    instrument_id: str
+    asset_class: str
+    reported_quantity: Decimal | int | str
+    source_ref: str
+    source_sha256: str
+
+    def normalized(self) -> dict[str, str]:
+        if not all(isinstance(value, str) and value.strip() for value in
+                   (self.unresolved_id, self.instrument_id, self.asset_class, self.source_ref)):
+            raise DeskAccountAuditError("unresolved position identity and source are required")
+        quantity = _amount(self.reported_quantity, "unresolved quantity")
+        if quantity == 0:
+            raise DeskAccountAuditError("unresolved quantity cannot be zero")
+        return {"unresolved_id": self.unresolved_id.strip(), "instrument_id": self.instrument_id.strip(),
+                "asset_class": self.asset_class.strip().upper(), "reported_quantity": str(quantity),
+                "source_ref": self.source_ref.strip(),
+                "source_sha256": _hash(self.source_sha256, "unresolved position source hash")}
+
+
+@dataclass(frozen=True, slots=True)
 class DeskAccountSnapshot:
     desk_id: str
     account_id: str
@@ -112,6 +134,7 @@ class DeskAccountSnapshot:
     settled_units: tuple[tuple[str, Decimal | int | str], ...] | None
     positions: tuple[DeskPosition, ...]
     pending_instructions: tuple[PendingInstruction, ...] | None
+    unresolved_positions: tuple[UnresolvedDeskPosition, ...] | None
     source_ref: str
     source_sha256: str
 
@@ -179,6 +202,14 @@ def build_desk_account_audit(*, report_id: str, snapshots: tuple[DeskAccountSnap
             gaps.append({"desk_id": snapshot.desk_id, "gap": "PENDING_INSTRUCTION_SOURCE_MISSING"})
         elif len({row["instruction_id"] for row in pending}) != len(pending):
             raise DeskAccountAuditError("pending instruction IDs must be unique within a desk")
+        unresolved = None if snapshot.unresolved_positions is None else [
+            row.normalized() for row in snapshot.unresolved_positions]
+        if unresolved is None:
+            gaps.append({"desk_id": snapshot.desk_id, "gap": "UNRESOLVED_POSITION_SOURCE_MISSING"})
+        elif unresolved:
+            if len({row["unresolved_id"] for row in unresolved}) != len(unresolved):
+                raise DeskAccountAuditError("unresolved position IDs must be unique within a desk")
+            gaps.append({"desk_id": snapshot.desk_id, "gap": "UNRESOLVED_LEGACY_POSITIONS"})
         units: dict[str, str] | None = None
         if snapshot.settled_units is not None:
             units = {}
@@ -197,7 +228,8 @@ def build_desk_account_audit(*, report_id: str, snapshots: tuple[DeskAccountSnap
                      "opening_nav_inr": str(opening), "external_flows_inr": str(flows),
                      "net_pnl_inr": str(net_pnl), "net_return": str(net_pnl / opening),
                      "settled_units": units, "positions": positions,
-                     "pending_instructions": pending, "source_ref": snapshot.source_ref,
+                     "pending_instructions": pending, "unresolved_positions": unresolved,
+                     "source_ref": snapshot.source_ref,
                      "source_sha256": snapshot.source_sha256})
 
     body: dict[str, object] = {"schema": "fb.desk_account_audit.v1", "report_id": report_id.strip(),
@@ -242,6 +274,12 @@ def snapshot_from_canonical_ledger(*, ledger: CanonicalPortfolioLedger, desk_id:
                            if row["currency"] == "INR"), Decimal(0))
         if any(row["currency"] != "INR" for row in projection["cash_receivables"]):
             raise DeskAccountAuditError("canonical ledger contains non-INR receivables")
+        unresolved_positions = tuple(UnresolvedDeskPosition(
+            unresolved_id=str(row["source_event_id"]), instrument_id=str(row["instrument_id"]),
+            asset_class=str(row["asset_class"]), reported_quantity=row["quantity"],
+            source_ref=f"{source_ref or 'canonical-ledger'}:{row['source_event_id']}",
+            source_sha256=str(row["source_sha256"]),
+        ) for row in projection["unresolved_positions"])
         positions: list[DeskPosition] = []
         for row in projection["positions"]:
             if row["currency"] != "INR":
@@ -285,9 +323,11 @@ def snapshot_from_canonical_ledger(*, ledger: CanonicalPortfolioLedger, desk_id:
         currency="INR", cash=cash, cash_receivables=receivables, nav=nav,
         opening_nav=opening_nav, external_flows=external_flows, settled_units=settled_units,
         positions=tuple(positions), pending_instructions=pending_instructions,
+        unresolved_positions=unresolved_positions,
         source_ref=source_ref or f"canonical-ledger:{account_id}", source_sha256=source_sha256,
     )
 
 
 __all__ = ["DeskAccountAuditError", "DeskAccountSnapshot", "DeskPosition",
-           "PendingInstruction", "build_desk_account_audit", "snapshot_from_canonical_ledger"]
+           "PendingInstruction", "UnresolvedDeskPosition", "build_desk_account_audit",
+           "snapshot_from_canonical_ledger"]

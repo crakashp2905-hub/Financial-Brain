@@ -10,6 +10,7 @@ from financial_brain.forward_edge.desk_account_audit import (
     DeskAccountSnapshot,
     DeskPosition,
     PendingInstruction,
+    UnresolvedDeskPosition,
     build_desk_account_audit,
     snapshot_from_canonical_ledger,
 )
@@ -35,6 +36,7 @@ def _snapshot(*, desk="equity", account="paper-equity", settled=(('INF0001', "12
                                 "CASH_ASSET_MARK_TO_MARKET",
                                 "ledger:pos-1", SHA),),
         pending_instructions=pending, source_ref="ledger:paper-equity", source_sha256=SHA,
+        unresolved_positions=(),
     )
 
 
@@ -80,6 +82,16 @@ def test_futures_notional_is_exposure_not_nav_contribution():
     assert row["nav_inr"] == "5000"
     assert row["positions"][0]["exposure_inr"] == "1000000"
     assert row["positions"][0]["nav_contribution_inr"] == "-5000"
+
+
+def test_unresolved_legacy_positions_are_visible_and_block_completeness():
+    unresolved = UnresolvedDeskPosition("legacy-1", "NSE:UNKNOWN", "EQUITY", 10,
+                                        "import:legacy-1", SHA)
+    report = build_desk_account_audit(report_id="daily", snapshots=(
+        replace(_snapshot(pending=()), unresolved_positions=(unresolved,)),))
+    assert report["completeness"] == "INCOMPLETE"
+    assert report["desks"][0]["unresolved_positions"][0]["instrument_id"] == "NSE:UNKNOWN"
+    assert report["gaps"] == [{"desk_id": "equity", "gap": "UNRESOLVED_LEGACY_POSITIONS"}]
 
 
 def test_return_period_must_precede_asof():
