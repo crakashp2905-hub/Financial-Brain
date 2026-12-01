@@ -6402,13 +6402,14 @@
       "imports": [
         "__future__",
         "collections.abc",
+        "evidence_stats",
         "math"
       ],
       "maturity": "unassessed",
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/matched_benchmark.py",
-      "source_sha256": "6faec0ef6cca7998c43f51f201bd5e0ab5921501169d24c4382409e35d68f9b2",
+      "source_sha256": "53ff27941b5d19398bfafeffea2e59de42d27d034db996e28d260b3c67271089",
       "test_paths": []
     },
     {

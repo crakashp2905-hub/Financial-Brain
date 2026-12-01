@@ -13667,12 +13667,29 @@
     {
       "id": "PA-19-06",
       "text": "Require the selected candidate improves on a simple, implementable baseline with comparable cash allocation, turnover, beta, factor tilt and risk; otherwise no new capital is warranted.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/forward_edge/matched_benchmark.py now blocks claims on unmatched beta, leverage, turnover, sector, cash, factor, tail-risk, risk-basis, or capital-basis exposures and reports Newey-West active-return uncertainty.",
+        "src/financial_brain/evaluation/matched_baselines.py compares cost-net paper arms against implementable controls using paired block-bootstrap inference.",
+        "Acceptance artifact: docs/edge-program/PA-19-06-matched-baseline-acceptance-2026-11-30.json (SHA-256 ada6e345f7cec0eb851dda115ff6504be6659a43204d6d23b5fc2347b8bba947)."
+      ],
+      "blocker": "Partial: baseline and exposure inputs are not sourced from an authenticated prospective portfolio ledger or enforced as a capital allocator gate; per-desk baseline and factor/risk calibration remain.",
+      "last_audited_at_utc": "2026-11-30T23:59:24Z",
+      "commit": "b15df61f",
+      "test_evidence": [
+        "python -m pytest tests/test_forward_edge_matched_benchmark.py tests/test_matched_baselines.py -q --basetemp .pytest-pa1906-final: 11 passed.",
+        "Ruff on the matched comparator implementation and direct tests: passed.",
+        "Mypy on the matched comparator: passed."
+      ],
+      "test_result": "11 matched exposure and paired baseline comparison tests passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-19-06-matched-baseline-acceptance-2026-11-30.json",
+          "sha256": "ada6e345f7cec0eb851dda115ff6504be6659a43204d6d23b5fc2347b8bba947"
+        }
+      ],
+      "artifact_hash": "ada6e345f7cec0eb851dda115ff6504be6659a43204d6d23b5fc2347b8bba947"
     },
     {
       "id": "PA-19-07",
@@ -26400,7 +26417,7 @@
     }
   ],
   "assessment_summary": {
-    "as_of_utc": "2026-11-30T23:52:07Z",
+    "as_of_utc": "2026-11-30T23:59:24Z",
     "audited_ids": [
       "FB-0001",
       "FB-0002",
@@ -27118,6 +27135,7 @@
       "PA-19-03",
       "PA-19-04",
       "PA-19-05",
+      "PA-19-06",
       "PA-19-13",
       "PA-19-14",
       "SL-00-01",
@@ -27616,13 +27634,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1213,
+    "audited_count": 1214,
     "status_counts": {
       "COMPLETE": 205,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 997,
-      "UNASSESSED": 165
+      "PARTIAL": 998,
+      "UNASSESSED": 164
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27873,14 +27891,14 @@
       "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json",
       "docs/edge-program/SL-25-08-risk-monotonicity-acceptance-2026-11-30.json"
     ],
-    "evidence_update": "Current snapshot: 1213 of 1378 assessed; 205 COMPLETE, 997 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 165 UNASSESSED."
+    "evidence_update": "Current snapshot: 1214 of 1378 assessed; 205 COMPLETE, 998 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 164 UNASSESSED."
   },
   "counts_by_status": {
     "COMPLETE": 205,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 997,
-    "UNASSESSED": 165
+    "PARTIAL": 998,
+    "UNASSESSED": 164
   },
-  "evidence_update": "Current snapshot: 1213 of 1378 assessed; 205 COMPLETE, 997 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 165 UNASSESSED."
+  "evidence_update": "Current snapshot: 1214 of 1378 assessed; 205 COMPLETE, 998 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 164 UNASSESSED."
 }
