@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1022,
+  "source_count": 1023,
   "sources": [
     {
       "capability_ids": [],
@@ -1825,6 +1825,27 @@
       "parse_status": "ok",
       "source": "src/financial_brain/evaluation/control.py",
       "source_sha256": "a9552547f2aacc6a1fa402714a30e9f3e2a8972c2d32855932b949c4acad7dbd",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "decimal",
+        "hashlib",
+        "json",
+        "math",
+        "numpy",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/evaluation/cross_desk_policy_comparison.py",
+      "source_sha256": "e93549c4e182f0fb16eefda3a5faf19c0b5e1067e2b80df4842020627c78d996",
       "test_paths": []
     },
     {
@@ -19020,6 +19041,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 987,
+  "unassessed_count": 988,
   "unassigned_role_count": 604
 }

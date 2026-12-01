@@ -1052,6 +1052,12 @@
       "module_owner": "src/financial_brain/evaluation/control.py"
     },
     {
+      "capability_id": "module:src/financial_brain/evaluation/cross_desk_policy_comparison.py",
+      "path": "src/financial_brain/evaluation/cross_desk_policy_comparison.py",
+      "module_role": "strategy_research_or_evaluation",
+      "module_owner": "src/financial_brain/evaluation/cross_desk_policy_comparison.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/evaluation/decision_quality_report.py",
       "path": "src/financial_brain/evaluation/decision_quality_report.py",
       "module_role": "strategy_research_or_evaluation",
