@@ -16359,6 +16359,7 @@
         "json",
         "kiteconnect",
         "queue",
+        "sqlite3",
         "threading",
         "typing",
         "zoneinfo"
@@ -16367,7 +16368,7 @@
       "owner_role_hint": "Integration",
       "parse_status": "ok",
       "source": "src/financial_brain/providers/kite_stream.py",
-      "source_sha256": "e2fd3668393d84fea335cdcca51bb6bfdce7664ef1f6ee12349eeb77c7ba7b5e",
+      "source_sha256": "78bd608b26906e1b15c1345f362eb990949e38da4cccd434ccedf060933faecd",
       "test_paths": []
     },
     {

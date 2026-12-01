@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timedelta, timezone
+import sqlite3
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from queue import Empty, Full, Queue
 from threading import Lock
@@ -22,7 +23,8 @@ from financial_brain.forward_edge.market_data import (
 )
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
 from financial_brain.forecasting.index_market import (
-    IndexMarketError, IndexTickBarAggregator, IndexTickBarEmission,
+    DurableIndexTickBarAggregator, IndexMarketError, IndexTickBarAggregator,
+    IndexTickBarEmission,
 )
 from financial_brain.kernel.units import Price, UnitError
 
@@ -128,6 +130,9 @@ class KiteTickerStream:
                  option_tokens: set[int], permission: DataPermission,
                  index_tokens: set[int] | None = None,
                  index_maximum_gap: timedelta | None = None,
+                 durable_index_connections: dict[int, sqlite3.Connection] | None = None,
+                 index_session_id: str | None = None,
+                 index_session_date: date | None = None,
                  clock: ClockProvider | None = None, queue_capacity: int = 10_000,
                  ticker_factory: Callable[..., Any] | None = None,
                  credentials_provider: Callable[[], tuple[str, str]] | None = None):
@@ -145,6 +150,17 @@ class KiteTickerStream:
             raise KiteStreamError("index tokens must be included in the underlying subscription set")
         if index_set and not isinstance(index_maximum_gap, timedelta):
             raise KiteStreamError("index subscriptions require an explicit maximum tick gap")
+        durable_connections = durable_index_connections or {}
+        if durable_connections and (set(durable_connections) != index_set
+                                    or not isinstance(index_session_id, str)
+                                    or not index_session_id.strip()
+                                    or not isinstance(index_session_date, date)
+                                    or isinstance(index_session_date, datetime)):
+            raise KiteStreamError(
+                "durable index mode requires one SQLite connection per frozen index token "
+                "and an explicit session id and date")
+        if not durable_connections and (index_session_id is not None or index_session_date is not None):
+            raise KiteStreamError("durable index session identity requires durable connections")
         if len(requested) > MAX_SUBSCRIPTIONS:
             raise KiteStreamError(f"Kite supports at most {MAX_SUBSCRIPTIONS} instruments per connection")
         if any(not isinstance(token_to_instrument[token], str) or ":" not in token_to_instrument[token]
@@ -169,12 +185,25 @@ class KiteTickerStream:
         self.index_tokens = frozenset(index_set)
         self._index_queues = {token: Queue[MarketEvent](maxsize=queue_capacity) for token in index_set}
         self._index_pending: dict[int, list[MarketEvent]] = {token: [] for token in index_set}
-        self._index_aggregators: dict[int, IndexTickBarAggregator] = {}
+        self._index_aggregators: dict[
+            int, IndexTickBarAggregator | DurableIndexTickBarAggregator
+        ] = {}
+        self._index_recovered_emissions: dict[int, tuple[IndexTickBarEmission, ...]] = {}
         if index_maximum_gap is not None:
             for token in index_set:
                 try:
-                    self._index_aggregators[token] = IndexTickBarAggregator(
-                        instrument_id=token_to_instrument[token], maximum_gap=index_maximum_gap)
+                    if token in durable_connections:
+                        assert index_session_date is not None
+                        aggregator: IndexTickBarAggregator | DurableIndexTickBarAggregator
+                        aggregator = DurableIndexTickBarAggregator(
+                            durable_connections[token], session_id=f"{index_session_id}:{token}",
+                            instrument_id=token_to_instrument[token], session_date=index_session_date,
+                            maximum_gap=index_maximum_gap)
+                        self._index_recovered_emissions[token] = aggregator.emissions()
+                    else:
+                        aggregator = IndexTickBarAggregator(
+                            instrument_id=token_to_instrument[token], maximum_gap=index_maximum_gap)
+                    self._index_aggregators[token] = aggregator
                 except ValueError as exc:
                     raise KiteStreamError(f"invalid index tick aggregation policy: {exc}") from exc
         self.option_tokens = frozenset(option_tokens)
@@ -330,7 +359,12 @@ class KiteTickerStream:
                 break
             batch.append(event)
         try:
-            emissions = self._index_aggregators[token].ingest(batch, as_of=as_of)
+            aggregator = self._index_aggregators[token]
+            if isinstance(aggregator, DurableIndexTickBarAggregator):
+                new_emissions = aggregator.process(batch, as_of=as_of)
+                emissions = self._index_recovered_emissions.get(token, ()) + new_emissions
+            else:
+                emissions = aggregator.ingest(batch, as_of=as_of)
         except IndexMarketError as exc:
             # Keep the drained batch for retry. The aggregator commits state only after
             # validation and emission construction have succeeded.
@@ -340,6 +374,7 @@ class KiteTickerStream:
             self._index_pending[token] = batch
             raise
         self._index_pending[token] = []
+        self._index_recovered_emissions[token] = ()
         return emissions
 
     def _on_error(self, _ws, code, reason) -> None:

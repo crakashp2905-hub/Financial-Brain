@@ -9,16 +9,16 @@
     "Index packet handling does not require or fabricate equity bid/ask depth, traded quantity or volume and remains behind the existing effective Kite PAPER_SIMULATION permission gate.",
     "Adds as-of 15-minute tick aggregation requiring a tick in each aligned minute, complete bar closure, a caller-frozen maximum gap no greater than one minute, and availability before the cutoff; output provenance distinguishes KITE_INDEX_TICKS from historical minute candles.",
     "KiteTickerStream maintains a bounded queue per index token and exposes `drain_index_bars`; emissions bind source event IDs and raw packet evidence hashes. Failed batches remain pending for retry, aggregation state changes atomically, duplicate replays are idempotent, and already-emitted bars are never revised.",
-    "DurableIndexTickBarAggregator appends each input batch and deterministic emission digest to the shared SQLite audit chain in one transaction. It replays the frozen session on restart, rejects scope/date mismatches and returns previously committed emissions without duplicating them."
+    "DurableIndexTickBarAggregator appends each input batch and deterministic emission digest to the shared SQLite audit chain in one transaction. KiteTickerStream can use it through an explicit per-token SQLite connection map and frozen session id/date; restart replays committed inputs, rejects scope/date mismatches and makes recovered emissions available to the stream consumer."
   ],
   "verification": {
     "command": "python -m pytest tests/test_kite_stream.py tests/test_forecasting_index_market.py -q",
-    "result": "30 passed",
+    "result": "31 passed",
     "ruff": "passed",
     "mypy": "passed"
   },
   "limitations": [
-    "Durable aggregation is an opt-in wrapper and is not yet wired into KiteTickerStream or ForwardSessionRunner. Restart recovery was verified with a local SQLite fixture, not an automated continuous prospective index session or authenticated live-market access.",
+    "Durable mode is opt-in and requires the caller to provide a SQLite connection per index token plus a frozen session identity. Ticks still remain in bounded memory until drained and committed, so process loss before drain can lose input observations; no automated continuous prospective index session or authenticated live-market access was exercised.",
     "External Kite permissions and live account access remain separately required; FB-2403 stays PARTIAL."
   ]
 }

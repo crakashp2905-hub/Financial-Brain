@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta, timezone
+import sqlite3
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -157,6 +158,46 @@ def test_kite_stream_drains_index_ticks_into_source_bound_asof_bars():
     assert stream.drain_index_bars(token=33, as_of=NOW) == ()
     assert stream.health()["index_queue_depth"] == 0
     stream.stop()
+
+
+def test_kite_stream_can_use_durable_index_bars_across_process_restarts(tmp_path):
+    first = datetime(2026, 11, 24, 9, 15, 2, tzinfo=ZoneInfo("Asia/Kolkata"))
+    ticks = [
+        {"instrument_token": 33, "mode": "full",
+         "exchange_timestamp": first + timedelta(minutes=index),
+         "last_price": 25000.0 + index}
+        for index in range(15)
+    ]
+    database = tmp_path / "kite-index.sqlite"
+    connection = sqlite3.connect(database)
+    kwargs = {
+        "token_to_instrument": {11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
+        "underlying_tokens": {11, 33}, "option_tokens": {22}, "index_tokens": {33},
+        "index_maximum_gap": timedelta(minutes=1), "permission": permission(),
+        "clock": FixedClock(NOW), "ticker_factory": FakeTicker,
+        "credentials_provider": lambda: ("key", "token"),
+        "durable_index_connections": {33: connection},
+        "index_session_id": "paper-run-2026-11-24", "index_session_date": date(2026, 11, 24),
+    }
+    stream = KiteTickerStream(**kwargs)
+    stream._on_ticks(None, ticks[:14])
+    assert stream.drain_index_bars(token=33, as_of=NOW) == ()
+    connection.close()
+
+    resumed_connection = sqlite3.connect(database)
+    resumed_kwargs = {**kwargs, "durable_index_connections": {33: resumed_connection}}
+    resumed = KiteTickerStream(**resumed_kwargs)
+    resumed._on_ticks(None, ticks[14:])
+    emitted = resumed.drain_index_bars(token=33, as_of=NOW)
+    assert len(emitted) == 1
+    resumed_connection.close()
+
+    recovered_connection = sqlite3.connect(database)
+    recovered_kwargs = {**kwargs, "durable_index_connections": {33: recovered_connection}}
+    recovered = KiteTickerStream(**recovered_kwargs)
+    recovered_emissions = recovered.drain_index_bars(token=33, as_of=NOW)
+    assert [item.emission_sha256 for item in recovered_emissions] == [emitted[0].emission_sha256]
+    recovered_connection.close()
 
 
 def test_kite_index_drain_retains_batch_when_asof_rewinds_and_retries_it():
