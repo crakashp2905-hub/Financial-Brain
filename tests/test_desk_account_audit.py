@@ -169,6 +169,26 @@ def test_canonical_ledger_adapter_rejects_unconverted_foreign_cash(tmp_path):
         )
 
 
+def test_canonical_ledger_adapter_preserves_unresolved_legacy_row(tmp_path):
+    ledger = CanonicalPortfolioLedger(tmp_path / "unresolved.sqlite")
+    at = "2026-12-01T09:00:00+05:30"
+    ledger.import_events([
+        PortfolioEvent("paper-equity", "equity", "fixture", "cash", SHA,
+                       EventKind.CASH_FLOW, at, cash_delta="10000"),
+        PortfolioEvent("paper-equity", "equity", "legacy-import", "legacy-position", SHA,
+                       EventKind.UNRESOLVED_POSITION, at, asset_class=AssetClass.EQUITY,
+                       instrument_id="NSE:UNKNOWN", quantity="10"),
+    ])
+    snapshot = snapshot_from_canonical_ledger(
+        ledger=ledger, desk_id="equity", account_id="paper-equity",
+        as_of="2026-12-01T15:30:00+05:30", period_start="2026-11-30",
+        opening_nav="10000", external_flows="0", settled_units=(), pending_instructions=(),
+    )
+    report = build_desk_account_audit(report_id="legacy-import", snapshots=(snapshot,))
+    assert report["completeness"] == "INCOMPLETE"
+    assert report["desks"][0]["unresolved_positions"][0]["unresolved_id"] == "legacy-position"
+
+
 def test_audit_fails_closed_on_nav_mismatch_and_duplicate_account():
     bad = _snapshot()
     with pytest.raises(DeskAccountAuditError, match="reconcile"):

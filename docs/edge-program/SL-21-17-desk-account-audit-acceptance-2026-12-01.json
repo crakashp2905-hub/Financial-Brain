@@ -14,7 +14,7 @@
   ],
   "verification": {
     "command": "python -m pytest -q tests/test_desk_account_audit.py tests/test_canonical_portfolio_ledger.py --basetemp .pytest-desk-audit",
-    "result": "35 passed",
+    "result": "36 passed",
     "ruff": "passed",
     "mypy": "passed"
   },
