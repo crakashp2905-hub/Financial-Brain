@@ -7,6 +7,14 @@ builds a deterministic, hash-bound report from supplied per-desk capital, return
 position records. It is a reporting contract; it does not fetch books, attest records, or
 assert that every account or desk was supplied.
 
+`capital_allocation_inputs_from_desk_audit` converts a checksum-valid
+`fb.desk_account_audit.v1` report into the same allocation records. It refuses an
+incomplete report, missing desk context, invalid report checksum, or unresolved positions.
+The caller must still supply each desk's allocated-capital identity, return-basis hash, and
+evidence class. This adapter prevents position/return re-entry drift; it does not authenticate
+those caller declarations or make the resulting report an independently reconciled account
+statement.
+
 `python scripts/build_capital_allocation_report.py INPUT.json OUTPUT.json` validates the
 strict `fb.capital_allocation_input.v1` JSON shape and writes the reproducible report. The
 command refuses to overwrite the frozen input.

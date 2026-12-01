@@ -7,21 +7,24 @@
     "Added a deterministic combined paper capital and exposure report builder with exact-period and return-basis grouping.",
     "Hypothetical and unverified returns, capital and positions are excluded from observed-paper aggregate totals and listed separately.",
     "Repeated return, capital-allocation and position IDs are deduplicated only when their normalized evidence agrees; conflicting ID reuse is rejected. Signed exposures net by canonical key while distinct gross positions remain summed.",
+    "Added capital_allocation_inputs_from_desk_audit to feed a checksum-valid complete per-desk audit directly into the combined report without retyping positions or net returns.",
+    "The bridge fails closed on incomplete or tampered audit reports, mismatched desk contexts, and unresolved legacy positions.",
     "Unresolved gross is preserved, and the report explicitly labels itself as data supplied and not account reconciled."
   ],
   "test_evidence": [
     "python -m pytest tests/test_capital_allocation_report.py -q: 9 passed, including strict JSON CLI schema, deterministic report rendering and input-overwrite refusal.",
     "python -m pytest tests/test_capital_allocation_report.py tests/test_cross_desk_overlap.py tests/test_capability_ownership.py -q: 18 passed.",
+    "python -m pytest -q tests/test_capital_allocation_report.py tests/test_desk_account_audit.py --basetemp .pytest-allocation-bridge: 23 passed, including audit-to-allocation integration and incomplete/tampered report rejection.",
     "Ruff and scoped mypy passed for the implementation, CLI and tests; git diff --check passed."
   ],
   "source_sha256": {
-    "src/financial_brain/portfolio/capital_allocation_report.py": "4627fb67f79513672ae6534d174cb02a8a5860246dfa71d80210924bc82f4c10",
+    "src/financial_brain/portfolio/capital_allocation_report.py": "100af29d3bce8410e9c9f14c0000b204bd5d978f14ed5293b4b87572fcd4aa47",
     "scripts/build_capital_allocation_report.py": "8b3bcf791b866e56d831f8d0680db52b22d711fdec7b0fc638595d919f48cfd0",
-    "tests/test_capital_allocation_report.py": "2a6126f853c01e08efe60ee7bbbc7feb9e09b48df30c91475aa48b793bfe172e",
-    "docs/research/combined-capital-allocation-report-v1.md": "d9efa2b59718f18e53d11e61c2d85b6ebd3e580bd59172ef1cedccb5a4c3aaa9"
+    "tests/test_capital_allocation_report.py": "de5ad4295663dcb4bb6f400ba10b5bb17150defaaf8e5e08a9c26ba0a70fd078",
+    "docs/research/combined-capital-allocation-report-v1.md": "855526bbe0828c5a56fa612d45c0a0aae39ceae4fd1710814b6d57dd622aa4be"
   },
   "limitations": [
-    "This is not wired to canonical portfolio snapshots or all live desk books; completeness and reconciliation are not established.",
+    "The bridge accepts canonical-ledger audit output but does not discover every desk/account or reconcile all live paper books automatically.",
     "Return evidence classes, position IDs, source hashes and return-basis identities are supplied by callers and not independently authenticated.",
     "This report is not an account statement or profitability evidence; SL-21-18 remains PARTIAL until governed production source integration and completeness verification."
   ],

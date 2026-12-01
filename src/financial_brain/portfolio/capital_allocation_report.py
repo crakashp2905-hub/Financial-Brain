@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Literal, cast
+from collections.abc import Mapping
 
 
 class CapitalAllocationReportError(ValueError):
@@ -130,6 +131,85 @@ class CapitalAllocationInput:
                 "positions": positions, "unresolved_gross_inr": _decimal_text(unresolved),
                 "unresolved_position_id": self.unresolved_position_id,
                 "unresolved_source_ref": self.unresolved_source_ref}
+
+
+@dataclass(frozen=True, slots=True)
+class DeskAuditCapitalContext:
+    """Governed allocation and comparable-return metadata for one audited desk."""
+
+    desk_id: str
+    capital_allocation_id: str
+    allocated_capital_inr: Decimal | int | str
+    return_record_id: str
+    return_basis_sha256: str
+    evidence_class: EvidenceClass
+
+
+def capital_allocation_inputs_from_desk_audit(
+    *, audit_report: Mapping[str, object], contexts: tuple[DeskAuditCapitalContext, ...],
+) -> tuple[CapitalAllocationInput, ...]:
+    """Translate a complete, checksum-valid per-desk audit into allocation inputs.
+
+    Unresolved positions or missing unit/order source cuts block conversion. Context
+    explicitly supplies capital, return basis and evidence class; this adapter does
+    not authenticate those declarations or promote caller data to observed evidence.
+    """
+    if audit_report.get("schema") != "fb.desk_account_audit.v1":
+        raise CapitalAllocationReportError("unsupported desk account audit schema")
+    if audit_report.get("completeness") != "COMPLETE":
+        raise CapitalAllocationReportError("incomplete desk account audits cannot be consolidated")
+    report_hash = audit_report.get("report_sha256")
+    body = {key: value for key, value in audit_report.items() if key != "report_sha256"}
+    expected_hash = hashlib.sha256(json.dumps(
+        body, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+    if report_hash != expected_hash:
+        raise CapitalAllocationReportError("desk audit report checksum is invalid")
+    raw_desks = audit_report.get("desks")
+    if not isinstance(raw_desks, list) or not raw_desks:
+        raise CapitalAllocationReportError("desk audit report has no desk rows")
+    context_by_desk = {context.desk_id: context for context in contexts}
+    if len(context_by_desk) != len(contexts):
+        raise CapitalAllocationReportError("desk capital contexts must be unique")
+    desk_ids = {str(row.get("desk_id")) for row in raw_desks if isinstance(row, dict)}
+    if len(desk_ids) != len(raw_desks) or desk_ids != set(context_by_desk):
+        raise CapitalAllocationReportError("desk contexts must exactly match audit rows")
+
+    allocations: list[CapitalAllocationInput] = []
+    for raw in raw_desks:
+        if not isinstance(raw, dict):
+            raise CapitalAllocationReportError("desk audit row is malformed")
+        desk_id = str(raw["desk_id"])
+        if raw.get("unresolved_positions"):
+            raise CapitalAllocationReportError(f"unresolved positions block combined exposure: {desk_id}")
+        positions_value = raw.get("positions")
+        if not isinstance(positions_value, list):
+            raise CapitalAllocationReportError("desk audit positions are malformed")
+        positions: list[PositionExposure] = []
+        for position in positions_value:
+            if not isinstance(position, dict):
+                raise CapitalAllocationReportError("desk audit position is malformed")
+            exposure = _money(position.get("exposure_inr"), "desk position exposure")
+            asset_class = str(position.get("asset_class", "")).upper()
+            instrument_id = str(position.get("instrument_id", "")).upper()
+            positions.append(PositionExposure(
+                position_id=str(position.get("position_id", "")),
+                exposure_key=f"{asset_class}:{instrument_id}",
+                signed_inr=exposure, gross_inr=abs(exposure),
+                source_ref=str(position.get("source_ref", "")),
+                source_sha256=str(position.get("source_sha256", "")),
+            ))
+        context = context_by_desk[desk_id]
+        allocations.append(CapitalAllocationInput(
+            desk_id=desk_id, capital_allocation_id=context.capital_allocation_id,
+            allocated_capital_inr=context.allocated_capital_inr,
+            return_record_id=context.return_record_id,
+            period_start=str(raw.get("period_start", "")), period_end=str(raw.get("as_of", "")),
+            return_basis_sha256=context.return_basis_sha256,
+            evidence_class=context.evidence_class,
+            net_pnl_inr=cast(str, raw.get("net_pnl_inr")),
+            source_sha256=str(raw.get("source_sha256", "")), positions=tuple(positions),
+        ))
+    return tuple(allocations)
 
 
 def build_capital_allocation_report(*, report_id: str,
@@ -288,4 +368,5 @@ def build_capital_allocation_report(*, report_id: str,
 
 
 __all__ = ["CapitalAllocationInput", "CapitalAllocationReportError", "PositionExposure",
-           "build_capital_allocation_report"]
+           "DeskAuditCapitalContext", "build_capital_allocation_report",
+           "capital_allocation_inputs_from_desk_audit"]
