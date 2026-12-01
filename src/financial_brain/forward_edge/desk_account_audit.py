@@ -46,7 +46,9 @@ class DeskPosition:
     quantity: Decimal | int | str
     mark_inr: Decimal | int | str
     multiplier: Decimal | int | str
-    market_value_inr: Decimal | int | str
+    exposure_inr: Decimal | int | str
+    nav_contribution_inr: Decimal | int | str
+    valuation_basis: str
     source_ref: str
     source_sha256: str
 
@@ -57,13 +59,22 @@ class DeskPosition:
         quantity = _amount(self.quantity, "position quantity")
         mark = _amount(self.mark_inr, "position mark")
         multiplier = _amount(self.multiplier, "position multiplier")
-        market_value = _amount(self.market_value_inr, "position market value")
-        if quantity == 0 or mark < 0 or multiplier <= 0 or market_value != quantity * mark * multiplier:
-            raise DeskAccountAuditError("position market value must equal signed quantity times mark and multiplier")
+        exposure = _amount(self.exposure_inr, "position exposure")
+        nav_contribution = _amount(self.nav_contribution_inr, "position NAV contribution")
+        if quantity == 0 or mark < 0 or multiplier <= 0 or exposure != quantity * mark * multiplier:
+            raise DeskAccountAuditError("position exposure must equal signed quantity times mark and multiplier")
+        if self.valuation_basis not in {"CASH_ASSET_MARK_TO_MARKET", "FUTURES_VARIATION_MARGIN"}:
+            raise DeskAccountAuditError("unsupported position valuation basis")
+        if self.asset_class.strip().upper() == "FUTURE":
+            if self.valuation_basis != "FUTURES_VARIATION_MARGIN":
+                raise DeskAccountAuditError("futures NAV contribution must use variation-margin accounting")
+        elif self.valuation_basis != "CASH_ASSET_MARK_TO_MARKET" or nav_contribution != exposure:
+            raise DeskAccountAuditError("cash-asset NAV contribution must equal marked market value")
         return {"position_id": self.position_id.strip(), "instrument_id": self.instrument_id.strip(),
                 "asset_class": self.asset_class.strip().upper(), "quantity": str(quantity),
                 "mark_inr": str(mark), "multiplier": str(multiplier),
-                "market_value_inr": str(market_value),
+                "exposure_inr": str(exposure), "nav_contribution_inr": str(nav_contribution),
+                "valuation_basis": self.valuation_basis,
                 "source_ref": self.source_ref.strip(),
                 "source_sha256": _hash(self.source_sha256, "position source hash")}
 
@@ -89,6 +100,7 @@ class DeskAccountSnapshot:
     desk_id: str
     account_id: str
     as_of: str
+    period_start: str
     currency: str
     cash: Decimal | int | str
     nav: Decimal | int | str
@@ -121,7 +133,7 @@ def build_desk_account_audit(*, report_id: str, snapshots: tuple[DeskAccountSnap
     if len(as_of_values) != 1:
         raise DeskAccountAuditError("all desk snapshots must share one as-of date")
     try:
-        date.fromisoformat(next(iter(as_of_values)))
+        as_of = date.fromisoformat(next(iter(as_of_values)))
     except (ValueError, StopIteration) as exc:
         raise DeskAccountAuditError("as-of date must be ISO calendar date") from exc
 
@@ -133,6 +145,12 @@ def build_desk_account_audit(*, report_id: str, snapshots: tuple[DeskAccountSnap
             raise DeskAccountAuditError("each desk and isolated paper account must be unique")
         desks.add(snapshot.desk_id)
         accounts.add(snapshot.account_id)
+        try:
+            period_start = date.fromisoformat(snapshot.period_start)
+        except (TypeError, ValueError) as exc:
+            raise DeskAccountAuditError("return period start must be ISO calendar date") from exc
+        if period_start >= as_of:
+            raise DeskAccountAuditError("return period start must precede the shared as-of date")
         if snapshot.currency != "INR":
             raise DeskAccountAuditError("v1 audit supports INR accounts only")
         _hash(snapshot.source_sha256, "account source hash")
@@ -144,7 +162,8 @@ def build_desk_account_audit(*, report_id: str, snapshots: tuple[DeskAccountSnap
         positions = [row.normalized() for row in snapshot.positions]
         if len({row["position_id"] for row in positions}) != len(positions):
             raise DeskAccountAuditError("position IDs must be unique within a desk")
-        marked_value = sum((_amount(row["market_value_inr"], "market value") for row in positions), Decimal(0))
+        marked_value = sum((_amount(row["nav_contribution_inr"], "NAV contribution")
+                            for row in positions), Decimal(0))
         if abs(cash + marked_value - nav) > tolerance:
             raise DeskAccountAuditError("cash plus marked positions does not reconcile to NAV")
         net_pnl = nav - opening - flows
@@ -165,7 +184,8 @@ def build_desk_account_audit(*, report_id: str, snapshots: tuple[DeskAccountSnap
             gaps.append({"desk_id": snapshot.desk_id, "gap": "SETTLED_UNIT_SOURCE_MISSING"})
         _hash(snapshot.source_sha256, "account source hash")
         rows.append({"desk_id": snapshot.desk_id, "account_id": snapshot.account_id,
-                     "as_of": snapshot.as_of, "currency": snapshot.currency,
+                     "as_of": snapshot.as_of, "period_start": snapshot.period_start,
+                     "currency": snapshot.currency,
                      "cash_inr": str(cash), "nav_inr": str(nav),
                      "opening_nav_inr": str(opening), "external_flows_inr": str(flows),
                      "net_pnl_inr": str(net_pnl), "net_return": str(net_pnl / opening),

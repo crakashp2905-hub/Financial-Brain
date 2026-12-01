@@ -20,9 +20,11 @@ SHA = hashlib.sha256(b"frozen fixture source").hexdigest()
 def _snapshot(*, desk="equity", account="paper-equity", settled=(('INF0001', "12.5"),), pending=()):
     return DeskAccountSnapshot(
         desk_id=desk, account_id=account, as_of="2026-12-01", currency="INR",
+        period_start="2026-11-01",
         cash="400", nav="1000", opening_nav="950", external_flows="0",
         settled_units=settled,
-        positions=(DeskPosition("pos-1", "NSE:INFY", "EQUITY", "6", "100", "1", "600",
+        positions=(DeskPosition("pos-1", "NSE:INFY", "EQUITY", "6", "100", "1", "600", "600",
+                                "CASH_ASSET_MARK_TO_MARKET",
                                 "ledger:pos-1", SHA),),
         pending_instructions=pending, source_ref="ledger:paper-equity", source_sha256=SHA,
     )
@@ -60,6 +62,24 @@ def test_zero_units_and_empty_pending_are_explicit_complete_values():
     assert report["desks"][0]["pending_instructions"] == []
 
 
+def test_futures_notional_is_exposure_not_nav_contribution():
+    future = DeskPosition("nifty-future", "NFO:NIFTY-FUT", "FUTURE", 2, 20000, 25,
+                          1000000, "-5000", "FUTURES_VARIATION_MARGIN", "ledger:future", SHA)
+    snapshot = _snapshot(settled=(), pending=())
+    snapshot = replace(snapshot, cash="10000", nav="5000", opening_nav="4900",
+                       positions=(future,))
+    row = build_desk_account_audit(report_id="futures", snapshots=(snapshot,))["desks"][0]
+    assert row["nav_inr"] == "5000"
+    assert row["positions"][0]["exposure_inr"] == "1000000"
+    assert row["positions"][0]["nav_contribution_inr"] == "-5000"
+
+
+def test_return_period_must_precede_asof():
+    snapshot = replace(_snapshot(pending=()), period_start="2026-12-01")
+    with pytest.raises(DeskAccountAuditError, match="precede"):
+        build_desk_account_audit(report_id="daily", snapshots=(snapshot,))
+
+
 def test_audit_fails_closed_on_nav_mismatch_and_duplicate_account():
     bad = _snapshot()
     with pytest.raises(DeskAccountAuditError, match="does not reconcile"):
@@ -74,6 +94,7 @@ def test_audit_requires_same_asof_and_valid_source_hashes():
     later = replace(first, desk_id="futures", account_id="paper-futures", as_of="2026-12-02")
     with pytest.raises(DeskAccountAuditError, match="as-of"):
         build_desk_account_audit(report_id="daily", snapshots=(first, later))
-    invalid = DeskPosition("pos", "NSE:INFY", "EQUITY", 1, 10, 1, 10, "fixture", "bad")
+    invalid = DeskPosition("pos", "NSE:INFY", "EQUITY", 1, 10, 1, 10, 10,
+                           "CASH_ASSET_MARK_TO_MARKET", "fixture", "bad")
     with pytest.raises(DeskAccountAuditError, match="SHA-256"):
         invalid.normalized()
