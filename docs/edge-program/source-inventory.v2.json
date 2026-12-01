@@ -6040,7 +6040,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/fidelity_manifest.py",
-      "source_sha256": "bc6c151a2064012a070320d9d8d5c09877bf5fb66f1d2b434a17dde13798dc25",
+      "source_sha256": "21a610fb2818eca20dedf24f6a69635d6465a979fde09f16517b6fc11d13cde5",
       "test_paths": []
     },
     {

@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 
 from financial_brain.forward_edge.fidelity_manifest import (
     build_simulator_fidelity_manifest,
@@ -29,3 +30,10 @@ def test_published_manifest_is_reproducible():
     path = ROOT / "docs/edge-program/simulator-fidelity-manifest.v1.json"
     manifest = build_simulator_fidelity_manifest(ROOT)
     assert verify_simulator_fidelity_manifest(path, ROOT) == manifest["manifest_sha256"]
+
+
+def test_source_hashes_use_canonical_lf_bytes_on_windows_and_unix():
+    manifest = build_simulator_fidelity_manifest(ROOT)
+    for relative, expected in manifest["evidence_source_sha256"].items():
+        source = (ROOT / relative).read_bytes().replace(b"\r\n", b"\n")
+        assert hashlib.sha256(source).hexdigest() == expected

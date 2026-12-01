@@ -99,7 +99,10 @@ def build_simulator_fidelity_manifest(repository_root: Path) -> dict[str, Any]:
             source_path = root / relative
             if not source_path.is_file():
                 raise FidelityManifestError(f"{entry.get('id')}: evidence source does not exist: {relative}")
-            source_hashes[relative] = hashlib.sha256(source_path.read_bytes()).hexdigest()
+            # Git stores text sources with LF; canonicalize Windows worktree CRLF
+            # so the published manifest reproduces identically on both CI OSes.
+            source_bytes = source_path.read_bytes().replace(b"\r\n", b"\n")
+            source_hashes[relative] = hashlib.sha256(source_bytes).hexdigest()
         if entry["classification"] == "CALIBRATED":
             raise FidelityManifestError("calibrated assumptions require an explicit calibration record")
     counts = {label: sum(row["classification"] == label for row in entries)

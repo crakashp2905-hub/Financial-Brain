@@ -16074,15 +16074,15 @@
       "source_checked": true,
       "status": "COMPLETE",
       "evidence": [
-        "docs/edge-program/simulator-fidelity-manifest.v1.json classifies all 9 documented simulator assumptions across OBSERVED, CONSERVATIVE and WHOLLY_SYNTHETIC; CALIBRATED is explicitly 0 rather than claimed without evidence.",
+        "docs/edge-program/simulator-fidelity-manifest.v1.json classifies all 9 documented simulator assumptions across OBSERVED, CONSERVATIVE and WHOLLY_SYNTHETIC; CALIBRATED is explicitly 0 rather than claimed without evidence, with platform-independent LF-normalized source hashes.",
         "The manifest records conditions of use, limitations, source file references and SHA-256 hashes for every cited implementation file.",
         "scripts/build_simulator_fidelity_manifest.py deterministically rebuilds and verifies the manifest; focused tests pass."
       ],
       "blocker": null,
-      "last_audited_at_utc": "2026-11-30T02:30:00Z",
-      "commit": "285447bc",
+      "last_audited_at_utc": "2026-12-01T02:39:40Z",
+      "commit": "pending",
       "test_evidence": [
-        "python -m pytest -q tests/test_simulator_fidelity_manifest.py: 2 passed.",
+        "python -m pytest -q tests/test_simulator_fidelity_manifest.py: 3 passed.",
         "python scripts/build_simulator_fidelity_manifest.py --check: passed.",
         "python -m ruff check src/financial_brain/forward_edge/fidelity_manifest.py scripts/build_simulator_fidelity_manifest.py tests/test_simulator_fidelity_manifest.py: passed.",
         "python -m mypy src/financial_brain/forward_edge/fidelity_manifest.py: passed."
@@ -16090,7 +16090,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/simulator-fidelity-manifest.v1.json",
-          "sha256": "3da78af85087c273e9f75ac3d448860064e026fae1c4929f46d427fa9e7887b3"
+          "sha256": "30f24540a5319cd131812c9685b4c826df131d56b03b39d0a1048a7504bd6ecc"
         }
       ]
     },

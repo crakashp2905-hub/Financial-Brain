@@ -115,21 +115,21 @@
     }
   ],
   "evidence_source_sha256": {
-    "src/financial_brain/forward_edge/cost_schedule.py": "d5dc500642f99f3d1ff02686ff82d393fb2229b3e9a54fd157a86d5a64113ced",
-    "src/financial_brain/forward_edge/execution.py": "7d17c31fe00b63c72186c0c350a6ae055013af7d13b0487758e2bb066c5f5635",
-    "src/financial_brain/forward_edge/execution_scenario.py": "036c0430564fc6f662605e35e837e89e77302e8d6c19db4720b102d36700bcf8",
-    "src/financial_brain/forward_edge/market_events.py": "6f4f6d7de5fa70a7fe6cbfb7173efaa768be49cf00bc1ed19239404073787435",
-    "src/financial_brain/forward_edge/passive_queue.py": "62d43df6485e611356def18984879083ef99720c162f8601d682d1c50905a58e",
-    "src/financial_brain/forward_edge/session_runner.py": "a18869560198e9d67cc7730d8c541e5f7e8cc710275b7a2f08dff865c453660a",
+    "src/financial_brain/forward_edge/cost_schedule.py": "71d515a4f171d4809107f2d78c8157b2ab5d31ae216cb922fd3d80dc987f3d7c",
+    "src/financial_brain/forward_edge/execution.py": "9e9a6fc0e6395ba4c26e98530d429d44bfcbfbcf045351ae37ac4755c6aca1e7",
+    "src/financial_brain/forward_edge/execution_scenario.py": "876d60d0163773fa0310c821603640667e72c0371ebe6349056795c4757466e6",
+    "src/financial_brain/forward_edge/market_events.py": "24f83e3399b7c11bc5e70b88ebf3f99e8febd3f236e15a561bbc69f38fa7cb7d",
+    "src/financial_brain/forward_edge/passive_queue.py": "6253762f5f5f069473294fd63fc20ec262f3c30ea8bc52b99054502bb57fdd46",
+    "src/financial_brain/forward_edge/session_runner.py": "e4ca1636dfb64f89b91557143c6edd32518f796def293ca579702ab457e72ea1",
     "src/financial_brain/forward_edge/simulator_invariants.py": "8de0754ea8fb455c5975e92707a55401df0bbf415d216822b96505196c1d06ef",
-    "src/financial_brain/strategies/four_node/backtest.py": "bfdbc6d42ba2cdc583ca1ba59c0b32990057a8f5b29ba489674abad5cf24c0b6"
+    "src/financial_brain/strategies/four_node/backtest.py": "cbcf2051e80ef122aa59714d6cb10f301988c520e7a269dc8bde0607f72a1949"
   },
   "global_limits": [
     "OBSERVED describes cited input evidence and does not imply complete or independently authenticated exchange data.",
     "No class of simulated paper fill is brokerage-executed evidence.",
     "Cost schedules, latency, slippage and fill probabilities remain uncalibrated unless a future record supplies held-out empirical support and source hashes."
   ],
-  "manifest_sha256": "7f3f738ede04b961ce7e0b65a986009f5e358b00de7fd2c4d7a5446482c1c1e5",
+  "manifest_sha256": "da2c8df919c6d295801c59bf4677a7d85248648014bec6d4c0791b2a2611453b",
   "schema": "fb.simulator-fidelity-manifest.v1",
   "scope": "Financial Brain ForwardSessionRunner paper/replay execution assumptions"
 }
