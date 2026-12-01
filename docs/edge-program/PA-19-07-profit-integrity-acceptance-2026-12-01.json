@@ -1,0 +1,46 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-19-07",
+  "title": "Include unresolved financial integrity controls in profit claim eligibility",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-12-01T00:12:28Z",
+  "implementation_commit": "404a7476",
+  "acceptance": [
+    "The forward evidence gate requires five explicit profit-integrity controls: no unclosed exposures, reconciled cash, no fabricated closes, known order outcomes, and valid broker permissions.",
+    "Each control requires a true result, zero integer incident count, source SHA-256, and a checksum-valid report; missing, malformed, nonzero, or failed evidence blocks profit_claim_eligible.",
+    "The release gate continues to deny trading authorization and strategy promotion."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/forward_evidence_gate.py": "aeaeec39af4b708338e99ee2bd135f40f8621dda4df6caa616165c6dba078f72",
+    "tests/test_forward_evidence_gate.py": "066543f2fa1336d09a60eb96a32fbd9325684ee4ad9a4d93e9a935e8ed657314",
+    "docs/research/profit-score-integrity-gate-v1.md": "058ec42a36130430abf2c9b5befc29d73b504a566b99e53a81574ddf06074039"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_forward_evidence_gate.py -q --basetemp .pytest-pa1907-final",
+      "exit_code": 0,
+      "result": "8 passed."
+    },
+    {
+      "command": "ruff check src/financial_brain/forward_edge/forward_evidence_gate.py tests/test_forward_evidence_gate.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/forward_edge/forward_evidence_gate.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Passed."
+    }
+  ],
+  "limitations": [
+    "The report is caller supplied; source hashes and its checksum do not authenticate data custody, freshness, completeness, or linkage to the portfolio session.",
+    "The paper session runner and profit score pipeline do not yet populate this report from their reconciled accounting and order ledgers.",
+    "The change establishes a fail-closed release/profit-claim eligibility gate and does not prove that any portfolio passed it; PA-19-07 remains PARTIAL."
+  ]
+}

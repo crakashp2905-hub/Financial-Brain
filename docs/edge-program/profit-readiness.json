@@ -4,18 +4,18 @@
   "as_of_utc": "2026-11-30T23:59:24Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "64d89989ae86be2aaa0585e3eec11b0f71519c19c876fa07c25e955efd6b07d0",
-  "status_ledger_sha256": "24f02bad542a79bde27f173c0e506d2affa6c0634d7255feef8a6a1801c2c450",
-  "audit_export_sha256": "ea6c6ad435e41aebedab656af65302de64bf872e025d85e1fe7aee7ea18f5390",
+  "status_ledger_sha256": "da94c1a8ff69d46d7131d1c7abf0301f9662811f281117553bda4a7b670bab85",
+  "audit_export_sha256": "cbcb88be501fdfbb5ab0a09de30ffd44d286650fd7fa94f59dd68bddfbae18cf",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 205,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 998,
-    "UNASSESSED": 164
+    "PARTIAL": 999,
+    "UNASSESSED": 163
   },
-  "assessed_count": 1214,
-  "unassessed_count": 164,
+  "assessed_count": 1215,
+  "unassessed_count": 163,
   "verified_complete_count": 205,
   "gate_policy": {
     "green": "all source checklist items in the gate are COMPLETE",
@@ -3639,7 +3639,7 @@
         {
           "path": "docs/edge-program/forward-evidence-gate.v1.json",
           "input_sha256": "970d1f6789e6d1543c9db88d275496a4be6dcb998824ee0810b7fc36b71a3e3f",
-          "report_sha256": "238ccd8a1d231f926bca854c7ab5caee1238acf271ab40abc11211c7db13b7f8",
+          "report_sha256": "53baca25b31d72944f5d6049a6f25c16f3cf4996be55e970ff9b3a58cc2087ab",
           "gate_status": "RED",
           "release_blocked": true,
           "checks": {
@@ -3648,10 +3648,12 @@
             "all_sessions_independently_attested": false,
             "attribution_complete_and_reconciled": false,
             "benchmark_superiority_observed": false,
-            "monetary_invariants_resolved": false
+            "monetary_invariants_resolved": false,
+            "profit_integrity_verified": false
           },
           "issues": [
             "monetary invariant incident register has not been audited",
+            "profit integrity report is missing",
             "frozen evidence-window plan is missing",
             "session evidence cannot qualify without a valid frozen plan",
             "complete ledger-reconciled attribution for the exact frozen window is missing",
@@ -3705,5 +3707,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "87435baf3b8c9a02c9a5e3d8cf44cd69be25d759d84f0f317fe2cf6ed3c1ec2b"
+  "report_sha256": "b251380d50f8bd158f1ce3e61827ff6c070df6507ccfa5888c37354bbca9ff93"
 }

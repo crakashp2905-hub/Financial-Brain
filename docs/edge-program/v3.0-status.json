@@ -13694,12 +13694,29 @@
     {
       "id": "PA-19-07",
       "text": "Require no unclosed/unresolved economic exposures, cash mismatches, fabricated closes, unknown order outcomes or missing broker permissions as part of the profit score.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "src/financial_brain/forward_edge/forward_evidence_gate.py now requires an explicit, source-linked, checksum-valid integrity report covering open exposures, cash reconciliation, fabricated closes, unknown order outcomes, and broker permissions before profit_claim_eligible can be true.",
+        "The gate remains read-only for authorization: trading_authorized and promotion_allowed remain false.",
+        "Acceptance artifact: docs/edge-program/PA-19-07-profit-integrity-acceptance-2026-12-01.json (SHA-256 929bcfd7d8e54e52c2ef18ed6ffb609657ba2db25ea8313189bc6c62a0bd8cd8)."
+      ],
+      "blocker": "Partial: the report is caller supplied and its source hashes do not establish custody or freshness; no paper-runner integration binds the five checks to reconciled order, cash, exposure, and broker-permission ledgers.",
+      "last_audited_at_utc": "2026-12-01T00:12:28Z",
+      "commit": "404a7476",
+      "test_evidence": [
+        "python -m pytest tests/test_forward_evidence_gate.py -q --basetemp .pytest-pa1907-final: 8 passed.",
+        "Ruff on gate implementation and direct tests: passed.",
+        "Mypy on the gate implementation: passed."
+      ],
+      "test_result": "8 focused gate tests passed; missing, malformed and failed integrity evidence fails closed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-19-07-profit-integrity-acceptance-2026-12-01.json",
+          "sha256": "929bcfd7d8e54e52c2ef18ed6ffb609657ba2db25ea8313189bc6c62a0bd8cd8"
+        }
+      ],
+      "artifact_hash": "929bcfd7d8e54e52c2ef18ed6ffb609657ba2db25ea8313189bc6c62a0bd8cd8"
     },
     {
       "id": "PA-19-08",
@@ -27136,6 +27153,7 @@
       "PA-19-04",
       "PA-19-05",
       "PA-19-06",
+      "PA-19-07",
       "PA-19-13",
       "PA-19-14",
       "SL-00-01",
@@ -27634,13 +27652,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1214,
+    "audited_count": 1215,
     "status_counts": {
       "COMPLETE": 205,
+      "PARTIAL": 999,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "PARTIAL": 998,
-      "UNASSESSED": 164
+      "UNASSESSED": 163
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27895,10 +27913,10 @@
   },
   "counts_by_status": {
     "COMPLETE": 205,
+    "PARTIAL": 999,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "PARTIAL": 998,
-    "UNASSESSED": 164
+    "UNASSESSED": 163
   },
-  "evidence_update": "Current snapshot: 1214 of 1378 assessed; 205 COMPLETE, 998 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 164 UNASSESSED."
+  "evidence_update": "Current snapshot: 1215 of 1378 assessed; 205 COMPLETE, 999 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 163 UNASSESSED."
 }
