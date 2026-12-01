@@ -65,6 +65,9 @@
     "tests/test_risk_exposure_acceptance.py",
     "tests/test_risk_stress_acceptance.py",
     "tests/test_validate_critical_coverage.py",
-    "tests/test_backtest_output_verifier.py"
+    "tests/test_backtest_output_verifier.py",
+    "src/financial_brain/forward_edge/desk_account_audit.py",
+    "tests/test_desk_account_audit.py",
+    "docs/edge-program/SL-21-17-desk-account-audit-acceptance-2026-12-01.json"
   ]
 }

@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1024,
+  "source_count": 1025,
   "sources": [
     {
       "capability_ids": [],
@@ -5638,6 +5638,25 @@
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/delayed_rebalance.py",
       "source_sha256": "b5899fb05ef00c91e8b13b251dcdc5ad95c6640d0c0e8ef2f4504a86f0820b43",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "decimal",
+        "hashlib",
+        "json",
+        "re"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/forward_edge/desk_account_audit.py",
+      "source_sha256": "7dc4d402d9b378a7002986a6b75d25b1aa8bd13f9dd4b23fd21d788c906fd53a",
       "test_paths": []
     },
     {
@@ -19062,6 +19081,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 989,
-  "unassigned_role_count": 605
+  "unassessed_count": 990,
+  "unassigned_role_count": 606
 }

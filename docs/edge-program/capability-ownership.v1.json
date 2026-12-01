@@ -2012,6 +2012,12 @@
       "module_owner": "src/financial_brain/forward_edge/delayed_rebalance.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/desk_account_audit.py",
+      "path": "src/financial_brain/forward_edge/desk_account_audit.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/desk_account_audit.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/disaster_stress.py",
       "path": "src/financial_brain/forward_edge/disaster_stress.py",
       "module_role": "forward_trading_contract_or_support",
