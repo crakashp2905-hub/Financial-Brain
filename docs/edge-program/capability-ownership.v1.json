@@ -4736,6 +4736,12 @@
       "module_owner": "src/financial_brain/research/failure_memory.py"
     },
     {
+      "capability_id": "module:src/financial_brain/research/failure_taxonomy.py",
+      "path": "src/financial_brain/research/failure_taxonomy.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/failure_taxonomy.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/research/family_registration.py",
       "path": "src/financial_brain/research/family_registration.py",
       "module_role": "research_or_strategy_research",

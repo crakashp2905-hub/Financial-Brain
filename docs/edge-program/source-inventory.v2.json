@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1012,
+  "source_count": 1013,
   "sources": [
     {
       "capability_ids": [],
@@ -16716,6 +16716,27 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "collections",
+        "dataclasses",
+        "datetime",
+        "enum",
+        "failure_memory",
+        "hashlib",
+        "json",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/research/failure_taxonomy.py",
+      "source_sha256": "19eefd9d0621e43098335d164cad919864b3d55a1c097be21f0f647f021f4147",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
         "dataclasses",
         "datetime",
         "enum",
@@ -18820,6 +18841,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 977,
+  "unassessed_count": 978,
   "unassigned_role_count": 602
 }
