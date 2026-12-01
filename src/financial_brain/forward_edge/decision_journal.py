@@ -14,7 +14,8 @@ class DecisionJournalError(ValueError):
     """Decision journal refused malformed or conflicting evidence."""
 
 
-OUTCOMES = frozenset({"SUBMITTED", "WITHHELD", "ABSTAINED", "UNSUCCESSFUL_SESSION", "NO_SIGNAL"})
+OUTCOMES = frozenset({"SUBMITTED", "WITHHELD", "ABSTAINED", "UNSUCCESSFUL_SESSION", "NO_SIGNAL",
+                      "PAPER_APPROVED"})
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,8 @@ class DecisionRecord:
             raise DecisionJournalError("input_sha256 must be lowercase SHA-256")
         if any(not reason.strip() for reason in self.reason_codes):
             raise DecisionJournalError("reason codes cannot be empty")
-        if self.outcome in {"WITHHELD", "ABSTAINED", "UNSUCCESSFUL_SESSION", "NO_SIGNAL"} and not self.reason_codes:
+        if self.outcome in {"WITHHELD", "ABSTAINED", "UNSUCCESSFUL_SESSION", "NO_SIGNAL",
+                            "PAPER_APPROVED"} and not self.reason_codes:
             raise DecisionJournalError("non-submitted outcomes require an explicit reason")
 
     def body(self) -> dict[str, Any]:
