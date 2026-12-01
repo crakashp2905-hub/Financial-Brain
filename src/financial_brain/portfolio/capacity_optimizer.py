@@ -257,10 +257,22 @@ def optimize_capacity(*, candidates: tuple[CapacityCandidate, ...], as_of: datet
                   bounds=Bounds(lower, upper),
                   constraints=LinearConstraint(np.asarray(rows), np.asarray(row_lower), np.asarray(row_upper)),
                   options={"presolve": True})
-    if not result.success or result.x is None:
+    if not result.success or result.x is None or result.status != 0:
         raise CapacityOptimizationError(f"capacity allocation infeasible: {result.message}")
-    lots = {row.candidate_id: int(round(result.x[index])) for index, row in enumerate(ordered)
-            if round(result.x[index]) > 0}
+    solution = np.asarray(result.x, dtype=float)
+    if solution.shape != (2 * count,) or not np.isfinite(solution).all():
+        raise CapacityOptimizationError("capacity solver returned a malformed solution")
+    rounded = np.rint(solution)
+    if not np.allclose(solution, rounded, rtol=0.0, atol=1e-7):
+        raise CapacityOptimizationError("capacity solver returned a non-integral lot or activation")
+    lots_by_index = rounded[:count].astype(int)
+    active_by_index = rounded[count:].astype(int)
+    if np.any(lots_by_index < 0) or np.any(lots_by_index > upper[:count].astype(int)):
+        raise CapacityOptimizationError("capacity solver violated candidate lot bounds")
+    if not np.array_equal(active_by_index, (lots_by_index > 0).astype(int)):
+        raise CapacityOptimizationError("capacity solver returned inconsistent order activation")
+    lots = {row.candidate_id: int(lots_by_index[index]) for index, row in enumerate(ordered)
+            if lots_by_index[index] > 0}
     shares = {row.candidate_id: lots[row.candidate_id] * row.shares_per_lot for row in ordered
               if row.candidate_id in lots}
     gross_pnl = sum(shares.get(row.candidate_id, 0) * row.expected_gross_pnl_per_share_inr for row in ordered)
@@ -284,7 +296,20 @@ def optimize_capacity(*, candidates: tuple[CapacityCandidate, ...], as_of: datet
         )
         for day in all_days
     }
+    # Independently audit the rounded integer solution before publishing it. Solver
+    # tolerances or malformed solver output must never leak an over-budget allocation.
+    feasibility_tolerance = 1e-7
+    if gross_notional > leverage_limit + feasibility_tolerance * max(1.0, leverage_limit):
+        raise CapacityOptimizationError("capacity solver returned an allocation over the leverage limit")
+    if margin_used > margin_budget + feasibility_tolerance * max(1.0, margin_budget):
+        raise CapacityOptimizationError("capacity solver returned an allocation over the margin budget")
+    for day, used in settlement_used.items():
+        if used > cash[day] + feasibility_tolerance * max(1.0, cash[day]):
+            raise CapacityOptimizationError(f"capacity solver returned an allocation over cash on {day}")
     net = gross_pnl - variable_costs - fixed_costs - taxes - financing
+    objective_value = -net
+    if not math.isclose(float(result.fun), objective_value, rel_tol=1e-7, abs_tol=1e-7):
+        raise CapacityOptimizationError("capacity solver objective does not reconcile to reported net P&L")
     schedule_panel = [{"candidate_id": row.candidate_id, "source_sha256": row.source_sha256,
                       "as_of": row.as_of.isoformat(), "lots": lots.get(row.candidate_id, 0),
                       "shares_per_lot": row.shares_per_lot,
@@ -296,6 +321,7 @@ def optimize_capacity(*, candidates: tuple[CapacityCandidate, ...], as_of: datet
     report = {"lots": lots, "shares": shares, "gross_pnl": gross_pnl, "costs": variable_costs + fixed_costs,
               "taxes": taxes, "financing": financing, "net_pnl": net, "gross_notional": gross_notional,
               "margin_used": margin_used, "settlement_cash_used": settlement_used,
+              "cash_limits": cash, "margin_budget": margin_budget, "gross_leverage_limit": leverage_limit,
               "schedule_set_sha256": panel_digest, "promotion_allowed": False}
     digest = hashlib.sha256(json.dumps(report, sort_keys=True, separators=(",", ":"),
                                        allow_nan=False).encode()).hexdigest()

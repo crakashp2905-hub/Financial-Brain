@@ -1,4 +1,6 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
+import sqlite3
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -6,7 +8,12 @@ from financial_brain.forward_edge.clock import FixedClock
 from financial_brain.forward_edge.data_permissions import (
     DataPermission, DataUse, PermissionStatus,
 )
-from financial_brain.providers.kite_stream import KiteStreamError, KiteTickerStream
+from financial_brain.forward_edge.market_data import KiteQuoteNormalizationError
+from financial_brain.forward_edge.market_events import EventKind
+from financial_brain.forward_edge.venue_calendar import Session, VenueCalendar
+from financial_brain.providers.kite_stream import (
+    KiteStreamError, KiteTickerStream, event_from_kite_tick,
+)
 
 
 NOW = datetime(2026, 11, 24, 4, 0, tzinfo=timezone.utc)
@@ -20,6 +27,14 @@ def permission(*, status=PermissionStatus.USE_ALLOWED):
         evidence_ref="tests/fixture-kite-paper-grant",
         reviewer="test-fixture" if status is PermissionStatus.USE_ALLOWED else None,
     )
+
+
+def index_calendar(day=date(2026, 11, 24)):
+    return VenueCalendar([
+        Session("NSE", day, time(9, 15), time(15, 30), "REGULAR",
+                "fixture-nse-session", "a" * 64,
+                datetime(2026, 11, 23, 12, 0, tzinfo=timezone.utc)),
+    ], source_as_of=day)
 
 
 class FakeTicker:
@@ -83,6 +98,150 @@ def test_kite_stream_subscribes_frozen_tokens_in_full_mode_and_normalizes_ticks(
     assert stream.health()["evidence_quality"] == "STREAM_HEALTHY_UNATTESTED"
     assert "token-hidden" not in repr(stream.health())
     stream.stop()
+
+
+def test_kite_index_tick_needs_no_equity_volume_or_depth_and_preserves_clocks():
+    tick = {"instrument_token": 33, "mode": "full", "exchange_timestamp": NOW,
+            "last_price": 25123.4,
+            "ohlc": {"open": 25000.0, "high": 25200.0, "low": 24900.0, "close": 25100.0}}
+    received = NOW + timedelta(milliseconds=12)
+    event = event_from_kite_tick(tick, token_to_instrument={33: "NSE:NIFTY 50"},
+                                 received_at=received, index_tokens={33})
+
+    assert event.kind is EventKind.TICK
+    assert event.instrument_id == "NSE:NIFTY 50"
+    assert event.event_time == NOW
+    assert event.source_at == event.exchange_at == NOW
+    assert event.received_at == event.available_at == received
+    assert event.evidence_id and len(event.evidence_id) == 64
+    assert event.payload["price"] == 25123.4
+    assert event.payload["session_ohlc"] == {
+        "open": 25000.0, "high": 25200.0, "low": 24900.0, "close": 25100.0,
+    }
+    assert "volume" not in event.payload and "depth" not in event.payload
+
+
+def test_kite_stream_routes_index_packets_separately_from_equity_quotes():
+    stream = KiteTickerStream(
+        token_to_instrument={11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
+        underlying_tokens={11, 33}, option_tokens={22}, index_tokens={33},
+        index_maximum_gap=timedelta(minutes=1),
+        index_calendar=index_calendar(),
+        permission=permission(), clock=FixedClock(NOW), ticker_factory=FakeTicker,
+        credentials_provider=lambda: ("key", "token"),
+    )
+    index_tick = {"instrument_token": 33, "mode": "full", "exchange_timestamp": NOW,
+                  "last_price": 25123.4}
+    stream._on_ticks(None, [quote_tick(11, NOW), index_tick])
+    events = stream.drain_fresh_events(decision_time=NOW + timedelta(milliseconds=5),
+                                       max_quote_age=timedelta(seconds=1))
+    assert [(event.instrument_id, event.kind) for event in events] == [
+        ("NSE:INFY", EventKind.QUOTE), ("NSE:NIFTY 50", EventKind.TICK),
+    ]
+    stream.stop()
+
+
+def test_kite_stream_drains_index_ticks_into_source_bound_asof_bars():
+    stream = KiteTickerStream(
+        token_to_instrument={11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
+        underlying_tokens={11, 33}, option_tokens={22}, index_tokens={33},
+        index_maximum_gap=timedelta(minutes=1),
+        index_calendar=index_calendar(),
+        permission=permission(), clock=FixedClock(NOW), ticker_factory=FakeTicker,
+        credentials_provider=lambda: ("key", "token"),
+    )
+    first = datetime(2026, 11, 24, 9, 15, 2, tzinfo=ZoneInfo("Asia/Kolkata"))
+    ticks = [
+        {"instrument_token": 33, "mode": "full",
+         "exchange_timestamp": first + timedelta(minutes=index),
+         "last_price": 25000.0 + index}
+        for index in range(15)
+    ]
+    stream._on_ticks(None, ticks)
+    emitted = stream.drain_index_bars(token=33, as_of=NOW)
+
+    assert len(emitted) == 1
+    assert emitted[0].instrument_id == "NSE:NIFTY 50"
+    assert emitted[0].bar.source_type == "KITE_INDEX_TICKS"
+    assert len(emitted[0].source_event_ids) == len(emitted[0].source_evidence_sha256) == 15
+    assert emitted[0].emitted_at == NOW
+    assert len(emitted[0].emission_sha256) == 64
+    assert stream.drain_index_bars(token=33, as_of=NOW) == ()
+    assert stream.health()["index_queue_depth"] == 0
+    stream.stop()
+
+
+def test_kite_stream_can_use_durable_index_bars_across_process_restarts(tmp_path):
+    first = datetime(2026, 11, 24, 9, 15, 2, tzinfo=ZoneInfo("Asia/Kolkata"))
+    ticks = [
+        {"instrument_token": 33, "mode": "full",
+         "exchange_timestamp": first + timedelta(minutes=index),
+         "last_price": 25000.0 + index}
+        for index in range(15)
+    ]
+    database = tmp_path / "kite-index.sqlite"
+    connection = sqlite3.connect(database)
+    kwargs = {
+        "token_to_instrument": {11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
+        "underlying_tokens": {11, 33}, "option_tokens": {22}, "index_tokens": {33},
+        "index_maximum_gap": timedelta(minutes=1), "index_calendar": index_calendar(),
+        "permission": permission(),
+        "clock": FixedClock(NOW), "ticker_factory": FakeTicker,
+        "credentials_provider": lambda: ("key", "token"),
+        "durable_index_connections": {33: connection},
+        "index_session_id": "paper-run-2026-11-24", "index_session_date": date(2026, 11, 24),
+    }
+    stream = KiteTickerStream(**kwargs)
+    stream._on_ticks(None, ticks[:14])
+    assert stream.drain_index_bars(token=33, as_of=NOW) == ()
+    connection.close()
+
+    resumed_connection = sqlite3.connect(database)
+    resumed_kwargs = {**kwargs, "durable_index_connections": {33: resumed_connection}}
+    resumed = KiteTickerStream(**resumed_kwargs)
+    resumed._on_ticks(None, ticks[14:])
+    emitted = resumed.drain_index_bars(token=33, as_of=NOW)
+    assert len(emitted) == 1
+    resumed_connection.close()
+
+    recovered_connection = sqlite3.connect(database)
+    recovered_kwargs = {**kwargs, "durable_index_connections": {33: recovered_connection}}
+    recovered = KiteTickerStream(**recovered_kwargs)
+    recovered_emissions = recovered.drain_index_bars(token=33, as_of=NOW)
+    assert [item.emission_sha256 for item in recovered_emissions] == [emitted[0].emission_sha256]
+    recovered_connection.close()
+
+
+def test_kite_index_drain_retains_batch_when_asof_rewinds_and_retries_it():
+    stream = KiteTickerStream(
+        token_to_instrument={11: "NSE:INFY", 22: "NFO:INFY26NOV100CE", 33: "NSE:NIFTY 50"},
+        underlying_tokens={11, 33}, option_tokens={22}, index_tokens={33},
+        index_maximum_gap=timedelta(minutes=1),
+        index_calendar=index_calendar(),
+        permission=permission(), clock=FixedClock(NOW), ticker_factory=FakeTicker,
+        credentials_provider=lambda: ("key", "token"),
+    )
+    first = datetime(2026, 11, 24, 9, 15, 2, tzinfo=ZoneInfo("Asia/Kolkata"))
+    stream._on_ticks(None, [{"instrument_token": 33, "mode": "full",
+                             "exchange_timestamp": first, "last_price": 25000.0}])
+    assert stream.drain_index_bars(token=33, as_of=NOW) == ()
+
+    stream._on_ticks(None, [{"instrument_token": 33, "mode": "full",
+                             "exchange_timestamp": first + timedelta(minutes=1), "last_price": 25001.0}])
+    with pytest.raises(KiteStreamError, match="cannot move backwards"):
+        stream.drain_index_bars(token=33, as_of=NOW - timedelta(seconds=1))
+    assert stream.health()["index_queue_depth"] == 1
+    assert stream.drain_index_bars(token=33, as_of=NOW + timedelta(seconds=1)) == ()
+    assert stream.health()["index_queue_depth"] == 0
+    stream.stop()
+
+
+def test_kite_index_tick_rejects_bad_level_without_falling_back_to_quote_schema():
+    tick = {"instrument_token": 33, "mode": "full", "exchange_timestamp": NOW,
+            "last_price": 0}
+    with pytest.raises(KiteQuoteNormalizationError, match="positive finite INR level"):
+        event_from_kite_tick(tick, token_to_instrument={33: "NSE:NIFTY 50"},
+                             received_at=NOW, index_tokens={33})
 
 
 def test_kite_stream_fails_closed_without_effective_paper_permission():

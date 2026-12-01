@@ -1,0 +1,31 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-14-06",
+  "assessment": "COMPLETE",
+  "delivered": [
+    "Ruin and forced liquidation are explicit terminal after-cost outcomes with no bootstrap; missing data is a nonterminal truncation and cannot be turned into a terminal training target.",
+    "ForwardSessionRunner derives forced-liquidation events from the durable CLOSE_POSITION decision, allowed risk verdict and policy digest, exactly matching SELL intent, fully filled receipt and terminal order event, same-instrument source quote, and flat reconciled inventory.",
+    "The derived event binds canonical decision, risk-verdict, order-intent, fill-receipt and source-quote hashes; partial fills and open inventory do not produce a terminal liquidation event.",
+    "The episode resolver verifies report, reconciliation, event and flat-inventory evidence; callers cannot set a Boolean to classify a liquidation.",
+    "A cost-scheduled SQLite-backed end-to-end test exercises the liquidation flow and rejects tampered fill evidence."
+  ],
+  "limitations_not_claimed": [
+    "This is paper-simulation evidence; it does not claim live execution or profitability.",
+    "The local runner verifies persisted policy identity and hashes but does not independently anchor the risk-policy publisher to an externally managed signing trust root."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_forward_edge_session_runner.py::test_forced_liquidation_terminal_requires_runner_risk_and_fully_filled_close_receipts -q: 1 passed; python -m pytest tests/test_episode_terminal.py tests/test_forward_edge_runner_risk_report.py -q: 10 passed.",
+    "ruff": "python -m ruff check src/financial_brain/forward_edge/session_runner.py src/financial_brain/learning/episode_terminal.py tests/test_forward_edge_session_runner.py: passed.",
+    "mypy": "python -m mypy src/financial_brain/forward_edge/session_runner.py src/financial_brain/learning/episode_terminal.py: passed.",
+    "diff_check": "git diff --check: passed."
+  },
+  "files_sha256": {
+    "src/financial_brain/forward_edge/session_runner.py": "8c1b90ba92cba3cf61f79531a0abe0943c5851407eaab4d881bf0868f48985f8",
+    "src/financial_brain/learning/episode_terminal.py": "1532a2ce144cf4d6db6aa829a709cc765c12d39dc40deb75f8cabd68c62874b4",
+    "tests/test_forward_edge_session_runner.py": "18dee4f0bb391cdecb43bd690d3ef01c695fbdf3bf38b4f82e158b97f646212a",
+    "tests/test_episode_terminal.py": "0e28863ac89fca5cee9d8dc6111bb0fe1ab3488716bab530a5a2e305d070ade2",
+    "tests/test_forward_edge_runner_risk_report.py": "a1c1d9ce4d5fcf0e48558c129b5eb0beca21700cd4b45027f5f5c221611d8c1a",
+    "docs/research/financial-episode-terminal-v1.md": "7d49ab84159185a268da831c92ca15ee3d57c9fa3799e506a9740e1a498c532f"
+  },
+  "acceptance": "The checklist requirement is implemented and verified end to end through runner-persisted decisions, risk, fill and accounting evidence. The caveats above remain separate trust and live-capital requirements."
+}

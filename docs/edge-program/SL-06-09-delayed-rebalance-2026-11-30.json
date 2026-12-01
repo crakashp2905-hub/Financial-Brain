@@ -1,0 +1,28 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-06-09",
+  "title": "Delayed rebalance and liquidity-cap scenarios with frozen decision ranking/universe",
+  "status": "PARTIAL",
+  "implemented": [
+    "Added delayed session scenarios constrained by per-instrument visible-capacity and execution-cost inputs.",
+    "Every scenario pins the same source snapshot, exact decision-time ranking hash, universe hash and ranked instrument order; a modified ranking fails validation.",
+    "Reports filled/missed notional, gross P&L, execution cost and net outcome per delay; outcomes are ex-post scoring only and never change selection."
+  ],
+  "remaining_scope": [
+    "No actual delayed-rebalance experiment over point-in-time market data has been run; liquidity and cost paths remain caller-supplied.",
+    "The scenario runner is not integrated with portfolio allocation or the paper rebalance scheduler."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_forward_edge_delayed_rebalance.py tests/test_forward_edge_capacity.py tests/test_forward_edge_capital_allocation.py -q",
+    "result": "14 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/forward_edge/delayed_rebalance.py": "b5899fb05ef00c91e8b13b251dcdc5ad95c6640d0c0e8ef2f4504a86f0820b43",
+    "tests/test_forward_edge_delayed_rebalance.py": "359bcfdb2dc65239dd127c20b42045b1b23f9c5b0d6fb6ca2f05f8260eb87f87"
+  }
+}

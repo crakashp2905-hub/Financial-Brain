@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-10-11",
+  "assessment": "PARTIAL",
+  "feature_commit": "e3b189dcee1798e791f83f92cb0e9664bbad8fb3",
+  "delivered": [
+    "Added paired gross zero-cost upper-bound versus settled base-cost return diagnostics, both in basis points on the same episode notional.",
+    "Requires same candidate/cohort/cost-schedule identity, unique episodes, and source receipt hashes; reports per-pattern means, cost-erased positive-gross fraction, frozen-sample support class, and deterministic report hash.",
+    "Documents that the zero-cost view is optimistic, descriptive, noninferential, and not an execution or profitability claim."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_learning_cost_dominance.py",
+    "result": "5 passed in 3.02s",
+    "ruff": "python -m ruff check src/financial_brain/learning/cost_dominance.py tests/test_learning_cost_dominance.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/cost_dominance.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Checks cost-dominated, after-cost-surviving, no-gross-advantage, insufficient-support, mixed-identity and duplicate-episode cases."
+  },
+  "file_sha256": {
+    "src/financial_brain/learning/cost_dominance.py": "079c2c3e10a571c133e253ba5eff4d419ce279a36135cf7ceb189cb919a921ed",
+    "tests/test_learning_cost_dominance.py": "c94f8dafa7ca21339b9422ab42c73c022da3df25c507d0f75823067fe1a64835",
+    "docs/research/zero-cost-upper-bound-diagnostic-v1.md": "ee280bc56eeb32717fcc2f5836a3269c4705119a15f1861c5adbc76f5c025feb"
+  },
+  "remaining": [
+    "Wire verified settled paper receipts and the same frozen candidate episodes into this diagnostic; add dependence-aware inference and compare with prospective policy learning cohorts."
+  ]
+}

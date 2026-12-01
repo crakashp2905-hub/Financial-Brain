@@ -1,0 +1,35 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-06-10",
+  "title": "Durable rejected and unresolved market-constraint attempts",
+  "status": "PARTIAL",
+  "implemented": [
+    "Paper preflight now writes immutable data-rejection records with order ID, exact source event ID, constraint, reason, timestamp and REJECTED/UNRESOLVED outcome before refusing an order.",
+    "Rejects buys locked at upper circuit, sells locked at lower circuit, limits outside observed circuit bounds and explicitly halted/suspended/closed market status.",
+    "Expiry-day options/futures require a frozen ALLOW, REJECT or UNRESOLVED policy; missing policy is recorded as UNRESOLVED. Expired or invalid instrument-rule orders are durably rejected.",
+    "Circuit rejection materialized views rebuild from the append-only audit journal with context intact; post-submission price-band failures still create execution receipts."
+  ],
+  "remaining_scope": [
+    "Constraint outcomes are not yet emitted as canonical OMS rejected/unresolved order states; they are durable preflight attempt records and no broker order exists.",
+    "Complete empirical circuit/status coverage by asset class and production instrument-master/event feed integration remain outstanding."
+  ],
+  "test_evidence": [
+    {
+      "command": "python -m pytest tests/test_forward_edge_session_runner.py tests/test_forward_edge_execution_scenario.py tests/test_forward_edge_instrument_rules.py -q --basetemp=.pytest-sl06-10-targeted",
+      "result": "24 passed"
+    },
+    {
+      "command": "python -m pytest tests/test_forward_edge_session_runner.py::test_locked_upper_circuit_is_a_durable_rejected_order_attempt tests/test_forward_edge_session_runner.py::test_derivative_expiry_day_attempt_requires_and_records_explicit_policy tests/test_forward_edge_session_runner.py::test_sourced_instrument_halt_blocks_fills_until_a_later_resumption tests/test_forward_edge_session_runner.py::test_expiring_option_position_is_reported_separately_and_blocks_complete_close -q --basetemp=.pytest-sl06-10-replay",
+      "result": "6 passed"
+    }
+  ],
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/forward_edge/session_runner.py": "c3e468b7baa9866a7e0132a3a3a24e3dc2a784a41f4bbeecf738fc7ecb6a95f9",
+    "tests/test_forward_edge_session_runner.py": "70f03683d975d6a260a19a2949a0f7e076d9e0c6a8e80a22ffad69a5a682da33"
+  }
+}

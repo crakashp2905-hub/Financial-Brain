@@ -1,0 +1,5 @@
+# Cross-desk RL readiness gate v1
+
+`financial_brain.learning.cross_desk_rl_gate` computes one shared reward scale for the five operating desks: `(gross P&L - itemized execution costs - risk penalty) / allocated risk capital × 10,000`, in after-cost risk-capital basis points. It requires unique typed episode records for all desks, all bound to the same snapshot digest from one INR `CanonicalPortfolioLedger` account. Before projecting the account, it verifies stored event payload hashes and requires opening cash, a complete position projection, no unresolved positions, INR positions, and a ledger event for every desk sleeve.
+
+Passing returns `ELIGIBLE_FOR_RESEARCH_ONLY`; the module never authorizes strategy promotion, broker orders, or live capital. Episodes are caller-supplied and the gate does not verify their broker/exchange provenance, enforce minimum training sample size, launch an RL trainer, or integrate a production policy. This is a fail-closed prerequisite, not evidence that cross-desk RL improves outcomes.

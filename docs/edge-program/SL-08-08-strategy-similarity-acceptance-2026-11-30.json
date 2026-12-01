@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-08-08",
+  "assessment": "COMPLETE",
+  "feature_commit": "bbcded405f1fc18a69c87e97a35f13b2103cc976",
+  "delivered": [
+    "Profiles compare input features, aligned action/exposure behavior, trade signatures, sector exposure and aligned net-P&L paths/correlation.",
+    "Every non-identical pair must meet each per-dimension minimum and the composite threshold; missing evidence never implies dependence.",
+    "Exact semantic trial clones always share a dependency cluster, including when outcome data is sparse.",
+    "Deterministic complete linkage avoids transitive chain merges; output includes pair metrics, evidence completeness, cluster membership and adjusted independent-candidate count.",
+    "Candidate count, per-profile rows and estimated pairwise evidence work are explicitly bounded."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_strategy_similarity.py -q",
+    "result": "5 passed",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_similarity.py tests/test_strategy_similarity.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_similarity.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_similarity.py": "38ed61c82271b1f6f2cd6834189f331016ffb61c6408201e1b8feadc89a38afc",
+    "tests/test_strategy_similarity.py": "6f994cea3764607481ff98afa7a59257da571a2eb220d1b193bf561406e0d937",
+    "docs/research/strategy-similarity-v1.md": "3dc60d46931d8d48ed2d0315ad77b0202f1ac798814508fad095aa1fe39cb138"
+  },
+  "remaining": []
+}

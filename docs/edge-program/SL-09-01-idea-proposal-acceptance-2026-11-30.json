@@ -1,0 +1,31 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-01",
+  "assessment": "COMPLETE",
+  "feature_commit": "cf2ef250316d3d1937bd5f66601fc510956caee1",
+  "delivered": [
+    "Added a typed IdeaProposal recording its primary mechanism, anticipated return-source category, feature availability status/source/clock/frequency/lag/staleness, capacity estimate and basis, relevant desk, and proposed falsification.",
+    "The falsification plan binds a net-of-costs metric/comparator/threshold/sample floor to a protocol hash.",
+    "Proposal validation requires exact agreement with the DSL primary hypothesis mechanism/category/falsifier, availability for each raw input and capacity horizon alignment.",
+    "Candidate append-only registration stores and hashes the validated proposal before any protected backtest permit.",
+    "Availability and capacity remain estimates backed by caller-supplied source hashes; they are not proof of market data entitlement, actual capacity or profitability."
+  ],
+  "verification": {
+    "command": "pytest -q tests/test_strategy_idea_proposal.py tests/test_strategy_baselines.py tests/test_strategy_hypothesis_audit.py tests/test_strategy_preregistration.py tests/test_strategy_redundancy.py tests/test_strategy_budget.py tests/test_strategy_interpreter.py tests/test_strategy_grammar.py tests/test_strategy_identity.py tests/test_strategy_cost_preflight.py tests/test_strategy_authorization.py tests/test_strategy_metamorphic.py",
+    "result": "71 passed in the updated combined proposal/registration validation; the original SL-09-01 acceptance run had 70 passed.",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_idea_proposal.py src/financial_brain/research/strategy_baselines.py tests/test_strategy_idea_proposal.py tests/test_strategy_baselines.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_idea_proposal.py src/financial_brain/research/strategy_baselines.py tests/test_strategy_idea_proposal.py tests/test_strategy_baselines.py: passed",
+    "diff_check": "git diff --check: passed",
+    "follow_up": "SL-09-02 adds proposal-only source classification without weakening the SL-09-01 proposal completeness and preregistration controls."
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_idea_proposal.py": "544a49381a78a1b602962b531ed0d22304b8876db763022e9adff81a47502085",
+    "src/financial_brain/research/strategy_baselines.py": "91bf4d5fb3d7f747b7f503a11a328a71699a29ec829678884f78b6d3bd28c123",
+    "tests/test_strategy_idea_proposal.py": "cc363c87bbaaefb7988e1eff381e7cb7f0f0373b401dcf89f6e516d39ab5832c",
+    "tests/test_strategy_baselines.py": "eec6fea075b0921517c789d6f8a51f46ab99cd867cdbe67cc74ddb866bb5874d",
+    "docs/research/strategy-idea-proposal-v1.md": "7fb7f6362ab39bd92e39c3bcbe643585a1370934a936fbf498c0031633b1e8ba"
+  },
+  "remaining": [],
+  "integrity_refresh_utc": "2026-11-30T02:43:52Z",
+  "integrity_refresh_note": "Shared strategy search-budget source hashes refreshed after additive family-budget enforcement; original acceptance scope and test claims are unchanged."
+}

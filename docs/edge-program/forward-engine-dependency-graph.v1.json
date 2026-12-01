@@ -1,6 +1,9 @@
 {
   "closures": {
     "forward_session_runner": [
+      "financial_brain.agents.contracts",
+      "financial_brain.agents.outcomes",
+      "financial_brain.agents.permissions",
       "financial_brain.costs.india",
       "financial_brain.evidence.decision_manifest",
       "financial_brain.execution.oms.oco",
@@ -20,8 +23,10 @@
       "financial_brain.forward_edge.market_events",
       "financial_brain.forward_edge.market_quality",
       "financial_brain.forward_edge.operating_mode",
+      "financial_brain.forward_edge.operational_authorization",
       "financial_brain.forward_edge.order_journal",
       "financial_brain.forward_edge.paper_accounting",
+      "financial_brain.forward_edge.performance_report",
       "financial_brain.forward_edge.persistent_killswitch",
       "financial_brain.forward_edge.provenance",
       "financial_brain.forward_edge.quote_archive",
@@ -29,12 +34,17 @@
       "financial_brain.forward_edge.session_recovery",
       "financial_brain.forward_edge.session_runner",
       "financial_brain.forward_edge.session_state",
+      "financial_brain.forward_edge.simulator_invariants",
+      "financial_brain.forward_edge.transaction_cost_attribution",
       "financial_brain.forward_edge.venue_calendar",
       "financial_brain.kernel.clock",
       "financial_brain.kernel.events",
       "financial_brain.kernel.ledger",
       "financial_brain.kernel.oms",
       "financial_brain.kernel.units",
+      "financial_brain.learning.lifecycle",
+      "financial_brain.learning.policy_registry",
+      "financial_brain.learning.risk_model_guard",
       "financial_brain.portfolio.canonical_ledger",
       "financial_brain.portfolio.durable_reservations",
       "financial_brain.portfolio.execution_evidence"
@@ -47,13 +57,17 @@
       "financial_brain.decisions",
       "financial_brain.decisions.net_alpha",
       "financial_brain.decisions.plan",
+      "financial_brain.forward_edge.approvals",
+      "financial_brain.forward_edge.champion_governance",
       "financial_brain.forward_edge.clock",
+      "financial_brain.forward_edge.custody",
       "financial_brain.forward_edge.data_distribution",
       "financial_brain.forward_edge.data_permissions",
       "financial_brain.forward_edge.feed_health",
       "financial_brain.forward_edge.market_data",
       "financial_brain.forward_edge.market_events",
       "financial_brain.forward_edge.market_quality",
+      "financial_brain.forward_edge.operational_authorization",
       "financial_brain.forward_edge.quote_archive",
       "financial_brain.ingest",
       "financial_brain.ingest.kite_minute",
@@ -66,6 +80,7 @@
       "financial_brain.paper",
       "financial_brain.paper.board",
       "financial_brain.paper.capabilities",
+      "financial_brain.paper.capability_admission",
       "financial_brain.paper.intraday",
       "financial_brain.paper.intraday_runner",
       "financial_brain.paper.live_view",
@@ -77,6 +92,14 @@
     ]
   },
   "edges": [
+    {
+      "source": "financial_brain.agents.contracts",
+      "target": "financial_brain.learning.policy_registry"
+    },
+    {
+      "source": "financial_brain.agents.outcomes",
+      "target": "financial_brain.agents.contracts"
+    },
     {
       "source": "financial_brain.costs.calculator",
       "target": "financial_brain.costs.india"
@@ -96,6 +119,14 @@
     {
       "source": "financial_brain.execution.oms.oco",
       "target": "financial_brain.forward_edge.order_journal"
+    },
+    {
+      "source": "financial_brain.forward_edge.champion_governance",
+      "target": "financial_brain.forward_edge.approvals"
+    },
+    {
+      "source": "financial_brain.forward_edge.champion_governance",
+      "target": "financial_brain.forward_edge.custody"
     },
     {
       "source": "financial_brain.forward_edge.cost_schedule",
@@ -136,6 +167,10 @@
     {
       "source": "financial_brain.forward_edge.market_quality",
       "target": "financial_brain.forward_edge.market_events"
+    },
+    {
+      "source": "financial_brain.forward_edge.operational_authorization",
+      "target": "financial_brain.forward_edge.approvals"
     },
     {
       "source": "financial_brain.forward_edge.paper_accounting",
@@ -180,6 +215,10 @@
     {
       "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.execution.oms.oco"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.forward_edge.approvals"
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
@@ -239,11 +278,19 @@
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.forward_edge.operational_authorization"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.forward_edge.order_journal"
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.forward_edge.paper_accounting"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.forward_edge.performance_report"
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
@@ -271,6 +318,14 @@
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.forward_edge.simulator_invariants"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.forward_edge.transaction_cost_attribution"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.forward_edge.venue_calendar"
     },
     {
@@ -283,11 +338,23 @@
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.learning.lifecycle"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
+      "target": "financial_brain.learning.risk_model_guard"
+    },
+    {
+      "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.portfolio.canonical_ledger"
     },
     {
       "source": "financial_brain.forward_edge.session_runner",
       "target": "financial_brain.portfolio.durable_reservations"
+    },
+    {
+      "source": "financial_brain.forward_edge.transaction_cost_attribution",
+      "target": "financial_brain.forward_edge.market_events"
     },
     {
       "source": "financial_brain.ingest.kite_minute",
@@ -304,6 +371,18 @@
     {
       "source": "financial_brain.kernel.ledger",
       "target": "financial_brain.kernel.units"
+    },
+    {
+      "source": "financial_brain.learning.lifecycle",
+      "target": "financial_brain.agents.outcomes"
+    },
+    {
+      "source": "financial_brain.learning.lifecycle",
+      "target": "financial_brain.agents.permissions"
+    },
+    {
+      "source": "financial_brain.learning.policy_registry",
+      "target": "financial_brain.agents.permissions"
     },
     {
       "source": "financial_brain.opportunity.engine",
@@ -358,6 +437,14 @@
       "target": "financial_brain.opportunity.engine"
     },
     {
+      "source": "financial_brain.paper.capability_admission",
+      "target": "financial_brain.forward_edge.data_permissions"
+    },
+    {
+      "source": "financial_brain.paper.capability_admission",
+      "target": "financial_brain.paper.capabilities"
+    },
+    {
       "source": "financial_brain.paper.intraday",
       "target": "financial_brain.costs.india"
     },
@@ -368,6 +455,14 @@
     {
       "source": "financial_brain.paper.intraday_runner",
       "target": "financial_brain.costs.india"
+    },
+    {
+      "source": "financial_brain.paper.intraday_runner",
+      "target": "financial_brain.forward_edge.approvals"
+    },
+    {
+      "source": "financial_brain.paper.intraday_runner",
+      "target": "financial_brain.forward_edge.champion_governance"
     },
     {
       "source": "financial_brain.paper.intraday_runner",
@@ -384,6 +479,10 @@
     {
       "source": "financial_brain.paper.intraday_runner",
       "target": "financial_brain.forward_edge.market_data"
+    },
+    {
+      "source": "financial_brain.paper.intraday_runner",
+      "target": "financial_brain.forward_edge.operational_authorization"
     },
     {
       "source": "financial_brain.paper.intraday_runner",
@@ -416,6 +515,10 @@
     {
       "source": "financial_brain.paper.intraday_runner",
       "target": "financial_brain.paper.capabilities"
+    },
+    {
+      "source": "financial_brain.paper.intraday_runner",
+      "target": "financial_brain.paper.capability_admission"
     },
     {
       "source": "financial_brain.paper.intraday_runner",
@@ -466,15 +569,17 @@
   "scope": "Static Python import closure only; it does not prove runtime call order or data ownership.",
   "shared_modules": [
     "financial_brain.costs.india",
+    "financial_brain.forward_edge.approvals",
     "financial_brain.forward_edge.clock",
     "financial_brain.forward_edge.data_distribution",
     "financial_brain.forward_edge.data_permissions",
     "financial_brain.forward_edge.market_data",
     "financial_brain.forward_edge.market_events",
     "financial_brain.forward_edge.market_quality",
+    "financial_brain.forward_edge.operational_authorization",
     "financial_brain.forward_edge.quote_archive",
     "financial_brain.kernel.units"
   ],
-  "source_count": 854,
-  "source_tree_sha256": "61b951fbfbb50e7db532e6d4b020b09754d7d35b1ce7bdfa57b0f53a99866cc9"
+  "source_count": 1027,
+  "source_tree_sha256": "e86696929b23be18fbddaee4dfd0e571436373c71900e4724dcb686cd7b1a08e"
 }

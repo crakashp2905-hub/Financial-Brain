@@ -1,0 +1,41 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-03-07",
+  "title": "Expose PolicyDecision with probabilities, expected net excess, uncertainty, capacity, risk budget, provenance and available-at clock",
+  "status": "COMPLETE",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T16:58:46Z",
+  "acceptance": [
+    "Frozen PolicyDecision includes every required field and a controlled recommendation.",
+    "Action probabilities are finite, bounded, immutable, and sum to one.",
+    "Expected net excess is finite; uncertainty, INR capacity and INR risk budget are finite and nonnegative.",
+    "Typed provenance is required and its available-at timestamps cannot exceed the decision availability clock.",
+    "21 contract tests pass; Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/agents/contracts.py": "7873c89836b3f0c9dbfac069f7bb1af5c4b62c9a2b26795e8e990a403099a81d",
+    "src/financial_brain/agents/__init__.py": "5121de8a4e425a20a3632cf9347438022af458c1ed3680e8b03e64ddb9f5cb60",
+    "tests/test_agent_contracts.py": "0b6060d17c89594bb79ada3bf502484551f0fbc360be892991cafe2ff006b217",
+    "docs/research/policy-decision-contract-v1.md": "614e346c2c3f0fd4ab6a6700b40b01f4b1afde77e9d21a1e9fc10dd80cce98eb"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_agent_contracts.py",
+      "exit_code": 0,
+      "result": "21 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/contracts.py src/financial_brain/agents/__init__.py tests/test_agent_contracts.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/contracts.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    }
+  ],
+  "limitations": [
+    "The contract validates shape and point-in-time ordering, not probability calibration, empirical capacity, or evidence truth."
+  ]
+}

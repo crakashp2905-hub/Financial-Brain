@@ -1,0 +1,32 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-06-03",
+  "title": "Execution shortfall bound to decision-time and arrival quote evidence",
+  "status": "PARTIAL",
+  "implemented": [
+    "Added a shortfall adapter requiring a typed, evidence-bearing decision quote whose event and local availability clocks are no later than the decision cutoff.",
+    "Arrival reference is selected as the earliest eligible evidenced quote after modeled latency from the supplied candidate set; stale quotes are rejected.",
+    "Execution Quote/ExecResult now optionally carry quote event/evidence IDs, and the adapter requires the exact event IDs, source, venue and provenance hash used for the fill to match the arrival quote.",
+    "Shortfall bridge reports decision midpoint, executable decision touch, arrival touch, simulator fill and a hypothetical model reference separately; the decision benchmark cannot be sourced from future quotes.",
+    "Report hashes include both quote event hashes, event IDs, evidence IDs, clocks, fill receipt and modeled latency. Candidate-set completeness is explicitly not inferred."
+  ],
+  "remaining_scope": [
+    "Production desks do not all provide one complete, sequence-attested quote stream into this adapter; the selected arrival quote is earliest only within caller-supplied events.",
+    "ForwardSessionRunner, OMS, observed paper-fill receipts, posted costs and trader reporting are not yet wired to consume the unified shortfall report.",
+    "This is a paper execution evidence contract and does not prove actual market fills or exchange queue priority."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_forward_edge_execution_shortfall.py tests/test_forward_edge_f05.py tests/test_execution_feasibility.py -q",
+    "result": "43 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/forward_edge/execution.py": "556e32ecc80911c2c88251daad9c741fba7b0d1d32a645a0d1e6882d7e50a2b5",
+    "src/financial_brain/forward_edge/execution_shortfall.py": "45bf1dea2590b78b65a5b18845f08afa895bb3bb1cc6b6f1a417a2bd0edfea4c",
+    "tests/test_forward_edge_execution_shortfall.py": "e794677eb5224cf11eb7e3e47bca12f93c7872e6df83aabf7b0e2525bb267b52"
+  }
+}

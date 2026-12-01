@@ -1,0 +1,30 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-16",
+  "title": "Per-action reward decomposition reconciled to canonical episode P&L",
+  "status": "PARTIAL",
+  "implemented": [
+    "Added typed gross action attribution requiring an evidence SHA-256 and a typed action reward report bound to a canonical equity report.",
+    "Per-action net reward is gross P&L minus validated posted cost attribution exactly once; cost attribution flags that costs are already applied to canonical equity and cannot be separately deducted again.",
+    "An explicit non-action P&L adjustment accounts for income/adjustments not attributable to an action; action rewards plus this amount must reconcile within a frozen tolerance to the canonical episode net P&L.",
+    "Report hashes bind the episode, action gross/cost vectors, non-action adjustment and canonical report identity."
+  ],
+  "remaining_scope": [
+    "Gross action attribution records are supplied to the verifier; an end-to-end producer linking all canonical fills, position marks and corporate actions to decision IDs is not yet integrated.",
+    "Non-action P&L adjustments still need source-row-level generation and reconciliation to canonical ledger events.",
+    "The decomposition is not connected to the production episode learner or ForwardSessionRunner."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_learning_action_reward.py tests/test_learning_valuation_reward.py tests/test_posted_cost_attribution.py -q",
+    "result": "12 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/action_reward.py": "8346688bf77e845ae03fbff3fa34512f5c9c870a56e035e0e4aaec8b8dff8c12",
+    "tests/test_learning_action_reward.py": "83f82a3d330046b6390e7c0a4a26663e537e0619080fe1c1a68d10c990d0136a"
+  }
+}

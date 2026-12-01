@@ -1,0 +1,29 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-14",
+  "title": "Zero-price-change high-turnover policy loses after positive costs",
+  "status": "PARTIAL",
+  "implemented": [
+    "Added a direct anti-reward-hacking test with identical zero gross return for cash control and high-turnover policy.",
+    "The churn policy executes 24 completed orders, has positive reconciled posted costs of 0.006, and produces net return -0.006 while the control remains at zero.",
+    "No arbitrary churn penalty is applied; the loss comes only from reconciled posted costs.",
+    "The comparison contract rejects unmatched gross paths, unreconciled ledgers and missing cost increases."
+  ],
+  "remaining_scope": [
+    "The invariant has not yet been exercised by actual strategy policies through ForwardSessionRunner and canonical paper OMS fills.",
+    "Cross-instrument cost schedules, taxes, market impact, partial fills and order-style behavior need prospective churn ablations.",
+    "Unified learner reward and training environment integration remain absent."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_churn_economics.py",
+    "result": "7 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/churn_economics.py": "f013ded23abc898307fcee05ece5578fbfd0cded12fd3fe330646aa6a62cfe2f",
+    "tests/test_learning_churn_economics.py": "7eb0697aff6ac5b49119b9e12b4d5a9b699a4d06e89bca760cd53346282bcfba"
+  }
+}

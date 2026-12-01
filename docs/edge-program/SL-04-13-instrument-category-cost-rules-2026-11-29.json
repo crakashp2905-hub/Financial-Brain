@@ -1,0 +1,32 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-13",
+  "title": "Effective-dated instrument-category cost and participation rules",
+  "status": "PARTIAL",
+  "implemented": [
+    "InstrumentCostRuleBook selects nonoverlapping category rules by trade date across cash equities, ETFs, index/stock futures and index/stock options.",
+    "Each rule binds the correct Indian transaction segment, existing effective-dated CostSchedule, liquidity bucket, participation cap and source digest.",
+    "Order cost evaluation uses the existing itemized STT, exchange, SEBI, stamp, brokerage, GST, DP and impact model and returns rule/schedule/volume evidence hashes.",
+    "Evaluation rejects future volume, volume from a different session, missing evidence, category/segment mismatch and participation above the effective cap."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner and the common execution simulator do not yet require this resolver for every order attempt.",
+    "Tariff, instrument classification, liquidity bucket and participation source values remain configured inputs and have not been comprehensively checked against every current exchange/broker instrument category.",
+    "Contract-unit and notional-volume conventions need explicit provider-specific mapping for every derivative product."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_forward_edge_instrument_cost_rules.py tests/test_forward_edge_cost_schedule.py",
+    "result": "13 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/forward_edge/instrument_cost_rules.py": "d39a9f21a1a337755f859550908e9c5d0ebf60b4bf9554b279a5ff65d1e0bc2f",
+    "src/financial_brain/forward_edge/cost_schedule.py": "71d515a4f171d4809107f2d78c8157b2ab5d31ae216cb922fd3d80dc987f3d7c",
+    "src/financial_brain/costs/india.py": "606c1b47f00bf6df3c388b97c7ac6a2739f6bec422a09948208f8e9bad0c9575",
+    "tests/test_forward_edge_instrument_cost_rules.py": "d914704c5e65d77dde538a32f87e0585995a8de8744c909198100af54533048e",
+    "tests/test_forward_edge_cost_schedule.py": "aa6f407a7ff973d0ccbdae1a93fae25bcf6ff3a572070e5f831f3e1186ad32ad"
+  }
+}

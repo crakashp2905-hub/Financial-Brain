@@ -173,7 +173,9 @@ def run_session(fx: dict, *, mode: Mode = Mode.LIVE_PAPER, broker: str = "NONE")
             session_id=sid, strategy_version_sha256=fx["strategy_sha256"], snapshot_sha256=fx["snapshot_sha256"],
             decision_at_utc=decision.isoformat(), entry_earliest_at_utc=entry_earliest.isoformat(), side=fx["side"],
             instrument_id=fx["instrument"], intended_quantity=int(fx["quantity"]), risk_policy_sha256=fx["risk_sha256"],
-            benchmark_id=fx["benchmark_id"], evidence_tier="LOCAL_PAPER")
+            benchmark_id=fx["benchmark_id"], evidence_tier="LOCAL_PAPER",
+            expected_tail_loss_fraction=fx["expected_tail_loss_fraction"],
+            tail_loss_uncertainty_half_width=fx["tail_loss_uncertainty_half_width"])
         journal.record(manifest, recorded_at_utc=decision + timedelta(seconds=1))
         segments.add("decisions")
         trace.append({"stage": "manifest", "sha256": manifest.sha256(), "custody": journal.status(sid, {}).value})

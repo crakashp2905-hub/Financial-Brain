@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-09",
+  "assessment": "PARTIAL",
+  "feature_commit": "2276789a",
+  "delivered": [
+    "Added select_arm() to project the epsilon-greedy proposal through typed canonical TradeDecision results for every supported non-cash action.",
+    "Risk-denied probability mass is redirected to CASH and duplicate CASH probability is merged while preserving normalized support.",
+    "Offline denied proposals become CASH; denied shadow candidates are suppressed; reason codes and per-arm risk-decision hashes are included in the deterministic receipt.",
+    "Projected results always set physical_execution_authorized=false."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_bandit_policies.py tests/test_bandit_arms.py tests/test_bandit_context.py -q --basetemp .pytest-sl11-09",
+    "result": "13 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/bandit_policies.py tests/test_bandit_policies.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/bandit_policies.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests prove risk-denied offline and shadow actions are blocked, blocked reasons are recorded, verdict coverage is required, support remains normalized, and no broker authorization is emitted."
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/bandit_policies.py": "b4f0757c80ba8625f6440da38b1500d883884510e60a438b3322f47fa33b1c82",
+    "tests/test_bandit_policies.py": "fa31b2a19736a767f2ebc60b2f75ecb48124b46c6471e6538777de916ed9ef10",
+    "docs/research/bandit-risk-projection-v1.md": "c88b9c421b646960358e0f224659a4700eddde16b21307de3aafb45dee1e7da6"
+  },
+  "remaining": [
+    "Wire select_arm() into production paper and shadow decision paths and durably persist the proposed/projected action pair plus decision-time risk evidence."
+  ]
+}

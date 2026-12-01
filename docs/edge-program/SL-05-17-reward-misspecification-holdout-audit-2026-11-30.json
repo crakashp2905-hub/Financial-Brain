@@ -1,0 +1,30 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-17",
+  "title": "Held-out reward ranking audit against a defined economic objective",
+  "status": "PARTIAL",
+  "implemented": [
+    "Added a typed audit contract requiring a named higher-is-better economic objective, one frozen reward model hash, unique candidates, holdout-only partition labels and evidence hashes.",
+    "Reports Spearman rank correlation and pairwise concordance between frozen reward score and held-out economic objective.",
+    "Uses deterministic cluster bootstrap resampling by holdout cohort and requires a positive lower confidence bound plus minimum concordance before promotion eligibility.",
+    "Insufficient sample/cohort coverage and degenerate bootstrap evidence fail closed; report hash binds model and objective evidence identities."
+  ],
+  "remaining_scope": [
+    "The research experiment pipeline does not yet produce these frozen reward/objective observations automatically or enforce disjoint holdout periods.",
+    "The objective values and evidence hashes are supplied by callers; independent source lineage and post-cost canonical account reconciliation are not enforced by this audit module.",
+    "This audit is not connected to learner promotion or paper-session controls and does not establish causality or profitability."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_learning_reward_misspecification.py tests/test_learning_action_reward.py -q",
+    "result": "9 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/reward_misspecification.py": "3aa0edf8ca789347250ba4c8c29536004d4a80b635ff6a8bb356f0b9270cddd0",
+    "tests/test_learning_reward_misspecification.py": "fc25e47186f8d18f94ea80df5df60d9903901900d7b2abc2bd9275bd5500e6ca"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-03-02",
+  "title": "Use one event-sourced learning state machine from HYPOTHESIS through RETIRED",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T21:22:02Z",
+  "acceptance": [
+    "A frozen trial identity and initial HYPOTHESIS event are persisted atomically.",
+    "The exact sequential REGISTERED, TRAINED, OOS_TESTED, SHADOW, FORWARD_CANDIDATE, REVIEWED and RETIRED path is enforced; authorized early retirement is terminal.",
+    "Each transition carries actor, reason, evidence digest and aware occurrence time; REVIEWED requires a human approval receipt.",
+    "SQLite WAL/FULL sync, immutable-row triggers, idempotent retries and global SHA-256 event chaining are implemented.",
+    "Replay verification checks identity/event hashes, ordering, states, transitions and human-review constraints.",
+    "Focused tests, Ruff and mypy pass.",
+    "Concurrent lifecycle advances serialize state validation and append under BEGIN IMMEDIATE; competing advances cannot both commit from one predecessor.",
+    "Concurrent identical trial creation serializes lookup and insert; one request commits and the retry returns an idempotent false result, without leaking a SQLite uniqueness error.",
+    "Fixture campaign may bind a typed canonical ResearchOutcome digest to the matching TRAINED trial as an OOS_TESTED lifecycle event; the ledger still enforces the evaluator actor and sequential state transition.",
+    "The lifecycle projection exposes each persisted event SHA-256; campaign output links its typed outcome digest and resulting lifecycle event digest.",
+    "The bridge fails closed without a typed outcome and rejects PAPER_CONFIRMED at OOS_TESTED; fixture evidence remains FIXTURE and grants no promotion or trading authority.",
+    "A LIVE_PAPER session may bind only the immutable trial identity whose strategy-code SHA-256 matches the frozen session configuration; incomplete, mismatched, unsupported-mode or missing lifecycle bindings fail before session creation.",
+    "Beginning the bound paper session durably records a deterministic PAPER_OPERATOR OOS_TESTED-to-SHADOW transition in a local immutable outbox before advancing the canonical lifecycle; the session records its preflight digest and stable event ID.",
+    "A crash after canonical lifecycle append and before outbox acknowledgement safely retries the same transition without creating duplicate lifecycle events; paper intents require the SHADOW transition to be acknowledged.",
+    "END checkpoint digests cover lifecycle-outbox state, while pre-existing checkpoint evidence that predates that digest remains verifiable."
+  ],
+  "source_sha256": {
+    "src/financial_brain/learning/lifecycle.py": "5531ab6f8a2368c54300567999f09cd20596bb9e348d111c70d2603f562f9422",
+    "src/financial_brain/agents/research_campaign.py": "722ee386a2e8f3c072142b1feb8532f932bb6765a7f296468a2b3b31324947b3",
+    "tests/test_learning_lifecycle.py": "2904a4b41ea83cc94d022122267fe73e726d9f12f059507ec131acc012232631",
+    "tests/test_research_campaign.py": "58958ccec8e3dbe889a8005c0ff3820abea677def9e69adeb717f56640ac220e",
+    "docs/research/learning-lifecycle-state-machine-v1.md": "49d76133c90252058bc8d5fb70ef519ffec31952bdf0b6fd89316c5c80535e79",
+    "src/financial_brain/forward_edge/session_runner.py": "9a0b44c1f61a67754107a6e465bf85707b1389450264581985b225da763145a3",
+    "tests/test_forward_edge_session_runner.py": "179d525404a747c2e456f35f801cbeff594e7a7ba6c1af122716404e85f5a3fb"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_research_campaign_cli.py tests/test_research_outcome_archive.py tests/test_research_outcomes.py tests/test_research_campaign.py tests/test_learning_lifecycle.py tests/test_learning_forward_edge_adapter.py tests/test_forward_edge_claim_tier.py",
+      "exit_code": 0,
+      "result": "62 passed, including lifecycle outcome linkage, campaign CLI/archive compatibility, and rejection of PAPER_CONFIRMED at OOS_TESTED."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/learning/lifecycle.py src/financial_brain/agents/research_campaign.py tests/test_learning_lifecycle.py tests/test_research_campaign.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/learning/lifecycle.py src/financial_brain/agents/research_campaign.py tests/test_learning_lifecycle.py tests/test_research_campaign.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 4 source files."
+    },
+    {
+      "command": "python -m pytest -q tests/test_forward_edge_session_runner.py tests/test_learning_lifecycle.py tests/test_research_campaign.py",
+      "exit_code": 0,
+      "result": "177 passed in 499.38s. Covers the full forward session runner, learning lifecycle, and research campaign regression set, including durable OOS_TESTED-to-SHADOW handoff, crash-after-lifecycle-append retry, fail-closed identity binding, and legacy checkpoint compatibility."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/forward_edge/session_runner.py tests/test_forward_edge_session_runner.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/forward_edge/session_runner.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    }
+  ],
+  "limitations": [
+    "PolicyRegistry still maintains a separate downstream promotion evidence stream; it is not yet projected from LearningLifecycle.",
+    "Only fixture campaign evaluation and prospective LIVE_PAPER OOS_TESTED-to-SHADOW handoff are linked. Production executor/evaluator, complete paper-book integration, hypothesis registration, and downstream reports are not yet integrated.",
+    "The ledger links outcome and session evidence digests and does not independently assess profitability, train policies, promote strategies, or place trades.",
+    "Forward-candidate/reviewed/retired production transitions and human approval integration remain outside this package; early RETIRED remains an authorized safety/research closeout from a nonterminal state."
+  ],
+  "research_note": "docs/research/learning-lifecycle-state-machine-v1.md"
+}

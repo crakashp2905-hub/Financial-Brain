@@ -151,6 +151,9 @@ def test_unresolved_missing_balance_stale_marks_and_payload_tamper_fail_closed(t
     tampered_path = tmp_path / "tampered.sqlite"
     tampered_ledger = _ledger(tampered_path)
     with sqlite3.connect(tampered_path) as connection:
+        # Bypass the ordinary database guard to verify the aggregate risk gate's
+        # independent payload-hash verification still fails closed.
+        connection.execute("DROP TRIGGER portfolio_events_no_update")
         row = connection.execute(
             "SELECT event_json FROM portfolio_events WHERE source_event_id='cash'"
         ).fetchone()
@@ -161,6 +164,29 @@ def test_unresolved_missing_balance_stale_marks_and_payload_tamper_fail_closed(t
     tampered = _evaluate(ledger=tampered_ledger, policy=_policy())
     assert tampered.disposition is AggregateRiskDisposition.BLOCKED_LEDGER_UNCERTAIN
     assert "LEDGER_READ_FAILED" in tampered.reason
+
+
+def test_canonical_history_cannot_be_deleted_before_aggregate_risk_check(tmp_path):
+    ledger_path = tmp_path / "deleted-history.sqlite"
+    ledger = _ledger(ledger_path)
+    with sqlite3.connect(ledger_path) as connection:
+        with pytest.raises(sqlite3.IntegrityError, match="immutable"):
+            connection.execute("DELETE FROM portfolio_events WHERE source_event_id='equity-buy'")
+    result = _evaluate(ledger=ledger, policy=_policy())
+    assert result.disposition is AggregateRiskDisposition.PERMITTED
+    assert result.order_permitted
+
+
+def test_aggregate_risk_gate_blocks_history_deleted_after_trigger_bypass(tmp_path):
+    ledger_path = tmp_path / "bypassed-delete.sqlite"
+    ledger = _ledger(ledger_path)
+    with sqlite3.connect(ledger_path) as connection:
+        connection.execute("DROP TRIGGER portfolio_events_no_delete")
+        connection.execute("DELETE FROM portfolio_events WHERE source_event_id='equity-buy'")
+    result = _evaluate(ledger=ledger, policy=_policy())
+    assert result.disposition is AggregateRiskDisposition.BLOCKED_LEDGER_UNCERTAIN
+    assert "LEDGER_READ_FAILED" in result.reason
+    assert not result.order_permitted
 
 
 def test_future_or_mismatched_as_of_risk_estimate_blocks(tmp_path):

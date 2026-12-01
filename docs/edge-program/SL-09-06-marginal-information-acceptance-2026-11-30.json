@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-06",
+  "assessment": "COMPLETE",
+  "feature_commit": "13a3cabf161fdd00f5a49150c5530a6741f5787f",
+  "delivered": [
+    "Feature lineage keeps raw source-manifest identity separate from transformation identity and classifies duplicate features, new transforms over the same source, and new information sources.",
+    "A paired incumbent-versus-candidate evaluator records marginal squared-error gain on chronological held-out folds with model training cutoff, decision, feature-availability, and outcome timestamps.",
+    "Evidence is hash-bound to outcome data, both model artifacts, and the frozen evaluation protocol; a Newey-West interval distinguishes EXISTS, NOT_DETECTED, and INCONCLUSIVE.",
+    "Temporal leakage and discontiguous folds are rejected. This is a predictive-information diagnostic, not a causal or profitability claim, and does not replace costs or multiple-testing gates."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_strategy_information_novelty.py",
+    "result": "4 passed in 2.62s",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_information_novelty.py tests/test_strategy_information_novelty.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_information_novelty.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests distinguish same-source transforms from new sources, demonstrate positive and absent marginal predictive information, preserve INCONCLUSIVE on insufficient observations, and reject future feature availability and discontiguous folds."
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_information_novelty.py": "4d3e331f4215b00207d2a66d378f50e5c5fee043353b210e6bab98c19f30b379",
+    "tests/test_strategy_information_novelty.py": "45ad8d2d000583f05a0c28ca8edb5bf9184c56b9b714d164b5177fd2b3100bb0",
+    "docs/research/strategy-information-novelty-v1.md": "767f2d06f943eee7e85ad0f65b1e79203e43d41f8309ba091ad9369d7ed0226f"
+  },
+  "remaining": []
+}

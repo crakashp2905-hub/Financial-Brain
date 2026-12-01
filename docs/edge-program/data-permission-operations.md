@@ -38,7 +38,10 @@ permission object, backed by the applicable account terms or written authorizati
 Then run:
 
 ```text
-fb paper-intraday --data-permission-file path\to\kite-paper-permission.json
+fb paper-intraday --data-permission-file path\to\kite-paper-permission.json `
+  --operational-plan-file path\to\paper-session-plan.json `
+  --operational-approval-db path\to\paper-approvals.sqlite `
+  --operational-actor-keys-file path\to\trusted-paper-actors.json
 ```
 
 The permission file is an operator-supplied assertion with a traceable evidence reference;

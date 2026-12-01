@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-18",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Confirmed local tabular IQL and Bellman/CQL-screen implementations in the repository learning package.",
+    "Added AST regression guard against common external RL algorithm package imports from financial_brain.learning.",
+    "Added dependency regression proving PyTorch is optional rather than a core requirement, plus existing IQL equation tests."
+  ],
+  "remaining": [
+    "The complete offline-RL algorithm suite and trained market-policy integrations remain absent; current in-house ownership applies to implemented components only.",
+    "No market performance or profitability evidence is established by package ownership."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_learning_implementation_ownership.py tests/test_learning_iql.py -q --basetemp .pytest-sl13-18: 11 passed",
+    "ruff": "python -m ruff check tests/test_learning_implementation_ownership.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "tests/test_learning_implementation_ownership.py": "c3099b99c70ae32cc6889e3a704013986327a79d0b6e6cd4ca0573acaa227756",
+    "docs/research/in-house-learning-ownership-v1.md": "94e53e4770e35b8ecb8f5d5e6553f20e238fc40ab27718ecf0d5b2bb0ba6ace7",
+    "src/financial_brain/learning/iql.py": "5f0934b1063cca38d359ae887d916f910d1efe15c7576da0bd6f2dd38a0c86a6",
+    "src/financial_brain/learning/bellman.py": "b701c79e263425610e3af7958fa86af520eabc543adb5c9d0b9035c644ae870e",
+    "pyproject.toml": "d6312eb28344837b780511deeec72f82e048c233ede94a58a2b378fa685ed233"
+  },
+  "acceptance": "In-house implementation and optional framework boundary are verified for existing components; the full requested algorithm suite remains open."
+}

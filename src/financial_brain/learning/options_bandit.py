@@ -13,13 +13,17 @@ import json
 import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from types import MappingProxyType
 from typing import Mapping
 
 import numpy as np
 
 from .off_policy import LoggedBanditDecision, evaluate_logged_policy
-from .trajectory import TransitionEvidence
+from .delayed_feedback import (
+    DelayedFeedbackError, DelayedFeedbackQueue, UnknownOutcomeReason,
+)
+from .trajectory import RewardHorizonSpec, RewardHorizonUnit, TransitionEvidence
 
 NO_TRADE = "NO_TRADE"
 _SHA256 = set("0123456789abcdef")
@@ -184,17 +188,21 @@ class _HorizonModel:
 class ContextualOptionBandit:
     """Risk-aware, horizon-specific contract/NO_TRADE contextual policy.
 
-    Decisions and matured outcomes are retained in process memory. Callers must persist returned
-    receipts and observations in an append-only external ledger before deployment or restart; this
-    class does not provide crash recovery, broker integration or permission to act on live capital.
+    The optional delayed-feedback queue persists decision and maturity evidence independently of
+    this in-memory model. The model itself is not restored from that journal; callers still need
+    protected model snapshots and runner recovery before deployment. This remains a research policy,
+    not broker integration or permission to act on live capital.
     """
 
-    def __init__(self, config: OptionBanditConfig) -> None:
+    def __init__(self, config: OptionBanditConfig, *,
+                 feedback_queue: DelayedFeedbackQueue | None = None) -> None:
         self.config = config
+        self.feedback_queue = feedback_queue
         dimension = config.feature_count + 1  # fixed intercept
         self._models: dict[int, _HorizonModel] = {}
         self._decisions: dict[str, tuple[OptionBanditDecision, dict[str, tuple[float, ...]]]] = {}
         self._observed: set[str] = set()
+        self._unknown: set[str] = set()
         self._logged_rewards: dict[str, tuple[str, float, dict[str, float]]] = {}
         self._dimension = dimension
 
@@ -272,6 +280,23 @@ class ContextualOptionBandit:
             count, model_hash, receipt_sha,
         )
         selected_features = contexts.get(action)
+        if self.feedback_queue is not None and selected_features is not None:
+            try:
+                self.feedback_queue.enqueue(
+                    decision_id=decision_id,
+                    arm_id=action,
+                    decision_receipt_sha256=receipt_sha,
+                    horizon=RewardHorizonSpec(
+                        horizon_id=f"option-{horizon_sessions}-sessions-v1",
+                        unit=RewardHorizonUnit.EXCHANGE_SESSION,
+                        minimum_elapsed_units=horizon_sessions,
+                        minimum_delay_seconds=1,
+                        resolution_event="OPTION_HORIZON_CLOSE",
+                    ),
+                    decided_at=as_of,
+                )
+            except DelayedFeedbackError as exc:
+                raise OptionBanditError(f"could not durably queue option decision: {exc}") from exc
         self._decisions[decision_id] = (receipt, {action: selected_features} if selected_features else {})
         return receipt
 
@@ -303,6 +328,20 @@ class ContextualOptionBandit:
             raise OptionBanditError("selected action has no logged behavior support")
         weight = min(1.0 / probability, self.config.max_inverse_propensity_weight)
         vector = np.asarray(contexts[action], dtype=np.float64)
+        if self.feedback_queue is not None:
+            try:
+                self.feedback_queue.settle(
+                    settlement_id=f"option-reward:{decision_id}",
+                    decision_id=decision_id,
+                    arm_id=action,
+                    reward_bps=Decimal(str(net_reward_bps)),
+                    matured_at=at,
+                    elapsed_units=elapsed_sessions,
+                    resolution_event="OPTION_HORIZON_CLOSE",
+                    source_event_sha256=source_event_sha256,
+                )
+            except DelayedFeedbackError as exc:
+                raise OptionBanditError(f"option reward failed durable maturity gate: {exc}") from exc
         model = self._model(receipt.horizon_sessions)
         model.matrix += weight * np.outer(vector, vector)
         model.target += weight * vector * net_reward_bps
@@ -310,6 +349,29 @@ class ContextualOptionBandit:
         self._observed.add(decision_id)
         self._logged_rewards[decision_id] = (action, net_reward_bps,
                                              dict(receipt.behavior_probabilities))
+
+    def observe_unknown(self, *, decision_id: str, action: str,
+                        reason: UnknownOutcomeReason, observed_at: datetime,
+                        source_event_sha256: str) -> None:
+        """Record missing/censored/invalid feedback without scoring or zero substitution."""
+        if self.feedback_queue is None:
+            raise OptionBanditError("unknown option outcomes require the durable feedback queue")
+        if decision_id not in self._decisions:
+            raise OptionBanditError("unknown outcome references an unknown decision")
+        if decision_id in self._observed or decision_id in self._unknown:
+            raise OptionBanditError("decision outcome has already been finalized")
+        receipt, contexts = self._decisions[decision_id]
+        if action != receipt.action or action == NO_TRADE or action not in contexts:
+            raise OptionBanditError("unknown outcome must reference the selected option arm")
+        at = _aware(observed_at, "observed_at")
+        try:
+            self.feedback_queue.mark_unknown(
+                decision_id=decision_id, reason=reason, observed_at=at,
+                source_event_sha256=source_event_sha256,
+            )
+        except DelayedFeedbackError as exc:
+            raise OptionBanditError(f"option unknown outcome could not be durably recorded: {exc}") from exc
+        self._unknown.add(decision_id)
 
     def seed_from_baseline(self, *, decision_id: str, baseline_policy_id: str,
                            arm: OptionBanditArm, decision_at: datetime,
@@ -336,9 +398,11 @@ class ContextualOptionBandit:
             raise OptionBanditError("baseline behavior propensities or net reward are invalid")
         decided = _aware(decision_at, "decision_at")
         matured = _aware(matured_at, "matured_at")
-        if (matured <= decided or type(elapsed_sessions) is not int
+        if (matured - decided < timedelta(seconds=1) or type(elapsed_sessions) is not int
                 or elapsed_sessions != arm.horizon_sessions):
-            raise OptionBanditError("baseline outcome must mature after exactly the arm horizon")
+            raise OptionBanditError(
+                "baseline outcome must mature after the minimum delay and exactly the arm horizon"
+            )
         if (evidence not in {TransitionEvidence.PROSPECTIVELY_OBSERVED_SESSION,
                              TransitionEvidence.INDEPENDENTLY_ATTESTED_FORWARD}
                 or quote_backed is not True):
@@ -346,6 +410,41 @@ class ContextualOptionBandit:
         _sha256(arm.quote_event_sha256, "quote_event_sha256")
         _sha256(source_event_sha256, "source_event_sha256")
         arm.validate(feature_count=self.config.feature_count, decision_at=decided, config=self.config)
+        if self.feedback_queue is not None:
+            baseline_receipt = hashlib.sha256(json.dumps({
+                "decision_id": decision_id,
+                "baseline_policy_id": baseline_policy_id,
+                "arm_sha256": _arm_sha256(arm),
+                "decision_at": decided.isoformat(),
+                "behavior_probabilities": dict(behavior_probabilities),
+                "config_sha256": self.config.digest(),
+            }, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+            try:
+                self.feedback_queue.enqueue(
+                    decision_id=decision_id,
+                    arm_id=arm.action_id,
+                    decision_receipt_sha256=baseline_receipt,
+                    horizon=RewardHorizonSpec(
+                        horizon_id=f"option-{arm.horizon_sessions}-sessions-v1",
+                        unit=RewardHorizonUnit.EXCHANGE_SESSION,
+                        minimum_elapsed_units=arm.horizon_sessions,
+                        minimum_delay_seconds=1,
+                        resolution_event="OPTION_HORIZON_CLOSE",
+                    ),
+                    decided_at=decided,
+                )
+                self.feedback_queue.settle(
+                    settlement_id=f"option-reward:{decision_id}",
+                    decision_id=decision_id,
+                    arm_id=arm.action_id,
+                    reward_bps=Decimal(str(net_reward_bps)),
+                    matured_at=matured,
+                    elapsed_units=elapsed_sessions,
+                    resolution_event="OPTION_HORIZON_CLOSE",
+                    source_event_sha256=source_event_sha256,
+                )
+            except DelayedFeedbackError as exc:
+                raise OptionBanditError(f"baseline option outcome failed durable maturity gate: {exc}") from exc
         vector = np.asarray((1.0, *arm.features), dtype=np.float64)
         weight = min(1.0 / behavior_probabilities[arm.action_id],
                      self.config.max_inverse_propensity_weight)
@@ -388,6 +487,7 @@ class ContextualOptionBandit:
             "policy_config_sha256": self.config.digest(),
             "decision_count": len(self._decisions),
             "observed_option_outcome_count": len(self._observed),
+            "unknown_option_outcome_count": len(self._unknown),
             "horizons": horizons,
             "research_only": True,
             "durable": False,

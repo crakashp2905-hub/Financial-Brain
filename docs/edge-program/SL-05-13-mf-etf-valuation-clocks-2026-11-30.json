@@ -1,0 +1,31 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-13",
+  "title": "Mutual fund NAV and ETF distribution valuation clocks for learning",
+  "status": "PARTIAL",
+  "implemented": [
+    "MF values use NAV effective date plus local availability time; future NAV dates or observations not ingested by the decision time are rejected.",
+    "MF holding NAV value is separated from requested-redemption exit load, unsettled receivable and evidenced spendable payout.",
+    "ETF positions use fresh point-in-time executable-side quotes (bid for longs, ask for shorts) and require displayed depth for the complete quantity.",
+    "ETF distribution entitlements reconcile entitled units, gross amount, withholding and net amount; unpaid distributions remain receivables until payout evidence becomes available on/after payable date.",
+    "Canonical evidence digest binds each valuation to its source event, time and cash settlement evidence."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner and learner transitions do not yet call these resolvers automatically at each asset-specific valuation clock.",
+    "MF NAV local ingestion time is a conservative availability proxy because AMFI row-level publication times are not present; source publication delay remains uncertain.",
+    "ETF entitled units at the record date are supplied with a source hash but are not independently rebuilt from canonical historical holdings in this adapter.",
+    "Scheme-specific cutoffs, holidays, redemption gates, revised NAV corrections, distribution reinvestment and all settlement variants need prospective lifecycle coverage."
+  ],
+  "test": {
+    "command": "python -m pytest -q --basetemp .pytest-asset-clocks tests/test_learning_asset_clocks.py tests/test_mutual_fund_portfolio_adapter.py tests/test_mf_exit_loads.py tests/test_canonical_portfolio_ledger.py tests/test_etf_valuation.py",
+    "result": "46 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/asset_clocks.py": "f89e771e226caf5adc62d4855f7287f0086873119c3ae89451d857450ad518a3",
+    "tests/test_learning_asset_clocks.py": "e39471cb5c6e44a874eebe16956846c367723f74ca89021ed84a803dc5b97c5a"
+  }
+}

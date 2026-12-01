@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-03",
+  "assessment": "PARTIAL",
+  "feature_commit": "bc28cc1f297944c60c01c548c2b3393e02291549",
+  "delivered": [
+    "Added deterministic-seeded epsilon-greedy sampling with exact behavior probabilities in offline benchmark mode.",
+    "Shadow mode can randomize eligible non-cash observation targets only; it emits no selected action, marks observation-only, and cannot authorize physical execution.",
+    "Cash remains available for offline comparison and is the only result when no non-cash arms are eligible."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_bandit_policies.py",
+    "result": "4 passed in 2.56s",
+    "ruff": "python -m ruff check src/financial_brain/learning/bandit_policies.py tests/test_bandit_policies.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/bandit_policies.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests cover deterministic offline probabilities, non-cash observation-only shadow, cash-only fallback, unknown arms, and invalid epsilon."
+  },
+  "file_sha256": {
+    "src/financial_brain/learning/bandit_policies.py": "c51cde00b7bf0cd7c50d3955028f6d8f13d5da30403522cd1628a1d48d6583f7",
+    "tests/test_bandit_policies.py": "f180a44533685c93755926dc90ae7956717850ee5cc125ecc6035d8579037d7c",
+    "docs/research/epsilon-greedy-modes-v1.md": "5349297ba6d216c74819993a4b96d69822be05c0eb5690f81b931a561e0cba45"
+  },
+  "remaining": [
+    "Connect this policy to the frozen bandit context/arm registry, durable paper observation receipts, and protected no-order shadow runner."
+  ]
+}

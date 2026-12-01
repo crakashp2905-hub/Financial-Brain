@@ -1,0 +1,30 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-03",
+  "assessment": "COMPLETE",
+  "feature_commit": "e840e65ade8ded6e52d23ba730b36e3f34ddc70b",
+  "delivered": [
+    "Introduced research-budget request/report v2 with bounded economic-plausibility and novelty scores, available sample count, and estimated round-trip costs; each priority judgment is source-linked.",
+    "Sample evidence must hash-match the preregistered data manifest; execution-cost evidence must hash-match the cost model.",
+    "Priority is the explicit product of economic plausibility, capped sample sufficiency, novelty, expected information gain, prior evidence strength, cost efficiency (25 bps scale), and inverse square-root prior family resource units.",
+    "Decision reports expose component values/factors and mark caller-declared score inputs as not empirically verified; historical return/performance metrics remain excluded and no order or execution authority is added.",
+    "New v1 allocations are rejected while existing v1 ledger records remain replay-verifiable under their original selection semantics."
+  ],
+  "verification": {
+    "command": "pytest -q tests/test_research_budget.py",
+    "result": "24 passed in 35.77s",
+    "ruff": "python -m ruff check src/financial_brain/agents/research_budget.py src/financial_brain/cli.py tests/test_research_budget.py: passed",
+    "mypy": "python -m mypy src/financial_brain/agents/research_budget.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests exercise ranking changes from plausibility, sample, costs, novelty, information gain, prior evidence and prior family resource units; reject invalid/unbound inputs; run the v2 CLI through the checked-in example; and preserve v1 history verification."
+  },
+  "file_sha256": {
+    "src/financial_brain/agents/research_budget.py": "cc09461957e40dfe287751a22ffe1e28e939535eb649242ea184de6340ce7fc7",
+    "src/financial_brain/cli.py": "3de8ff4a6eaaeafaa77b8a420d393a6c914b4e4f5d9fa081c256d4bfc7bb4f1f",
+    "tests/test_research_budget.py": "0cc4b707aef62db85412d2e966176efbccb66dcb7b296f6deae9ce9b7c720973",
+    "docs/research/budget-allocation-v1.md": "b542611f487a8e2abf75e07bd4850ddf546bee8a897a98301681ea31d92586f4",
+    "docs/research/budget-allocation-v2.md": "2ac3a53d204fcb613fdca112b6875845b39fd56da232b895d727d2ffa5f3425c",
+    "docs/research/examples/research-budget-allocation.v2.json": "1f5dfe250f8bdab9778a9882616194f131455630aa47c494bcb7be8df8c6f53f"
+  },
+  "remaining": []
+}

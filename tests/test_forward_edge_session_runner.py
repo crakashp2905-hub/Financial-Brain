@@ -1,6 +1,7 @@
 from datetime import date, datetime, time, timedelta, timezone
 from dataclasses import replace
 from decimal import Decimal
+import base64
 import hashlib
 import json
 import os
@@ -12,6 +13,7 @@ import sys
 
 import duckdb
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from financial_brain.evidence.decision_manifest import feature_schema_digest
 from financial_brain.forward_edge.market_data import KiteQuoteNormalizationError, normalize_kite_quote
@@ -42,7 +44,13 @@ from financial_brain.forward_edge.session_state import (
     SessionStateError,
     SessionState,
 )
+from financial_brain.forward_edge.approvals import Approval, approval_signed_payload
+from financial_brain.forward_edge.operational_authorization import (
+    PaperOperationalPlan, REQUIRED_EMERGENCY_ACTIONS,
+)
 from financial_brain.forward_edge.venue_calendar import Session as VenueSession, VenueCalendar
+from financial_brain.learning.risk_model_guard import RiskModelEvidence, evaluate_risk_model_guard
+from financial_brain.learning.lifecycle import LearningLifecycle, TrialIdentity
 
 
 NOW = datetime(2026, 11, 13, 4, 45, tzinfo=timezone.utc)
@@ -50,6 +58,14 @@ READY_PREFLIGHT = {name: True for name in (
     "calendar", "credentials", "disk", "feeds", "data_contracts", "risk", "system_health",
     "broker_disabled",
 )}
+
+
+def _healthy_risk_model_evidence() -> RiskModelEvidence:
+    """Synthetic test fixture only; production callers must supply observed model evidence."""
+    return RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.01, 0.08)
+
+
+_DEFAULT_RISK_EVIDENCE = object()
 
 
 def make_config(*, max_quote_age_ms=None):
@@ -368,14 +384,137 @@ def test_completed_five_minute_bar_is_clock_checked_and_dispatched(tmp_path):
     runner.close()
 
 
-def make_runner(tmp_path):
-    return ForwardSessionRunner(ForwardSessionStore(tmp_path / "state.sqlite"), tmp_path / "journal.sqlite")
+def make_runner(tmp_path, *, learning_lifecycle=None):
+    key = Ed25519PrivateKey.from_private_bytes(b"\x17" * 32)
+    runner = ForwardSessionRunner(
+        ForwardSessionStore(tmp_path / "state.sqlite"), tmp_path / "journal.sqlite",
+        operational_actor_keys={"test-owner": key.public_key().public_bytes_raw()},
+        learning_lifecycle=learning_lifecycle,
+    )
+    runner._test_operational_key = key
+    return runner
+
+
+def signed_live_operational_plan(runner, session_id, config, now=NOW):
+    plan = PaperOperationalPlan(
+        plan_id=f"{session_id}-operational-plan", session_id=session_id,
+        run_config_sha256=config.sha256(), strategy_id="test-strategy",
+        strategy_sha256=config.strategy_sha256, capital_source_kind="PAPER_LEDGER",
+        capital_source_id="test-paper-ledger", capital_source_sha256="b" * 64,
+        capital_available_inr=config.capital,
+        capital_evidence_available_at_utc=now - timedelta(minutes=20),
+        capital_evidence_expires_at_utc=now + timedelta(hours=8),
+        allocated_capital_inr=config.capital, max_loss_per_trade_inr=Decimal("100"),
+        max_daily_loss_inr=Decimal("500"), max_drawdown_inr=Decimal("1000"),
+        freeze_at_utc=now - timedelta(minutes=10), session_start_utc=now,
+        session_end_utc=now + timedelta(hours=6), emergency_runbook_id="test-exit-runbook",
+        emergency_runbook_sha256="c" * 64, emergency_actions=REQUIRED_EMERGENCY_ACTIONS)
+    if runner.operational_approvals.find(
+            kind="PAPER_SESSION_OPERATIONS", subject=plan.plan_id,
+            scope_sha256=plan.scope_sha256, now=now) is None:
+        unsigned = Approval("PAPER_SESSION_OPERATIONS", plan.plan_id, plan.scope_sha256,
+                            "test-owner", "human", now - timedelta(minutes=5),
+                            now + timedelta(hours=7), "TEST-OPS-APPROVAL")
+        approval = replace(unsigned, signature_b64=base64.b64encode(
+            runner._test_operational_key.sign(approval_signed_payload(unsigned))).decode("ascii"))
+        runner.operational_approvals.append(approval, now=now)
+    return plan
 
 
 def opened(runner, session_id="s", config=None):
-    return runner.begin(session_id, config or make_config(), now=NOW,
+    config = config or make_config()
+    plan = signed_live_operational_plan(runner, session_id, config) if config.mode == "LIVE_PAPER" else None
+    return runner.begin(session_id, config, now=NOW,
                         preflight={**READY_PREFLIGHT, "data_rights_configured": True,
-                                   "risk_policy_loaded": True})
+                                   "risk_policy_loaded": True}, operational_plan=plan)
+
+
+def _learning_trial_at_oos(lifecycle):
+    identity = TrialIdentity(
+        trial_id="trial-paper-shadow", hypothesis_sha256="1" * 64,
+        family="intraday-momentum", universe=("NSE:INFY",), horizon="intraday_1m",
+        dataset_version="kite-forward-v1", dataset_sha256="2" * 64,
+        feature_set=("returns_1m",), feature_schema_sha256="3" * 64,
+        contract_bundle_sha256="4" * 64, action_space=("BUY", "NO_TRADE"),
+        reward_definition_sha256="5" * 64, risk_coefficients_sha256="6" * 64,
+        code_sha256="a" * 64, cost_model_sha256="7" * 64,
+    )
+    started = NOW - timedelta(hours=1)
+    lifecycle.create_trial(identity, event_id="shadow:hypothesis", actor_id="researcher",
+                           actor_type="HUMAN_RESEARCHER", reason="fixture trial setup",
+                           evidence_sha256="8" * 64, occurred_at=started)
+    lifecycle.advance(identity.trial_id, state="REGISTERED", event_id="shadow:registered",
+                      actor_id="reviewer", actor_type="HUMAN_REVIEWER",
+                      reason="exact trial registration approved", evidence_sha256="9" * 64,
+                      occurred_at=started + timedelta(minutes=1))
+    lifecycle.advance(identity.trial_id, state="TRAINED", event_id="shadow:trained",
+                      actor_id="executor", actor_type="EXPERIMENT_EXECUTOR",
+                      reason="training artifact persisted", evidence_sha256="b" * 64,
+                      occurred_at=started + timedelta(minutes=2))
+    lifecycle.advance(identity.trial_id, state="OOS_TESTED", event_id="shadow:oos",
+                      actor_id="evaluator", actor_type="EVALUATOR",
+                      reason="out of sample fixture evaluation completed", evidence_sha256="c" * 64,
+                      occurred_at=started + timedelta(minutes=3))
+    return identity
+
+
+def test_live_paper_session_fails_closed_without_matching_operational_approval(tmp_path):
+    runner = make_runner(tmp_path)
+    config = make_live_paper_config(include_prospective_rights=True)
+    rejected = runner.begin("missing-operational-approval", config, now=NOW,
+                            preflight={**READY_PREFLIGHT, "data_rights_configured": True,
+                                       "risk_policy_loaded": True})
+    assert rejected is SessionState.REJECTED
+    preflight = runner.records("missing-operational-approval")["lifecycle"][0]
+    assert preflight["checks"]["paper_operational_authorization"] is False
+    assert "SIGNED_PAPER_OPERATIONAL_PLAN_MISSING" in preflight["operational_authorization"]["reasons"]
+    assert runner.records("missing-operational-approval")["events"] == []
+    runner.close()
+
+
+def test_live_paper_operational_plan_is_bound_to_session_config_strategy_and_capital(tmp_path):
+    runner = make_runner(tmp_path)
+    config = make_live_paper_config(include_prospective_rights=True)
+    plan = signed_live_operational_plan(runner, "bound-session", config)
+    changed = replace(config, benchmark="CHANGED_BENCHMARK")
+    rejected = runner.begin("bound-session", changed, now=NOW,
+                            preflight={**READY_PREFLIGHT, "data_rights_configured": True,
+                                       "risk_policy_loaded": True}, operational_plan=plan)
+    assert rejected is SessionState.REJECTED
+    record = runner.records("bound-session")["lifecycle"][0]
+    assert record["checks"]["paper_operational_authorization"] is False
+    assert "OPERATIONAL_PLAN_RUN_CONFIG_MISMATCH" in record["operational_authorization"]["reasons"]
+    runner.close()
+
+
+def test_live_paper_session_revalidates_signed_authorization_after_restart(tmp_path):
+    runner = make_runner(tmp_path)
+    config = make_live_paper_config(include_prospective_rights=True)
+    plan = signed_live_operational_plan(runner, "restart-session", config)
+    state = runner.begin("restart-session", config, now=NOW,
+                         preflight={**READY_PREFLIGHT, "data_rights_configured": True,
+                                    "risk_policy_loaded": True}, operational_plan=plan)
+    assert state is SessionState.OPEN
+    saved = runner.records("restart-session")["lifecycle"][0]["operational_authorization"]
+    assert saved["authorized"] is True
+    assert saved["scope_sha256"] == plan.scope_sha256
+    runner.close()
+
+    resumed = make_runner(tmp_path)
+    with pytest.raises(ForwardSessionRunnerError, match="operational authorization rejected"):
+        resumed.resume("restart-session", now=NOW + timedelta(minutes=1))
+    event = make_event(event_id="restart-without-authorization")
+    resumed.ingest("restart-session", config, [event])  # monitoring data remains available for safe exits
+    with pytest.raises(ForwardSessionRunnerError, match="requires begin/resume"):
+        resumed.decide(session_id="restart-session", strategy_id="momentum", decision_id="unauthorized-entry",
+                       outcome="TRADE", input_event_ids=(event.event_id,), decided_at=NOW + timedelta(seconds=2))
+    result = resumed.resume("restart-session", now=NOW + timedelta(minutes=1), operational_plan=plan)
+    assert result["state"] == SessionState.OPEN.value
+    with pytest.raises(ForwardSessionRunnerError, match="session window has expired"):
+        resumed.decide(session_id="restart-session", strategy_id="momentum", decision_id="late-entry",
+                       outcome="TRADE", input_event_ids=(event.event_id,),
+                       decided_at=NOW + timedelta(hours=7))
+    resumed.close()
 
 
 def test_active_strategy_incident_blocks_session_before_session_creation(tmp_path):
@@ -504,7 +643,20 @@ def test_end_checkpoint_hashes_event_consumer_offsets(tmp_path):
 
     checkpoint = runner.checkpoint("s", phase="END", now=NOW + timedelta(seconds=2))
     assert "event_cursors" in checkpoint["record_hashes"]
+    assert "learning_lifecycle_outbox" in checkpoint["record_hashes"]
     assert runner.verify_checkpoint("s", checkpoint["checkpoint_id"])["current_records_match"] is True
+    # Checkpoints written before the learning lifecycle outbox existed remain verifiable.
+    legacy = json.loads(json.dumps(checkpoint))
+    legacy_hashes = legacy["record_hashes"]
+    legacy_hashes.pop("learning_lifecycle_outbox")
+    legacy["checkpoint_id"] = "legacy-checkpoint"
+    legacy.pop("checkpoint_sha256")
+    encoded = json.dumps(legacy, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+    runner._con.execute("INSERT INTO runner_checkpoints VALUES (?, ?, ?, ?, ?)",
+                        ["s", "legacy-checkpoint", "END", digest, encoded])
+    runner._con.commit()
+    assert runner.verify_checkpoint("s", "legacy-checkpoint")["current_records_match"] is True
     runner._con.execute("UPDATE runner_event_cursors SET event_id='tampered' WHERE session_id='s'")
     runner._con.commit()
     assert runner.verify_checkpoint("s", checkpoint["checkpoint_id"])["current_records_match"] is False
@@ -608,7 +760,8 @@ def test_session_records_publish_per_signal_timing_telemetry_and_missing_stages(
     approved = decided + timedelta(milliseconds=2)
     runner.record_risk_verdict(session_id="s", decision_id="timed-decision", verdict_id="risk-timed",
                                allowed=True, policy_id="timing-v1", policy_sha256="a" * 64,
-                               assessed_at=approved)
+                               assessed_at=approved,
+                               risk_model_evidence=_healthy_risk_model_evidence())
 
     telemetry = runner.records("s")["timing_telemetry"]
     assert telemetry["schema"] == "fb.forward_session_timing_telemetry.v1"
@@ -832,7 +985,8 @@ def test_paper_execution_is_rejected_at_sourced_exchange_close(tmp_path):
                     decided_at=decided, quantity=2)
     runner.record_risk_verdict(session_id="cutoff", decision_id="cutoff-trade", verdict_id="cutoff-risk",
                                allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
-                               assessed_at=decided)
+                               assessed_at=decided,
+                               risk_model_evidence=_healthy_risk_model_evidence())
     fill_quote = normalize_kite_quote("NSE:INFY", {
         "timestamp": "2026-11-13 10:15:59", "last_price": 100.05, "volume": 100,
         "depth": {"buy": [{"price": 100.0, "quantity": 20}],
@@ -900,6 +1054,7 @@ def test_paper_session_integrated_shock_drill_preserves_exposure_and_order_truth
     rules = fixture_rule_book("NSE:INFY", quantity_unit="OPTION_CONTRACTS",
                               expiry=config.exchange_date)
     config = replace(config, constraints={**config.constraints, "instrument_rules": rules,
+                                          "expiry_day_order_policy": "ALLOW",
                                           "carry_authorized_instruments": ["NSE:INFY"],
                                           "position_accounting": {"NSE:INFY": {
                                               "asset_class": "OPTION", "currency": "INR",
@@ -921,7 +1076,8 @@ def test_paper_session_integrated_shock_drill_preserves_exposure_and_order_truth
                     decided_at=decided, quantity=2, holding_sessions=1)
     runner.record_risk_verdict(session_id="shock", decision_id="shock-entry", verdict_id="shock-risk",
                                allowed=True, policy_id="shock-test-v1", policy_sha256="a" * 64,
-                               assessed_at=decided)
+                               assessed_at=decided,
+                               risk_model_evidence=_healthy_risk_model_evidence())
     event_count_before_skew = len(runner.records("shock")["events"])
     fill_time = decided + timedelta(milliseconds=100)
     fill_quote = normalize_kite_quote(
@@ -1224,6 +1380,59 @@ def test_restart_restores_open_session_and_duplicate_events_do_not_duplicate_row
     resumed.close()
 
 
+def test_live_paper_session_advances_oos_trial_to_shadow_via_durable_outbox(tmp_path):
+    lifecycle = LearningLifecycle(tmp_path / "learning.sqlite")
+    identity = _learning_trial_at_oos(lifecycle)
+    config = make_live_paper_config(include_prospective_rights=True)
+    constraints = dict(config.constraints)
+    constraints.update({"learning_trial_id": identity.trial_id,
+                        "learning_trial_identity_sha256": identity.sha256})
+    config = replace(config, constraints=constraints)
+
+    runner = make_runner(tmp_path, learning_lifecycle=lifecycle)
+    assert opened(runner, "shadow-session", config) is SessionState.OPEN
+    assert lifecycle.status(identity.trial_id) == "SHADOW"
+    shadow_events = [event for event in lifecycle.events(identity.trial_id) if event["state"] == "SHADOW"]
+    assert len(shadow_events) == 1
+    assert shadow_events[0]["actor_type"] == "PAPER_OPERATOR"
+    assert shadow_events[0]["event_id"] == "forward-session:shadow-session:learning-shadow"
+    outbox = runner._con.execute(
+        "SELECT delivered,lifecycle_event_sha256 FROM learning_lifecycle_outbox WHERE session_id=?",
+        ["shadow-session"]).fetchone()
+    assert outbox[0] == 1 and outbox[1] == shadow_events[0]["event_sha256"]
+
+    # Simulate a crash after the lifecycle append but before the local outbox ACK.
+    runner._con.execute(
+        "UPDATE learning_lifecycle_outbox SET delivered=0,lifecycle_event_sha256=NULL "
+        "WHERE session_id=?", ["shadow-session"])
+    runner._con.commit()
+    runner.close()
+
+    resumed = make_runner(tmp_path, learning_lifecycle=lifecycle)
+    assert opened(resumed, "shadow-session", config) is SessionState.OPEN
+    assert len([event for event in lifecycle.events(identity.trial_id)
+                if event["state"] == "SHADOW"]) == 1
+    outbox = resumed._con.execute(
+        "SELECT delivered,lifecycle_event_sha256 FROM learning_lifecycle_outbox WHERE session_id=?",
+        ["shadow-session"]).fetchone()
+    assert outbox[0] == 1 and outbox[1] == shadow_events[0]["event_sha256"]
+    resumed.close()
+    lifecycle.close()
+
+
+def test_live_paper_trial_binding_fails_closed_without_matching_lifecycle(tmp_path):
+    config = make_live_paper_config(include_prospective_rights=True)
+    constraints = dict(config.constraints)
+    constraints.update({"learning_trial_id": "unavailable-trial",
+                        "learning_trial_identity_sha256": "d" * 64})
+    config = replace(config, constraints=constraints)
+    runner = make_runner(tmp_path)
+    with pytest.raises(ForwardSessionRunnerError, match="no lifecycle store"):
+        opened(runner, "unbound-shadow-session", config)
+    assert runner.state_store.session_ids() == ()
+    runner.close()
+
+
 def test_explicit_resume_rehydrates_open_session_config_and_event_manifest(tmp_path):
     runner = make_runner(tmp_path)
     opened(runner)
@@ -1266,7 +1475,8 @@ def test_incomplete_close_is_explicit_and_idempotent(tmp_path):
 
 
 def trade_setup(tmp_path, *, risk_allowed=True, include_manifest=True, quote=None, config=None,
-                max_quote_age_ms=None, decision_offset_ms=1000, risk_assessment_offset_ms=0):
+                max_quote_age_ms=None, decision_offset_ms=1000, risk_assessment_offset_ms=0,
+                risk_model_evidence=_DEFAULT_RISK_EVIDENCE):
     runner = make_runner(tmp_path)
     config = config or make_config(max_quote_age_ms=max_quote_age_ms)
     opened(runner, config=config)
@@ -1276,8 +1486,15 @@ def trade_setup(tmp_path, *, risk_allowed=True, include_manifest=True, quote=Non
     signal_event = normalize_kite_quote("NSE:INFY", quote, received_at=NOW)
     runner.ingest("s", config, [signal_event])
     decided = NOW + timedelta(milliseconds=decision_offset_ms)
+    selected_risk_evidence = (_healthy_risk_model_evidence()
+                              if risk_model_evidence is _DEFAULT_RISK_EVIDENCE
+                              else risk_model_evidence)
+    cost_model_sha256 = (runner._resolved_cost_schedule("s").digest()
+                         if config.constraints.get("cost_schedule") is not None else "6" * 64)
     manifest = record_manifest(runner, session_id="s", decision_id="trade-1", event=signal_event,
-                               decided_at=decided, quantity=11, persist=False)
+                               decided_at=decided, quantity=11, cost_model_sha256=cost_model_sha256,
+                               persist=False,
+                               risk_model_evidence=selected_risk_evidence)
     decision_payload = None
     if config.mode == "LIVE_PAPER":
         decision_payload = {"feature_ids": manifest["feature_ids"],
@@ -1298,7 +1515,8 @@ def trade_setup(tmp_path, *, risk_allowed=True, include_manifest=True, quote=Non
     runner.record_risk_verdict(session_id="s", decision_id="trade-1", verdict_id="risk-trade-1",
                                allowed=risk_allowed, policy_id="test-risk-v1", policy_sha256="a" * 64,
                                reason_codes=() if risk_allowed else ("DAILY_LOSS_LIMIT",),
-                               assessed_at=decided + timedelta(milliseconds=risk_assessment_offset_ms))
+                               assessed_at=decided + timedelta(milliseconds=risk_assessment_offset_ms),
+                               risk_model_evidence=selected_risk_evidence)
     fill_event = normalize_kite_quote("NSE:INFY", quote, received_at=decided + timedelta(milliseconds=100))
     runner.ingest("s", config, [fill_event], ingest_metadata={
         fill_event.event_id: (fill_event.available_at + timedelta(milliseconds=1), "TEST_FILL_QUOTE_CLOCK")})
@@ -1307,7 +1525,7 @@ def trade_setup(tmp_path, *, risk_allowed=True, include_manifest=True, quote=Non
 
 def record_manifest(runner, *, session_id, decision_id, event, decided_at, quantity,
                     cost_model_sha256="6" * 64, day="2026-11-13", holding_sessions=1,
-                    selection_lineage=None, persist=True):
+                    selection_lineage=None, persist=True, risk_model_evidence=None):
     event_sha = runner._con.execute("SELECT event_sha256 FROM runner_events "
                                     "WHERE session_id=? AND event_id=?",
                                     [session_id, event.event_id]).fetchone()[0]
@@ -1321,8 +1539,10 @@ def record_manifest(runner, *, session_id, decision_id, event, decided_at, quant
         "source_hashes": [{"source_id": event.event_id, "sha256": event_sha}],
         "missing_reason": None,
     }]
+    tail_risk = (risk_model_evidence if isinstance(risk_model_evidence, RiskModelEvidence)
+                 else _healthy_risk_model_evidence())
     manifest = {
-        "schema": "fb.decision.v2", "day": day, "decision_id": decision_id,
+        "schema": "fb.decision.v3", "day": day, "decision_id": decision_id,
         "author": "test-runner", "strategy_sha256": "1" * 64, "model_sha256": "2" * 64,
         "data_sha256": event_sha, "universe_sha256": "3" * 64, "picks_sha256": "4" * 64,
         "calendar_sha256": "5" * 64, "cost_model_sha256": cost_model_sha256,
@@ -1345,6 +1565,10 @@ def record_manifest(runner, *, session_id, decision_id, event, decided_at, quant
         "feature_ids": ["test.signal_strength"],
         "feature_schema_sha256": feature_schema_digest(feature_evidence),
         "feature_evidence": feature_evidence,
+        "expected_tail_loss_fraction": str(tail_risk.estimated_tail_loss_fraction),
+        "tail_loss_uncertainty_fraction": str(tail_risk.estimated_tail_loss_uncertainty_fraction),
+        "risk_budget_fraction": str(tail_risk.risk_budget_fraction),
+        "tail_risk_evidence_sha256": evaluate_risk_model_guard(tail_risk).evidence_sha256,
         "no_trade_reasons": [],
     }
     session_config = runner.state_store.config(session_id)
@@ -1415,7 +1639,7 @@ def test_versioned_candidate_runs_through_durable_runner_to_accounting(tmp_path)
         input_event_ids=(signal_event.event_id,),
         manifest=manifest,
         risk={"allowed": True, "policy_id": "risk-v1", "policy_sha256": "c" * 64,
-              "assessed_at": decided_at},
+              "assessed_at": decided_at, "risk_model_evidence": _healthy_risk_model_evidence()},
         execution={
             "event_id": fill_event.event_id,
             "limit_price": Decimal("100.1"),
@@ -1594,7 +1818,8 @@ def test_futures_paper_fill_reserves_margin_and_risk_without_notional_cash(tmp_p
     from financial_brain.portfolio.durable_reservations import DurableReservationLedger
 
     config = make_config_with_constraints({
-        "instrument_rules": fixture_rule_book("NSE:INFY", quantity_unit="FUTURES_CONTRACTS"),
+        "instrument_rules": fixture_rule_book("NSE:INFY", quantity_unit="FUTURES_CONTRACTS",
+                                               expiry=date(2026, 12, 31)),
         "position_accounting": {"NSE:INFY": {
             "asset_class": "FUTURE", "currency": "INR", "multiplier": "25"}},
         "reservation_resource_amounts": {"NSE:INFY": {"MARGIN": "100", "RISK_CAPITAL": "50"}},
@@ -1763,6 +1988,10 @@ def test_sourced_instrument_halt_blocks_fills_until_a_later_resumption(tmp_path)
     with pytest.raises(ForwardSessionRunnerError, match="instrument is halted"):
         execute(runner, quote, decided)
     assert runner.records("s")["execution_receipts"] == []
+    halt_rejections = [row for row in runner.records("s")["data_rejections"]
+                       if row.get("context", {}).get("constraint") == "MARKET_HALT"]
+    assert len(halt_rejections) == 1
+    assert halt_rejections[0]["context"]["attempt_status"] == "REJECTED"
 
     resumed_at = decided + timedelta(milliseconds=125)
     resumed = MarketEvent(
@@ -1791,6 +2020,61 @@ def test_execution_receipt_records_price_band_rejection_and_late_quote(tmp_path)
     runner, event, decided = trade_setup(tmp_path / "band")
     rejected = execute(runner, event, decided, order_id="band-reject", price_band=(Decimal("90"), Decimal("100")))
     assert rejected["status"] == "REJECTED" and rejected["reject_reason"] == "PRICE_BAND"
+    runner.close()
+
+
+def test_locked_upper_circuit_is_a_durable_rejected_order_attempt(tmp_path):
+    runner, signal_event, decided = trade_setup(tmp_path)
+    available = decided + timedelta(milliseconds=100)
+    circuit_quote = MarketEvent(
+        "upper-circuit-quote", EventKind.QUOTE, "NSE", signal_event.instrument_id,
+        available, available, available,
+        {**signal_event.payload, "lower_circuit_limit": 80.0, "upper_circuit_limit": 100.05},
+        "KITE_CONNECT_READ_ONLY", evidence_id="c" * 64)
+    runner.ingest("s", make_config(), [circuit_quote], ingest_metadata={
+        circuit_quote.event_id: (available + timedelta(milliseconds=1), "CIRCUIT_FIXTURE_CLOCK")})
+    with pytest.raises(ForwardSessionRunnerError, match="BUY_LOCKED_AT_UPPER_CIRCUIT"):
+        execute(runner, circuit_quote, decided, order_id="upper-circuit-order", limit="100.05")
+    rejection, = [row for row in runner.records("s")["data_rejections"]
+                  if row.get("context", {}).get("order_id") == "upper-circuit-order"]
+    assert rejection["context"] == {"order_id": "upper-circuit-order",
+                                    "attempt_status": "REJECTED", "constraint": "CIRCUIT_LIMIT"}
+    assert rejection["reason"] == "BUY_LOCKED_AT_UPPER_CIRCUIT"
+    assert runner.records("s")["intents"] == []
+    runner.rebuild_materialized_views("s")
+    replayed, = [row for row in runner.records("s")["data_rejections"]
+                 if row.get("context", {}).get("order_id") == "upper-circuit-order"]
+    assert replayed["context"] == rejection["context"]
+    runner.close()
+
+
+@pytest.mark.parametrize(("policy", "status"), [
+    (None, "UNRESOLVED"), ("UNRESOLVED", "UNRESOLVED"), ("REJECT", "REJECTED"),
+])
+def test_derivative_expiry_day_attempt_requires_and_records_explicit_policy(tmp_path, policy, status):
+    from dataclasses import replace
+
+    base = make_config()
+    constraints = {**base.constraints,
+                   "instrument_rules": fixture_rule_book(
+                       "NSE:INFY", quantity_unit="OPTION_CONTRACTS", expiry=base.exchange_date)}
+    if policy is not None:
+        constraints["expiry_day_order_policy"] = policy
+    config = replace(base, constraints=constraints)
+    runner, event, decided = trade_setup(tmp_path, config=config)
+    with pytest.raises(ForwardSessionRunnerError, match="expiry-day derivative order"):
+        runner.execute_paper_intent(
+            session_id="s", order_id="expiry-day-order", decision_id="trade-1",
+            event_id=event.event_id, side="BUY", quantity=2,
+            quantity_unit="OPTION_CONTRACTS", limit_price=Decimal("100.30"),
+            tick_size=Decimal("0.05"), freeze_limit=10, slice_size=10,
+            adverse_slippage_bps=Decimal("10"), latency_ms=100,
+            simulated_at=decided + timedelta(milliseconds=100))
+    rejection, = [row for row in runner.records("s")["data_rejections"]
+                  if row.get("context", {}).get("order_id") == "expiry-day-order"]
+    assert rejection["context"]["attempt_status"] == status
+    assert rejection["context"]["constraint"] == "EXPIRY_DAY_POLICY"
+    assert runner.records("s")["intents"] == []
     runner.close()
 
     runner, signal_event, decided = trade_setup(tmp_path / "late")
@@ -2031,7 +2315,8 @@ def test_paper_accounting_replays_sell_inventory_and_gross_realized_pnl(tmp_path
                     decided_at=sell_decision_at, quantity=2)
     runner.record_risk_verdict(session_id="s", decision_id="sell-1", verdict_id="risk-sell-1",
                                allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
-                               assessed_at=sell_decision_at)
+                               assessed_at=sell_decision_at,
+                               risk_model_evidence=_healthy_risk_model_evidence())
     sell_event = append_fill_quote(runner, config, event, event_id="sell-quote",
                                    available_at=sell_decision_at + timedelta(milliseconds=100))
     sold = runner.execute_paper_intent(
@@ -2045,6 +2330,79 @@ def test_paper_accounting_replays_sell_inventory_and_gross_realized_pnl(tmp_path
     assert after["realized_gross_pnl_inr"] == "-0.70"
     assert after["cash_inr"] == after["ledger_cash_inr"] == "99999.30"
     assert after["ledger_balanced"] and after["cash_reconciled"]
+    runner.close()
+
+
+def test_forced_liquidation_terminal_requires_runner_risk_and_fully_filled_close_receipts(tmp_path):
+    from financial_brain.costs.india import CostModel
+
+    config = make_config_with_constraints({
+        "liquidity_bucket": "large",
+        "cost_schedule": {
+            "schedule_id": "test-india", "version": "v1", "effective_from": "2026-01-01",
+            "effective_to": None, "segment": "delivery", "model": CostModel().as_dict(),
+            "source_ref": "test tariff fixture", "source_sha256": "c" * 64,
+        },
+    })
+    runner, entry_quote, entry_decided = trade_setup(tmp_path, config=config)
+    buy = execute(runner, entry_quote, entry_decided)
+    assert buy["status"] == "FILLED"
+    assert runner.records("s")["accounting"]["positions"] == {"NSE:INFY": 2}
+
+    close_decided = entry_quote.available_at + timedelta(seconds=1)
+    close_decision_id = "paper-book-exit:forced-fixture:s"
+    manifest = record_manifest(
+        runner, session_id="s", decision_id=close_decision_id, event=entry_quote,
+        decided_at=close_decided, quantity=2,
+        cost_model_sha256=runner._resolved_cost_schedule("s").digest(), persist=False,
+    )
+    runner.decide(
+        session_id="s", strategy_id="forced-risk-exit", decision_id=close_decision_id,
+        outcome="CLOSE_POSITION", input_event_ids=(entry_quote.event_id,),
+        decided_at=close_decided, reason_codes=("FORCED_LIQUIDATION",),
+        payload={"adapter": "paper-book-horizon-v1", "signal_id": "forced-fixture",
+                 "instrument_id": "NSE:INFY", "side": "SELL", "shares": 2,
+                 "exit_reason": "FORCED_LIQUIDATION"},
+    )
+    runner.record_decision_manifest(session_id="s", decision_id=close_decision_id, manifest=manifest)
+    runner.record_risk_verdict(
+        session_id="s", decision_id=close_decision_id, verdict_id="forced-risk-verdict",
+        allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
+        reason_codes=("FORCED_LIQUIDATION",), assessed_at=close_decided,
+        risk_model_evidence=_healthy_risk_model_evidence(),
+    )
+    fill_at = close_decided + timedelta(milliseconds=200)
+    sell_quote = append_fill_quote(
+        runner, config, entry_quote, event_id="forced-liquidation-fill-quote",
+        available_at=fill_at,
+    )
+    receipt = runner.execute_paper_intent(
+        session_id="s", order_id="forced-liquidation-order", decision_id=close_decision_id,
+        event_id=sell_quote.event_id, side="SELL", quantity=2,
+        limit_price=Decimal("99.90"), tick_size=Decimal("0.05"), freeze_limit=10,
+        slice_size=10, adverse_slippage_bps=Decimal("0"), latency_ms=100,
+        simulated_at=fill_at + timedelta(milliseconds=100),
+    )
+    assert receipt["status"] == "FILLED" and receipt["filled_quantity"] == 2
+    assert runner.records("s")["accounting"]["positions"] == {}
+
+    from financial_brain.learning.episode_terminal import (
+        EpisodeTerminalError, TerminalReason, resolve_episode_boundary_from_runner_report,
+    )
+    report = runner.close_session("s", complete=True, now=fill_at + timedelta(seconds=1))
+    assert len(report["forced_liquidation_events"]) == 1
+    boundary = resolve_episode_boundary_from_runner_report(report, starting_equity=100_000)
+    assert boundary.reason is TerminalReason.FORCED_LIQUIDATION
+    assert boundary.terminal and not boundary.bootstrap_allowed
+
+    mutated = json.loads(json.dumps(report))
+    mutated["forced_liquidation_events"][0]["filled_quantity"] = 1
+    unsigned = {key: value for key, value in mutated.items() if key != "report_sha256"}
+    mutated["report_sha256"] = hashlib.sha256(json.dumps(
+        unsigned, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode()).hexdigest()
+    with pytest.raises(EpisodeTerminalError, match="forced-liquidation event evidence is invalid"):
+        resolve_episode_boundary_from_runner_report(mutated, starting_equity=100_000)
     runner.close()
 
 
@@ -2078,7 +2436,8 @@ def test_forward_cost_schedule_reduces_realized_pnl_and_preserves_negative_net(t
                     decided_at=decided, quantity=11, cost_model_sha256=schedule.digest())
     runner.record_risk_verdict(session_id="s", decision_id="trade-1", verdict_id="risk-trade-1",
                                allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
-                               assessed_at=decided)
+                               assessed_at=decided,
+                               risk_model_evidence=_healthy_risk_model_evidence())
     fill_event = append_fill_quote(runner, make_config_with_constraints(constraints), event,
                                    event_id="cost-fill-quote",
                                    available_at=decided + timedelta(milliseconds=100))
@@ -2088,6 +2447,10 @@ def test_forward_cost_schedule_reduces_realized_pnl_and_preserves_negative_net(t
         freeze_limit=10, slice_size=10, adverse_slippage_bps=Decimal("10"), latency_ms=100,
         simulated_at=decided + timedelta(milliseconds=100))
     assert buy["charges_inr"] > "0"
+    assert buy["transaction_cost_attribution_status"] == "RECONCILED"
+    attribution = buy["transaction_cost_attribution"]
+    assert attribution["price_effects_inr"]["bridge_reconciles"] is True
+    assert attribution["fees_inr"]["total"] == buy["charges_inr"]
     assert buy["cost_fidelity"]["schema"] == "fb.cost_fidelity.v1"
     assert buy["cost_fidelity"]["quote_source"] == "FIXTURE"
     assert buy["cost_fidelity"]["provider_clock"] == fill_event.event_time.isoformat()
@@ -2124,6 +2487,12 @@ def test_forward_cost_schedule_reduces_realized_pnl_and_preserves_negative_net(t
     assert canonical["cash"]["INR"] == Decimal(accounting["cash_inr"]) - Decimal("100000")
     assert sum(1 for row in CanonicalPortfolioLedger(tmp_path / "journal.sqlite").events("ledger-1")
                if row["event_kind"] == "FEE") == 2
+    attributed_events = [row for row in CanonicalPortfolioLedger(tmp_path / "journal.sqlite").events("ledger-1")
+                         if row.get("metadata", {}).get("order_id") == "buy"
+                         and row["event_kind"] in {"FILL", "FEE"}]
+    assert len(attributed_events) == 2
+    assert all(row["metadata"]["transaction_cost_attribution_sha256"] ==
+               attribution["attribution_sha256"] for row in attributed_events)
     runner.close()
 
 
@@ -2152,7 +2521,8 @@ def test_forward_mixed_costed_and_uncosted_fills_are_not_net_eligible(tmp_path):
                     decided_at=decided, quantity=11, cost_model_sha256=schedule.digest())
     runner.record_risk_verdict(session_id="s", decision_id="trade-1", verdict_id="risk-trade-1",
                                allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
-                               assessed_at=decided)
+                               assessed_at=decided,
+                               risk_model_evidence=_healthy_risk_model_evidence())
     fill_event = append_fill_quote(runner, config, event, event_id="legacy-fill-quote",
                                    available_at=decided + timedelta(milliseconds=100))
     execute(runner, fill_event, decided)
@@ -2212,6 +2582,37 @@ def test_paper_intent_requires_an_explicit_allowed_risk_verdict(tmp_path):
     assert runner.records("s")["intents"] == []
     assert runner.paper_kill_switch.active
     assert runner.paper_kill_switch.active_reasons == ("DAILY_LOSS",)
+    runner.close()
+
+
+@pytest.mark.parametrize(
+    "evidence, blocker",
+    [
+        (None, "RISK_MODEL_EVIDENCE_INVALID"),
+        (RiskModelEvidence(False, 100, 100, 80, 0.4, 0.8, 0.02, 0.01, 0.08),
+         "COVARIANCE_MODEL_UNAVAILABLE"),
+        (RiskModelEvidence(True, 100, 99, 80, 0.4, 0.8, 0.02, 0.01, 0.08),
+         "RISK_OBSERVATIONS_MISSING"),
+        (RiskModelEvidence(True, 100, 100, 80, 0.95, 0.8, 0.02, 0.01, 0.08),
+         "UNEXPECTED_POSITION_CORRELATION"),
+        (RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.09, 0.01, 0.08),
+         "TAIL_RISK_BUDGET_BREACHED"),
+        (RiskModelEvidence(True, 100, 100, 80, 0.4, 0.8, 0.02, 0.01, 0.08,
+                           ("covariance solver failed",)),
+         "RISK_MODEL_ERROR:covariance solver failed"),
+    ],
+)
+def test_risk_model_guard_is_enforced_before_paper_entry(tmp_path, evidence, blocker):
+    runner, event, decided = trade_setup(tmp_path, risk_model_evidence=evidence)
+
+    verdict = runner.records("s")["risk_verdicts"][0]
+    assert verdict["allowed"] is False
+    assert "RISK_MODEL_GUARD_BLOCKED" in verdict["reason_codes"]
+    assert blocker in verdict["reason_codes"] or blocker in verdict["risk_model_guard"]["reasons"]
+    assert verdict["risk_model_guard"]["live_execution_allowed"] is False
+    with pytest.raises(ForwardSessionRunnerError):
+        execute(runner, event, decided)
+    assert runner.records("s")["intents"] == []
     runner.close()
 
 
@@ -2306,7 +2707,7 @@ def test_new_session_capture_rejects_historical_v1_manifest(tmp_path):
     manifest["schema"] = "fb.decision.v1"
     for field in ("feature_ids", "feature_schema_sha256", "feature_evidence"):
         manifest.pop(field)
-    with pytest.raises(ForwardSessionRunnerError, match="require feature-complete manifest schema v2"):
+    with pytest.raises(ForwardSessionRunnerError, match="require tail-risk-complete manifest schema v3"):
         runner.record_decision_manifest(session_id="s", decision_id="trade-1", manifest=manifest)
 
 
@@ -2630,6 +3031,30 @@ def test_lifecycle_event_and_audit_append_roll_back_and_resume_atomically(tmp_pa
     resumed.close()
 
 
+def test_index_signal_lifecycle_audit_is_hash_verified_and_replay_idempotent(tmp_path):
+    runner, _event, decided = trade_setup(tmp_path)
+    occurred = decided + timedelta(seconds=1)
+    record = {
+        "schema": "fb.index-signal-lifecycle.v1", "forecast_id": "forecast-1",
+        "forecast_payload_sha256": "a" * 64, "state": "UNPRICED", "reason": "NO_MARK",
+        "evaluated_at_utc": occurred.astimezone(timezone.utc).isoformat(),
+        "decision_id": None, "instrument_id": "NFO:NIFTY26DEC26000CE",
+        "entry_filled_quantity": 0, "exit_filled_quantity": 0, "remaining_quantity": 0,
+        "mark_bid": None, "mark_event_id": None, "mark_event_sha256": None,
+    }
+    record["evidence_sha256"] = hashlib.sha256(json.dumps(
+        record, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+    assert runner.record_index_signal_lifecycle(session_id="s", occurred_at=occurred, record=record)
+    assert not runner.record_index_signal_lifecycle(session_id="s", occurred_at=occurred, record=record)
+    rows = [row for row in runner.records("s")["audit_log"]
+            if row["kind"] == "index_signal_lifecycle"]
+    assert len(rows) == 1 and rows[0]["record"]["evidence_sha256"] == record["evidence_sha256"]
+    tampered = record | {"reason": "tampered"}
+    with pytest.raises(ForwardSessionRunnerError, match="evidence hash"):
+        runner.record_index_signal_lifecycle(session_id="s", occurred_at=occurred, record=tampered)
+    runner.close()
+
+
 def test_shared_paper_ledger_carries_inventory_across_sessions_without_expiry(tmp_path):
     runner, buy_quote, buy_decision_at = trade_setup(tmp_path)
     buy_receipt = execute(runner, buy_quote, buy_decision_at, order_id="same-local-order-id", qty=2)
@@ -2673,7 +3098,8 @@ def test_shared_paper_ledger_carries_inventory_across_sessions_without_expiry(tm
                     holding_sessions=20)
     runner.record_risk_verdict(session_id="s2", decision_id="sell-trade", verdict_id="sell-risk",
                                allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
-                               reason_codes=(), assessed_at=decision_at)
+                               reason_codes=(), assessed_at=decision_at,
+                               risk_model_evidence=_healthy_risk_model_evidence())
     fill_at = decision_at + timedelta(milliseconds=100)
     fill_quote = normalize_kite_quote("NSE:INFY", {
         "timestamp": "2026-11-16 10:15:01", "last_price": 101.0, "volume": 1000,
@@ -2721,6 +3147,7 @@ def test_expiring_option_position_is_reported_separately_and_blocks_complete_clo
     rules = fixture_rule_book("NSE:INFY", quantity_unit="OPTION_CONTRACTS",
                               expiry=config.exchange_date)
     config = replace(config, constraints={**config.constraints, "instrument_rules": rules,
+                                          "expiry_day_order_policy": "ALLOW",
                                           "carry_authorized_instruments": ["NSE:INFY"],
                                           "position_accounting": {"NSE:INFY": {
                                               "asset_class": "OPTION", "currency": "INR",
@@ -2738,6 +3165,71 @@ def test_expiring_option_position_is_reported_separately_and_blocks_complete_clo
     assert position["disposition"] == "EXPIRY_SETTLEMENT_REQUIRED"
     assert position["valuation_status"] == "OBSERVED_EXECUTABLE_QUOTE"
     assert position["execution_or_settlement_fill_created"] is False
+    runner.close()
+
+
+def test_option_position_close_on_expiry_day_ignores_entry_rejection_policy(tmp_path):
+    config = make_config()
+    expiry = config.exchange_date + timedelta(days=1)
+    rules = fixture_rule_book("NSE:INFY", quantity_unit="OPTION_CONTRACTS",
+                              expiry=expiry)
+    config = replace(config, constraints={**config.constraints, "instrument_rules": rules,
+                                          "expiry_day_order_policy": "REJECT",
+                                          "position_accounting": {"NSE:INFY": {
+                                              "asset_class": "OPTION", "currency": "INR",
+                                              "multiplier": "1"}}})
+    runner, entry_quote, entry_decided = trade_setup(tmp_path, config=config)
+    buy = execute(runner, entry_quote, entry_decided, order_id="expiry-day-entry", qty=2)
+    assert buy["filled_quantity"] == 2
+
+    expiry_config = replace(config, exchange_date=expiry)
+    session_start = NOW + timedelta(days=1)
+    assert runner.begin("s2", expiry_config, now=session_start,
+                        preflight={**READY_PREFLIGHT, "risk_policy_loaded": True}) is SessionState.OPEN
+    expiry_quote = MarketEvent(
+        "expiry-trigger-quote", EventKind.QUOTE, entry_quote.venue, entry_quote.instrument_id,
+        session_start + timedelta(seconds=1), session_start + timedelta(seconds=1),
+        session_start + timedelta(seconds=1), entry_quote.payload, entry_quote.source,
+        evidence_id=entry_quote.evidence_id or "f" * 64)
+    runner.ingest("s2", expiry_config, [expiry_quote], ingest_metadata={
+        expiry_quote.event_id: (expiry_quote.available_at + timedelta(milliseconds=1),
+                                "TEST_EXPIRY_QUOTE_CLOCK")})
+    close_at = expiry_quote.available_at + timedelta(milliseconds=100)
+    close_id = f"index-option-exit:expiry-position:s2:{expiry_quote.event_id}"
+    close_payload = {
+        "adapter": "index-option-position-v1", "position_id": "expiry-position",
+        "signal_id": "expiry-position", "instrument_id": "NSE:INFY",
+        "position_quantity": 2, "quantity_unit": "OPTION_CONTRACTS", "lot_size": 1,
+        "side": "SELL", "exit_reason": "EXPIRY", "trigger_event_id": expiry_quote.event_id,
+        "exit_policy_sha256": "d" * 64,
+    }
+    manifest = record_manifest(runner, session_id="s2", decision_id=close_id, event=expiry_quote,
+                               decided_at=close_at, quantity=2, day=expiry.isoformat(), persist=False)
+    runner.decide(session_id="s2", strategy_id="index-option-position-monitor",
+                  decision_id=close_id, outcome="CLOSE_POSITION",
+                  input_event_ids=(expiry_quote.event_id,), decided_at=close_at,
+                  reason_codes=("OPTION_POSITION_EXIT_EXPIRY",), payload=close_payload)
+    runner.record_decision_manifest(session_id="s2", decision_id=close_id, manifest=manifest)
+    runner.record_risk_verdict(session_id="s2", decision_id=close_id, verdict_id="expiry-close-risk",
+                               allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
+                               reason_codes=("EXPIRY_CLOSE",), assessed_at=close_at,
+                               risk_model_evidence=_healthy_risk_model_evidence())
+    fill_at = close_at + timedelta(milliseconds=200)
+    fill_quote = MarketEvent("expiry-close-fill", EventKind.QUOTE, expiry_quote.venue,
+                             expiry_quote.instrument_id, fill_at, fill_at, fill_at,
+                             expiry_quote.payload, expiry_quote.source,
+                             evidence_id=expiry_quote.evidence_id)
+    runner.ingest("s2", expiry_config, [fill_quote], ingest_metadata={
+        fill_quote.event_id: (fill_at + timedelta(milliseconds=1), "TEST_EXPIRY_FILL_CLOCK")})
+    sell = runner.execute_paper_intent(
+        session_id="s2", order_id="expiry-day-close", decision_id=close_id,
+        event_id=fill_quote.event_id, side="SELL", quantity=2,
+        quantity_unit="OPTION_CONTRACTS", limit_price=Decimal("99.90"),
+        tick_size=Decimal("0.05"), freeze_limit=10, slice_size=10,
+        adverse_slippage_bps=Decimal("0"), latency_ms=100,
+        simulated_at=fill_at + timedelta(milliseconds=100))
+    assert sell["filled_quantity"] == 2
+    assert runner.records("s2")["accounting"]["positions"] == {}
     runner.close()
 
 
@@ -2792,7 +3284,8 @@ def test_paper_book_adapter_records_qualified_horizon_and_abstains_on_uncalibrat
     assert runner.records("book-adapter")["intents"] == []
     runner.record_risk_verdict(session_id="book-adapter", decision_id=decision_id,
                                verdict_id="book-signal-risk", allowed=True, policy_id="test-risk-v1",
-                               policy_sha256="a" * 64, assessed_at=decision_at)
+                               policy_sha256="a" * 64, assessed_at=decision_at,
+                               risk_model_evidence=_healthy_risk_model_evidence())
     fill_at = decision_at + timedelta(milliseconds=100)
     fill_quote = normalize_kite_quote("NSE:INFY", {
         "timestamp": "2026-11-16 10:15:01", "last_price": 101.0, "volume": 1000,
@@ -2911,7 +3404,8 @@ def test_paper_book_stop_exit_uses_runner_quote_and_reconciles_sell(
                            manifest=entry_manifest)
     runner.record_risk_verdict(session_id="s", decision_id=entry_decision_id, verdict_id="entry-risk",
                                allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
-                               assessed_at=decision_at)
+                               assessed_at=decision_at,
+                               risk_model_evidence=_healthy_risk_model_evidence())
     entry_fill_at = decision_at + timedelta(milliseconds=100)
     entry_quote = normalize_kite_quote("NSE:INFY", {
         "timestamp": "2026-11-13 10:15:01", "last_price": 100.0, "volume": 1000,
@@ -2993,9 +3487,15 @@ def test_paper_book_stop_exit_uses_runner_quote_and_reconciles_sell(
                                     selection_lineage=signal.lineage, persist=False)
     record_exit_decision(runner=runner, session_id="s2", exit_signal=exits[0],
                          decided_at=exit_decision_at, manifest=exit_manifest)
+    assert next(row for row in runner.records("s2")["decisions"]
+                if row["decision_id"] == exit_decision_id)["outcome"] == "CLOSE_POSITION"
     runner.record_risk_verdict(session_id="s2", decision_id=exit_decision_id, verdict_id="exit-risk",
                                allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
-                               assessed_at=exit_decision_at)
+                               assessed_at=exit_decision_at,
+                               risk_model_evidence=_healthy_risk_model_evidence())
+    runner.paper_kill_switch.trip(
+        event_id="exit-test-entry-stop", reason="DAILY_LOSS", occurred_at=exit_decision_at,
+        evidence_hash="e" * 64, actor_id="risk-engine", actor_type="system")
     exit_fill_at = exit_decision_at + timedelta(milliseconds=100)
     exit_quote = normalize_kite_quote("NSE:INFY", {
         "timestamp": "2026-11-16 10:15:01", "last_price": 94.0, "volume": 1000,
@@ -3067,7 +3567,8 @@ def test_decision_manifest_and_risk_verdict_replay_idempotently_after_restart(tm
         session_id="s", decision_id=risk["decision_id"], verdict_id=risk["verdict_id"],
         allowed=risk["allowed"], policy_id=risk["policy_id"], policy_sha256=risk["policy_sha256"],
         reason_codes=tuple(risk["reason_codes"]),
-        assessed_at=datetime.fromisoformat(risk["assessed_at"])) is False
+        assessed_at=datetime.fromisoformat(risk["assessed_at"]),
+                               risk_model_evidence=_healthy_risk_model_evidence()) is False
     assert resumed.records("s")["audit_log"] == baseline["audit_log"]
     resumed.close()
 
@@ -3149,7 +3650,8 @@ def test_ltp_only_cannot_create_paper_fill_intent(tmp_path):
                     decided_at=decided, quantity=2)
     runner.record_risk_verdict(session_id="s", decision_id="trade-1", verdict_id="risk-trade-1",
                                allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
-                               assessed_at=decided)
+                               assessed_at=decided,
+                               risk_model_evidence=_healthy_risk_model_evidence())
     with pytest.raises(ForwardSessionRunnerError, match="two-sided quote"):
         execute(runner, tick, decided)
     runner.close()
@@ -3172,7 +3674,8 @@ def test_paper_fill_requires_hashed_raw_source_evidence(tmp_path):
                     decided_at=decided, quantity=1)
     runner.record_risk_verdict(session_id="s", decision_id="trade-1", verdict_id="risk-trade-1",
                                allowed=True, policy_id="test-risk-v1", policy_sha256="a" * 64,
-                               assessed_at=decided)
+                               assessed_at=decided,
+                               risk_model_evidence=_healthy_risk_model_evidence())
     with pytest.raises(ForwardSessionRunnerError, match="SHA-256 source-payload"):
         runner.execute_paper_intent(
             session_id="s", order_id="no-evidence-order", decision_id="trade-1",
@@ -3213,7 +3716,8 @@ def test_injected_clock_supplies_decision_execution_and_close_times(tmp_path):
                     decided_at=decided_at, quantity=2)
     runner.record_risk_verdict(session_id="clock-session", decision_id="clock-trade",
                                verdict_id="clock-risk", allowed=True, policy_id="test-risk-v1",
-                               policy_sha256="a" * 64, assessed_at=decided_at)
+                               policy_sha256="a" * 64, assessed_at=decided_at,
+                               risk_model_evidence=_healthy_risk_model_evidence())
     fill_event = normalize_kite_quote("NSE:INFY", {
         "timestamp": "2026-11-13 10:15:00", "last_price": 100.0, "volume": 1000,
         "depth": {"buy": [{"price": 99.95, "quantity": 20}],

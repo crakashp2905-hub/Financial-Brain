@@ -1,0 +1,31 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-14",
+  "title": "Distinct evidence contracts for replay, stress and prospective paper runs",
+  "status": "PARTIAL",
+  "implemented": [
+    "SimulationRunEvidence requires one explicit closed mode: HISTORICAL_REPLAY, SYNTHETIC_STRESS or PROSPECTIVE_PAPER.",
+    "Historical replay, synthetic stress and observed Kite paper runs require mutually exclusive source metadata and cannot be mislabeled across modes.",
+    "Synthetic stress run records scenario and hidden-seed commitments, never the seed or RNG state; all modes explicitly deny independent-attestation claims.",
+    "Learning trajectory evidence adds SYNTHETIC_STRESS and prevents synthetic fills from being labeled observed."
+  ],
+  "remaining_scope": [
+    "The three mode contracts do not yet dispatch through three production simulator implementations behind one shared interface.",
+    "Run descriptors are not yet automatically created/attached by ForwardSessionRunner or linked to all output trajectories and reports.",
+    "Seed custody and proof that the policy cannot inspect the RNG state require an execution service boundary, not just metadata omission."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_simulation_modes.py tests/test_learning_trajectory.py",
+    "result": "12 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/simulation_modes.py": "16daf3441f57cf5c25e7a18abaa3e06fec599715f49e4751e479799a99b9cfcb",
+    "src/financial_brain/learning/trajectory.py": "a9ad0f2490cee7fcecddfd397bc7885c1f740db7fd82fa78835633711a9a7cd6",
+    "tests/test_learning_simulation_modes.py": "065de5e1a6c2ed43f935af508ff6b929bbfffc55e08e3bf178aa5cedfd42242a",
+    "tests/test_learning_trajectory.py": "17dfcb7c810f2f1982383d39b6a9b48ea6040359b96b3c2c58553d5affc501a6"
+  }
+}

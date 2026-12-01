@@ -1,0 +1,35 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "package": "SL-27-agent-evidence-graph",
+  "status": "PARTIAL",
+  "recorded_at_utc": "2026-12-01T01:33:28Z",
+  "implementation": [
+    "src/financial_brain/agents/evidence_graph.py",
+    "tests/test_agent_evidence_graph.py",
+    "docs/research/agent-evidence-graph-v1.md"
+  ],
+  "sha256": {
+    "src/financial_brain/agents/evidence_graph.py": "71536b7791147ba15e7b3842d6e3134722a491ead0ac403381f9735853b2b375",
+    "tests/test_agent_evidence_graph.py": "feaa3e4a816f061061ed6a0a5224942c2fe82451c72617fd634954aa50d84b7a",
+    "docs/research/agent-evidence-graph-v1.md": "cc51814a202af48ab28bad2b1756275a0046e23bf37e46e8dd03c50fbfd4ec1c"
+  },
+  "checklist_items": {
+    "SL-27-02": "Typed event graph captures hypothesis, input, model, backtest, critique, outcome and promotion decision; production campaign/runner graph unification and authenticated artifacts remain missing.",
+    "SL-27-03": "Graph can preserve actor, known-as-of, uncertainty and contradiction metadata; no per-agent model checkpoint/belief journal or prospective calibration integration.",
+    "SL-27-11": "Graph is append-only and corrections link to preserved same-hypothesis/same-type nodes; other memory stores and unified correction workflows are not wired.",
+    "SL-27-18": "Graph records pre-decision known-as-of/actor fields in immutable events; no independent timestamp attestation or later per-agent calibration study."
+  },
+  "validation": {
+    "focused_and_adjacent_tests": "63 passed, including owner economic report suite",
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "limits": [
+    "artifact SHA-256 does not establish source authenticity, licensing, completeness, or custody",
+    "raw snapshots and model checkpoints are referenced, not stored",
+    "no strategy execution or promotion authority is provided",
+    "production wiring and external trust/timestamping remain separate"
+  ],
+  "source_audit_sha256": "bd13ff7d25c548837288a8c478e33396d265a0b362fcc26ccf7058fe2fec3bc7"
+}

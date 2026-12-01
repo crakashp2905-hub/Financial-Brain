@@ -1,0 +1,30 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_id": "SL-27-14",
+  "status": "PARTIAL",
+  "recorded_at_utc": "2026-12-01T01:45:33Z",
+  "implementation": [
+    "src/financial_brain/research/causal_evidence_report.py",
+    "tests/test_causal_evidence_report.py",
+    "docs/research/causal-evidence-report-v1.md",
+    "docs/edge-program/SL-27-source-audit-2026-12-01.md"
+  ],
+  "validation": {
+    "pytest": "5 passed",
+    "ruff": "passed",
+    "mypy": "passed",
+    "report_semantics": "mechanism, association and identification remain distinct; no causal proof or trading authority emitted"
+  },
+  "limitations": [
+    "Caller-supplied cohort/source hashes are not authenticated against an evidence store.",
+    "Assumptions, diagnostics, and independent-review claims are caller supplied and not verified.",
+    "No production evaluation-cohort integration or prospective independent causal review exists."
+  ],
+  "artifact_sha256": {
+    "src/financial_brain/research/causal_evidence_report.py": "d7d8175e410fa5ea131401c90f0ab37763e4a109918b73a384ad004797aed0db",
+    "tests/test_causal_evidence_report.py": "90b8cb5368622dd38131a1970b16a63540e67b110bc883e618205c40c97fb522",
+    "docs/research/causal-evidence-report-v1.md": "fca5e020406200b98e54a9dcc2529db98e1e2d852d764d227c43e11213e5da11",
+    "docs/edge-program/SL-27-source-audit-2026-12-01.md": "531517449f81b8aeeb0fe4c29b5d7756af4a7667b012571b956d2c2b106c195e"
+  },
+  "source_sha256": "531517449f81b8aeeb0fe4c29b5d7756af4a7667b012571b956d2c2b106c195e"
+}

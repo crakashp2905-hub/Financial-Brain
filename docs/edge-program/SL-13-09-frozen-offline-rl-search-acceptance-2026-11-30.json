@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-09",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added immutable pre-run plan with a fixed configuration-hash budget, distinct train/validation dataset hashes, freeze timestamp and deterministic seed.",
+    "Ledger accepts TRAIN/VALIDATION only and rejects holdout/test stages, added configurations, duplicate results, and pre-freeze results.",
+    "Every failed run requires a reason; search completion requires success/failure records for each configuration at both stages.",
+    "Stored plan and outcomes in append-only, hash-chained SQLite with integrity verification."
+  ],
+  "remaining": [
+    "Configuration generation and offline-RL trainer execution are not integrated.",
+    "The ledger does not independently verify the supplied data hashes map to properly chronological/purged splits."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_offline_rl_search.py -q --basetemp .pytest-sl13-09: 7 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/offline_rl_search.py tests/test_offline_rl_search.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/offline_rl_search.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/offline_rl_search.py": "f638c42d3f992eef49a8f1312244bf300299eaa15c74678cd2fd4644a5f526b1",
+    "tests/test_offline_rl_search.py": "05125f551a3d76a76c33a73f35e150c55f83a8b9199618dd201889e412090e89",
+    "docs/research/offline-rl-frozen-search-v1.md": "5fd2355d31489110ba0a681d5d5c8e9823014ef589bec1bce24d06efddaa57c0"
+  },
+  "acceptance": "Frozen budgets, train/validation-only result stages, failure recording, and append-only verification are implemented and tested. Search execution and data-split authentication remain open."
+}

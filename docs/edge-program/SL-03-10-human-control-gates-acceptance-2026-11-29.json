@@ -1,0 +1,41 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-03-10",
+  "title": "Build human-only permission checks for statistical thresholds, capital caps, strategy families, broker flags and protected holdouts",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T17:03:16Z",
+  "acceptance": [
+    "Define explicit protected control-change kinds for thresholds, capital caps, strategy families, broker flags, and holdout access.",
+    "Require current, exact-scope approval through the shared human-only approval validator.",
+    "Tests reject missing, agent, expired, future, wrong-scope, and wrong-kind approvals.",
+    "22 focused governance and approval tests pass; Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/approvals.py": "755b21ae150b9c5747d3b4e1da7ce9404656fba979f857222dee7b907336576f",
+    "src/financial_brain/forward_edge/governance.py": "9b67d57fd8f4b1839c49b2c8671ad264de70dbbb8737e331cc50ff372f84aba2",
+    "tests/test_forward_edge_human_control_permissions.py": "758f7ac5c1f4341c8dafa81e99fe63ea71446f2d810f7506b4774bf267241569",
+    "docs/research/human-control-change-gates-v1.md": "7cef01d870a2fe40c2986acf72b7868ec253f7e981a37c019fb93d02430e7058"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_forward_edge_human_control_permissions.py tests/test_forward_edge_human_review.py tests/test_forward_edge_capital_scaling.py",
+      "exit_code": 0,
+      "result": "22 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/forward_edge/approvals.py src/financial_brain/forward_edge/governance.py tests/test_forward_edge_human_control_permissions.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/forward_edge/approvals.py src/financial_brain/forward_edge/governance.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "limitations": [
+    "All threshold/cap/family/broker-flag mutation paths and holdout readers are not yet routed through this authorization function.",
+    "A durable signed receipt store exists, but this helper accepts the validated Approval object; call sites must load and verify signed receipts for deployment."
+  ]
+}

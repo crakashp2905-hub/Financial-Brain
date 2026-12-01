@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-06-18",
+  "assessment": "PARTIAL",
+  "feature_commit": "17433f03e48c98e87dad13b2f4a4f4d7db0cc3a4",
+  "delivered": [
+    "Added replay_raw_ledger_pnl to reconstruct opening and closing equity, external flows, realized and unrealized P&L changes, distributions, fees and other investment cash flows from verified canonical ledger events.",
+    "The replay verifies event payload hashes, position projection completeness, unresolved positions, opening-balance evidence, mark freshness and component-to-equity reconciliation; it requires no separately reported P&L or model-generated narrative.",
+    "Unsupported futures settlement basis and incomplete/non-INR projections fail closed with explicit blockers."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_portfolio_equity_reconciliation.py -q --basetemp=.pytest-sl06-18-module",
+    "result": "18 passed",
+    "focused": "3 raw-ledger replay cases passed, covering reproducible P&L, unresolved/missing marks and unsupported futures basis.",
+    "ruff": "python -m ruff check src/financial_brain/portfolio/equity_reconciliation.py tests/test_portfolio_equity_reconciliation.py: passed",
+    "mypy": "python -m mypy src/financial_brain/portfolio/equity_reconciliation.py: passed",
+    "diff_check": "git diff --check: passed before feature commit"
+  },
+  "file_sha256": {
+    "src/financial_brain/portfolio/equity_reconciliation.py": "3a3fc3c971b487e9b35d3310c0581f80fd60eb0ca87a5a0b193e9a14c40c6583",
+    "tests/test_portfolio_equity_reconciliation.py": "4a85bc8b0d53f33fcda402d091e51e73a604208bf507f681d5ae1d48fc8a7c2d"
+  },
+  "remaining": [
+    "The function is not yet wired as the final-P&L source for every paper runner and book; migration and cross-asset cost reconciliation remain incomplete.",
+    "The current ledger schema cannot reproduce futures settlement variation margin, so any account replay containing futures is blocked; INR-only support and broader account-level event integration remain.",
+    "Full end-to-end session evidence and cross-platform integration acceptance remain outstanding."
+  ]
+}

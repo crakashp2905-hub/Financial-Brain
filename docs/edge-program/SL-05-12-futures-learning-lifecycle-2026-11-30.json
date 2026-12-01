@@ -1,0 +1,31 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-12",
+  "title": "Futures variation margin, collateral and liquidation stress for learning",
+  "status": "PARTIAL",
+  "implemented": [
+    "Variation-margin settlement rows reconcile instrument, signed position, multiplier, continuous settlement-price chain, evidence hash, canonical cash event ID, settlement ID and exact posted cash delta.",
+    "Futures P&L is computed as cumulative posted variation margin plus mark movement since the last settlement, preventing duplication of canonical mark-to-entry unrealized P&L.",
+    "Canonical futures marks must be complete, point-in-time and fresh; duplicate or unregistered VM postings fail closed.",
+    "Initial margin and adverse directional stress loss are separate hard gates; stress loss uses long/short-specific adverse price movement and includes an explicit margin add-on.",
+    "Output distinguishes paper stress estimates from broker margin/liquidation observations and remains gross of trading costs."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner and learner transitions do not yet invoke the futures evaluator automatically after marks, settlements, rolls or fills.",
+    "Margin requirement, available collateral and stress add-on are currently supplied inputs; a frozen versioned policy and canonical in-house collateral calculator must produce and attest them.",
+    "Open-position evaluation requires a stable quantity and multiplier over the supplied settlement chain; partial closes, contract rolls, expiry and settlement transitions need a broader typed lifecycle journal.",
+    "The simulator does not observe broker margin calls, forced liquidation or actual fill prices; live broker reconciliation remains outside this package."
+  ],
+  "test": {
+    "command": "python -m pytest -q --basetemp .pytest-futures-lifecycle tests/test_learning_futures_lifecycle.py tests/test_canonical_portfolio_ledger.py",
+    "result": "29 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/futures_lifecycle.py": "",
+    "tests/test_learning_futures_lifecycle.py": ""
+  }
+}

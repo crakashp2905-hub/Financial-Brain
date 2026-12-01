@@ -1,0 +1,32 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_items": [
+    "SL-04-01",
+    "SL-04-02"
+  ],
+  "title": "Point-in-time partially observed trading state and transitions",
+  "status": "PARTIAL",
+  "implemented_contract": [
+    "TradingObservation combines market features, holdings, cash, drawdown, open orders, time remaining, data health, model uncertainty and typed source evidence.",
+    "Evidence must have been available by the decision clock; nested observations are immutable and content-addressed.",
+    "PolicyChoice declares eligible actions and always retains ABSTAIN; CLOSE_POSITION must reference an observed position and cannot exceed its observed quantity.",
+    "RealizedTransition requires a later observation, a reward evidence reference available at the reward clock, and reports gross reward less realized costs.",
+    "The contract does not provide future trajectories, execution authority or promotion authority."
+  ],
+  "remaining_scope": [
+    "Forward-session market, portfolio, order and uncertainty owners do not yet assemble TradingObservation automatically.",
+    "No live policy learner consumes these transitions; the contract is not an operational POMDP training loop."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_pomdp.py",
+    "result": "6 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "pomdp.py": "8cb19190047236cdf911ec94c41facd20e2b9b8ec3a8527014731ed8420091e7",
+    "test_learning_pomdp.py": "4f9692eadfe9f0fb9f58f773237c40ae0e50f98d8512043643f3e0fbfdd78f5c"
+  }
+}

@@ -1,18 +1,25 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+import sqlite3
+from datetime import date, datetime, timedelta, timezone
+from datetime import time as wall_time
 from zoneinfo import ZoneInfo
 
 import pytest
 
+from financial_brain.forward_edge.market_events import EventKind, MarketEvent
+from financial_brain.forward_edge.venue_calendar import Session, VenueCalendar
 from financial_brain.forecasting.index_market import (
     IndexCatalogue,
     IndexMarketError,
     IndexMinute,
     IndexRecord,
+    IndexTickBarAggregator,
+    DurableIndexTickBarAggregator,
     ListedOptionContract,
     OptionableIndexRecord,
     build_15m_bars,
+    build_15m_bars_from_kite_ticks,
     direction_label,
     forward_return,
     forward_targets,
@@ -41,6 +48,24 @@ def minute_rows(count: int, *, start_minute: int = 15, base: float = 25000.0,
         if delayed_last and n == count - 1:
             available += timedelta(minutes=1)
         rows.append(IndexMinute(ts, available, px, px + 1, px - 1, px + 0.5))
+    return rows
+
+
+def index_ticks(count: int = 15, *, start_time=wall_time(9, 15)) -> list[MarketEvent]:
+    start = datetime.combine(date(2026, 11, 25), start_time, tzinfo=IST) + timedelta(seconds=2)
+    rows = []
+    for n in range(count):
+        observed = start + timedelta(minutes=n)
+        available = observed + timedelta(milliseconds=250)
+        rows.append(MarketEvent(
+            f"index-tick-{n}", EventKind.TICK, "NSE", "NSE:NIFTY 50",
+            observed.astimezone(timezone.utc), available.astimezone(timezone.utc),
+            available.astimezone(timezone.utc),
+            {"price": 25000.0 + n, "schema": "KITE_INDEX_TICK_V1"},
+            "KITE_CONNECT_READ_ONLY", evidence_id=f"{n + 1:064x}",
+            source_at=observed.astimezone(timezone.utc),
+            exchange_at=observed.astimezone(timezone.utc),
+        ))
     return rows
 
 
@@ -105,6 +130,176 @@ def test_15m_cutoff_never_emits_still_open_bar() -> None:
     with_open_bar = minute_rows(15) + minute_rows(15, start_minute=30)
     bars = build_15m_bars(with_open_bar, as_of=datetime(2026, 11, 25, 9, 44, tzinfo=IST))
     assert len(bars) == 1
+
+
+def test_live_kite_index_ticks_build_asof_bar_with_explicit_coverage_provenance():
+    ticks = index_ticks()
+    bars = build_15m_bars_from_kite_ticks(
+        list(reversed(ticks)) + [ticks[0]], instrument_id="NSE:NIFTY 50",
+        as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST), maximum_gap=timedelta(minutes=1))
+
+    assert len(bars) == 1
+    bar = bars[0]
+    assert bar.start == datetime(2026, 11, 25, 9, 15, tzinfo=IST)
+    assert bar.end == datetime(2026, 11, 25, 9, 30, tzinfo=IST)
+    assert (bar.open, bar.high, bar.low, bar.close) == (25000.0, 25014.0, 25000.0, 25014.0)
+    assert bar.minute_count == 15
+    assert bar.source_type == "KITE_INDEX_TICKS"
+
+
+def test_live_index_bar_builder_uses_sourced_special_session_and_skips_holiday():
+    day = date(2026, 11, 25)
+    calendar = VenueCalendar([
+        Session("NSE", day, wall_time(10, 0), wall_time(10, 15), "SPECIAL",
+                "fixture-special-session", "a" * 64,
+                datetime(2026, 11, 24, 12, 0, tzinfo=IST))], source_as_of=day)
+    special_ticks = index_ticks(start_time=wall_time(10, 0))
+    bars = build_15m_bars_from_kite_ticks(
+        special_ticks, instrument_id="NSE:NIFTY 50",
+        as_of=datetime(2026, 11, 25, 10, 15, tzinfo=IST),
+        maximum_gap=timedelta(minutes=1), calendar=calendar)
+    assert [(bar.start, bar.end) for bar in bars] == [(
+        datetime(2026, 11, 25, 10, 0, tzinfo=IST),
+        datetime(2026, 11, 25, 10, 15, tzinfo=IST))]
+
+    holiday_calendar = VenueCalendar([], source_as_of=day)
+    assert build_15m_bars_from_kite_ticks(
+        index_ticks(), instrument_id="NSE:NIFTY 50",
+        as_of=datetime(2026, 11, 25, 10, 0, tzinfo=IST),
+        maximum_gap=timedelta(minutes=1), calendar=holiday_calendar) == []
+
+
+def test_live_index_bar_builder_fails_closed_beyond_calendar_horizon():
+    calendar = VenueCalendar([], source_as_of=date(2026, 11, 24))
+    with pytest.raises(IndexMarketError, match="outside sourced calendar coverage"):
+        build_15m_bars_from_kite_ticks(
+            index_ticks(), instrument_id="NSE:NIFTY 50",
+            as_of=datetime(2026, 11, 25, 10, 0, tzinfo=IST),
+            maximum_gap=timedelta(minutes=1), calendar=calendar)
+
+
+@pytest.mark.parametrize(
+    "ticks,as_of,max_gap",
+    [
+        (index_ticks()[:7] + index_ticks()[8:], datetime(2026, 11, 25, 9, 30, tzinfo=IST),
+         timedelta(minutes=1)),
+        (index_ticks(), datetime(2026, 11, 25, 9, 29, 59, tzinfo=IST), timedelta(minutes=1)),
+        (index_ticks(), datetime(2026, 11, 25, 9, 30, tzinfo=IST), timedelta(seconds=30)),
+    ],
+)
+def test_live_index_tick_bars_fail_closed_on_missing_minute_cutoff_or_gap(ticks, as_of, max_gap):
+    assert build_15m_bars_from_kite_ticks(
+        ticks, instrument_id="NSE:NIFTY 50", as_of=as_of, maximum_gap=max_gap) == []
+
+
+def test_live_index_tick_bars_require_normalized_packet_evidence_and_single_instrument():
+    ticks = index_ticks()
+    malformed = MarketEvent(
+        "foreign", EventKind.TICK, "NSE", "NSE:NIFTY 50", ticks[0].event_time,
+        ticks[0].received_at, ticks[0].available_at, {"price": 25000.0}, "SYNTHETIC")
+    with pytest.raises(IndexMarketError, match="normalized Kite index schema"):
+        build_15m_bars_from_kite_ticks(
+            [malformed], instrument_id="NSE:NIFTY 50",
+            as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST), maximum_gap=timedelta(minutes=1))
+    with pytest.raises(IndexMarketError, match="another instrument"):
+        build_15m_bars_from_kite_ticks(
+            [ticks[0]], instrument_id="NSE:BANK NIFTY",
+            as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST), maximum_gap=timedelta(minutes=1))
+
+
+def test_live_index_aggregator_commits_batches_atomically_and_never_revises_emitted_bars():
+    ticks = index_ticks()
+    aggregator = IndexTickBarAggregator(instrument_id="NSE:NIFTY 50",
+                                        maximum_gap=timedelta(minutes=1))
+    malformed = MarketEvent(
+        "wrong-instrument", EventKind.TICK, "NSE", "NSE:BANK NIFTY", ticks[0].event_time,
+        ticks[0].received_at, ticks[0].available_at,
+        {"price": 25000.0, "schema": "KITE_INDEX_TICK_V1"}, "KITE_CONNECT_READ_ONLY",
+        evidence_id="f" * 64)
+    with pytest.raises(IndexMarketError, match="another instrument"):
+        aggregator.ingest(ticks[:10] + [malformed],
+                          as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST))
+
+    assert aggregator.ingest(ticks[:14],
+                             as_of=datetime(2026, 11, 25, 9, 29, tzinfo=IST)) == ()
+    emitted = aggregator.ingest(ticks[14:],
+                                as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST))
+    assert len(emitted) == 1
+    assert aggregator.ingest(ticks, as_of=datetime(2026, 11, 25, 9, 31, tzinfo=IST)) == ()
+    assert aggregator.late_events_rejected == 15
+
+
+def test_durable_index_aggregator_recovers_partial_window_and_emits_after_restart(tmp_path):
+    ticks = index_ticks()
+    database = tmp_path / "index-bars.sqlite"
+    connection = sqlite3.connect(database)
+    first = DurableIndexTickBarAggregator(
+        connection, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+        session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    assert first.process(ticks[:14], as_of=datetime(2026, 11, 25, 9, 29, tzinfo=IST)) == ()
+    connection.close()
+
+    recovered_connection = sqlite3.connect(database)
+    recovered = DurableIndexTickBarAggregator(
+        recovered_connection, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+        session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    emitted = recovered.process(ticks[14:], as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST))
+    assert len(emitted) == 1
+    assert len(recovered.emissions()) == 1
+    assert recovered.process(ticks[14:], as_of=datetime(2026, 11, 25, 9, 30, tzinfo=IST)) == ()
+    recovered_connection.close()
+
+    final_connection = sqlite3.connect(database)
+    final = DurableIndexTickBarAggregator(
+        final_connection, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+        session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    assert [item.emission_sha256 for item in final.emissions()] == [emitted[0].emission_sha256]
+    final_connection.close()
+
+
+def test_durable_index_aggregator_rejects_cross_session_data(tmp_path):
+    connection = sqlite3.connect(tmp_path / "index-bars.sqlite")
+    aggregator = DurableIndexTickBarAggregator(
+        connection, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+        session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    with pytest.raises(IndexMarketError, match="frozen session date"):
+        aggregator.process(index_ticks()[:1], as_of=datetime(2026, 11, 26, 9, 29, tzinfo=IST))
+    connection.close()
+
+
+def test_durable_index_aggregator_rolls_back_state_when_audit_insert_fails(tmp_path):
+    ticks = index_ticks()
+    connection = sqlite3.connect(tmp_path / "index-bars.sqlite")
+    aggregator = DurableIndexTickBarAggregator(
+        connection, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+        session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    connection.execute("""CREATE TRIGGER fail_index_batch BEFORE INSERT ON runner_audit_log
+                         BEGIN SELECT RAISE(ABORT, 'injected journal failure'); END""")
+    with pytest.raises(sqlite3.IntegrityError, match="injected journal failure"):
+        aggregator.process(ticks[:14], as_of=datetime(2026, 11, 25, 9, 29, tzinfo=IST))
+    assert aggregator.as_of is None
+    connection.execute("DROP TRIGGER fail_index_batch")
+    assert aggregator.process(ticks[:14], as_of=datetime(2026, 11, 25, 9, 29, tzinfo=IST)) == ()
+    connection.close()
+
+
+def test_durable_index_aggregator_detects_audit_payload_tampering(tmp_path):
+    connection = sqlite3.connect(tmp_path / "index-bars.sqlite")
+    aggregator = DurableIndexTickBarAggregator(
+        connection, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+        session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    aggregator.process(index_ticks()[:14], as_of=datetime(2026, 11, 25, 9, 29, tzinfo=IST))
+    connection.executescript("DROP TRIGGER runner_audit_no_update;")
+    connection.execute("UPDATE runner_audit_log SET record_json='{}'")
+    connection.commit()
+    connection.close()
+
+    corrupted = sqlite3.connect(tmp_path / "index-bars.sqlite")
+    with pytest.raises(IndexMarketError, match="recovery failed"):
+        DurableIndexTickBarAggregator(
+            corrupted, session_id="nifty-2026-11-25", instrument_id="NSE:NIFTY 50",
+            session_date=date(2026, 11, 25), maximum_gap=timedelta(minutes=1))
+    corrupted.close()
 
 
 def test_forward_return_and_frozen_noise_labels() -> None:

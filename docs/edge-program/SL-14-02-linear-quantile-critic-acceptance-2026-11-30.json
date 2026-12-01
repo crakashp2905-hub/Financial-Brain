@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-14-02",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added an in-house deterministic full-batch linear quantile-regression critic with quantile-Huber updates.",
+    "Validates finite inputs, fixed feature widths, sorted quantile levels, numeric training bounds, and optimizer settings; inference clips values to bounds and sorts outputs to prevent quantile crossing.",
+    "Tests cover deterministic fitting, ordered and bounded outputs, and malformed/numerically unsafe inputs."
+  ],
+  "remaining": [
+    "No chronological train/validation pipeline, optimizer-state checkpointing, or calibrated learned return distribution is wired.",
+    "No actual portfolio/net-return data or market evaluation has been run; implementation is research-only."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_quantile_critic.py -q --basetemp .pytest-sl14-02: 7 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/quantile_critic.py tests/test_quantile_critic.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/quantile_critic.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/quantile_critic.py": "75c28717408f98b13ef7b64a34fd5efa2ae5cecb5c96b4f53c40c3b3bccf5c3d",
+    "tests/test_quantile_critic.py": "a1dd281cce3e85b98124683d70a87b0ec02115088d1b28689a6a34250187b08f",
+    "docs/research/linear-quantile-critic-v1.md": "d51bb387f1aec6191460105e6330d9c287709eda5a6fd8f96888bb458d3858a4"
+  },
+  "acceptance": "A trainable linear quantile critic with numerical safeguards is implemented and tested; production training and empirical calibration remain open."
+}

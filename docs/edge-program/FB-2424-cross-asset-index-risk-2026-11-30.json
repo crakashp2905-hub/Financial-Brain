@@ -1,0 +1,80 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-2424",
+  "title": "Gate index-option paper routes on cross-asset exposure",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-12-01T00:00:00Z",
+  "implementation_commit": "pending",
+  "evidence_commit": "pending",
+  "acceptance": [
+    "Index-option routing requires a policy frozen in session constraints and sourced current/candidate exposure evidence; missing policy, hashes, timestamps, required dimensions, or freshness fail before the strategy pipeline.",
+    "Evaluate post-entry absolute-net and gross INR exposure per configured underlying, beta, sector, issuer, or other required dimension, plus total gross and unresolved gross caps.",
+    "Bind the exposure evidence digest into the decision manifest source list and persist the full input vectors plus computed risk verdict in the immutable decision payload.",
+    "A measured cap breach becomes an explicit WITHHELD decision with risk reason codes and creates no paper OMS order.",
+    "Keep duplicate refreshes of the same forecast/contract under the same deterministic decision ID.",
+    "A reusable builder verifies a canonical portfolio snapshot digest and derives sourced current/candidate factor vectors, current marked notional, unresolved gross, and component source refs; incomplete and future look-through fail closed."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/index_portfolio_guard.py": "abea6b13f27a6018d1b4f710aa2d7042264e3e58038e6cadfc8fdbde7c24eb2e",
+    "src/financial_brain/forward_edge/index_forecast_adapter.py": "5b7e6dd711c71ffa6d80cc02595e20513455b6c6c4414b6e3cddfc18f1453938",
+    "src/financial_brain/forward_edge/strategy_pipeline.py": "66243e6d318666c62c1550f7d3d788b83edd2ef08fe0ee1a4944498475191d5f",
+    "tests/test_index_portfolio_guard.py": "57dbd1448dcee57c4a77557eceacbd2cd7985d6de1b66d30524c276a9fb509d0",
+    "tests/test_index_forecast_adapter.py": "eabb7ada3ab712d98ec62fedcb846e6934028142aa4ad1fa3e6d3221c8f1849d",
+    "docs/forward-edge/index-cross-asset-risk-v1.md": "8f0b4fe399c892c92d7d7195615f1b201b7b8d30439457309db977e19244c256",
+    "docs/forward-edge/index-forecast-paper-route-v1.md": "2da424e844fde2829b04bd7dfab4845061187f2b8c1502d5bc1ae8ccacc25f0d",
+    "src/financial_brain/portfolio/cross_desk_overlap.py": "387e5e9e967127d96bd56260aecafbec4edd76cea3580b2b09d61f0237f44298",
+    "tests/test_cross_desk_overlap.py": "b817ed74fdd75d798afdc350cdfb2ab91efc1e279073e792536647c3b32d81ca"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_index_portfolio_guard.py tests/test_index_forecast_adapter.py tests/test_forward_edge_strategy_pipeline.py",
+      "exit_code": 0,
+      "result": "29 passed in 12.33s."
+    },
+    {
+      "command": "python -m ruff check changed risk, adapter, pipeline and test files",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/forward_edge/index_portfolio_guard.py src/financial_brain/forward_edge/index_forecast_adapter.py src/financial_brain/forward_edge/strategy_pipeline.py tests/test_index_portfolio_guard.py tests/test_index_forecast_adapter.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "Success: no issues found in 5 source files."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Passed before commits."
+    },
+    {
+      "command": "python -m pytest tests/test_index_portfolio_guard.py tests/test_cross_desk_overlap.py -q",
+      "exit_code": 0,
+      "result": "14 passed."
+    },
+    {
+      "command": "ruff check src/financial_brain/portfolio/cross_desk_overlap.py src/financial_brain/forward_edge/index_portfolio_guard.py tests/test_index_portfolio_guard.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/portfolio/cross_desk_overlap.py src/financial_brain/forward_edge/index_portfolio_guard.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Passed."
+    }
+  ],
+  "limitations": [
+    "FB-2424 remains PARTIAL because providers/adapters must still produce complete sourced point-in-time Greeks, index beta, sector/issuer and ETF look-through for every relevant paper sleeve.",
+    "The gate verifies content hashes and clocks but not independent source signatures or data entitlements.",
+    "Daily-loss/drawdown kill-switch evidence remains a separate required control and is not replaced by this aggregate exposure gate.",
+    "No prospective session evidence, profitability, suitability, or live-capital readiness is established.",
+    "The builder is not yet wired to retrieve the canonical session ledger and provider look-through automatically; route callers still supply sealed exposure evidence.",
+    "Candidate instrument gross is still a caller-supplied sourced value; prospective runner integration must bind its calculation to exact contract mark, multiplier, and quantity."
+  ],
+  "research_note": "docs/forward-edge/index-cross-asset-risk-v1.md"
+}

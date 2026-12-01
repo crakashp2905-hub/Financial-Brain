@@ -1,0 +1,28 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-18",
+  "title": "Freeze reward and risk coefficient versions in immutable trial identity",
+  "status": "PARTIAL",
+  "implemented": [
+    "TrialIdentity continues to require a reward_definition_sha256 and now also requires risk_coefficients_sha256 before a trial can be constructed or registered.",
+    "Both hashes are part of the canonical immutable trial identity; changing the risk coefficient digest changes the identity hash and conflicting reuse of a registered trial ID is rejected.",
+    "Tests cover required hash validation, identity hash change on risk tuning, trial immutability and experiment contract construction."
+  ],
+  "remaining_scope": [
+    "The experiment executor does not yet derive the risk coefficient digest from the concrete FrozenRiskPenaltyPolicy and verify equality at registration/evaluation.",
+    "Reward/risk policy tuning flows and automated new-trial creation are not integrated end to end."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_learning_lifecycle.py tests/test_agent_experiment_contracts.py tests/test_learning_policy_registry.py tests/test_policy_freeze.py -q",
+    "result": "33 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/lifecycle.py": "f27f3aaf7582ae78433b4b00486dd3b0fb3d953832f5049386305fc71201b172",
+    "tests/test_learning_lifecycle.py": "a01a590d6fdc036ea6a3ed455bc3d8c9d8cbfca949edb16a477101a4e9a7faa1",
+    "tests/test_agent_experiment_contracts.py": "477c2d9093d63f3a5868e9ea40ad48f63c6c1daa7c76b309cc927a3b86b28342"
+  }
+}

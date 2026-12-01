@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-17",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added strict lower-confidence-bound gate: candidate improvement must exceed incremental costs plus evaluation error.",
+    "Rejects equality and weaker evidence; rejection selects the current champion or CASH when no champion is available.",
+    "Decision receipt is hash-bound and cannot authorize promotion; tests cover candidate pass, both fallbacks, exact boundary, and invalid inputs."
+  ],
+  "remaining": [
+    "The gate does not calibrate or authenticate estimated improvement, uncertainty, transaction costs, or evaluation-error inputs.",
+    "It is not wired into trainer/champion orchestration and has no prospective market evaluation evidence."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_conservative_improvement.py -q --basetemp .pytest-sl13-17: 9 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/conservative_improvement.py tests/test_conservative_improvement.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/conservative_improvement.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/conservative_improvement.py": "4cf39975d09ebb27aa78f7f1d4680d2b564cd2da3f9349d7d4dc255217c5dc8e",
+    "tests/test_conservative_improvement.py": "682fc3c232bfd66fed507a369d890639f839f16c4646b9ee4a1f08f83253652c",
+    "docs/research/conservative-improvement-gate-v1.md": "503a72c984f8afbfebc0ed4e1fed66e805382def924832b6c4bbebc7da0bc4e0"
+  },
+  "acceptance": "Conservative champion/CASH fallback logic is implemented and tested; calibrated evidence production and orchestration remain open."
+}

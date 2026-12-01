@@ -79,6 +79,23 @@ def test_decision_journal_is_durable_idempotent_and_immutable(tmp_path):
     reopened.close()
 
 
+def test_manual_intervention_audit_detects_direct_sqlite_tampering(tmp_path):
+    path = tmp_path / "manual-paper.sqlite3"
+    journal = ManualPaperDecisionJournal(path)
+    journal.append(_decision())
+    assert journal.audit()["integrity"] == "VALID"
+    journal.close()
+
+    with sqlite3.connect(path) as con:
+        con.execute("DROP TRIGGER manual_paper_no_update")
+        con.execute("UPDATE manual_paper_decisions SET body=replace(body,'reviewed candidate','rewritten candidate')")
+
+    reopened = ManualPaperDecisionJournal(path)
+    with pytest.raises(ManualPaperDecisionError, match="digest or identity mismatch"):
+        reopened.session_decisions("paper-session-1")
+    reopened.close()
+
+
 def test_manual_decision_rejects_agents_and_naive_times():
     with pytest.raises(ManualPaperDecisionError, match="named human"):
         _decision(actor_id="agent:stock", actor_type="human")

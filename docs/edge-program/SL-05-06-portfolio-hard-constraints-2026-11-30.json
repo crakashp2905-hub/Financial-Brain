@@ -1,0 +1,29 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-06",
+  "title": "Portfolio-wide hard constraints before reward optimization",
+  "status": "PARTIAL",
+  "implemented": [
+    "FrozenPortfolioPolicy declares limits for drawdown, CVaR loss, gross/net exposure, turnover, concentration, margin utilization and minimum liquidity coverage.",
+    "evaluate_portfolio_policy checks all eight measurements against the frozen policy and creates a deterministic decision digest tied to the policy and risk evidence hashes.",
+    "Missing measurements fail closed and block reward eligibility; values above/below their applicable hard limits produce explicit violations.",
+    "Projected risk snapshots require a timezone-aware ISO-8601 as-of timestamp and immutable evidence hash."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner does not yet compute the proposed post-action portfolio snapshot or invoke this policy before producing paper intents.",
+    "Policy signing, effective-date/version registry, and no-retroactive-change controls are not integrated with the learner.",
+    "Metric units and source/calibration contracts must be wired to the canonical OMS, market data, liquidity, margin and tail-risk estimators."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_portfolio_policy.py",
+    "result": "8 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/portfolio_policy.py": "5f6cd98965d6465116e85bbe9e2102305560037cb521dc132ef7a13c587cd15a",
+    "tests/test_learning_portfolio_policy.py": "94604ecdf9063183b15d89db4f826910bfed1284a0e34ab7b55a9b695a3c49b5"
+  }
+}

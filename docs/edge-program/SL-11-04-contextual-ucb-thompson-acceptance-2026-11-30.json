@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-04",
+  "assessment": "PARTIAL",
+  "feature_commit": "7a984c386ed77d9ea634e3cab8d9789bd2bfdcc6",
+  "delivered": [
+    "Added per-action linear ridge reward estimates with uncertainty and Linear UCB upper-confidence scores.",
+    "Added deterministic-seeded Gaussian Thompson-style posterior sampling.",
+    "Both selectors apply a configurable maximum action probability, expose behavior probabilities/uncertainty/support receipts, and retain CASH; CASH-only returns cash."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_contextual_selection.py",
+    "result": "4 passed in 4.03s",
+    "ruff": "python -m ruff check src/financial_brain/learning/contextual_selection.py tests/test_contextual_selection.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/contextual_selection.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests cover UCB uncertainty differences, seeded Thompson repeatability, capped probabilities, cash fallback, unknown support, and impossible cap."
+  },
+  "file_sha256": {
+    "src/financial_brain/learning/contextual_selection.py": "cba09693b5b8703433f137352cbaf510cbbf04523fcd20d1ec4528c68e5fb833",
+    "tests/test_contextual_selection.py": "0fe5ecf252c79c95e2337905bf1dcf3ce091015de2ee82c3a9bd4d43d254960f",
+    "docs/research/linear-contextual-selection-v1.md": "a8e1912cf8a40e73d8a44a55c4de9c158dc3c18f1ee49741d389e991eecbb572"
+  },
+  "remaining": [
+    "Connect selectors to frozen BanditContext/arm eligibility, require prospective after-cost evidence, persist decision/propensity and matured outcomes, and run support/calibration checks before paper use."
+  ]
+}

@@ -42,6 +42,8 @@ class Quote:
     ask_qty: int
     source: str = "UNSPECIFIED"
     exchange: str = "UNSPECIFIED"
+    event_id: str | None = None
+    evidence_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -75,6 +77,8 @@ class ExecResult:
     quote_available_utc: datetime | None = None
     quote_source: str | None = None
     quote_exchange: str | None = None
+    quote_event_id: str | None = None
+    quote_evidence_id: str | None = None
 
     @property
     def simulation_fidelity(self) -> str:
@@ -92,6 +96,8 @@ class ExecResult:
             "quote_available_utc": self.quote_available_utc.isoformat() if self.quote_available_utc else None,
             "quote_source": self.quote_source,
             "quote_exchange": self.quote_exchange,
+            "quote_event_id": self.quote_event_id,
+            "quote_evidence_id": self.quote_evidence_id,
             "queue_position_known": self.queue_position_known,
         }
 
@@ -123,6 +129,12 @@ def marketable_limit(intent: OrderIntent, quotes: list[Quote], latency: timedelt
     q = earliest_quote(quotes, intent.decision_utc, latency)
     if q is None:
         return ExecResult("MISSED", 0, None, "NO_QUOTE_AFTER_LATENCY")
+    if (not isinstance(q.bid, Decimal) or not isinstance(q.ask, Decimal)
+            or not q.bid.is_finite() or not q.ask.is_finite()
+            or q.bid <= 0 or q.ask <= q.bid
+            or type(q.bid_qty) is not int or type(q.ask_qty) is not int
+            or q.bid_qty <= 0 or q.ask_qty <= 0):
+        return ExecResult("MISSED", 0, None, "INVALID_OR_MISSING_TWO_SIDED_QUOTE")
     if intent.side == "BUY":
         price, size = round_to_tick(q.ask, intent.tick, against_buyer=True), q.ask_qty
         if intent.limit is not None and price > intent.limit:
@@ -145,11 +157,16 @@ def marketable_limit(intent: OrderIntent, quotes: list[Quote], latency: timedelt
         "source": q.source,
         "exchange": q.exchange,
     }
+    if q.event_id is not None:
+        provenance["event_id"] = q.event_id
+    if q.evidence_id is not None:
+        provenance["evidence_id"] = q.evidence_id
     quote_hash = hashlib.sha256(json.dumps(provenance, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return ExecResult("FILLED" if filled == intent.quantity else "PARTIAL", filled, price,
                       "AT_TOUCH" if filled == intent.quantity else "VISIBLE_SIZE_CAP",
                       quote_provenance_hash=quote_hash, quote_available_utc=_aware(q.available_utc),
-                      quote_source=q.source, quote_exchange=q.exchange)
+                      quote_source=q.source, quote_exchange=q.exchange,
+                      quote_event_id=q.event_id, quote_evidence_id=q.evidence_id)
 
 
 def passive_limit(intent: OrderIntent, trades: list[tuple[datetime, Decimal, int]],
@@ -182,7 +199,9 @@ def apply_adverse_selection(result: ExecResult, side: str, bps: Decimal) -> Exec
     sign = Decimal(1) if side == "BUY" else Decimal(-1)
     shifted = result.avg_price * (Decimal(1) + sign * bps / Decimal(10_000))
     return ExecResult(result.status, result.filled_qty, shifted, result.reason + "+ADVERSE", result.fidelity,
-                      result.queue_position_known)
+                      result.queue_position_known, result.quote_provenance_hash,
+                      result.quote_available_utc, result.quote_source, result.quote_exchange,
+                      result.quote_event_id, result.quote_evidence_id)
 
 
 def slice_for_freeze(quantity: int, freeze_qty: int) -> list[int]:

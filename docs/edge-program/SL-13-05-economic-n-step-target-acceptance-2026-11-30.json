@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-05",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added discounted n-step targets with explicit gross reward and fee decomposition.",
+    "Targets stop without bootstrap at session, contract-settlement, episode, or risk boundaries.",
+    "Outstanding terminal positions require resolved liquidation P&L and closing fees; unresolved or unsupported states fail closed.",
+    "Added sequence, termination, fee, liquidation, and target-math tests."
+  ],
+  "remaining": [
+    "Target inputs are not yet sourced automatically from the canonical paper accounting/instrument lifecycle or rights-eligible market replay.",
+    "No integrated market episode simulator or prospective policy evaluation uses the target builder."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_learning_n_step.py -q --basetemp .pytest-sl13-05-recheck: 8 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/n_step.py tests/test_learning_n_step.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/n_step.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/n_step.py": "20e7788016794d606ecfedcea5ec6261868d45602521718957a6546cea106f32",
+    "tests/test_learning_n_step.py": "66f31bd6e5cafb0794c21c82d2bb74cfe0ce0c3c04b560ac54333e10a9a71976",
+    "docs/research/economic-n-step-targets-v1.md": "fabbf5c7c5fd4d3e39df30400259375ac5d111210b6d0c9f794f2b05092e99af"
+  },
+  "acceptance": "Economic n-step TD target contracts honor fees, terminal boundaries and outstanding-position resolution. Market-runner/accounting integration remains open."
+}

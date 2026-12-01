@@ -26,6 +26,8 @@ fills at the sampled price, not the exact trigger: stops are realistically *wors
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass, field
 from datetime import datetime, time
 from typing import Callable
@@ -130,7 +132,8 @@ class DayEngine:
     def __init__(self, day: str, *, account: float = ACCOUNT_INR, risk: float = RISK_PER_TRADE,
                  costs: CostModel | None = None, strategies=STRATEGIES, half_spread: dict | None = None,
                  rules: dict[str, StrategyRule] | None = None,
-                 require_observed_quote: bool = False):
+                 require_observed_quote: bool = False, max_daily_loss_inr: float | None = None,
+                 max_drawdown_inr: float | None = None):
         self.day = day
         self.account = account
         self.risk = risk
@@ -138,6 +141,18 @@ class DayEngine:
         self.strategies = tuple(strategies)
         self.rules = dict(rules or {})
         self.require_observed_quote = require_observed_quote
+        for name, value in (("max_daily_loss_inr", max_daily_loss_inr),
+                            ("max_drawdown_inr", max_drawdown_inr)):
+            if value is not None and (not isinstance(value, (int, float)) or value <= 0
+                                      or not float(value) < float("inf")):
+                raise EngineError(f"{name} must be finite and positive")
+        if (max_daily_loss_inr is not None and max_drawdown_inr is not None
+                and max_daily_loss_inr > max_drawdown_inr):
+            raise EngineError("daily loss limit cannot exceed the drawdown limit")
+        self.max_daily_loss_inr = float(max_daily_loss_inr) if max_daily_loss_inr is not None else None
+        self.max_drawdown_inr = float(max_drawdown_inr) if max_drawdown_inr is not None else None
+        self.entries_halted_reason: str | None = None
+        self.entries_enabled = True
         unknown = set(self.strategies) - set(STRATEGIES) - set(self.rules)
         if unknown:
             raise EngineError(f"unregistered paper strategies: {', '.join(sorted(unknown))}")
@@ -149,6 +164,10 @@ class DayEngine:
         self.half_spread = half_spread or {"mega": 2.0, "large": 4.0, "mid": 8.0, "small": 20.0}
         self.quotes: dict[str, tuple[float, float, datetime]] = {}  # symbol -> bid, ask, observation time
         self.last: dict[str, float] = {}            # symbol -> latest price, for the market's move since the open
+        self.last_at: dict[str, datetime] = {}
+        self.peak_session_pnl_inr = 0.0
+        self.financial_safety_snapshot: dict | None = None
+        self.financial_breach_trigger: str | None = None
         self.daily_up: bool | None = None           # set by the runner from the previous close; context only
         self.market: dict[str, dict] = {}           # symbol -> {"vwap", "depth_buy", "depth_sell"}: execution context
 
@@ -182,14 +201,16 @@ class DayEngine:
             return []
         s.day_hi, s.day_lo = max(s.day_hi, price), min(s.day_lo, price)
         self.last[symbol] = price
+        self.last_at[symbol] = ts
         changed = []
         for t in [t for t in self.trades if t.is_open and t.symbol == symbol]:
             why = self._exit_reason(t, price, ts)
             if why:
                 if self._close(t, ts, price, why):
                     changed.append(t)
+        self._update_loss_latch()
         clock = ts.time()
-        if OR_END <= clock <= TRIGGER_END:
+        if self.entries_enabled and self.entries_halted_reason is None and OR_END <= clock <= TRIGGER_END:
             for strat in self.strategies:
                 if strat in s.done:
                     continue
@@ -199,6 +220,71 @@ class DayEngine:
                     if t:
                         changed.append(t)
         return changed
+
+    def _update_loss_latch(self) -> None:
+        """Stop opening positions after the approved daily-loss or equity-drawdown cap is reached."""
+        if self.entries_halted_reason is not None:
+            return
+        closed = [trade for trade in self.trades if not trade.is_open]
+        realized = sum(trade.net_pnl for trade in closed)
+        unrealized = 0.0
+        marked_positions: list[dict[str, object]] = []
+        marks_complete = True
+        for trade in self.trades:
+            if not trade.is_open:
+                continue
+            mark = self.last.get(trade.symbol)
+            mark_at = self.last_at.get(trade.symbol)
+            quote = self.quotes.get(trade.symbol)
+            if mark is None or mark_at is None or (self.require_observed_quote and quote is None):
+                marks_complete = False
+                continue
+            sign = 1 if trade.side == "long" else -1
+            estimated_exit_cost = self.costs.round_trip(
+                turnover=trade.entry_px * trade.qty, segment=Segment.INTRADAY,
+                bucket=trade.bucket, include_impact=False)["total"]
+            position_pnl = sign * (mark - trade.entry_px) * trade.qty - estimated_exit_cost
+            unrealized += position_pnl
+            marked_positions.append({
+                "trade_id": trade.trade_id, "symbol": trade.symbol, "side": trade.side,
+                "quantity": trade.qty, "entry_price": trade.entry_px, "mark_price": mark,
+                "mark_at": mark_at.isoformat(), "estimated_exit_cost_inr": estimated_exit_cost,
+                "unrealized_net_pnl_inr": position_pnl,
+                "quote_observed_at": quote[2].isoformat() if quote else None,
+            })
+        session_pnl = realized + unrealized
+        self.peak_session_pnl_inr = max(self.peak_session_pnl_inr, session_pnl)
+        drawdown = max(0.0, self.peak_session_pnl_inr - session_pnl)
+        snapshot_body = {
+            "schema": "fb.intraday-financial-safety-snapshot.v1", "day": self.day,
+            "timestamp_timezone": "Asia/Kolkata",
+            "daily_loss_limit_inr": self.max_daily_loss_inr,
+            "drawdown_limit_inr": self.max_drawdown_inr,
+            "realized_net_pnl_inr": realized, "unrealized_net_pnl_inr": unrealized,
+            "session_net_pnl_inr": session_pnl, "peak_session_pnl_inr": self.peak_session_pnl_inr,
+            "peak_to_valley_drawdown_inr": drawdown, "marks_complete": marks_complete,
+            "closed_trade_ids": sorted(trade.trade_id for trade in closed),
+            "marked_positions": sorted(marked_positions, key=lambda row: str(row["trade_id"])),
+        }
+        snapshot_sha256 = hashlib.sha256(json.dumps(
+            snapshot_body, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+        self.financial_safety_snapshot = {**snapshot_body, "snapshot_sha256": snapshot_sha256}
+        if not marks_complete:
+            return
+        if self.max_daily_loss_inr is not None and session_pnl <= -self.max_daily_loss_inr:
+            self.financial_breach_trigger = "DAILY_LOSS_LIMIT"
+        elif self.max_drawdown_inr is not None and drawdown >= self.max_drawdown_inr:
+            self.financial_breach_trigger = "DRAWDOWN_LIMIT"
+        if self.financial_breach_trigger is not None:
+            self.entries_halted_reason = f"APPROVED_{self.financial_breach_trigger}"
+            self.entries_enabled = False
+
+    def halt_entries(self, reason: str) -> None:
+        """Disable new entries while continuing to monitor and close existing positions."""
+        if not isinstance(reason, str) or not reason.strip():
+            raise EngineError("entry halt reason is required")
+        self.entries_enabled = False
+        self.entries_halted_reason = self.entries_halted_reason or reason
 
     def end_of_day(self, ts: datetime, prices: dict[str, float]) -> list[Trade]:
         out = []

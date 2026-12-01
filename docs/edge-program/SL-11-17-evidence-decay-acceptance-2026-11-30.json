@@ -1,0 +1,24 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-17",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added a frozen preregistered plan containing candidate half-life grid, ordered warmup/selection/holdout windows, block bootstrap settings, and trial budget.",
+    "Calibration uses quote-backed prospective after-cost outcomes, selects by expanding-window selection MSE, then activates decay only when a later holdout's multiplicity-adjusted session-block interval beats equal weighting.",
+    "As-of application recomputes the receipt, verifies the complete session history and frozen plan, and excludes outcomes not matured by the decision timestamp; disabled calibration returns equal weights.",
+    "Documented the method and limitations. Kept PARTIAL because the production runner, protected preregistration registry, durable calibration storage, and real prospective observations are not connected."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_evidence_decay.py -q --basetemp .pytest-sl11-17: 4 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/evidence_decay.py tests/test_evidence_decay.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/evidence_decay.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/evidence_decay.py": "fa959237fd0b89e2619fb381d14afc42006f54eefa3e5bb579752cf8f6e2f97e",
+    "tests/test_evidence_decay.py": "de4947bdad7539276ba5fdbd535da27259e2cff0eb20430b14e96b105f5dbae4",
+    "docs/research/evidence-decay-calibration-v1.md": "26e9a899e2f09c34b10a06aadcdaba200bf3d385393939ac5dac58266687a33d"
+  },
+  "acceptance": "Contract implementation and synthetic verification are complete. Real forward use is not claimed; the checklist item remains PARTIAL pending production integration and prospective evidence.",
+  "feature_commit": "097d111c"
+}

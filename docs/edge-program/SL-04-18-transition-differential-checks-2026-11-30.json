@@ -1,0 +1,29 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-18",
+  "title": "Portfolio transition differential checks against canonical OMS and ledger",
+  "status": "PARTIAL",
+  "implemented": [
+    "verify_portfolio_transition_series checks each supplied learning observation against a canonical rebuild_paper_accounting snapshot.",
+    "Every checkpoint requires reconciled OMS cash, balanced ledger, no replay errors and no unresolved intents; learner cash and instrument positions must match exactly.",
+    "The report is stable-hashed and checkpoints must advance in event time.",
+    "Tests cover a pre-fill and post-fill portfolio sequence rebuilt from canonical accounting, plus cash, position, ledger and time-order mismatches."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner does not yet emit learner observations into this verifier after every OMS/ledger event.",
+    "The differential contract currently compares cash and positions; margin, reserved buying power, realized/unrealized P&L and per-order state need transition-level projections.",
+    "The supplied test sequence is deterministic fixture evidence; live paper session coverage and crash/restart differential runs are not yet established."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_differential.py tests/test_learning_pomdp.py",
+    "result": "15 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/differential.py": "5bf33d81b6746d71fd8aafd6576c908144c11e892ba8bd904203f45835bb8ecd",
+    "tests/test_learning_differential.py": "3ee7e874857680120565eaec17b0271789a1782d41bb244bb1368913e52c5e0a"
+  }
+}

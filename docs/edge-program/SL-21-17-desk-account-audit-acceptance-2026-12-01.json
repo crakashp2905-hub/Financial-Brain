@@ -1,0 +1,29 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-21-17",
+  "status": "PARTIAL",
+  "scope": "Deterministic per-desk paper-account audit contract for cash, NAV, settled units, positions/exposures, pending instructions and after-flow net returns.",
+  "implementation": [
+    "Adds a strict, typed per-desk report builder with a common as-of cut and one isolated paper account per desk.",
+    "Adds a direct adapter from the canonical append-only portfolio ledger for as-of INR cash, receivables, marks, positions, and an integrity-report-bound source hash.",
+    "Carries unresolved legacy positions into the report and marks the desk incomplete; unresolved rows cannot disappear from exposure review.",
+    "Reconciles cash plus NAV-contributing positions to NAV; computes net P&L and return after declared external flows over an explicit period; hashes the rendered report.",
+    "Separates signed notional exposure from NAV contribution and requires futures positions to use variation-margin NAV accounting.",
+    "Includes explicitly sourced settled-unit balances, position records and pending instructions. Missing unit/order sources produce visible completeness gaps instead of empty/zero claims.",
+    "Rejects non-INR accounts, duplicate desk/account/position/instruction identities, invalid hashes, non-finite values, and unreconciled NAV."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_desk_account_audit.py tests/test_canonical_portfolio_ledger.py --basetemp .pytest-desk-audit",
+    "result": "36 passed",
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "limitations": [
+    "Canonical ledger cash and positions are projected directly, while unsettled/settled MF units and pending instructions still require separate source adapters.",
+    "The report preserves unresolved legacy position IDs and quantities but cannot value them without a sourced mark; their presence blocks completeness.",
+    "Non-INR cash and positions fail closed until a sourced FX conversion is available.",
+    "Opening NAV and period flows remain declared inputs that still need reconciliation to governing account journals; source hashes are locally bound and not independently authenticated.",
+    "Source hashes are checked for shape and locally bound but not independently authenticated; all-desk completeness and prospective net returns remain unverified.",
+    "SL-21-17 remains PARTIAL until source adapters reconcile actual paper cash, settled units, pending instructions, exposures and net return for every desk."
+  ]
+}

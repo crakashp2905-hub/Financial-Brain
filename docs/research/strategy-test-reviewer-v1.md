@@ -1,0 +1,9 @@
+# Independent first-line test reviewer v1
+
+The first-line reviewer runs as a separate worker in the repository's digest-pinned OCI sandbox. Its configured reviewer ID and implementation hash must differ from the candidate generator's identity and implementation hash. The import allowlist contains only the configured reviewer module and required safe standard-library modules, not the broad candidate-generation package. Inputs are hash-verified candidate source, generated tests, and point-in-time feature data only; no validation or test labels are mounted. The OCI worker inherits network denial, read-only mounts, bounded resources, and no unsandboxed fallback.
+
+Each review must attempt five required falsification probes: invalid/boundary inputs; point-in-time leakage; transaction costs/net P&L; missing, delisted, or suspended data; and reproducibility/search-budget integrity. Every probe must return a hash-bound evidence receipt and one of `DEFECT_FOUND`, `SURVIVED`, or `BLOCKED`. Defects must include explicit descriptions; a blocked attempt must explain why. Any blocked probe makes the review `INCOMPLETE`; defects are preserved in a `DEFECTS_FOUND` result; only a complete set of survived probes yields `NO_DEFECTS_FOUND`.
+
+The reviewer result is bound to the candidate, generated-test artifact, generator, reviewer implementation, and probe evidence. This establishes a software-separated first-line attempt, not independent human custody or a guarantee that reviewer code itself is free of defects. An incomplete review or found defect must not be treated as approval.
+
+Run `pytest -q tests/test_strategy_test_reviewer.py tests/test_oci_sandbox.py` to verify separation, input isolation, mandatory probes, defect reporting, incomplete outcomes, report binding, and OCI command properties.

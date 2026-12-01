@@ -1,0 +1,35 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-19-05",
+  "title": "Require net excess to survive optimistic, base, and adverse cost assumptions",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T23:52:07Z",
+  "implementation_commit": "30b0ae8e",
+  "acceptance": [
+    "evidence_stats.stress_robust requires positive net returns at the default 1.0x, 1.5x and 2.0x cost multipliers.",
+    "promotion_verdict records FAILS_COST_STRESS and blocks PROMOTION_GRADE if any required scenario is missing or nonpositive.",
+    "The regression suite verifies a candidate that is positive at base/1.5x but negative at 2.0x is not promoted."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/evidence_stats.py": "ae4d942f00bae4929739052cdc6ca6603e34f5843155e84486b0dc1298980501",
+    "tests/test_forward_edge_f08.py": "9ac3a26c768b1c23b6a96e698fb7edfa88b312f937b8368a51063b110a34fc7f"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_forward_edge_f08.py -q --basetemp .pytest-pa1905",
+      "exit_code": 0,
+      "result": "44 passed in 11.71s."
+    },
+    {
+      "command": "Ruff and mypy were verified for these unchanged inference-gate sources in the PA-19-01 audit package.",
+      "exit_code": 0,
+      "result": "Passed."
+    }
+  ],
+  "limitations": [
+    "The cost multiplier returns are caller-supplied and do not require explicit optimistic/base/adverse labels or independent model hashes.",
+    "The stress values are not generated from authenticated spread, impact, slippage, tax, fee, partial-fill and missed-fill observations from the prospective paper ledger.",
+    "The gate is research-grade and is not wired as a mandatory universal paper-runner promotion gate."
+  ]
+}

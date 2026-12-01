@@ -1,0 +1,28 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-05",
+  "title": "Causal event stream for learning transitions",
+  "status": "PARTIAL",
+  "implemented": [
+    "Typed learner event categories cover quote, bar update/close, trade, fill, cancel, rejection, halt, corporate action, cash flow, model update, and other events.",
+    "MarketEvent normalization maps quotes, bars, ticks with quantities, halt and corporate-action events, and broker partial/filled/cancelled/rejected updates.",
+    "A WAL-backed append-only hash chain orders by local available_at, keeps source event time separate, allows delayed source events, rejects backwards availability order, and verifies integrity on open/read.",
+    "Exact retries are idempotent; identity conflicts and direct database tampering fail closed."
+  ],
+  "remaining_scope": [
+    "No subscription from ForwardSessionRunner/OMS currently feeds this stream automatically.",
+    "Action-conditioned POMDP observations and realized net reward assembly remain a separate integration task."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_event_stream.py",
+    "result": "14 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "event_stream.py": "3c339630a7778ba7278999f1cf9ccd70042c71e20a54c448bda42c7996c35dd0",
+    "test_learning_event_stream.py": "e21237430e18913b9366535b87807c29e57ae09e18b9c9c0de98347e5b24b9a4"
+  }
+}

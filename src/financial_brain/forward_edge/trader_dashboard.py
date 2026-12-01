@@ -23,6 +23,22 @@ class ForwardSessionRecords(Protocol):
 DESKS = frozenset({"SWING", "INTRADAY", "OPTIONS", "ETF", "MUTUAL_FUND"})
 SOURCE_MODES = frozenset({"OBSERVED_MARKET_DATA", "FIXTURE", "HISTORICAL", "PAPER", "HYPOTHETICAL"})
 ACTION_STATES = frozenset({"BUY", "SELL_TO_CLOSE", "BUY_TO_COVER", "HOLD", "WATCH", "NO_TRADE", "REJECTED", "UNRESOLVED"})
+PERFORMANCE_EVIDENCE_LABELS = {
+    "HISTORICAL": "Historical backtest/replay",
+    "HISTORICAL_PAPER": "Historical paper simulation (not broker execution)",
+    "PAPER_SHADOW": "Paper/shadow simulation",
+    "LOCAL_PAPER": "Local paper simulation (not broker profit)",
+    "LOCAL_PROSPECTIVE": "Prospective local paper simulation",
+    "INDEPENDENT_FORWARD": "Independently attested forward paper evidence",
+    "INDEPENDENTLY_AUDITABLE_FORWARD": "Independently auditable forward paper evidence",
+}
+SOURCE_CLAIM_LABELS = {
+    "OBSERVED_MARKET_DATA": "Observed quotes only — not a trading result",
+    "FIXTURE": "Deterministic fixture — software behavior only",
+    "HISTORICAL": "Historical replay/backtest — assumption-dependent simulation",
+    "PAPER": "Local paper trading — simulated result, not broker profit",
+    "HYPOTHETICAL": "Hypothetical model output — not executed",
+}
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -33,6 +49,88 @@ def _trace_digest(event: "TraceEvent") -> str:
             "previous_event_sha256": event.previous_event_sha256}
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
                                      allow_nan=False).encode()).hexdigest()
+
+
+def _validate_long_horizon_risk(value: dict[str, object]) -> None:
+    """Accept only an intact report emitted by the canonical long-horizon calculator."""
+    expected = {
+        "schema", "sessions", "input_evidence", "evidence_status", "rolling_window_sessions",
+        "rolling_max_drawdown", "rolling_max_drawdown_windows", "observed_max_drawdown",
+        "time_underwater_sessions", "time_underwater_fraction", "longest_time_underwater_sessions",
+        "historical_cvar_95_loss_fraction", "cash_drag_inr", "cash_drag_definition",
+        "ruin_threshold_fraction", "ruin_horizon_sessions", "ruin_probability",
+        "ruin_probability_wilson_95", "ruin_bootstrap", "limitations", "report_sha256",
+    }
+    if set(value) != expected or value.get("schema") != "fb.long_horizon_portfolio_risk.v1":
+        raise TraderDashboardError("long-horizon risk report has an unsupported or incomplete schema")
+    status = value.get("evidence_status")
+    if status not in {"SUFFICIENT", "INSUFFICIENT"}:
+        raise TraderDashboardError("long-horizon risk report needs an explicit evidence status")
+    input_evidence = value.get("input_evidence")
+    if not isinstance(input_evidence, list) or len(input_evidence) != value.get("sessions"):
+        raise TraderDashboardError("long-horizon risk report must retain one source-evidence row per session")
+    for row in input_evidence:
+        if (not isinstance(row, dict)
+                or set(row) != {"session", "net_return", "opening_equity", "cash_weight",
+                                "benchmark_return", "cash_return", "source_ids", "source_sha256",
+                                "source_available_at_utc",
+                                "cash_weight_basis"}
+                or not isinstance(row.get("session"), str)
+                or not isinstance(row.get("source_ids"), dict)
+                or not isinstance(row.get("source_sha256"), dict)
+                or not isinstance(row.get("source_available_at_utc"), dict)
+                or not isinstance(row.get("cash_weight_basis"), str)
+                or set(row["source_ids"]) != set(row["source_sha256"])
+                or set(row["source_ids"]) != set(row["source_available_at_utc"])
+                or any(not isinstance(source, str) or not source.strip()
+                       for source in row["source_ids"].values())
+                or any(not isinstance(digest, str) or not _SHA.fullmatch(digest)
+                       for digest in row["source_sha256"].values())
+                or any(not isinstance(instant, str) for instant in row["source_available_at_utc"].values())):
+            raise TraderDashboardError("long-horizon risk input provenance is incomplete or malformed")
+        for available_at in row["source_available_at_utc"].values():
+            try:
+                parsed_available_at = datetime.fromisoformat(available_at.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise TraderDashboardError("long-horizon risk input availability clock is invalid") from exc
+            if parsed_available_at.tzinfo is None or parsed_available_at.utcoffset() is None:
+                raise TraderDashboardError("long-horizon risk input availability clock lacks timezone")
+        for field in ("net_return", "opening_equity", "cash_weight", "benchmark_return", "cash_return"):
+            numeric = row[field]
+            if isinstance(numeric, bool) or not isinstance(numeric, (int, float)) or not math.isfinite(numeric):
+                raise TraderDashboardError(f"long-horizon risk input {field} must be finite")
+        if (row["opening_equity"] <= 0 or row["net_return"] <= -1
+                or not 0 <= row["cash_weight"] <= 1):
+            raise TraderDashboardError("long-horizon risk input financial path values are out of bounds")
+    integer_fields = ("sessions", "rolling_window_sessions", "rolling_max_drawdown_windows",
+                      "time_underwater_sessions", "longest_time_underwater_sessions",
+                      "ruin_horizon_sessions")
+    for field in integer_fields:
+        item = value[field]
+        if type(item) is not int or item < 0:
+            raise TraderDashboardError("long-horizon risk report counts must be non-negative integers")
+    optional_fractions = ("rolling_max_drawdown", "ruin_probability")
+    required_numbers = ("observed_max_drawdown", "time_underwater_fraction",
+                        "historical_cvar_95_loss_fraction", "cash_drag_inr", "ruin_threshold_fraction")
+    for field in required_numbers:
+        item = value[field]
+        if isinstance(item, bool) or not isinstance(item, (int, float)) or not math.isfinite(item):
+            raise TraderDashboardError(f"long-horizon risk {field} must be finite")
+        if field != "cash_drag_inr" and not 0 <= item <= 1:
+            raise TraderDashboardError(f"long-horizon risk {field} must be in [0, 1]")
+    for field in optional_fractions:
+        item = value[field]
+        if item is not None and (isinstance(item, bool) or not isinstance(item, (int, float))
+                                 or not math.isfinite(item)):
+            raise TraderDashboardError(f"long-horizon risk {field} must be finite or explicitly unavailable")
+        if item is not None and not 0 <= item <= 1:
+            raise TraderDashboardError(f"long-horizon risk {field} must be in [0, 1]")
+    digest = value.get("report_sha256")
+    body = {key: item for key, item in value.items() if key != "report_sha256"}
+    actual = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode()).hexdigest()
+    if not isinstance(digest, str) or not _SHA.fullmatch(digest) or digest != actual:
+        raise TraderDashboardError("long-horizon risk report digest does not match its contents")
 
 
 @dataclass(frozen=True)
@@ -157,8 +255,8 @@ class PerformanceAttribution:
         if self.fee_leakage_inr < 0 or not math.isclose(
                 self.gross_pnl_inr - self.fee_leakage_inr, self.net_pnl_inr, abs_tol=0.01):
             raise TraderDashboardError("attribution net P&L must reconcile to gross less fee leakage")
-        if not self.evidence_tier.strip():
-            raise TraderDashboardError("independent evidence tier must be explicit")
+        if self.evidence_tier not in PERFORMANCE_EVIDENCE_LABELS:
+            raise TraderDashboardError("performance evidence tier must use a supported non-broker claim label")
 
 
 @dataclass(frozen=True)
@@ -474,6 +572,7 @@ def snapshots_from_forward_sessions(*, runner: ForwardSessionRecords,
 def build_trader_dashboard(*, snapshots: tuple[DeskDashboardSnapshot, ...],
                            maximum_desk_skew_seconds: float = 60.0,
                            forecast: DirectionForecast | None = None,
+                           long_horizon_risk: dict[str, object] | None = None,
                            decisions: tuple[DashboardDecision, ...] = (),
                            attribution: tuple[PerformanceAttribution, ...] = (),
                            operational_issues: tuple[OperationalIssue, ...] = (),
@@ -488,6 +587,8 @@ def build_trader_dashboard(*, snapshots: tuple[DeskDashboardSnapshot, ...],
         snapshot.validate()
     if forecast is not None:
         forecast.validate()
+    if long_horizon_risk is not None:
+        _validate_long_horizon_risk(long_horizon_risk)
     for decision in decisions:
         decision.validate()
     for row in attribution:
@@ -518,6 +619,7 @@ def build_trader_dashboard(*, snapshots: tuple[DeskDashboardSnapshot, ...],
             "desk": snapshot.desk,
             "as_of": snapshot.as_of.astimezone(timezone.utc).isoformat(),
             "source_mode": snapshot.source_mode,
+            "source_claim_label": SOURCE_CLAIM_LABELS[snapshot.source_mode],
             "source_sha256": snapshot.source_sha256,
             "quote_age_seconds": snapshot.newest_quote_age_seconds,
             "quote_health": snapshot.quote_health,
@@ -548,6 +650,7 @@ def build_trader_dashboard(*, snapshots: tuple[DeskDashboardSnapshot, ...],
             "expected_low": forecast.expected_low, "expected_high": forecast.expected_high,
             "model_validity": forecast.model_validity, "calibration_status": forecast.calibration_status,
         },
+        "long_horizon_risk": long_horizon_risk,
         "decisions": [{
             "decision_id": item.decision_id, "instrument": item.instrument, "action": item.action,
             "decision_at": item.decision_at.astimezone(timezone.utc).isoformat(), "reason": item.reason,
@@ -573,6 +676,7 @@ def build_trader_dashboard(*, snapshots: tuple[DeskDashboardSnapshot, ...],
             "fee_leakage_inr": row.fee_leakage_inr, "net_pnl_inr": row.net_pnl_inr,
             "risk_adjusted_benchmark_excess": row.risk_adjusted_benchmark_excess,
             "evidence_tier": row.evidence_tier,
+            "evidence_claim_label": PERFORMANCE_EVIDENCE_LABELS[row.evidence_tier],
         } for row in attribution],
         "operational_issues": [{"code": issue.code, "state": issue.state, "detail": issue.detail,
                                 "source_sha256": issue.source_sha256} for issue in operational_issues],
@@ -600,6 +704,13 @@ def render_trader_dashboard(report: dict[str, object], output: Path) -> Path:
     desks = report.get("desks")
     if report.get("schema") != "fb.trader_dashboard_snapshot.v1" or not isinstance(desks, list):
         raise TraderDashboardError("a validated five-desk dashboard snapshot is required")
+    claimed_digest = report.get("snapshot_sha256")
+    digest_body = {key: value for key, value in report.items() if key != "snapshot_sha256"}
+    actual_digest = hashlib.sha256(json.dumps(
+        digest_body, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode()).hexdigest()
+    if claimed_digest != actual_digest:
+        raise TraderDashboardError("dashboard snapshot digest does not match its claim labels and values")
     cards = []
     for row in desks:
         assert isinstance(row, dict)
@@ -611,9 +722,13 @@ def render_trader_dashboard(report: dict[str, object], output: Path) -> Path:
                            + f"{float(item['market_value_inr']):,.2f}; unrealized INR "
                            + f"{float(item['unrealized_pnl_inr']):,.2f}</li>"
                            for item in raw_holdings)
+        expected_claim = SOURCE_CLAIM_LABELS.get(str(row.get("source_mode")))
+        if expected_claim is None or row.get("source_claim_label") != expected_claim:
+            raise TraderDashboardError("desk source claim label conflicts with its source mode")
         cards.append("<section><h2>" + html.escape(str(row["desk"])) + "</h2><p>Source: <b>"
                      + html.escape(str(row["source_mode"])) + "</b> · quote: <b>"
-                     + html.escape(str(row["quote_health"])) + "</b> · risk: <b>"
+                     + html.escape(str(row["quote_health"])) + "</b> · claim: <b>"
+                     + html.escape(expected_claim) + "</b> · risk: <b>"
                      + html.escape(str(row["risk_policy_status"])) + "</b></p><p>Quote age seconds: "
                      + html.escape(str(row["quote_age_seconds"])) + " · free cash INR "
                      + f"{float(row['free_cash_inr']):,.2f}</p><p>Daily net P&amp;L INR "
@@ -631,6 +746,30 @@ def render_trader_dashboard(report: dict[str, object], output: Path) -> Path:
                           + "validity: <b>" + html.escape(str(forecast['model_validity']))
                           + "</b>; calibration: <b>" + html.escape(str(forecast['calibration_status']))
                           + "</b></p></section>")
+    long_horizon_risk = report.get("long_horizon_risk")
+    risk_panel = "<section><h2>Long-horizon portfolio risk</h2><p>NO LONG-HORIZON RISK REPORT</p></section>"
+    if long_horizon_risk is not None:
+        if not isinstance(long_horizon_risk, dict):
+            raise TraderDashboardError("long-horizon risk report must be an object")
+        _validate_long_horizon_risk(long_horizon_risk)
+        risk_panel = ("<section><h2>Long-horizon portfolio risk</h2><p>Evidence: <b>"
+                      + html.escape(str(long_horizon_risk["evidence_status"]))
+                      + "</b> · Sessions: " + html.escape(str(long_horizon_risk["sessions"]))
+                      + " · Rolling max drawdown: "
+                      + html.escape(str(long_horizon_risk["rolling_max_drawdown"]))
+                      + " · Observed max drawdown: "
+                      + html.escape(str(long_horizon_risk["observed_max_drawdown"]))
+                      + " · Time underwater: "
+                      + html.escape(str(long_horizon_risk["time_underwater_fraction"]))
+                      + " · Historical CVaR 95% loss: "
+                      + html.escape(str(long_horizon_risk["historical_cvar_95_loss_fraction"]))
+                      + " · Cash drag INR: " + html.escape(str(long_horizon_risk["cash_drag_inr"]))
+                      + " · Estimated ruin probability: "
+                      + html.escape(str(long_horizon_risk["ruin_probability"]))
+                      + "</p><small>Historical scenario estimate; not a guaranteed forecast."
+                      + " Source report SHA-256: <code>"
+                      + html.escape(str(long_horizon_risk["report_sha256"]))
+                      + "</code></small></section>")
     decisions = report.get("decisions")
     if not isinstance(decisions, list):
         raise TraderDashboardError("decision panel must be a list")
@@ -662,13 +801,18 @@ def render_trader_dashboard(report: dict[str, object], output: Path) -> Path:
     for row in attribution:
         if not isinstance(row, dict):
             raise TraderDashboardError("performance attribution rows must be objects")
+        tier = str(row.get("evidence_tier", ""))
+        claim = PERFORMANCE_EVIDENCE_LABELS.get(tier)
+        if claim is None or row.get("evidence_claim_label") != claim:
+            raise TraderDashboardError("performance evidence claim label is missing or conflicts with its tier")
         perf_rows.append("<tr>" + "".join("<td>" + html.escape(str(row.get(key, "—"))) + "</td>"
                           for key in ("strategy", "desk", "gross_pnl_inr", "fee_leakage_inr", "net_pnl_inr",
-                                      "risk_adjusted_benchmark_excess", "evidence_tier")) + "</tr>")
+                                      "risk_adjusted_benchmark_excess", "evidence_tier"))
+                          + "<td>" + html.escape(claim) + "</td></tr>")
     performance_panel = ("<section><h2>Strategy and desk performance (INR)</h2><table><thead><tr>"
                          + "".join("<th>" + label + "</th>" for label in ("Strategy", "Desk", "Gross P&amp;L",
-                             "Fee leakage", "Net P&amp;L", "Risk-adjusted benchmark excess", "Evidence tier"))
-                         + "</tr></thead><tbody>" + ("".join(perf_rows) or "<tr><td colspan='7'>NO ATTRIBUTION EVIDENCE</td></tr>")
+                             "Fee leakage", "Net P&amp;L", "Risk-adjusted benchmark excess", "Evidence tier", "Claim meaning"))
+                         + "</tr></thead><tbody>" + ("".join(perf_rows) or "<tr><td colspan='8'>NO ATTRIBUTION EVIDENCE</td></tr>")
                          + "</tbody></table></section>")
     issues = report.get("operational_issues")
     if not isinstance(issues, list):
@@ -721,8 +865,10 @@ def render_trader_dashboard(report: dict[str, object], output: Path) -> Path:
             "<title>Financial Brain trader dashboard</title><style>body{font:15px system-ui;max-width:1300px;margin:2rem auto;padding:0 1rem;background:#f5f7fa;color:#18212b}"
             "main{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem}section{background:#fff;padding:1rem;border:1px solid #d8dee6;border-radius:10px}"
             "code{font-size:11px;overflow-wrap:anywhere}h1{margin-bottom:.2rem}.banner{font-weight:bold;padding:.8rem;background:#f2e7c8}.red{color:#9b1010;background:#ffe4e4}</style><h1>Five-desk paper trader dashboard</h1>"
-            f"<p class='banner'>Global risk status: {html.escape(str(report['global_risk_status']))} · physical orders disabled</p><main>"
-            + forecast_panel + decision_panel + performance_panel + hypothesis_panel + issue_panel + alert_panel + trace_panel + "".join(cards) + "</main><p>Snapshot SHA-256: <code>"
+            f"<p class='banner'>Global risk status: {html.escape(str(report['global_risk_status']))} · physical orders disabled</p>"
+            "<p><strong>Evidence guide:</strong> forecasts are predictions, backtests are historical simulations, and local paper P&amp;L is simulated. "
+            "This dashboard does not report real broker profit; that requires independently reconciled broker statements.</p><main>"
+            + forecast_panel + risk_panel + decision_panel + performance_panel + hypothesis_panel + issue_panel + alert_panel + trace_panel + "".join(cards) + "</main><p>Snapshot SHA-256: <code>"
             + html.escape(str(report["snapshot_sha256"])) + "</code></p></html>")
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)

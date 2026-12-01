@@ -1,0 +1,29 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-06-08",
+  "title": "Monthly equity-book economics with explicit distributions, cash income and idle-cash drag",
+  "status": "PARTIAL",
+  "implemented": [
+    "Added an exact monthly record contract with gross price-only P&L, net distributions, cash interest, execution costs, external capital flows and reconciled closing equity.",
+    "Monthly return compounds over contiguous months; missing periods are not silently scored as cash days. External flows reconcile balances but are excluded from P&L.",
+    "Reports a separate modeled cash-drag counterfactual using average idle cash and observed book gross asset return; cash-only books report cash interest and no invented drag estimate.",
+    "Every month requires source-event hashes; report hashes all monthly economics and limitations."
+  ],
+  "remaining_scope": [
+    "The report primitive is not yet generated from the canonical ledger, monthly paper books, actual equity dividends, or the MF/ETF distribution clocks.",
+    "Cash-drag reinvestment return remains a caller-input-derived counterfactual, not a causal estimate of foregone strategy returns."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_monthly_equity_economics.py -q",
+    "result": "7 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/monthly_equity_economics.py": "38ddca857c709bc6fe7ba7d182551d9b7116a0de296e803c25d2fb11100b74f0",
+    "tests/test_monthly_equity_economics.py": "c5a98ddc119e89fe1a366a64527ca95af92aa935da61c155c7f52df8dfa7b803"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-21-13",
+  "status": "PARTIAL",
+  "scope": "Shared paper strategy inventory and a deterministic point-in-time admission evaluator, enforced by the legacy live intraday Kite paper runner before quote polling.",
+  "implementation": [
+    "Every current paper capability declares its minimum data class; intraday ORB and GAP also declare their observed-quote input.",
+    "Admission requires an exact match between strategy-declared needs and supplied requirements; live intraday maps ORB, GAP, and custom rule strategies to the registry.",
+    "Admission checks one effective permission for each exact source/use pair and one reviewed, hash-referenced capability record for every required instrument/data-class/source tuple.",
+    "Missing, unknown, denied, expired, duplicated, or undeclared evidence blocks admission before quote requests; the human-approved run-config digest binds the evidence digest.",
+    "The CLI accepts a strict JSON array through --instrument-capability-evidence-file; the companion JSON Schema documents the closed record shape.",
+    "The live paper run note records the permission, instrument capability records, per-strategy decisions, reason codes, and evidence digest for audit."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_paper_capability_admission.py tests/test_paper_capabilities.py tests/test_phase5_intraday_runner.py -q",
+    "result": "33 passed",
+    "ruff": "passed",
+    "mypy": "passed for src/financial_brain/paper/capability_admission.py and src/financial_brain/paper/intraday_runner.py"
+  },
+  "limitations": [
+    "This gate validates declared evidence shape and effective dates; it cannot authenticate the underlying contract or source facts.",
+    "Runtime enforcement currently covers only the legacy intraday Kite runner; ETF, MF, other equity, futures, and options adapters still need integration.",
+    "No external permission is created by this code; unknown rights continue to deny operational admission."
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-25-06",
+  "title": "Require pre-registered superiority or non-inferiority margin and dependence-aware lower confidence bound for champion replacement.",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T19:35:40.842009Z",
+  "verification_commit": "3e8ce956",
+  "acceptance": [
+    "Durable append-only ChampionReplacementProtocolStore registers immutable protocol content and a receipt before the protocol first-eligible time; late registration and changed protocol IDs fail closed.",
+    "Protocol binds champion and challenger family, every expected session, first eligibility timestamp, cost/refusal identities, criterion, margin, block length, resamples, seed, minimum sessions, and confidence level.",
+    "Comparison requires a stored protocol and rejects data/configuration mismatches; there is no unregistered threshold argument path.",
+    "Dependence-preserving stationary-block resampling computes a one-sided familywise simultaneous lower bound for each candidate.",
+    "SUPERIORITY passes only if at least one simultaneous lower bound exceeds the preregistered positive margin; NON_INFERIORITY passes only if at least one simultaneous lower bound exceeds the negative preregistered margin.",
+    "Report binds protocol/receipt hashes, registration and eligibility times, margin, confidence, lower critical value and candidate bounds; promotion_allowed remains false."
+  ],
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_forward_edge_champion_challenger.py tests/test_forward_edge_familywise.py",
+      "exit_code": 0,
+      "result": "17 passed, including immutable protocol registration, late-registration rejection, superiority/non-inferiority margins, lower bounds, and paired-data parity."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/forward_edge/champion_challenger.py tests/test_forward_edge_champion_challenger.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/forward_edge/champion_challenger.py tests/test_forward_edge_champion_challenger.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/champion_challenger.py": "0bb43b4f0c75b7e5340b0d1b6168f5b63924c901e68ed05d612b764c6bbf35c2",
+    "tests/test_forward_edge_champion_challenger.py": "66179bd3dd587b133ddf1c0351bf4de126133c196ef0c469ef8a6aef1258defa",
+    "docs/research/champion-replacement-protocol-v1.md": "a64c70310182c8dd21bd0749ffbe41dce536eb374d1a6e0ebe0ad9630cabf530"
+  },
+  "limitations": [
+    "Protocol timestamp is local process time, not independently attested; clock integrity and authorized identity are not verified.",
+    "The store does not implement owner release approval. A passing statistical status is evidence only and does not promote or authorize a policy.",
+    "The inference is conditional on supplied returns and stationary-block bootstrap assumptions; trusted source-custody and prospective-runner linkage remain open."
+  ],
+  "research_note": "docs/research/champion-replacement-protocol-v1.md"
+}

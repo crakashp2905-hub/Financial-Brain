@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-16",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added immutable content-addressed artifact storage and per-trial manifest commit point.",
+    "Requires weights, data lineage, optimizer state, model card, and audit findings for every archived trial.",
+    "Verifier checks manifest identity, required roles, each blob hash and byte length; duplicate trials and tampering are rejected.",
+    "Tests cover complete archive, missing/duplicate roles, repeat trial, tampering, missing manifest, and input validation."
+  ],
+  "remaining": [
+    "Trainer and audit pipelines do not yet populate the archive automatically; lineage truth is not independently authenticated.",
+    "Encryption, replication, backup/restore, retention, and disaster-recovery controls remain unimplemented."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_trial_archive.py -q --basetemp .pytest-sl13-16: 5 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/trial_archive.py tests/test_trial_archive.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/trial_archive.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/trial_archive.py": "68fac017637610bbb171d1009f6bda638f0051bb0b10cf3204742399796045b0",
+    "tests/test_trial_archive.py": "a07a57822bf7f9336c2e988bd1edb6ba47b21a6570c13af37a7c25e8fd88f8ba",
+    "docs/research/offline-rl-trial-archive-v1.md": "08620f5d95dc51c64fc5115c489198c30453411478c0ad10fe43efbd47ff2b39"
+  },
+  "acceptance": "A verified immutable archive contract is implemented; automated trainer capture and operational storage resilience remain open."
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-06-04",
+  "title": "Exact-contract option depth curve and quote staleness filters",
+  "status": "PARTIAL",
+  "implemented": [
+    "Added a source-hashed point-in-time depth snapshot contract keyed by underlying, exact instrument ID, expiry, strike and CE/PE right.",
+    "Rejects naive/future/unavailable/expired/stale snapshots, invalid or duplicate depth levels, crossed top of book, invalid identity and malformed quantity requests.",
+    "Builds buy and sell cumulative displayed-depth VWAP curves for requested sizes, round-trip spread and spread bps; quantities beyond displayed size are explicitly unavailable.",
+    "Report hash binds contract, quote clocks, source evidence and displayed-depth curve; makes no hidden-liquidity or fill-probability inference."
+  ],
+  "remaining_scope": [
+    "Historical/live option depth data entitlements and source coverage remain incomplete; no production snapshot feed has been connected.",
+    "Depth curve is not yet wired into option ranking, multi-leg execution, OMS, ForwardSessionRunner or trader reports."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_option_depth_curve.py tests/test_option_surface.py tests/test_forward_edge_options_spread.py -q",
+    "result": "39 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/forward_edge/option_depth_curve.py": "1ca8af487ff5b839715baab18477b52d1c19c7a31cb3e462207637041533fdd6",
+    "tests/test_option_depth_curve.py": "8b0eb6045eacecb28a2d28585d963b69d120d6014c70511c38443aa866d2d4a5"
+  }
+}

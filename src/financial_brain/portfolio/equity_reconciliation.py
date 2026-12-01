@@ -63,6 +63,31 @@ class EquityReconciliation:
 
 
 @dataclass(frozen=True, slots=True)
+class RawLedgerPnlReplay:
+    """P&L reconstructed from canonical economic events without a supplied report value."""
+
+    account_id: str
+    opening_as_of: datetime
+    closing_as_of: datetime
+    opening_equity_inr: Decimal | None
+    closing_equity_inr: Decimal | None
+    external_flows_inr: Decimal | None
+    net_investment_pnl_inr: Decimal | None
+    realized_pnl_change_inr: Decimal | None
+    unrealized_pnl_change_inr: Decimal | None
+    distributions_inr: Decimal | None
+    fees_inr: Decimal | None
+    other_cash_flows_inr: Decimal | None
+    component_net_pnl_inr: Decimal | None
+    component_difference_inr: Decimal | None
+    reproducible: bool
+    event_count: int
+    event_sha256: str | None
+    blockers: tuple[str, ...]
+    report_sha256: str
+
+
+@dataclass(frozen=True, slots=True)
 class SourceEventReconciliation:
     """Exact row-set comparison between one canonical source and supplied statement events."""
 
@@ -406,6 +431,7 @@ def _event(row: dict[str, object]) -> PortfolioEvent:
         cash_delta=str(row["cash_delta"]) if row.get("cash_delta") is not None else None,
         evidence_class=str(row["evidence_class"]),
         metadata=metadata if isinstance(metadata, dict) else {},
+        position_action=str(row["position_action"]) if row.get("position_action") else None,
     )
 
 
@@ -462,6 +488,146 @@ def _check_mark_freshness(snapshot: dict[str, object], as_of: datetime, label: s
         age = (as_of - marked_at.astimezone(timezone.utc)).total_seconds()
         if age < 0 or age > maximum_mark_age_seconds:
             raise EquityReconciliationError(f"{label} has a stale or future position mark")
+
+
+def _snapshot_pnl_component(snapshot: dict[str, object], field: str, label: str) -> Decimal:
+    positions = snapshot.get("positions")
+    if not isinstance(positions, list):
+        raise EquityReconciliationError(f"{label} position projection is missing")
+    values = []
+    for row in positions:
+        if not isinstance(row, dict):
+            raise EquityReconciliationError(f"{label} contains a malformed position")
+        value = row.get(field)
+        if value is None:
+            raise EquityReconciliationError(f"{label} {field} is incomplete")
+        values.append(_money(value, f"{label} {field}"))
+    return sum(values, _ZERO).quantize(_CENT, rounding=ROUND_HALF_EVEN)
+
+
+def _is_opening_balance_event(row: dict[str, object]) -> bool:
+    metadata = row.get("metadata")
+    return (row.get("event_kind") == EventKind.CASH_FLOW.value and isinstance(metadata, dict)
+            and metadata.get("cash_flow_type") == "OPENING_BALANCE")
+
+
+def _is_distribution_event(row: dict[str, object]) -> bool:
+    metadata = row.get("metadata")
+    return (row.get("event_kind") == EventKind.CASH_DISTRIBUTION.value
+            or (row.get("event_kind") == EventKind.CASH_FLOW.value and isinstance(metadata, dict)
+                and metadata.get("flow_type") == "DISTRIBUTION"))
+
+
+def replay_raw_ledger_pnl(*, ledger: CanonicalPortfolioLedger, account_id: str,
+                          opening_as_of: datetime, closing_as_of: datetime,
+                          maximum_mark_age_seconds: int = 86400,
+                          tolerance_inr: Decimal = _CENT) -> RawLedgerPnlReplay:
+    """Reconstruct account P&L solely from verified ledger events and as-of positions.
+
+    The API accepts no model-generated narrative or separately reported P&L. Unsupported
+    futures settlement basis, incomplete marks, unresolved imports, non-INR books and any
+    difference between economic event components and equity movement leave the result blocked.
+    """
+    start = _as_of(opening_as_of, "opening_as_of")
+    end = _as_of(closing_as_of, "closing_as_of")
+    tolerance = _money(tolerance_inr, "tolerance_inr")
+    if not account_id.strip() or end <= start:
+        raise EquityReconciliationError("account and increasing replay period are required")
+    if tolerance < 0 or isinstance(maximum_mark_age_seconds, bool) or maximum_mark_age_seconds < 1:
+        raise EquityReconciliationError("non-negative tolerance and positive mark age are required")
+
+    opening_equity = closing_equity = external = net_pnl = None
+    realized_change = unrealized_change = distributions = fees = other_cash = None
+    component_net = component_difference = None
+    event_sha = None
+    cutoff_events: list[dict[str, object]] = []
+    blockers: list[str] = []
+    account = account_id.strip()
+    try:
+        with _stable_ledger_cutoff(ledger):
+            all_events = ledger.events(account)
+            verified = ledger.verify_import([_event(row) for row in all_events])
+            if verified != {"verified": len(all_events), "missing": 0, "mismatched": 0}:
+                blockers.append("RAW_EVENT_PAYLOAD_HASH_MISMATCH")
+            cutoff_events = ledger.events(account, as_of=end.isoformat())
+            event_sha = _digest(cutoff_events)
+            opening_snapshot = ledger.snapshot(account, as_of=start.isoformat())
+            closing_snapshot = ledger.snapshot(account, as_of=end.isoformat())
+            if opening_snapshot.get("opening_balance_supplied") is not True:
+                blockers.append("OPENING_BALANCE_MISSING_AT_PERIOD_START")
+            if closing_snapshot.get("opening_balance_supplied") is not True:
+                blockers.append("OPENING_BALANCE_MISSING_AT_PERIOD_END")
+            for label, snapshot in (("OPENING", opening_snapshot), ("CLOSING", closing_snapshot)):
+                if snapshot.get("projection_complete") is not True:
+                    blockers.append(f"{label}_PROJECTION_INCOMPLETE")
+                if snapshot.get("unresolved_positions"):
+                    blockers.append(f"{label}_UNRESOLVED_POSITIONS")
+                gate = snapshot.get("pnl_promotion_gate")
+                if not isinstance(gate, dict) or gate.get("blockers"):
+                    blockers.append(f"{label}_LEDGER_GATE_BLOCKED")
+                _check_mark_freshness(snapshot, start if label == "OPENING" else end,
+                                      label.lower(), maximum_mark_age_seconds)
+            if any(row.get("asset_class") == AssetClass.FUTURE.value for row in cutoff_events):
+                blockers.append("FUTURES_SETTLEMENT_BASIS_NOT_REPRODUCIBLE_FROM_CURRENT_LEDGER_SCHEMA")
+            if not blockers:
+                opening_equity = _snapshot_equity(opening_snapshot, "opening snapshot")
+                closing_equity = _snapshot_equity(closing_snapshot, "closing snapshot")
+                external_rows = []
+                period_rows = []
+                for row in cutoff_events:
+                    occurred = datetime.fromisoformat(str(row["occurred_at"]).replace("Z", "+00:00"))
+                    metadata = row.get("metadata")
+                    if start < occurred <= end:
+                        period_rows.append(row)
+                        if (row.get("event_kind") == EventKind.CASH_FLOW.value
+                                and isinstance(metadata, dict) and metadata.get("flow_type") == "EXTERNAL"):
+                            external_rows.append(row)
+                external = sum((_money(row.get("cash_delta"), "external cash flow")
+                                for row in external_rows), _ZERO).quantize(
+                                    _CENT, rounding=ROUND_HALF_EVEN)
+                net_pnl = (closing_equity - opening_equity - external).quantize(
+                    _CENT, rounding=ROUND_HALF_EVEN)
+                realized_change = (_snapshot_pnl_component(closing_snapshot, "realized_pnl", "closing")
+                                   - _snapshot_pnl_component(opening_snapshot, "realized_pnl", "opening"))
+                unrealized_change = (_snapshot_pnl_component(closing_snapshot, "unrealized_pnl", "closing")
+                                     - _snapshot_pnl_component(opening_snapshot, "unrealized_pnl", "opening"))
+                distribution_rows = [row for row in period_rows if _is_distribution_event(row)]
+                distributions = sum((_money(row.get("cash_delta"), "distribution")
+                                     for row in distribution_rows), _ZERO)
+                fees = sum((-_money(row.get("cash_delta"), "fee") for row in period_rows
+                            if row.get("event_kind") == EventKind.FEE.value), _ZERO)
+                other_cash = sum((_money(row.get("cash_delta"), "investment cash flow") for row in period_rows
+                                  if row.get("event_kind") == EventKind.CASH_FLOW.value
+                                  and row not in external_rows and row not in distribution_rows
+                                  and not _is_opening_balance_event(row)), _ZERO)
+                distributions = distributions.quantize(_CENT, rounding=ROUND_HALF_EVEN)
+                fees = fees.quantize(_CENT, rounding=ROUND_HALF_EVEN)
+                other_cash = other_cash.quantize(_CENT, rounding=ROUND_HALF_EVEN)
+                component_net = (realized_change + unrealized_change + distributions - fees + other_cash).quantize(
+                    _CENT, rounding=ROUND_HALF_EVEN)
+                component_difference = (net_pnl - component_net).quantize(_CENT, rounding=ROUND_HALF_EVEN)
+                if abs(component_difference) > tolerance:
+                    blockers.append("RAW_EVENT_COMPONENTS_DO_NOT_RECONCILE_TO_EQUITY_MOVEMENT")
+    except Exception as exc:
+        blockers.append(f"LEDGER_UNCERTAIN:{type(exc).__name__}")
+
+    blockers = sorted(set(blockers))
+    reproducible = net_pnl is not None and component_difference is not None and not blockers
+    body = {
+        "account_id": account, "opening_as_of": start.isoformat(), "closing_as_of": end.isoformat(),
+        "opening_equity_inr": opening_equity, "closing_equity_inr": closing_equity,
+        "external_flows_inr": external, "net_investment_pnl_inr": net_pnl,
+        "realized_pnl_change_inr": realized_change, "unrealized_pnl_change_inr": unrealized_change,
+        "distributions_inr": distributions, "fees_inr": fees, "other_cash_flows_inr": other_cash,
+        "component_net_pnl_inr": component_net, "component_difference_inr": component_difference,
+        "reproducible": reproducible, "event_count": len(cutoff_events),
+        "event_sha256": event_sha, "blockers": tuple(blockers),
+    }
+    return RawLedgerPnlReplay(
+        account, start, end, opening_equity, closing_equity, external, net_pnl,
+        realized_change, unrealized_change, distributions, fees, other_cash, component_net,
+        component_difference, reproducible, len(cutoff_events), event_sha, tuple(blockers), _digest(body),
+    )
 
 
 def reconcile_account_equity(*, ledger: CanonicalPortfolioLedger, account_id: str,
@@ -614,5 +780,6 @@ def _digest(value: object) -> str:
 
 
 __all__ = ["EquityReconciliation", "EquityReconciliationError", "EquityReconciliationRegistry",
+           "RawLedgerPnlReplay", "replay_raw_ledger_pnl",
            "SourceEventReconciliation", "reconcile_account_equity", "reconcile_source_events",
            "require_reconciled", "require_source_events_reconciled"]

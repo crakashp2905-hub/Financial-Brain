@@ -34,6 +34,8 @@ def test_pnl_view_reconciles_components_to_ledger_and_shows_benchmark(tmp_path):
     assert "100.00" in page
     assert "70.00" in page
     assert "HISTORICAL_PAPER" in page
+    assert "Historical paper simulation (not broker execution)" in page
+    assert "no real broker-profit claim" in page
     assert "b" * 64 in page
 
 

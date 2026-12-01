@@ -1,0 +1,135 @@
+{
+  "calibrated_assumption_count": 0,
+  "calibrated_assumptions": [],
+  "classification_counts": {
+    "CALIBRATED": 0,
+    "CONSERVATIVE": 3,
+    "OBSERVED": 2,
+    "WHOLLY_SYNTHETIC": 4
+  },
+  "entries": [
+    {
+      "applies_when": "A session carries a source-permitted MarketEvent with immutable payload evidence and event/receipt/availability clocks.",
+      "classification": "OBSERVED",
+      "evidence_sources": [
+        "src/financial_brain/forward_edge/market_events.py",
+        "src/financial_brain/forward_edge/session_runner.py"
+      ],
+      "id": "source_market_event",
+      "limitations": [
+        "Provider payload and clocks are preserved; this does not independently prove exchange-origin truth or provider completeness."
+      ]
+    },
+    {
+      "applies_when": "An execution receipt cites the eligible observed quote and its displayed opposing levels.",
+      "classification": "OBSERVED",
+      "evidence_sources": [
+        "src/financial_brain/forward_edge/execution_scenario.py",
+        "src/financial_brain/forward_edge/session_runner.py"
+      ],
+      "id": "displayed_quote_and_depth",
+      "limitations": [
+        "Displayed liquidity can cancel or change before a real order reaches the exchange."
+      ]
+    },
+    {
+      "applies_when": "The marketable limit simulator consumes only displayed, limit-feasible depth.",
+      "classification": "CONSERVATIVE",
+      "evidence_sources": [
+        "src/financial_brain/forward_edge/execution_scenario.py"
+      ],
+      "id": "depth_matching_without_replenishment",
+      "limitations": [
+        "Queue priority, replenishment and hidden liquidity are not modeled; a miss or partial fill is not an observed broker fill."
+      ]
+    },
+    {
+      "applies_when": "OHLC data cannot identify trigger order and the exit resolver applies adverse-first or unresolved treatment.",
+      "classification": "CONSERVATIVE",
+      "evidence_sources": [
+        "src/financial_brain/strategies/four_node/backtest.py"
+      ],
+      "id": "gap_and_ambiguous_intrabar_path",
+      "limitations": [
+        "This is a deterministic adverse-path rule, not a calibrated probability of the intrabar path."
+      ]
+    },
+    {
+      "applies_when": "A passive receipt is inferred from supplied post-eligibility trade-through prints.",
+      "classification": "WHOLLY_SYNTHETIC",
+      "evidence_sources": [
+        "src/financial_brain/forward_edge/execution_scenario.py",
+        "src/financial_brain/forward_edge/passive_queue.py"
+      ],
+      "id": "passive_queue_and_trade_through",
+      "limitations": [
+        "Queue position is unknown; trade-through simulation can be an optimistic upper bound and is not a brokerage execution."
+      ]
+    },
+    {
+      "applies_when": "Caller-supplied latency or adverse-slippage parameters drive the paper fill scenario.",
+      "classification": "WHOLLY_SYNTHETIC",
+      "evidence_sources": [
+        "src/financial_brain/forward_edge/session_runner.py",
+        "src/financial_brain/forward_edge/simulator_invariants.py"
+      ],
+      "id": "latency_and_adverse_slippage_parameters",
+      "limitations": [
+        "Zero latency is tagged UNMODELED_ZERO_LATENCY; values are not calibrated to a verified broker-arrival sample."
+      ]
+    },
+    {
+      "applies_when": "A dated configured cost schedule is applied to simulated turnover.",
+      "classification": "WHOLLY_SYNTHETIC",
+      "evidence_sources": [
+        "src/financial_brain/forward_edge/cost_schedule.py",
+        "src/financial_brain/forward_edge/session_runner.py"
+      ],
+      "id": "configured_tariff_costs",
+      "limitations": [
+        "Arithmetic is itemized and versioned; tariff authenticity, account-specific charges, taxes and actual exchange invoices require independent source verification."
+      ]
+    },
+    {
+      "applies_when": "A replay uses bar-only data instead of quote/depth events.",
+      "classification": "CONSERVATIVE",
+      "evidence_sources": [
+        "src/financial_brain/forward_edge/execution.py"
+      ],
+      "id": "historical_bar_execution_proxy",
+      "limitations": [
+        "BAR_PROXY_SIM is not quote-level execution evidence and must remain separately reported."
+      ]
+    },
+    {
+      "applies_when": "The ForwardSessionRunner creates a paper receipt from the local deterministic simulator.",
+      "classification": "WHOLLY_SYNTHETIC",
+      "evidence_sources": [
+        "src/financial_brain/forward_edge/session_runner.py",
+        "src/financial_brain/forward_edge/simulator_invariants.py"
+      ],
+      "id": "paper_order_fill_and_brokerage_outcome",
+      "limitations": [
+        "No broker order is submitted; every receipt states brokerage_execution_observed=false."
+      ]
+    }
+  ],
+  "evidence_source_sha256": {
+    "src/financial_brain/forward_edge/cost_schedule.py": "71d515a4f171d4809107f2d78c8157b2ab5d31ae216cb922fd3d80dc987f3d7c",
+    "src/financial_brain/forward_edge/execution.py": "9e9a6fc0e6395ba4c26e98530d429d44bfcbfbcf045351ae37ac4755c6aca1e7",
+    "src/financial_brain/forward_edge/execution_scenario.py": "876d60d0163773fa0310c821603640667e72c0371ebe6349056795c4757466e6",
+    "src/financial_brain/forward_edge/market_events.py": "24f83e3399b7c11bc5e70b88ebf3f99e8febd3f236e15a561bbc69f38fa7cb7d",
+    "src/financial_brain/forward_edge/passive_queue.py": "6253762f5f5f069473294fd63fc20ec262f3c30ea8bc52b99054502bb57fdd46",
+    "src/financial_brain/forward_edge/session_runner.py": "e4ca1636dfb64f89b91557143c6edd32518f796def293ca579702ab457e72ea1",
+    "src/financial_brain/forward_edge/simulator_invariants.py": "8de0754ea8fb455c5975e92707a55401df0bbf415d216822b96505196c1d06ef",
+    "src/financial_brain/strategies/four_node/backtest.py": "cbcf2051e80ef122aa59714d6cb10f301988c520e7a269dc8bde0607f72a1949"
+  },
+  "global_limits": [
+    "OBSERVED describes cited input evidence and does not imply complete or independently authenticated exchange data.",
+    "No class of simulated paper fill is brokerage-executed evidence.",
+    "Cost schedules, latency, slippage and fill probabilities remain uncalibrated unless a future record supplies held-out empirical support and source hashes."
+  ],
+  "manifest_sha256": "da2c8df919c6d295801c59bf4677a7d85248648014bec6d4c0791b2a2611453b",
+  "schema": "fb.simulator-fidelity-manifest.v1",
+  "scope": "Financial Brain ForwardSessionRunner paper/replay execution assumptions"
+}

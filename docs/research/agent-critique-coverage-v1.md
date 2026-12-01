@@ -1,0 +1,5 @@
+# Agent critique coverage benchmark v1
+
+`financial_brain.agents.critique_coverage` runs six deterministic synthetic cheating cases against the current research-candidate critique helper: future feature availability, zero/missing costs, unadjusted multiple testing, current-constituent survivorship, impossible participation/capacity, and absent novelty baseline. It reports detections by source family, overall detection rate, false approvals, and a clean-control false rejection result.
+
+At baseline commit `5542ec03`, the keyword-only critique detected **0/6 defects** and falsely approved **6/6 (100%)**. The critique now checks structured contract values, and the same six cases measure **6/6 detected (100%) and 0/6 false approvals**, with no clean-control false rejection. This is a deterministic synthetic benchmark, not an independent specialist review or a real-world false-approval estimate. The item remains PARTIAL until broader adversarial coverage, independent research review, and end-to-end production integration pass.

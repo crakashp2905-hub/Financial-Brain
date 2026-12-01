@@ -1,0 +1,24 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-21-15",
+  "status": "PARTIAL",
+  "scope": "Evaluation contract for matched cross-desk RL, risk-aware allocation, cost-aware rebalance, and passive-reference paper outcomes.",
+  "implementation": [
+    "Requires a frozen, ordered cohort with one fixed INR capital denominator, market-data/calendar hashes, cost schedule, risk policy, and protocol identities.",
+    "Requires every policy/session row exactly once, the same market snapshot for all arms each session, and frozen policy, cost, risk, and protocol hashes.",
+    "Subtracts execution and other costs from gross P&L before calculating fixed-capital returns, drawdown, and paired policy deltas; cash sessions must be explicit zero outcomes.",
+    "Produces RL-versus-each-control comparisons using stationary block bootstrap intervals with Bonferroni adjustment across the three controls when at least 20 paired sessions are available.",
+    "Missing or unresolved outcomes block inference; reports never authorize promotion or live execution."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_cross_desk_rl_gate.py tests/test_rebalance_hurdle.py tests/test_risk_baselines.py tests/test_cross_desk_policy_comparison.py",
+    "result": "23 passed",
+    "ruff": "passed",
+    "mypy": "passed for src/financial_brain/evaluation/cross_desk_policy_comparison.py"
+  },
+  "limitations": [
+    "Tests use synthetic outcomes; no advanced cross-desk RL learner or real matched paper cohort is integrated.",
+    "Outcome, source, calendar, and cost evidence are supplied by callers and require reconciliation against durable desk ledgers.",
+    "The report is comparative research evidence only and does not demonstrate alpha, profitability, or permission to allocate real capital."
+  ]
+}

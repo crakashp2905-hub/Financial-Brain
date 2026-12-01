@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-17",
+  "assessment": "PARTIAL",
+  "feature_commit": "058a4786cc772d5256fdcd0d2eccc419c558bd84",
+  "delivered": [
+    "Added immutable predeclared holdout plans binding dataset/period manifests, expiry, maximum candidate views, per-view samples, and total sample budget.",
+    "Candidate access is recorded only after HMAC-SHA256 keyed sealing with an external key; duplicate candidate-period access, expired budgets, excessive samples, and exhausted candidate/sample budgets fail closed.",
+    "Exposure reports preserve which candidate source hashes viewed which holdout dataset/period, the observation count, view ordinal, and remaining budget."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_holdout_budget.py",
+    "result": "3 passed in 3.29s",
+    "ruff": "python -m ruff check src/financial_brain/research/holdout_budget.py tests/test_holdout_budget.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/holdout_budget.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests cover predeclared seals and candidate-period views, duplicate access, view/sample exhaustion, missing predeclaration, key length, and budget consistency."
+  },
+  "file_sha256": {
+    "src/financial_brain/research/holdout_budget.py": "8e6166f395ae8407e807913d19aa8b479bfb4f16554508a500c580a4e6b67f8e",
+    "tests/test_holdout_budget.py": "734089d0f31c5492d5e15b7af158fbea45878073f708810506969075761889a0",
+    "docs/research/holdout-budget-v1.md": "f70e5ed18740d08ce299b00a7d760f51ae6bc797b03f8d283a6afc0007eca799"
+  },
+  "remaining": [
+    "ProtectedBacktestLedger and the holdout data service are not yet required to use this ledger, so callers can still read data outside the guarded interface.",
+    "Historical holdout exposures have not been reconstructed; local HMAC chaining provides no independent timestamp custody."
+  ]
+}

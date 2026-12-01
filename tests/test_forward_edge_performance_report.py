@@ -10,10 +10,12 @@ import urllib.request
 import pytest
 
 from financial_brain.forward_edge.performance_report import (
+    LongHorizonRiskSession,
     PerformanceReportError,
     PerformanceSession,
     PerformanceTrade,
     build_performance_report,
+    build_long_horizon_risk_report,
 )
 
 
@@ -139,3 +141,61 @@ def test_missing_or_invalid_performance_data_fails_closed():
             sessions=(_sessions()[0], _sessions()[1],
                       PerformanceSession(date(2026, 11, 2), float("nan"), 0, 1, 0, 0, 0)),
             trades=(PerformanceTrade(1, 10),))
+
+
+def test_long_horizon_report_publishes_drawdown_underwater_cvar_cash_drag_and_ruin():
+    rows = tuple(
+        LongHorizonRiskSession(
+            date(2025, 1, 1) + timedelta(days=index),
+            net_return=(-0.025 if index in (100, 101) else 0.001),
+            opening_equity=100_000,
+            cash_weight=0.25,
+            benchmark_return=0.002,
+            cash_return=0.0001,
+        )
+        for index in range(260)
+    )
+    kwargs = dict(sessions=rows, bootstrap_paths=300, seed=42, ruin_threshold_fraction=0.98,
+                  ruin_horizon_sessions=100, block_size=5)
+
+    report = build_long_horizon_risk_report(**kwargs)
+    replay = build_long_horizon_risk_report(**kwargs)
+
+    assert report == replay
+    assert report["evidence_status"] == "SUFFICIENT"
+    assert report["rolling_max_drawdown"] > 0
+    assert report["rolling_max_drawdown_windows"] == 11
+    assert report["observed_max_drawdown"] > 0
+    assert report["time_underwater_sessions"] > 0
+    assert report["longest_time_underwater_sessions"] > 0
+    assert report["historical_cvar_95_loss_fraction"] > 0
+    assert report["cash_drag_inr"] == pytest.approx(260 * 100_000 * 0.25 * (0.002 - 0.0001))
+    assert report["ruin_probability"] > 0
+    low, high = report["ruin_probability_wilson_95"]
+    assert 0 <= low <= report["ruin_probability"] <= high <= 1
+    assert len(report["report_sha256"]) == 64
+
+
+def test_long_horizon_report_marks_short_history_and_missing_rolling_window():
+    rows = tuple(
+        LongHorizonRiskSession(date(2026, 1, 1) + timedelta(days=index), 0.001, 10_000,
+                               0.5, 0.002, 0.0001)
+        for index in range(20)
+    )
+    report = build_long_horizon_risk_report(sessions=rows, bootstrap_paths=20)
+
+    assert report["evidence_status"] == "INSUFFICIENT"
+    assert report["rolling_max_drawdown"] is None
+    assert report["rolling_max_drawdown_windows"] == 0
+    assert report["ruin_probability"] is None
+    assert report["ruin_probability_wilson_95"] is None
+    assert report["historical_cvar_95_loss_fraction"] == 0
+
+
+def test_long_horizon_report_rejects_invalid_cash_weight_and_duplicate_dates():
+    row = LongHorizonRiskSession(date(2026, 1, 1), 0.0, 10_000, 1.1, 0.0, 0.0)
+    with pytest.raises(PerformanceReportError, match="out of bounds"):
+        build_long_horizon_risk_report(sessions=(row,))
+    valid = LongHorizonRiskSession(date(2026, 1, 1), 0.0, 10_000, 0.0, 0.0, 0.0)
+    with pytest.raises(PerformanceReportError, match="unique and chronological"):
+        build_long_horizon_risk_report(sessions=(valid, valid))

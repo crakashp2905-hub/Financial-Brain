@@ -4,7 +4,7 @@
       "divergences_and_explanations": [],
       "expected_contract_outcome": "LOSS",
       "fixture": "adverse_fill",
-      "input_contract_sha256": "1685a6f56fc9641b3aa61f0a47ca92a9512e8a0ec7de4a8e3369ed2400f7362f",
+      "input_contract_sha256": "ba8627892ae12a0dc6193ceea96a472c7bdcdee0d430fc1ba7ec180aab525b50",
       "integrated_paper_journal": {
         "cash_reconciled": true,
         "economic_outcome": "LOSS",
@@ -15,14 +15,14 @@
         "physical_orders": false,
         "realized_net_pnl_inr": "-34.001499999999999",
         "receipt_count": 2,
-        "records_sha256": "bb07c6ca8738439be6101fe0b1678aacbc177605d0b9ba4710382a459ba571ce",
+        "records_sha256": "022b31f9d4d73132d9e300a5b5de84a7f94bd1bf93fb45deec2802338a68e112",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
         "matches_frozen_golden": true,
         "outcome": "LOSS",
         "reason": "FILLED_FILLED",
-        "signature": "3e306dadb1995ef9bdfede7cc0b7d0a6ce9282148b2453d402abf22aea45810a"
+        "signature": "bbc9974f051142c7170960896d82e778ebb91c17103c972ab7df1addfbf49412"
       },
       "rejection_comparison": {
         "integrated_execution_rejection_codes": [],
@@ -36,7 +36,7 @@
       "divergences_and_explanations": [],
       "expected_contract_outcome": "LATE_QUOTE",
       "fixture": "late_quote",
-      "input_contract_sha256": "70d7c339736621ab4be149a248baaa920e003691ac221d94c5bf2c4b01967281",
+      "input_contract_sha256": "a19e8527bd671599d77a6d58f671640a9f787dccd20896c99bd6eca0e17e8eea",
       "integrated_paper_journal": {
         "cash_reconciled": true,
         "economic_outcome": "LATE_QUOTE",
@@ -47,14 +47,14 @@
         "physical_orders": false,
         "realized_net_pnl_inr": null,
         "receipt_count": 1,
-        "records_sha256": "bb8c6c5c5b81f1a7c7f5304328a6faf92241880a71770a62e3f357f77f538c45",
+        "records_sha256": "06a1914232090b14368e03c861e61871c1e1f311d1d459810115b2ac5fcd2952",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
         "matches_frozen_golden": true,
         "outcome": "LATE_QUOTE",
         "reason": "FIRST_QUOTE_AFTER_MAX_WAIT",
-        "signature": "e0eb4f3e1b5fb126854d6573d85eab04ce26d73e7a463994fbba321a8589ed29"
+        "signature": "6d58dab198b376f8dcd6258225e2fb2bca33fb5b92349baddf53496f5be565b8"
       },
       "rejection_comparison": {
         "integrated_execution_rejection_codes": [
@@ -72,7 +72,7 @@
       "divergences_and_explanations": [],
       "expected_contract_outcome": "LOSS",
       "fixture": "loss",
-      "input_contract_sha256": "dfc2c64b636337dccf8b0a27311f7c06ca3c1ff36ac2708147b56543ad04e7fe",
+      "input_contract_sha256": "01b33e2367da17b9e7199f5a292f98f3cae34979b0469ecd6ab60a56a973de4e",
       "integrated_paper_journal": {
         "cash_reconciled": true,
         "economic_outcome": "LOSS",
@@ -83,14 +83,14 @@
         "physical_orders": false,
         "realized_net_pnl_inr": "-209.4401499999999995",
         "receipt_count": 2,
-        "records_sha256": "30bac4cde3b598c62b56bc406d5edfb956f31a95fcb9345f87dd8f37466911e2",
+        "records_sha256": "52d361a681e8280ab49e95aa9364477422145fee138d6f5414b6b6ee73f35656",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
         "matches_frozen_golden": true,
         "outcome": "LOSS",
         "reason": "FILLED_FILLED",
-        "signature": "a2c0fccd189e19903e374e97ff1dfd47002972b4e766e7e67af7291f645b693d"
+        "signature": "a7ceb765850180f718031e155a9f8e17fab8c58071fe9210e0db56946cb1b3b0"
       },
       "rejection_comparison": {
         "integrated_execution_rejection_codes": [],
@@ -106,7 +106,7 @@
       ],
       "expected_contract_outcome": "MISSED_FILL",
       "fixture": "missed_fill",
-      "input_contract_sha256": "12621fe7b020c03861d353145bbbbebb85a5f378be82f78672e5675b8919a436",
+      "input_contract_sha256": "35b75798b7bd5128806a8ac639acdd3ec9b1d0af21264d25091181b030639ba0",
       "integrated_paper_journal": {
         "cash_reconciled": true,
         "economic_outcome": "MISSED_FILL",
@@ -117,14 +117,14 @@
         "physical_orders": false,
         "realized_net_pnl_inr": null,
         "receipt_count": 1,
-        "records_sha256": "8ddd64a2136694ed626cbf25a5dcd7bbbfbde8e0afd3a08d4355790b465fc0f9",
+        "records_sha256": "62321f39276f0ecf5ace871f57839bf34aa104a7c1f1da7bd01ab8acd365f98d",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
         "matches_frozen_golden": true,
         "outcome": "MISSED_FILL",
         "reason": "NO_TRADE_THROUGH_LIMIT",
-        "signature": "db081d803371c5db4a7663fab188d5c69ce292b5d6f499b26bbc30bb36cce4de"
+        "signature": "767e6d3958ff9dd706775e82805e876ac139e3f6f7e12038549ecd4caf111d08"
       },
       "rejection_comparison": {
         "integrated_execution_rejection_codes": [
@@ -143,7 +143,7 @@
       ],
       "expected_contract_outcome": "NO_TRADE",
       "fixture": "no_trade",
-      "input_contract_sha256": "68c92e4d4a53e4196865a855d87a5e8de13e0ed4f06e1da3f86dfeb21a5e3f96",
+      "input_contract_sha256": "bf8a6b3c87f10b6d52f43e77c215c554cc8e6f6dd2f67c669bcbd6c7f29cd63a",
       "integrated_paper_journal": {
         "cash_reconciled": true,
         "economic_outcome": "NO_TRADE",
@@ -154,14 +154,14 @@
         "physical_orders": false,
         "realized_net_pnl_inr": null,
         "receipt_count": 0,
-        "records_sha256": "d0e75e62e6b214504c028dd7d2dbe1afaabe56976bd8e130b8c2e39fee28d31e",
+        "records_sha256": "3974933f5bcc68dd9e42fdef83f3893a7ca1da14720f1413b70ad63e79caeac6",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
         "matches_frozen_golden": true,
         "outcome": "NO_TRADE",
         "reason": "STALE_QUOTE",
-        "signature": "df26a29031b6e4f7883af60e4cb247d87833f38a0dcdb2ade3972d561ace96d6"
+        "signature": "10ce891d68e51ec2a15e0feee602eba93346d85c8dc0995bdae1f00bb7c44f3c"
       },
       "rejection_comparison": {
         "integrated_execution_rejection_codes": [
@@ -179,7 +179,7 @@
       "divergences_and_explanations": [],
       "expected_contract_outcome": "REJECTED",
       "fixture": "rejection",
-      "input_contract_sha256": "063edcaa75cbe5b30e438505477ef4463886994c4be8e1c6b6273ce839482cf2",
+      "input_contract_sha256": "acfc6c9bc68ddbcf98eb326a1e2ab3928726cfa3d2210fb909a1458cdde4c630",
       "integrated_paper_journal": {
         "cash_reconciled": true,
         "economic_outcome": "REJECTED",
@@ -190,14 +190,14 @@
         "physical_orders": false,
         "realized_net_pnl_inr": null,
         "receipt_count": 1,
-        "records_sha256": "2798a6eeb0a6282977fdad54ac64509c19b6d82b59b29032100d10da4ab29fb1",
+        "records_sha256": "7fad423a2a9e3eb9b2ce7e5e63a47fa5379fd50d8f009dacba9fa7a6451ad63b",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
         "matches_frozen_golden": true,
         "outcome": "REJECTED",
         "reason": "PRICE_BAND",
-        "signature": "abf1bbe66dd7c408c59a6bb05732bdf809accdb06afb0b1fae7832f92d18fb85"
+        "signature": "f44deaddcfe48f3ee4c8e1d7425223a367051deb28acf0b546ac9aa1ed32404e"
       },
       "rejection_comparison": {
         "integrated_execution_rejection_codes": [
@@ -217,7 +217,7 @@
       ],
       "expected_contract_outcome": "UNKNOWN_ORDER",
       "fixture": "unknown_order",
-      "input_contract_sha256": "aee6ac49a7ab20d1bbf7287e6a4dc7713e516cf223936efa6743ee26c0313825",
+      "input_contract_sha256": "e8ca28f2afca55eb1f545da44f32b07b8f6c2f9c72744a9b218706d2e6e25793",
       "integrated_paper_journal": {
         "cash_reconciled": true,
         "economic_outcome": "UNKNOWN_ORDER",
@@ -228,14 +228,14 @@
         "physical_orders": false,
         "realized_net_pnl_inr": null,
         "receipt_count": 0,
-        "records_sha256": "e2748f1b5f36178db82f259952272a8574ae262c444cd3b3cbf599100d2b1666",
+        "records_sha256": "9a8f66348891e48a0025cc75fe4550a1af360d559b0485720852dca9e1feb772",
         "report_status": "INCOMPLETE"
       },
       "legacy_pipeline": {
         "matches_frozen_golden": true,
         "outcome": "UNKNOWN_ORDER",
         "reason": "ACK_LOST_NO_RESEND",
-        "signature": "c9823b6a1f62181a3594f8174ac1522707e9deba0527b316dc925da348694b2e"
+        "signature": "cd0d57981d31b09dfd7a3e9d428a08239dd5fb37a19fdf24523822eaa94d2bd3"
       },
       "rejection_comparison": {
         "integrated_execution_rejection_codes": [],
@@ -249,7 +249,7 @@
       "divergences_and_explanations": [],
       "expected_contract_outcome": "WIN",
       "fixture": "win",
-      "input_contract_sha256": "91bd7e490480245f421adebe0b8a8ff01830b12352f71cae968dfe0ed3015a33",
+      "input_contract_sha256": "2c9f6f2e8a0eba06340dbd5cca93a8885a4a1b9cbe16888cdda254ecc135383b",
       "integrated_paper_journal": {
         "cash_reconciled": true,
         "economic_outcome": "WIN",
@@ -260,14 +260,14 @@
         "physical_orders": false,
         "realized_net_pnl_inr": "190.43985",
         "receipt_count": 2,
-        "records_sha256": "7da6a7fdb76a1f5bcc61a7e6e388946d16ed840b852f3e0d83d6ff250a955be9",
+        "records_sha256": "848bf53ad95b754449dee6b75689b577baffaa429a7f06189396b86b9802ca9b",
         "report_status": "CLOSED"
       },
       "legacy_pipeline": {
         "matches_frozen_golden": true,
         "outcome": "WIN",
         "reason": "FILLED_FILLED",
-        "signature": "d3587cf3efa4299b96204d7c1e2669551a29ac82ebaa79b366f111d806283fae"
+        "signature": "fa39fca653754eb25282d17d05d3da5f09e70d425ef1541f33a08043248922fa"
       },
       "rejection_comparison": {
         "integrated_execution_rejection_codes": [],
@@ -293,7 +293,7 @@
     "all_rejection_codes_match": false,
     "all_same_ordered_input_replays_match": true,
     "fixtures": 8,
-    "golden_signatures_sha256": "61408f2c20fe5454d929b72eaed19874edd3655de8486132ce8660aa5ab1af6a",
+    "golden_signatures_sha256": "c49c2b543ce9fc5e99718322f6fc71e4bc906978d682c213ea3cf4671e0f5675",
     "no_trade_fixture_has_zero_intents": true
   }
 }

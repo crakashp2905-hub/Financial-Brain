@@ -1,0 +1,32 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-11",
+  "title": "Option lifecycle evidence joined to learner-facing position P&L",
+  "status": "PARTIAL",
+  "implemented": [
+    "DerivativesSubledger snapshots now expose verified leg-to-contract IDs, requested quantities and sides alongside its append-only event-chain digest.",
+    "New learner adapter reconciles each canonical option position quantity to exact subledger fills and rejects unhedged, undefined-risk, stale-mark, missing-bridge and conflicting lifecycle states.",
+    "Open debit verticals require fresh marks for all balanced legs and reconciled per-contract theta/IV attribution bridges; model residual remains separately disclosed.",
+    "Expiry state requires settlement evidence for every expected contract and zero canonical option quantity; premium flows and gross canonical position P&L are reported distinctly.",
+    "Output explicitly says broker settlement was not observed and gross P&L excludes posted charges, which remain attached exactly once through cost attribution."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner and the learner transition store do not yet invoke this adapter automatically at every option mark/fill/expiry transition.",
+    "Option mark provenance is inherited from canonical ledger marks; this adapter does not independently verify quote source, executable exit side or market-data availability clock.",
+    "Canonical itemized fees/costs and portfolio external cash flows are not yet joined atomically into the option learning outcome.",
+    "Physical assignment, early exercise, corporate actions and broker-confirmed expiry outcomes require separate authoritative settlement evidence; local paper settlement is not exchange confirmation."
+  ],
+  "test": {
+    "command": "python -m pytest -q --basetemp .pytest-options-lifecycle tests/test_learning_options_lifecycle.py tests/test_derivatives_subledger.py tests/test_derivatives_portfolio_adapter.py tests/test_forward_edge_options_attribution.py",
+    "result": "21 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/paper/derivatives_subledger.py": "dac740c3afba3bcc3cd9ff674f73382d6e6439a8a1877872c0d725da400f3655",
+    "src/financial_brain/learning/options_lifecycle.py": "b91ea4ef5561a8be8e0ddccfa62cbb096a89dfc8691c9692ba95c7d3e65cf79a",
+    "tests/test_learning_options_lifecycle.py": "4e5301c1b8f10e949119e8b9c11852d02888ca553ff24b48cabc301e869095df"
+  }
+}

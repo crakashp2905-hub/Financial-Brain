@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-10-15",
+  "assessment": "PARTIAL",
+  "feature_commit": "46998da37724baa058d79ba5c943e2d7e890dffe",
+  "delivered": [
+    "Added immutable versioned baseline registration with policy, artifact, configuration, simulator, and cost schedule hashes.",
+    "Added append-only SQLite hash-chain registration and reviewer-approved champion pin/replacement; replacements must cite the exact prior champion and preserve history.",
+    "Champion API has no training-metric inputs, so RL training metrics cannot automatically alter baseline status."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_baseline_registry.py",
+    "result": "3 passed in 4.03s",
+    "ruff": "python -m ruff check src/financial_brain/learning/baseline_registry.py tests/test_baseline_registry.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/baseline_registry.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests cover immutable registration, idempotent writes, approval-bound champion pinning, exact-prior replacement, unregistered baseline denial, append-only triggers, and ledger integrity."
+  },
+  "file_sha256": {
+    "src/financial_brain/learning/baseline_registry.py": "cf5750fb6d4833f0b3ad435e52803b3d069c66ac651be70460d952f24d151cd5",
+    "tests/test_baseline_registry.py": "cbcbc9c63e3a36aa611754e25cd7f50fdfdf35644113f51d72a856dd38ab761c",
+    "docs/research/immutable-baseline-registry-v1.md": "4dc33d8c8a076ca21b4de346a69c9dcf763d751b454500f9835e91dd6064b872"
+  },
+  "remaining": [
+    "Wire the registry into baseline training/evaluation reports and existing champion workflows; add external anchoring, access controls, and operational backup/restore evidence."
+  ]
+}

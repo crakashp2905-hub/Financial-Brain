@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Mapping
 
 import pytest
@@ -8,6 +9,8 @@ import pytest
 from financial_brain.learning.options_bandit import (
     NO_TRADE, ContextualOptionBandit, OptionBanditArm, OptionBanditConfig, OptionBanditError,
 )
+from financial_brain.learning.delayed_feedback import DelayedFeedbackQueue
+from financial_brain.learning.delayed_feedback import UnknownOutcomeReason
 from financial_brain.learning.trajectory import TransitionEvidence
 
 
@@ -148,7 +151,7 @@ def test_extreme_baseline_reward_is_rejected_before_model_mutation() -> None:
     assert 1 not in bandit._models
 
 
-def test_logged_policy_evaluation_refuses_actions_without_behavior_support() -> None:
+def test_logged_policy_evaluation_refuses_unattested_behavior_propensity_logs() -> None:
     bandit = ContextualOptionBandit(config())
     candidate = arm()
     for key in ("one", "two"):
@@ -160,7 +163,7 @@ def test_logged_policy_evaluation_refuses_actions_without_behavior_support() -> 
                               for key in ("one", "two")},
     )
     assert report["status"] == "NO_VALID_OPE"
-    assert report["reason"] == "TARGET_ACTION_OUTSIDE_BEHAVIOR_SUPPORT"
+    assert report["reason"] == "BEHAVIOR_PROPENSITY_RECEIPT_MISSING"
     assert report["promotion_authorized"] is False
 
 
@@ -177,3 +180,93 @@ def test_candidate_receipt_binds_feature_and_quote_snapshot() -> None:
     assert first.candidate_snapshot_sha256[candidate.action_id] != \
         second.candidate_snapshot_sha256[changed.action_id]
     assert first.receipt_sha256 != second.receipt_sha256
+
+
+def test_option_bandit_persists_decisions_and_mature_rewards_in_delayed_queue(tmp_path: Path) -> None:
+    queue = DelayedFeedbackQueue(tmp_path / "option-feedback.sqlite")
+    bandit = ContextualOptionBandit(config(), feedback_queue=queue)
+    candidate = arm()
+    seed(bandit, decision_id="baseline-one", candidate=candidate)
+    seed(bandit, decision_id="baseline-two", candidate=candidate)
+    assert queue.pending_count() == 0
+    baseline_score = queue.score(candidate.action_id)
+    assert baseline_score is not None and baseline_score.settled_count == 2
+
+    decision_time = NOW + timedelta(days=2)
+    fresh_candidate = arm(observed=decision_time, available=decision_time)
+    decision = bandit.decide(
+        decision_id="durable-selection", horizon_sessions=1,
+        decision_at=decision_time, candidates=(fresh_candidate,),
+    )
+    assert decision.action == candidate.action_id
+    assert queue.pending_count() == 1
+    assert queue.score(candidate.action_id).settled_count == 2
+
+    bandit.observe_outcome(
+        decision_id=decision.decision_id, action=decision.action,
+        net_reward_bps=25.0, matured_at=decision_time + timedelta(days=1),
+        elapsed_sessions=1, evidence=TransitionEvidence.PROSPECTIVELY_OBSERVED_SESSION,
+        quote_backed=True, source_event_sha256=OUTCOME_SHA,
+    )
+    score = queue.score(candidate.action_id)
+    assert score is not None and score.settled_count == 3
+    assert score.cumulative_reward_bps == 225
+    assert queue.pending_count() == 0
+    assert queue.verify() is True
+    queue.close()
+
+
+def test_durable_maturity_gate_rejects_early_option_outcome_before_model_mutation(
+    tmp_path: Path,
+) -> None:
+    queue = DelayedFeedbackQueue(tmp_path / "early-feedback.sqlite")
+    bandit = ContextualOptionBandit(config(), feedback_queue=queue)
+    candidate = arm()
+    seed(bandit, decision_id="baseline-one", candidate=candidate)
+    seed(bandit, decision_id="baseline-two", candidate=candidate)
+    decision_time = NOW + timedelta(days=2)
+    decision = bandit.decide(
+        decision_id="early-selection", horizon_sessions=1, decision_at=decision_time,
+        candidates=(arm(observed=decision_time, available=decision_time),),
+    )
+    before = queue.score(candidate.action_id)
+    assert before is not None and before.settled_count == 2
+    with pytest.raises(OptionBanditError, match="durable maturity gate"):
+        bandit.observe_outcome(
+            decision_id=decision.decision_id, action=decision.action, net_reward_bps=25.0,
+            matured_at=decision_time + timedelta(milliseconds=500), elapsed_sessions=1,
+            evidence=TransitionEvidence.PROSPECTIVELY_OBSERVED_SESSION, quote_backed=True,
+            source_event_sha256=OUTCOME_SHA,
+        )
+    after = queue.score(candidate.action_id)
+    assert after == before
+    assert decision.decision_id not in bandit._observed
+    assert queue.pending_count() == 1
+    queue.close()
+
+
+def test_option_bandit_marks_missing_feedback_unknown_without_training(tmp_path: Path) -> None:
+    queue = DelayedFeedbackQueue(tmp_path / "unknown-feedback.sqlite")
+    bandit = ContextualOptionBandit(config(), feedback_queue=queue)
+    candidate = arm()
+    seed(bandit, decision_id="baseline-one", candidate=candidate)
+    seed(bandit, decision_id="baseline-two", candidate=candidate)
+    decision_time = NOW + timedelta(days=2)
+    decision = bandit.decide(
+        decision_id="censored-selection", horizon_sessions=1, decision_at=decision_time,
+        candidates=(arm(observed=decision_time, available=decision_time),),
+    )
+    before = bandit.summary()["horizons"]["1"]["model_sha256"]
+    bandit.observe_unknown(
+        decision_id=decision.decision_id, action=decision.action,
+        reason=UnknownOutcomeReason.CENSORED, observed_at=decision_time + timedelta(days=1),
+        source_event_sha256=OUTCOME_SHA,
+    )
+    after = bandit.summary()["horizons"]["1"]["model_sha256"]
+    assert before == after
+    assert bandit.summary()["unknown_option_outcome_count"] == 1
+    assert queue.pending_count() == 0
+    assert queue.unknown_count() == 1
+    assert queue.score(candidate.action_id).settled_count == 2
+    assert queue.verify() is True
+    queue.close()

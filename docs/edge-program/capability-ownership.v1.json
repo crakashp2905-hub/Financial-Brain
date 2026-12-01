@@ -302,6 +302,64 @@
       "boundary": "Broker order lifecycle and reconciliation. Forward paper simulation and kernel simulated OMS have separate scopes."
     },
     {
+      "id": "offline_broker_order_preflight",
+      "category": "execution",
+      "owner": "src/financial_brain/forward_edge/broker_dry_run.py",
+      "owner_symbol": "BrokerDryRunLedger.verify",
+      "implementations": [
+        "src/financial_brain/forward_edge/approvals.py",
+        "src/financial_brain/forward_edge/portfolio_risk.py",
+        "tests/test_broker_dry_run.py"
+      ],
+      "boundary": "Offline-only idempotent order preflight with frozen instrument eligibility, cumulative exposure limits, expiring source-hashed margin evidence, and externally trusted signed human approval. It creates no broker client, network call or physical order; supplied margin data is not independently authenticated by this module."
+    },
+    {
+      "id": "production_launch_readiness_gate",
+      "category": "deployment",
+      "owner": "src/financial_brain/forward_edge/release.py",
+      "owner_symbol": "evaluate_production_launch",
+      "implementations": [
+        "scripts/profit_readiness.py",
+        "docs/edge-program/launch-gates.v1.json",
+        "tests/test_launch_gates.py",
+        "tests/test_profit_readiness.py"
+      ],
+      "boundary": "Combines source-derived data-rights, compliance, liquidity, cash/position, unresolved-order and forward-evidence states with fail-closed unknown handling. Reports GREEN/AMBER/RED readiness but cannot authorize launch while physical order routing is disabled."
+    },
+    {
+      "id": "paper_session_operational_authorization",
+      "category": "deployment",
+      "owner": "src/financial_brain/forward_edge/operational_authorization.py",
+      "owner_symbol": "authorize_paper_session",
+      "implementations": [
+        "src/financial_brain/forward_edge/approvals.py",
+        "src/financial_brain/forward_edge/session_runner.py",
+        "src/financial_brain/paper/intraday_runner.py",
+        "src/financial_brain/paper/intraday.py",
+        "src/financial_brain/cli.py",
+        "src/financial_brain/paper/options_forward.py",
+        "tests/test_operational_authorization.py",
+        "tests/test_phase5_intraday_runner.py",
+        "tests/test_phase5_intraday_paper.py",
+        "tests/test_paper_options_forward.py",
+        "docs/edge-program/paper-operational-authorization-contract.md"
+      ],
+      "boundary": "Exact-scope signed human approval binds a frozen paper-session plan, hashed capital-source evidence, allocated capital, hard loss limits, session window and hashed emergency runbook, independently of strategy validation scores. ForwardSessionRunner enforces this for LIVE_PAPER start/restart and trade-entry decisions/orders with a process-local latch while allowing monitoring and exits. Legacy paper-intraday live mode requires the same exact-scope plan before ledger creation or quote polling, revalidates at market open, applies approved capital/loss limits, and halts new entries at session end while managing exits. Prospective options_forward intents require per-intent signed plans, persist authorization proof, reserve overlap risk against account/session limits and reject premium debit above the approved per-trade cap. Emits no broker order. Separate derivatives-subledger package/fill APIs remain unbound; source/runbook documents are not independently authenticated, emergency procedures are not fully executed/drilled, and deployed identity lifecycle remains external."
+    },
+    {
+      "id": "paper_champion_staged_rollback",
+      "category": "deployment",
+      "owner": "src/financial_brain/forward_edge/champion_governance.py",
+      "owner_symbol": "ChampionGovernanceStore",
+      "implementations": [
+        "src/financial_brain/forward_edge/approvals.py",
+        "src/financial_brain/execution/oms/engine.py",
+        "tests/test_forward_edge_champion_governance.py",
+        "tests/test_oms.py"
+      ],
+      "boundary": "Hash-chained paper champion transitions pin the separate live-release digest. Rollback enters SAFE_HOLD and can dispatch staged IDs to the durable paper OMS, which trips the account-wide paper kill switch, reconciles by client tag, requests cancellation and requires broker-polled terminal state. The governance layer binds returned order states to journal-event digests but does not independently authenticate a substitute OMS implementation or wire drift/outage/accounting monitors. Physical broker writes remain disabled."
+    },
+    {
       "id": "forward_paper_oms",
       "category": "oms",
       "owner": "src/financial_brain/forward_edge/session_runner.py",
@@ -395,10 +453,11 @@
       "owner_symbol": "render_cockpit",
       "implementations": [
         "src/financial_brain/forward_edge/pnl_dashboard.py",
+        "src/financial_brain/forward_edge/trader_dashboard.py",
         "src/financial_brain/forward_edge/order_blotter.py",
         "src/financial_brain/forward_edge/session_timeline.py"
       ],
-      "boundary": "Forward-edge trader cockpit projections; no broker control surface."
+      "boundary": "Forward-edge trader cockpit projections derive public claim labels from evidence classes, distinguish historical/replay forecasts and local paper simulation from broker profit, verify dashboard snapshot digests, and provide no broker control surface."
     },
     {
       "id": "cli_output",
@@ -675,6 +734,12 @@
   "strategy_catalogue_sha256": "92764e72bad129a784a6b7d761b971c2b0e1e69e98d4c6d8a4c3369ab713beb6",
   "module_inventory": [
     {
+      "capability_id": "module:src/financial_brain/agents/reports.py",
+      "path": "src/financial_brain/agents/reports.py",
+      "module_role": "signal_report_or_trader_renderer",
+      "module_owner": "src/financial_brain/agents/reports.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/agents/research_budget.py",
       "path": "src/financial_brain/agents/research_budget.py",
       "module_role": "canonical_contract_or_signal_output",
@@ -933,6 +998,12 @@
       "module_owner": "src/financial_brain/evaluation/baseline_controls.py"
     },
     {
+      "capability_id": "module:src/financial_brain/evaluation/baseline_scorecard.py",
+      "path": "src/financial_brain/evaluation/baseline_scorecard.py",
+      "module_role": "strategy_research_or_evaluation",
+      "module_owner": "src/financial_brain/evaluation/baseline_scorecard.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/evaluation/basis.py",
       "path": "src/financial_brain/evaluation/basis.py",
       "module_role": "strategy_research_or_evaluation",
@@ -981,6 +1052,18 @@
       "module_owner": "src/financial_brain/evaluation/control.py"
     },
     {
+      "capability_id": "module:src/financial_brain/evaluation/cross_desk_policy_comparison.py",
+      "path": "src/financial_brain/evaluation/cross_desk_policy_comparison.py",
+      "module_role": "strategy_research_or_evaluation",
+      "module_owner": "src/financial_brain/evaluation/cross_desk_policy_comparison.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/evaluation/decision_quality_report.py",
+      "path": "src/financial_brain/evaluation/decision_quality_report.py",
+      "module_role": "strategy_research_or_evaluation",
+      "module_owner": "src/financial_brain/evaluation/decision_quality_report.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/evaluation/deep_library.py",
       "path": "src/financial_brain/evaluation/deep_library.py",
       "module_role": "strategy_research_or_evaluation",
@@ -991,6 +1074,12 @@
       "path": "src/financial_brain/evaluation/delivery_share.py",
       "module_role": "strategy_research_or_evaluation",
       "module_owner": "src/financial_brain/evaluation/delivery_share.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/evaluation/desk_benchmarks.py",
+      "path": "src/financial_brain/evaluation/desk_benchmarks.py",
+      "module_role": "strategy_research_or_evaluation",
+      "module_owner": "src/financial_brain/evaluation/desk_benchmarks.py"
     },
     {
       "capability_id": "module:src/financial_brain/evaluation/earnings_reaction.py",
@@ -1251,6 +1340,12 @@
       "module_owner": "src/financial_brain/evaluation/prospective.py"
     },
     {
+      "capability_id": "module:src/financial_brain/evaluation/regime_calendar_performance.py",
+      "path": "src/financial_brain/evaluation/regime_calendar_performance.py",
+      "module_role": "strategy_research_or_evaluation",
+      "module_owner": "src/financial_brain/evaluation/regime_calendar_performance.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/evaluation/registry.py",
       "path": "src/financial_brain/evaluation/registry.py",
       "module_role": "strategy_research_or_evaluation",
@@ -1491,6 +1586,12 @@
       "module_owner": "src/financial_brain/execution/simulator.py"
     },
     {
+      "capability_id": "module:src/financial_brain/execution/strategy_small_account_sweep.py",
+      "path": "src/financial_brain/execution/strategy_small_account_sweep.py",
+      "module_role": "execution_or_cost_model",
+      "module_owner": "src/financial_brain/execution/strategy_small_account_sweep.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/execution/ticket.py",
       "path": "src/financial_brain/execution/ticket.py",
       "module_role": "execution_or_cost_model",
@@ -1629,6 +1730,12 @@
       "module_owner": "src/financial_brain/forecasting/walkforward.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forecasting/walkforward_calibration.py",
+      "path": "src/financial_brain/forecasting/walkforward_calibration.py",
+      "module_role": "index_forecast_or_evaluation",
+      "module_owner": "src/financial_brain/forecasting/walkforward_calibration.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/abstention.py",
       "path": "src/financial_brain/forward_edge/abstention.py",
       "module_role": "forward_trading_contract_or_support",
@@ -1647,16 +1754,34 @@
       "module_owner": "src/financial_brain/forward_edge/account_period_report.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/adverse_selection.py",
+      "path": "src/financial_brain/forward_edge/adverse_selection.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/adverse_selection.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/alerts.py",
       "path": "src/financial_brain/forward_edge/alerts.py",
       "module_role": "forward_trading_contract_or_support",
       "module_owner": "src/financial_brain/forward_edge/alerts.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/alpha_liquidity.py",
+      "path": "src/financial_brain/forward_edge/alpha_liquidity.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/alpha_liquidity.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/approvals.py",
       "path": "src/financial_brain/forward_edge/approvals.py",
       "module_role": "forward_trading_contract_or_support",
       "module_owner": "src/financial_brain/forward_edge/approvals.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/asset_execution_terms.py",
+      "path": "src/financial_brain/forward_edge/asset_execution_terms.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/asset_execution_terms.py"
     },
     {
       "capability_id": "module:src/financial_brain/forward_edge/audit.py",
@@ -1669,6 +1794,12 @@
       "path": "src/financial_brain/forward_edge/backup_restore.py",
       "module_role": "forward_trading_contract_or_support",
       "module_owner": "src/financial_brain/forward_edge/backup_restore.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/bar_tick_audit.py",
+      "path": "src/financial_brain/forward_edge/bar_tick_audit.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/bar_tick_audit.py"
     },
     {
       "capability_id": "module:src/financial_brain/forward_edge/baseline.py",
@@ -1689,10 +1820,22 @@
       "module_owner": "src/financial_brain/forward_edge/bootstrap.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/broker_dry_run.py",
+      "path": "src/financial_brain/forward_edge/broker_dry_run.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/broker_dry_run.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/capacity.py",
       "path": "src/financial_brain/forward_edge/capacity.py",
       "module_role": "forward_trading_contract_or_support",
       "module_owner": "src/financial_brain/forward_edge/capacity.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/capacity_curve.py",
+      "path": "src/financial_brain/forward_edge/capacity_curve.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/capacity_curve.py"
     },
     {
       "capability_id": "module:src/financial_brain/forward_edge/capital_allocation.py",
@@ -1803,6 +1946,12 @@
       "module_owner": "src/financial_brain/forward_edge/cost_sensitivity.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/cost_suite.py",
+      "path": "src/financial_brain/forward_edge/cost_suite.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/cost_suite.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/custody.py",
       "path": "src/financial_brain/forward_edge/custody.py",
       "module_role": "forward_trading_contract_or_support",
@@ -1833,6 +1982,12 @@
       "module_owner": "src/financial_brain/forward_edge/data_profiles.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/decision_audit.py",
+      "path": "src/financial_brain/forward_edge/decision_audit.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/decision_audit.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/decision_custody.py",
       "path": "src/financial_brain/forward_edge/decision_custody.py",
       "module_role": "forward_trading_contract_or_support",
@@ -1849,6 +2004,18 @@
       "path": "src/financial_brain/forward_edge/decision_outcome.py",
       "module_role": "forward_trading_contract_or_support",
       "module_owner": "src/financial_brain/forward_edge/decision_outcome.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/delayed_rebalance.py",
+      "path": "src/financial_brain/forward_edge/delayed_rebalance.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/delayed_rebalance.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/desk_account_audit.py",
+      "path": "src/financial_brain/forward_edge/desk_account_audit.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/desk_account_audit.py"
     },
     {
       "capability_id": "module:src/financial_brain/forward_edge/disaster_stress.py",
@@ -1879,6 +2046,18 @@
       "path": "src/financial_brain/forward_edge/durable.py",
       "module_role": "canonical_contract_or_signal_output",
       "module_owner": "src/financial_brain/forward_edge/durable.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/economic_degradation.py",
+      "path": "src/financial_brain/forward_edge/economic_degradation.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/economic_degradation.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/economic_evidence_package.py",
+      "path": "src/financial_brain/forward_edge/economic_evidence_package.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/economic_evidence_package.py"
     },
     {
       "capability_id": "module:src/financial_brain/forward_edge/eligibility.py",
@@ -1923,6 +2102,12 @@
       "module_owner": "src/financial_brain/forward_edge/execution.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/execution_distribution.py",
+      "path": "src/financial_brain/forward_edge/execution_distribution.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/execution_distribution.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/execution_scenario.py",
       "path": "src/financial_brain/forward_edge/execution_scenario.py",
       "module_role": "canonical_contract_or_signal_output",
@@ -1947,6 +2132,12 @@
       "module_owner": "src/financial_brain/forward_edge/falsification.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/family_economic_status.py",
+      "path": "src/financial_brain/forward_edge/family_economic_status.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/family_economic_status.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/familywise.py",
       "path": "src/financial_brain/forward_edge/familywise.py",
       "module_role": "forward_trading_contract_or_support",
@@ -1957,6 +2148,12 @@
       "path": "src/financial_brain/forward_edge/feed_health.py",
       "module_role": "forward_trading_contract_or_support",
       "module_owner": "src/financial_brain/forward_edge/feed_health.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/fidelity_manifest.py",
+      "path": "src/financial_brain/forward_edge/fidelity_manifest.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/fidelity_manifest.py"
     },
     {
       "capability_id": "module:src/financial_brain/forward_edge/fixture_adapter.py",
@@ -2031,6 +2228,42 @@
       "module_owner": "src/financial_brain/forward_edge/incident_lifecycle.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/index_forecast_adapter.py",
+      "path": "src/financial_brain/forward_edge/index_forecast_adapter.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/index_forecast_adapter.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/index_option_monitor.py",
+      "path": "src/financial_brain/forward_edge/index_option_monitor.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/index_option_monitor.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/index_portfolio_guard.py",
+      "path": "src/financial_brain/forward_edge/index_portfolio_guard.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/index_portfolio_guard.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/index_signal_lifecycle.py",
+      "path": "src/financial_brain/forward_edge/index_signal_lifecycle.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/index_signal_lifecycle.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/india_cost_schedules.py",
+      "path": "src/financial_brain/forward_edge/india_cost_schedules.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/india_cost_schedules.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/instrument_cost_rules.py",
+      "path": "src/financial_brain/forward_edge/instrument_cost_rules.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/instrument_cost_rules.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/instrument_rules.py",
       "path": "src/financial_brain/forward_edge/instrument_rules.py",
       "module_role": "forward_trading_contract_or_support",
@@ -2097,10 +2330,22 @@
       "module_owner": "src/financial_brain/forward_edge/matched_benchmark.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/matched_execution.py",
+      "path": "src/financial_brain/forward_edge/matched_execution.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/matched_execution.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/modes.py",
       "path": "src/financial_brain/forward_edge/modes.py",
       "module_role": "forward_trading_contract_or_support",
       "module_owner": "src/financial_brain/forward_edge/modes.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/nav_calendar_stress.py",
+      "path": "src/financial_brain/forward_edge/nav_calendar_stress.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/nav_calendar_stress.py"
     },
     {
       "capability_id": "module:src/financial_brain/forward_edge/nifty_delta.py",
@@ -2115,10 +2360,22 @@
       "module_owner": "src/financial_brain/forward_edge/operating_mode.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/operational_authorization.py",
+      "path": "src/financial_brain/forward_edge/operational_authorization.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/operational_authorization.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/operator_decisions.py",
       "path": "src/financial_brain/forward_edge/operator_decisions.py",
       "module_role": "signal_report_or_trader_renderer",
       "module_owner": "src/financial_brain/forward_edge/operator_decisions.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/option_depth_curve.py",
+      "path": "src/financial_brain/forward_edge/option_depth_curve.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/option_depth_curve.py"
     },
     {
       "capability_id": "module:src/financial_brain/forward_edge/option_surface.py",
@@ -2181,6 +2438,12 @@
       "module_owner": "src/financial_brain/forward_edge/outperformance.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/owner_economic_report.py",
+      "path": "src/financial_brain/forward_edge/owner_economic_report.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/owner_economic_report.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/paired_controls.py",
       "path": "src/financial_brain/forward_edge/paired_controls.py",
       "module_role": "forward_trading_contract_or_support",
@@ -2203,6 +2466,12 @@
       "path": "src/financial_brain/forward_edge/paper_book_adapter.py",
       "module_role": "forward_trading_contract_or_support",
       "module_owner": "src/financial_brain/forward_edge/paper_book_adapter.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/paper_recommendation_approval.py",
+      "path": "src/financial_brain/forward_edge/paper_recommendation_approval.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/paper_recommendation_approval.py"
     },
     {
       "capability_id": "module:src/financial_brain/forward_edge/parameter_freeze.py",
@@ -2331,6 +2600,12 @@
       "module_owner": "src/financial_brain/forward_edge/research_tools.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/risk_acceptance.py",
+      "path": "src/financial_brain/forward_edge/risk_acceptance.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/risk_acceptance.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/risk_allocator.py",
       "path": "src/financial_brain/forward_edge/risk_allocator.py",
       "module_role": "forward_trading_contract_or_support",
@@ -2347,6 +2622,12 @@
       "path": "src/financial_brain/forward_edge/risk_throttle.py",
       "module_role": "forward_trading_contract_or_support",
       "module_owner": "src/financial_brain/forward_edge/risk_throttle.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/schedule_comparison.py",
+      "path": "src/financial_brain/forward_edge/schedule_comparison.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/schedule_comparison.py"
     },
     {
       "capability_id": "module:src/financial_brain/forward_edge/session_close.py",
@@ -2401,6 +2682,12 @@
       "path": "src/financial_brain/forward_edge/signal_trace.py",
       "module_role": "signal_report_or_trader_renderer",
       "module_owner": "src/financial_brain/forward_edge/signal_trace.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/simulator_invariants.py",
+      "path": "src/financial_brain/forward_edge/simulator_invariants.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/simulator_invariants.py"
     },
     {
       "capability_id": "module:src/financial_brain/forward_edge/source_enrollment.py",
@@ -2467,6 +2754,12 @@
       "path": "src/financial_brain/forward_edge/trader_dashboard.py",
       "module_role": "signal_report_or_trader_renderer",
       "module_owner": "src/financial_brain/forward_edge/trader_dashboard.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/forward_edge/transaction_cost_attribution.py",
+      "path": "src/financial_brain/forward_edge/transaction_cost_attribution.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/transaction_cost_attribution.py"
     },
     {
       "capability_id": "module:src/financial_brain/forward_edge/trials.py",
@@ -2871,10 +3164,214 @@
       "module_owner": "src/financial_brain/kernel/trade_economics_receipt.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/action_mask.py",
+      "path": "src/financial_brain/learning/action_mask.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/action_mask.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/action_reward.py",
+      "path": "src/financial_brain/learning/action_reward.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/action_reward.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/action_support.py",
+      "path": "src/financial_brain/learning/action_support.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/action_support.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/asset_clocks.py",
+      "path": "src/financial_brain/learning/asset_clocks.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/asset_clocks.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/bandit_arms.py",
+      "path": "src/financial_brain/learning/bandit_arms.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/bandit_arms.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/bandit_context.py",
+      "path": "src/financial_brain/learning/bandit_context.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/bandit_context.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/bandit_policies.py",
+      "path": "src/financial_brain/learning/bandit_policies.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/bandit_policies.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/bandit_portfolio.py",
+      "path": "src/financial_brain/learning/bandit_portfolio.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/bandit_portfolio.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/bandit_shadow.py",
+      "path": "src/financial_brain/learning/bandit_shadow.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/bandit_shadow.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/baseline_predictors.py",
+      "path": "src/financial_brain/learning/baseline_predictors.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/baseline_predictors.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/baseline_registry.py",
+      "path": "src/financial_brain/learning/baseline_registry.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/baseline_registry.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/baselines.py",
+      "path": "src/financial_brain/learning/baselines.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/baselines.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/behavior_cloning.py",
+      "path": "src/financial_brain/learning/behavior_cloning.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/behavior_cloning.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/behavior_logging.py",
+      "path": "src/financial_brain/learning/behavior_logging.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/behavior_logging.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/bellman.py",
       "path": "src/financial_brain/learning/bellman.py",
       "module_role": "offline_learning_or_bandit",
       "module_owner": "src/financial_brain/learning/bellman.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/benchmark_objective.py",
+      "path": "src/financial_brain/learning/benchmark_objective.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/benchmark_objective.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/chronological_replay.py",
+      "path": "src/financial_brain/learning/chronological_replay.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/chronological_replay.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/churn_economics.py",
+      "path": "src/financial_brain/learning/churn_economics.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/churn_economics.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/conservative_improvement.py",
+      "path": "src/financial_brain/learning/conservative_improvement.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/conservative_improvement.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/constrained_mdp.py",
+      "path": "src/financial_brain/learning/constrained_mdp.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/constrained_mdp.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/contextual_selection.py",
+      "path": "src/financial_brain/learning/contextual_selection.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/contextual_selection.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/cost_dominance.py",
+      "path": "src/financial_brain/learning/cost_dominance.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/cost_dominance.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/cross_desk_rl_gate.py",
+      "path": "src/financial_brain/learning/cross_desk_rl_gate.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/cross_desk_rl_gate.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/cumulative_utility.py",
+      "path": "src/financial_brain/learning/cumulative_utility.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/cumulative_utility.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/deep_rl_gate.py",
+      "path": "src/financial_brain/learning/deep_rl_gate.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/deep_rl_gate.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/delayed_feedback.py",
+      "path": "src/financial_brain/learning/delayed_feedback.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/delayed_feedback.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/differential.py",
+      "path": "src/financial_brain/learning/differential.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/differential.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/discrete_trading_env.py",
+      "path": "src/financial_brain/learning/discrete_trading_env.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/discrete_trading_env.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/episode_liquidation.py",
+      "path": "src/financial_brain/learning/episode_liquidation.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/episode_liquidation.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/episode_terminal.py",
+      "path": "src/financial_brain/learning/episode_terminal.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/episode_terminal.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/episodes.py",
+      "path": "src/financial_brain/learning/episodes.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/episodes.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/equity_step_return.py",
+      "path": "src/financial_brain/learning/equity_step_return.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/equity_step_return.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/evaluation_channels.py",
+      "path": "src/financial_brain/learning/evaluation_channels.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/evaluation_channels.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/event_stream.py",
+      "path": "src/financial_brain/learning/event_stream.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/event_stream.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/evidence_decay.py",
+      "path": "src/financial_brain/learning/evidence_decay.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/evidence_decay.py"
     },
     {
       "capability_id": "module:src/financial_brain/learning/execution_bandit.py",
@@ -2889,10 +3386,58 @@
       "module_owner": "src/financial_brain/learning/execution_reward.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/fat_tail_risk_sizing.py",
+      "path": "src/financial_brain/learning/fat_tail_risk_sizing.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/fat_tail_risk_sizing.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/forward_edge_adapter.py",
+      "path": "src/financial_brain/learning/forward_edge_adapter.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/forward_edge_adapter.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/futures_lifecycle.py",
+      "path": "src/financial_brain/learning/futures_lifecycle.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/futures_lifecycle.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/hierarchy.py",
       "path": "src/financial_brain/learning/hierarchy.py",
       "module_role": "offline_learning_or_bandit",
       "module_owner": "src/financial_brain/learning/hierarchy.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/iql.py",
+      "path": "src/financial_brain/learning/iql.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/iql.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/lifecycle.py",
+      "path": "src/financial_brain/learning/lifecycle.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/lifecycle.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/matched_baseline.py",
+      "path": "src/financial_brain/learning/matched_baseline.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/matched_baseline.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/monthly_equity_economics.py",
+      "path": "src/financial_brain/learning/monthly_equity_economics.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/monthly_equity_economics.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/n_step.py",
+      "path": "src/financial_brain/learning/n_step.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/n_step.py"
     },
     {
       "capability_id": "module:src/financial_brain/learning/off_policy.py",
@@ -2901,10 +3446,112 @@
       "module_owner": "src/financial_brain/learning/off_policy.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/offline_algorithm_panel.py",
+      "path": "src/financial_brain/learning/offline_algorithm_panel.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/offline_algorithm_panel.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/offline_policy_comparison.py",
+      "path": "src/financial_brain/learning/offline_policy_comparison.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/offline_policy_comparison.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/offline_rl_components.py",
+      "path": "src/financial_brain/learning/offline_rl_components.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/offline_rl_components.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/offline_rl_controls.py",
+      "path": "src/financial_brain/learning/offline_rl_controls.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/offline_rl_controls.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/offline_rl_gate.py",
+      "path": "src/financial_brain/learning/offline_rl_gate.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/offline_rl_gate.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/offline_rl_search.py",
+      "path": "src/financial_brain/learning/offline_rl_search.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/offline_rl_search.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/offline_rl_seeded_periods.py",
+      "path": "src/financial_brain/learning/offline_rl_seeded_periods.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/offline_rl_seeded_periods.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/offline_rl_sensitivity.py",
+      "path": "src/financial_brain/learning/offline_rl_sensitivity.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/offline_rl_sensitivity.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/offline_rl_slices.py",
+      "path": "src/financial_brain/learning/offline_rl_slices.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/offline_rl_slices.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/offline_rl_toy_controls.py",
+      "path": "src/financial_brain/learning/offline_rl_toy_controls.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/offline_rl_toy_controls.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/options_bandit.py",
       "path": "src/financial_brain/learning/options_bandit.py",
       "module_role": "offline_learning_or_bandit",
       "module_owner": "src/financial_brain/learning/options_bandit.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/options_lifecycle.py",
+      "path": "src/financial_brain/learning/options_lifecycle.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/options_lifecycle.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/order_state.py",
+      "path": "src/financial_brain/learning/order_state.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/order_state.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/outcome_vector.py",
+      "path": "src/financial_brain/learning/outcome_vector.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/outcome_vector.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/policy_collapse.py",
+      "path": "src/financial_brain/learning/policy_collapse.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/policy_collapse.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/policy_compare.py",
+      "path": "src/financial_brain/learning/policy_compare.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/policy_compare.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/policy_freeze.py",
+      "path": "src/financial_brain/learning/policy_freeze.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/policy_freeze.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/policy_improvement.py",
+      "path": "src/financial_brain/learning/policy_improvement.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/policy_improvement.py"
     },
     {
       "capability_id": "module:src/financial_brain/learning/policy_registry.py",
@@ -2913,10 +3560,58 @@
       "module_owner": "src/financial_brain/learning/policy_registry.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/pomdp.py",
+      "path": "src/financial_brain/learning/pomdp.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/pomdp.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/portfolio_policy.py",
+      "path": "src/financial_brain/learning/portfolio_policy.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/portfolio_policy.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/posted_cost_attribution.py",
+      "path": "src/financial_brain/learning/posted_cost_attribution.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/posted_cost_attribution.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/prequential.py",
       "path": "src/financial_brain/learning/prequential.py",
       "module_role": "offline_learning_or_bandit",
       "module_owner": "src/financial_brain/learning/prequential.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/q_inference_guard.py",
+      "path": "src/financial_brain/learning/q_inference_guard.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/q_inference_guard.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/q_uncertainty.py",
+      "path": "src/financial_brain/learning/q_uncertainty.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/q_uncertainty.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/quantile_critic.py",
+      "path": "src/financial_brain/learning/quantile_critic.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/quantile_critic.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/regime_comparison.py",
+      "path": "src/financial_brain/learning/regime_comparison.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/regime_comparison.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/regime_selection.py",
+      "path": "src/financial_brain/learning/regime_selection.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/regime_selection.py"
     },
     {
       "capability_id": "module:src/financial_brain/learning/retraining_decisions.py",
@@ -2925,10 +3620,52 @@
       "module_owner": "src/financial_brain/learning/retraining_decisions.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/reward_misspecification.py",
+      "path": "src/financial_brain/learning/reward_misspecification.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/reward_misspecification.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/risk_baselines.py",
+      "path": "src/financial_brain/learning/risk_baselines.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/risk_baselines.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/risk_distribution.py",
       "path": "src/financial_brain/learning/risk_distribution.py",
       "module_role": "offline_learning_or_bandit",
       "module_owner": "src/financial_brain/learning/risk_distribution.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/risk_limit_freeze.py",
+      "path": "src/financial_brain/learning/risk_limit_freeze.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/risk_limit_freeze.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/risk_model_guard.py",
+      "path": "src/financial_brain/learning/risk_model_guard.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/risk_model_guard.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/risk_penalty.py",
+      "path": "src/financial_brain/learning/risk_penalty.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/risk_penalty.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/risk_policy_comparison.py",
+      "path": "src/financial_brain/learning/risk_policy_comparison.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/risk_policy_comparison.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/selection_attribution.py",
+      "path": "src/financial_brain/learning/selection_attribution.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/selection_attribution.py"
     },
     {
       "capability_id": "module:src/financial_brain/learning/sequential_ope.py",
@@ -2937,16 +3674,88 @@
       "module_owner": "src/financial_brain/learning/sequential_ope.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/session_returns.py",
+      "path": "src/financial_brain/learning/session_returns.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/session_returns.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/shadow_authorization.py",
+      "path": "src/financial_brain/learning/shadow_authorization.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/shadow_authorization.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/simulation_modes.py",
+      "path": "src/financial_brain/learning/simulation_modes.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/simulation_modes.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/simulator_snapshots.py",
+      "path": "src/financial_brain/learning/simulator_snapshots.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/simulator_snapshots.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/stress_comparison.py",
       "path": "src/financial_brain/learning/stress_comparison.py",
       "module_role": "offline_learning_or_bandit",
       "module_owner": "src/financial_brain/learning/stress_comparison.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/stress_scenarios.py",
+      "path": "src/financial_brain/learning/stress_scenarios.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/stress_scenarios.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/target_q.py",
+      "path": "src/financial_brain/learning/target_q.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/target_q.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/temporal_risk_state.py",
+      "path": "src/financial_brain/learning/temporal_risk_state.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/temporal_risk_state.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/training_progress.py",
+      "path": "src/financial_brain/learning/training_progress.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/training_progress.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/trajectory.py",
       "path": "src/financial_brain/learning/trajectory.py",
       "module_role": "offline_learning_or_bandit",
       "module_owner": "src/financial_brain/learning/trajectory.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/trajectory_split.py",
+      "path": "src/financial_brain/learning/trajectory_split.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/trajectory_split.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/trial_archive.py",
+      "path": "src/financial_brain/learning/trial_archive.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/trial_archive.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/uncertainty_sizing.py",
+      "path": "src/financial_brain/learning/uncertainty_sizing.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/uncertainty_sizing.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/learning/valuation_reward.py",
+      "path": "src/financial_brain/learning/valuation_reward.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/valuation_reward.py"
     },
     {
       "capability_id": "module:src/financial_brain/learning/world_model.py",
@@ -3025,6 +3834,12 @@
       "path": "src/financial_brain/paper/capabilities.py",
       "module_role": "paper_engine_or_output",
       "module_owner": "src/financial_brain/paper/capabilities.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/paper/capability_admission.py",
+      "path": "src/financial_brain/paper/capability_admission.py",
+      "module_role": "paper_engine_or_output",
+      "module_owner": "src/financial_brain/paper/capability_admission.py"
     },
     {
       "capability_id": "module:src/financial_brain/paper/charts.py",
@@ -3513,6 +4328,12 @@
       "module_owner": "src/financial_brain/portfolio/cadence.py"
     },
     {
+      "capability_id": "module:src/financial_brain/portfolio/cadence_journal.py",
+      "path": "src/financial_brain/portfolio/cadence_journal.py",
+      "module_role": "ledger_or_journal",
+      "module_owner": "src/financial_brain/portfolio/cadence_journal.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/portfolio/canonical_ledger.py",
       "path": "src/financial_brain/portfolio/canonical_ledger.py",
       "module_role": "ledger_or_journal",
@@ -3673,6 +4494,12 @@
       "path": "src/financial_brain/portfolio/rebalance.py",
       "module_role": "portfolio_allocation_or_accounting",
       "module_owner": "src/financial_brain/portfolio/rebalance.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/portfolio/risk_budget_optimizer.py",
+      "path": "src/financial_brain/portfolio/risk_budget_optimizer.py",
+      "module_role": "portfolio_allocation_or_accounting",
+      "module_owner": "src/financial_brain/portfolio/risk_budget_optimizer.py"
     },
     {
       "capability_id": "module:src/financial_brain/portfolio/scenario_optimizer.py",
@@ -3879,6 +4706,12 @@
       "module_owner": "src/financial_brain/research/catalogue_events.py"
     },
     {
+      "capability_id": "module:src/financial_brain/research/causal_evidence_report.py",
+      "path": "src/financial_brain/research/causal_evidence_report.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/causal_evidence_report.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/research/causal_regime.py",
       "path": "src/financial_brain/research/causal_regime.py",
       "module_role": "research_or_strategy_research",
@@ -3951,6 +4784,18 @@
       "module_owner": "src/financial_brain/research/experiment_spec.py"
     },
     {
+      "capability_id": "module:src/financial_brain/research/failure_memory.py",
+      "path": "src/financial_brain/research/failure_memory.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/failure_memory.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/failure_taxonomy.py",
+      "path": "src/financial_brain/research/failure_taxonomy.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/failure_taxonomy.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/research/family_registration.py",
       "path": "src/financial_brain/research/family_registration.py",
       "module_role": "research_or_strategy_research",
@@ -3969,6 +4814,12 @@
       "module_owner": "src/financial_brain/research/fragility.py"
     },
     {
+      "capability_id": "module:src/financial_brain/research/historical_postmortems.py",
+      "path": "src/financial_brain/research/historical_postmortems.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/historical_postmortems.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/research/history_audit.py",
       "path": "src/financial_brain/research/history_audit.py",
       "module_role": "research_or_strategy_research",
@@ -3979,6 +4830,12 @@
       "path": "src/financial_brain/research/holdout_access.py",
       "module_role": "research_or_strategy_research",
       "module_owner": "src/financial_brain/research/holdout_access.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/holdout_budget.py",
+      "path": "src/financial_brain/research/holdout_budget.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/holdout_budget.py"
     },
     {
       "capability_id": "module:src/financial_brain/research/inference_registration.py",
@@ -4075,6 +4932,156 @@
       "path": "src/financial_brain/research/sealed_dataset.py",
       "module_role": "research_or_strategy_research",
       "module_owner": "src/financial_brain/research/sealed_dataset.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_alternative_explanations.py",
+      "path": "src/financial_brain/research/strategy_alternative_explanations.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_alternative_explanations.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_authorization.py",
+      "path": "src/financial_brain/research/strategy_authorization.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_authorization.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_baselines.py",
+      "path": "src/financial_brain/research/strategy_baselines.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_baselines.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_break_even.py",
+      "path": "src/financial_brain/research/strategy_break_even.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_break_even.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_budget.py",
+      "path": "src/financial_brain/research/strategy_budget.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_budget.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_constraints.py",
+      "path": "src/financial_brain/research/strategy_constraints.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_constraints.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_controls.py",
+      "path": "src/financial_brain/research/strategy_controls.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_controls.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_cost_preflight.py",
+      "path": "src/financial_brain/research/strategy_cost_preflight.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_cost_preflight.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_event_hypothesis.py",
+      "path": "src/financial_brain/research/strategy_event_hypothesis.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_event_hypothesis.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_experiment_sandbox.py",
+      "path": "src/financial_brain/research/strategy_experiment_sandbox.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_experiment_sandbox.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_grammar.py",
+      "path": "src/financial_brain/research/strategy_grammar.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_grammar.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_hypothesis_audit.py",
+      "path": "src/financial_brain/research/strategy_hypothesis_audit.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_hypothesis_audit.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_idea_proposal.py",
+      "path": "src/financial_brain/research/strategy_idea_proposal.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_idea_proposal.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_identity.py",
+      "path": "src/financial_brain/research/strategy_identity.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_identity.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_information_novelty.py",
+      "path": "src/financial_brain/research/strategy_information_novelty.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_information_novelty.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_interpreter.py",
+      "path": "src/financial_brain/research/strategy_interpreter.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_interpreter.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_leaderboard.py",
+      "path": "src/financial_brain/research/strategy_leaderboard.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_leaderboard.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_portfolio_marginal.py",
+      "path": "src/financial_brain/research/strategy_portfolio_marginal.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_portfolio_marginal.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_portfolio_redundancy.py",
+      "path": "src/financial_brain/research/strategy_portfolio_redundancy.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_portfolio_redundancy.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_preregistration.py",
+      "path": "src/financial_brain/research/strategy_preregistration.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_preregistration.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_redundancy.py",
+      "path": "src/financial_brain/research/strategy_redundancy.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_redundancy.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_similarity.py",
+      "path": "src/financial_brain/research/strategy_similarity.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_similarity.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_source_ablation.py",
+      "path": "src/financial_brain/research/strategy_source_ablation.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_source_ablation.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_source_families.py",
+      "path": "src/financial_brain/research/strategy_source_families.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_source_families.py"
+    },
+    {
+      "capability_id": "module:src/financial_brain/research/strategy_test_reviewer.py",
+      "path": "src/financial_brain/research/strategy_test_reviewer.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/strategy_test_reviewer.py"
     },
     {
       "capability_id": "module:src/financial_brain/research/trader_contracts.py",

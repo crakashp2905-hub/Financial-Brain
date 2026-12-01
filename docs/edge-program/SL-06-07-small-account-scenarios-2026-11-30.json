@@ -1,0 +1,28 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-06-07",
+  "title": "Small-account H005/H003/P3 whole-share and fixed-cost scenarios",
+  "status": "PARTIAL",
+  "implemented": [
+    "Added a scenario runner requiring frozen H005, H003 and P3 books and same-snapshot point-in-time price and gross outcome inputs.",
+    "Runs each unchanged strategy book at INR 50,000, INR 200,000 and INR 1,000,000 using whole-share sizing and the configured Indian cost schedule; reports cash, shares, brokerage, statutory taxes, other charges, impact estimate and net P&L separately.",
+    "Hashes book, cost schedule and complete output; labels results as scenario diagnostics, not promises or strategy selection."
+  ],
+  "remaining_scope": [
+    "No actual point-in-time H005/H003/P3 book, price and forward outcome snapshot was available to produce empirical account-sensitivity results in this implementation run.",
+    "The generic configured impact estimate is not calibrated from per-account realized fills; account-size report is not yet emitted by the paper-session evidence package."
+  ],
+  "test": {
+    "command": "python -m pytest tests/test_strategy_small_account_sweep.py tests/test_account_size_sweep.py -q",
+    "result": "8 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/execution/strategy_small_account_sweep.py": "24c7051d7ab0dd15f57bf9c9e8f7ace87b24413d5cb97293eccd2a4e6d6d27cb",
+    "tests/test_strategy_small_account_sweep.py": "adca130c9da46e7f147d829c4fcff09a340d003fbddaa7d4ed45c502300e72a6"
+  }
+}

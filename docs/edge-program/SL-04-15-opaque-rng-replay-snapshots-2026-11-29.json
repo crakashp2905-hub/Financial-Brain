@@ -1,0 +1,29 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-15",
+  "title": "Rewindable simulator state with opaque RNG checkpoint",
+  "status": "PARTIAL",
+  "implemented": [
+    "SimulatorReplayState captures canonical public state, event cursor and an opaque commitment to private random-generator state.",
+    "Rewind restores both public simulator state and the private RNG checkpoint; a repeated draw after rewind is deterministic.",
+    "Public snapshots omit seed and RNG state, are immutable/hash-bound, and forged/cross-run snapshots are rejected.",
+    "Tests cover deterministic rewind, tampering, cross-run restore, invalid cursor and noncanonical future/nonfinite values."
+  ],
+  "remaining_scope": [
+    "The checkpoint store is process-memory only and is not integrated with ForwardSessionRunner persistence or replay event archives.",
+    "Python object encapsulation is not a security boundary against hostile policy code in the same process; scenario randomness must move behind a process/service boundary before claiming seed secrecy.",
+    "Snapshot rewind is not yet wired to complete OMS, ledger and learner state together."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_simulator_snapshots.py",
+    "result": "3 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/simulator_snapshots.py": "ec09ad4f72d61a3bf8976574f9a47f4a67ffb0219948aed969612d0c62f5682a",
+    "tests/test_learning_simulator_snapshots.py": "8aa63814c94b731b7e1c88bb84403af1ae371abd4030a2fb49c0d69a6fdba59e"
+  }
+}

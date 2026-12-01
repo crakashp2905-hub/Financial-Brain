@@ -14,7 +14,8 @@ class DecisionJournalError(ValueError):
     """Decision journal refused malformed or conflicting evidence."""
 
 
-OUTCOMES = frozenset({"SUBMITTED", "WITHHELD", "ABSTAINED", "UNSUCCESSFUL_SESSION", "NO_SIGNAL"})
+OUTCOMES = frozenset({"SUBMITTED", "WITHHELD", "ABSTAINED", "UNSUCCESSFUL_SESSION", "NO_SIGNAL",
+                      "PAPER_APPROVED"})
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,8 @@ class DecisionRecord:
             raise DecisionJournalError("input_sha256 must be lowercase SHA-256")
         if any(not reason.strip() for reason in self.reason_codes):
             raise DecisionJournalError("reason codes cannot be empty")
-        if self.outcome in {"WITHHELD", "ABSTAINED", "UNSUCCESSFUL_SESSION", "NO_SIGNAL"} and not self.reason_codes:
+        if self.outcome in {"WITHHELD", "ABSTAINED", "UNSUCCESSFUL_SESSION", "NO_SIGNAL",
+                            "PAPER_APPROVED"} and not self.reason_codes:
             raise DecisionJournalError("non-submitted outcomes require an explicit reason")
 
     def body(self) -> dict[str, Any]:
@@ -66,6 +68,10 @@ class DecisionJournal:
             outcome TEXT NOT NULL, decided_at TEXT NOT NULL, record_sha256 TEXT NOT NULL,
             record_json TEXT NOT NULL
         )""")
+        self._con.execute("CREATE TRIGGER IF NOT EXISTS decisions_no_update BEFORE UPDATE ON decisions "
+                           "BEGIN SELECT RAISE(ABORT,'decision records are immutable'); END")
+        self._con.execute("CREATE TRIGGER IF NOT EXISTS decisions_no_delete BEFORE DELETE ON decisions "
+                           "BEGIN SELECT RAISE(ABORT,'decision records are immutable'); END")
         self._con.commit()
 
     def close(self) -> None:
@@ -87,7 +93,41 @@ class DecisionJournal:
         self._con.commit()
         return True
 
+    def audit(self) -> dict[str, Any]:
+        """Verify every persisted decision's canonical body and content hash.
+
+        SQLite triggers prevent ordinary updates/deletes. This read-side verification also
+        detects tampering that bypasses the triggers, so journal readers do not mistake a
+        modified planned-position payload for the original decision.
+        """
+        rows = self._con.execute(
+            "SELECT decision_id, session_id, strategy_id, outcome, decided_at, "
+            "record_sha256, record_json FROM decisions ORDER BY decision_id"
+        ).fetchall()
+        canonical: list[dict[str, str]] = []
+        for decision_id, session_id, strategy_id, outcome, decided_at, stored_hash, raw in rows:
+            try:
+                body = json.loads(raw)
+                record = DecisionRecord(
+                    session_id=body["session_id"], strategy_id=body["strategy_id"],
+                    decision_id=body["decision_id"], outcome=body["outcome"],
+                    decided_at=datetime.fromisoformat(body["decided_at"]),
+                    reason_codes=tuple(body["reason_codes"]), input_sha256=body["input_sha256"],
+                    payload=body["payload"],
+                )
+            except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                raise DecisionJournalError("decision audit found a malformed record") from exc
+            if ((decision_id, session_id, strategy_id, outcome, decided_at) !=
+                    (record.decision_id, record.session_id, record.strategy_id, record.outcome,
+                     record.body()["decided_at"]) or record.sha256() != stored_hash):
+                raise DecisionJournalError("decision audit found a payload/hash mismatch")
+            canonical.append({"decision_id": decision_id, "record_sha256": stored_hash})
+        digest = hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":"),
+                                         allow_nan=False).encode("utf-8")).hexdigest()
+        return {"record_count": len(rows), "records_sha256": digest, "verified": True}
+
     def session_records(self, session_id: str) -> list[dict[str, Any]]:
+        self.audit()
         rows = self._con.execute("SELECT record_json FROM decisions WHERE session_id=? ORDER BY decided_at, decision_id",
                                  [session_id]).fetchall()
         return [json.loads(row[0]) for row in rows]

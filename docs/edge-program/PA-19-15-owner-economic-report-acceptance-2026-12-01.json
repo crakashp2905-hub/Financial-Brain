@@ -1,0 +1,36 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_id": "PA-19-15",
+  "status": "PARTIAL",
+  "recorded_at_utc": "2026-12-01T01:33:28Z",
+  "implementation": [
+    "docs/research/owner-economic-report-v1.md",
+    "src/financial_brain/forward_edge/owner_economic_report.py",
+    "tests/test_owner_economic_report.py"
+  ],
+  "sha256": {
+    "docs/research/owner-economic-report-v1.md": "5cb5146d7ed3dbe18f9a3878b8d765880d143bad4102b7e38b861460d83da7d6",
+    "src/financial_brain/forward_edge/owner_economic_report.py": "60c025f9b255c2087c2222d48eb22c9cf3e7fd9d23839b322101ce58bebaeeb4",
+    "tests/test_owner_economic_report.py": "0931a42f1c9cedd3fde7fadaf3948ee990c0482bc1c81b397eb25bc89c0ad9ba"
+  },
+  "validation": {
+    "pytest": "4 passed",
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "behavior": [
+    "reconciles itemized fees and realized trade outcomes",
+    "keeps open marks separate from realized P&L",
+    "aggregates by strategy family, month and non-additive recorded reasons",
+    "reports rejected candidates, robustness checks and six cash gates",
+    "cash trading authorization is always false",
+    "empty closed-trade evidence reports insufficient evidence"
+  ],
+  "limitations": [
+    "input provenance is caller supplied and unauthenticated",
+    "source completeness is not established",
+    "durable paper ledger and production runner are not wired",
+    "profitability cannot be established by this artifact"
+  ]
+}

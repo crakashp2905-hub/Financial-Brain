@@ -1,0 +1,24 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-18",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added a paired forward attribution contract with frozen, distinct selector/control receipts, factor manifest and cost schedule identities.",
+    "Reports selection-timing alpha, market/factor exposure contribution, explicit differential costs, interaction, unexplained residual, and simultaneous session-block bootstrap intervals.",
+    "Requires consecutive quote-backed prospective sessions and reconciles the component bridge exactly to observed net uplift; no strategy promotion is authorized.",
+    "Documented identification assumptions and limitations. Kept PARTIAL because production-runner integration and actual prospective selector experiments are not present."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_selection_attribution.py -q --basetemp .pytest-sl11-18: 4 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/selection_attribution.py tests/test_selection_attribution.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/selection_attribution.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/selection_attribution.py": "969cfd2b0c4cff117b775fb03230d7c289711d75968cb619f9479be0e70098c4",
+    "tests/test_selection_attribution.py": "edeb51956111cb438fdd14f3e285a3cd860d2b0e007fe4648b01d781e113ecb3",
+    "docs/research/selection-timing-exposure-cost-attribution-v1.md": "2b142ce0855d31ea0fd8cf65208614be0f373dd042aefec00195b6e473c4ede7"
+  },
+  "acceptance": "The matched attribution research contract passes synthetic tests, but production wiring and real forward trial evidence remain absent; retain PARTIAL.",
+  "feature_commit": "9133a566"
+}

@@ -4,9 +4,16 @@ from decimal import Decimal
 
 import pytest
 
+from financial_brain.forward_edge.desk_account_audit import (
+    DeskAccountSnapshot,
+    DeskPosition,
+    UnresolvedDeskPosition,
+    build_desk_account_audit,
+)
 from financial_brain.portfolio.capital_allocation_report import (
-    CapitalAllocationInput, CapitalAllocationReportError, PositionExposure,
-    build_capital_allocation_report,
+    CapitalAllocationInput, CapitalAllocationReportError, DeskAuditCapitalContext,
+    PositionExposure, build_capital_allocation_report,
+    capital_allocation_inputs_from_desk_audit,
 )
 from scripts.build_capital_allocation_report import build_report, main
 
@@ -14,6 +21,19 @@ BASIS = "a" * 64
 SOURCE_A = "b" * 64
 SOURCE_B = "c" * 64
 POSITION_SOURCE = "d" * 64
+
+
+def desk_audit(*, unresolved=()):
+    source = DeskAccountSnapshot(
+        desk_id="equity", account_id="paper-equity", as_of="2026-01-31",
+        period_start="2026-01-01", currency="INR", cash="400", cash_receivables="0",
+        nav="1000", opening_nav="950", external_flows="0", settled_units=(),
+        positions=(DeskPosition("pos-1", "NSE:INFY", "EQUITY", 6, 100, 1, 600, 600,
+                                "CASH_ASSET_MARK_TO_MARKET", "ledger:INFY", SOURCE_A),),
+        pending_instructions=(), unresolved_positions=unresolved,
+        source_ref="ledger:paper-equity", source_sha256=SOURCE_A,
+    )
+    return build_desk_account_audit(report_id="daily", snapshots=(source,))
 
 
 def position(position_id="pos-1", *, key="issuer:reliance", amount="100", source=POSITION_SOURCE):
@@ -52,6 +72,35 @@ def test_report_only_combines_observed_paper_returns_in_matching_basis() -> None
     assert {row["reason"] for row in report["excluded_return_records"]} == {
         "RETURN_EVIDENCE_HYPOTHETICAL", "RETURN_EVIDENCE_UNVERIFIED"}
     assert report["allocated_capital_inr_after_dedup"] == "3500"
+
+
+def test_complete_desk_audit_converts_to_combined_report_without_retyping_exposures():
+    audit = desk_audit()
+    contexts = (DeskAuditCapitalContext("equity", "capital-equity", "950", "return-equity",
+                                        BASIS, "OBSERVED_PAPER"),)
+    allocations = capital_allocation_inputs_from_desk_audit(audit_report=audit, contexts=contexts)
+    report = build_capital_allocation_report(report_id="combined", allocations=allocations)
+    group = report["comparable_observed_paper_return_groups"][0]
+    assert group["net_pnl_inr"] == "50"
+    assert group["allocated_capital_inr"] == "950"
+    assert report["consolidated_exposure"]["signed_net_inr_by_key"] == {"EQUITY:NSE:INFY": "600"}
+
+
+def test_audit_to_combined_conversion_rejects_incomplete_corrupt_or_unresolved_reports():
+    context = DeskAuditCapitalContext("equity", "capital-equity", "950", "return-equity",
+                                      BASIS, "OBSERVED_PAPER")
+    incomplete = desk_audit()
+    incomplete["completeness"] = "INCOMPLETE"
+    with pytest.raises(CapitalAllocationReportError, match="incomplete"):
+        capital_allocation_inputs_from_desk_audit(audit_report=incomplete, contexts=(context,))
+    corrupted = desk_audit()
+    corrupted["desks"][0]["net_pnl_inr"] = "900"
+    with pytest.raises(CapitalAllocationReportError, match="checksum"):
+        capital_allocation_inputs_from_desk_audit(audit_report=corrupted, contexts=(context,))
+    unresolved = desk_audit(unresolved=(UnresolvedDeskPosition(
+        "legacy", "NSE:UNKNOWN", "EQUITY", 5, "legacy:row", SOURCE_A),))
+    with pytest.raises(CapitalAllocationReportError, match="incomplete"):
+        capital_allocation_inputs_from_desk_audit(audit_report=unresolved, contexts=(context,))
 
 
 def test_identical_cross_desk_position_is_counted_once_but_conflicts_fail() -> None:

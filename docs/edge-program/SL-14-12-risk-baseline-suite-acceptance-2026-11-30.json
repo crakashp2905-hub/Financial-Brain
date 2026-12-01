@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-14-12",
+  "assessment": "COMPLETE",
+  "delivered": [
+    "Implemented risk-budgeted cash/momentum, volatility-targeted, and robust mean-variance baseline allocators over the same frozen dataset and cost-model snapshot.",
+    "All three policies provide bounded long-only weights, explicit residual cash, a deterministic snapshot digest, and a result digest.",
+    "Tests cover common snapshot identity, exposure caps, cash fallback, volatility targeting, uncertainty response, covariance validity, and invalid configuration."
+  ],
+  "limitations_not_claimed_as_item_completion": [
+    "This item confirms the three requested baseline policies exist and are deterministic; it does not claim empirical outperformance or profitability.",
+    "Point-in-time input authenticity, market-specific calibration, capacity, turnover, and prospective matched paper evaluation remain open research work tracked elsewhere."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_risk_baselines.py -q --basetemp .pytest-sl14-12-review: 5 passed.",
+    "ruff": "python -m ruff check src/financial_brain/learning/risk_baselines.py tests/test_risk_baselines.py: passed.",
+    "mypy": "python -m mypy src/financial_brain/learning/risk_baselines.py: passed.",
+    "diff_check": "git diff --check: passed."
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/risk_baselines.py": "93b65584c4a895d98df4f43404559a2d2564217d4e59016b46cb4c620d760781",
+    "tests/test_risk_baselines.py": "dc0c4b824f9053f48f3d8c1a2c9c88f856a106c53b5ef1fb0529ebe6d7e5f268",
+    "docs/research/risk-baseline-suite-v1.md": "595681fe3ef2ba62f36d080eecb5d55dc7662193e85ac1af4712fcf7a9c1cfe1"
+  },
+  "acceptance": "The checklist names these three baselines as the required deliverable; each is implemented against a shared frozen input contract and covered by deterministic tests. No profitability claim is made."
+}

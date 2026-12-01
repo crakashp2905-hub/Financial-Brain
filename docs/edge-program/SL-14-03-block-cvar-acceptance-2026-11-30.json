@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-14-03",
+  "assessment": "COMPLETE",
+  "delivered": [
+    "Added chronological portfolio-episode input with strictly increasing unique session dates, explicit regime identity, finite net returns, and bounded loss semantics.",
+    "Added seeded circular moving-block bootstrap interval for empirical portfolio loss VaR/CVaR while retaining local sequence blocks.",
+    "Added minimum sample/tail requirements and tests for reproducibility, uncertainty bounds, and invalid ordering/thin samples.",
+    "Connected reconciled paper-session close reports through the canonical long-horizon risk report into source-hash-bound portfolio net-return episodes and chronological moving-block CVaR.",
+    "Expanded the real SQLite-backed forward runner integration to 35 closed paper sessions and asserted finite-sample tail count, interval containment, and block method provenance."
+  ],
+  "remaining_limitations": [
+    "Regime labels are caller-supplied and remain UNKNOWN when unavailable; block bootstrap does not eliminate long-memory or regime-switching bias. This is an estimator limitation, not missing implementation of the checklist item."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_forward_edge_runner_risk_report.py tests/test_learning_risk_distribution.py -q: 14 passed",
+    "ruff": "python -m ruff check tests/test_forward_edge_runner_risk_report.py src/financial_brain/learning/risk_distribution.py tests/test_learning_risk_distribution.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/risk_distribution.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/risk_distribution.py": "20e59900548c5f1c16869cdf72995cb3221f6652f88accf2fa0bf6f3a55322e7",
+    "tests/test_learning_risk_distribution.py": "55df7e4e3118df9503bcce8cbe0f966d1e8ad59a3446aed5174c0a0a7dae60cc",
+    "tests/test_forward_edge_runner_risk_report.py": "bb171df18e8f86929d59ba90eaaf518e3355942a180501f6bc97fd2fb494ccee",
+    "docs/research/chronological-block-cvar-v1.md": "878e62c73b01638edecae2c60753afe33fe275b6e5a470e06a1cbebf8bf8a6aa"
+  },
+  "acceptance": "Thirty-five reconciled SQLite-backed paper sessions flow through the canonical runner report into source-bound chronological episodes and a seeded circular moving-block VaR/CVaR estimate with finite-sample interval. The sample is synthetic integration evidence; no profitability or future risk calibration is claimed."
+}

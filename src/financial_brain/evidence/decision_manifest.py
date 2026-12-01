@@ -27,6 +27,9 @@ TOP_V1 = {"schema", "day", "decision_id", "author", "strategy_sha256", "model_sh
        "selections", "exclusions", "sources", "no_trade_reasons"}
 TOP = TOP_V1 | {"feature_ids",
        "feature_schema_sha256", "feature_evidence"}
+RISK_FIELDS = {"expected_tail_loss_fraction", "tail_loss_uncertainty_fraction",
+               "risk_budget_fraction", "tail_risk_evidence_sha256"}
+TOP_V3 = TOP | RISK_FIELDS
 SELECTION = {"lineage", "symbol", "weight_fraction", "quantity"}
 EXCLUSION = {"lineage", "reason"}
 SOURCE = {"source_id", "sha256", "published_at_utc", "received_at_utc", "available_at_utc"}
@@ -90,6 +93,8 @@ def canonical_bytes(value: dict) -> bytes:
         data = dict(_fields(value, TOP_V1, "manifest"))
     elif schema == "fb.decision.v2":
         data = dict(_fields(value, TOP, "manifest"))
+    elif schema == "fb.decision.v3":
+        data = dict(_fields(value, TOP_V3, "manifest"))
     else:
         raise ManifestError("unsupported manifest schema")
     for key in ("decision_id", "author", "benchmark_id", "exchange_session_id"):
@@ -166,7 +171,16 @@ def canonical_bytes(value: dict) -> bytes:
     if watermark < latest_source:
         raise ManifestError("data watermark predates a decision source")
 
-    if schema == "fb.decision.v2":
+    if schema == "fb.decision.v3":
+        tail_loss = _fraction(data["expected_tail_loss_fraction"], "expected tail-loss fraction",
+                              nonnegative=True)
+        tail_uncertainty = _fraction(data["tail_loss_uncertainty_fraction"],
+                                     "tail-loss uncertainty fraction", nonnegative=True)
+        risk_budget = _fraction(data["risk_budget_fraction"], "risk budget fraction", nonnegative=True)
+        _sha(data["tail_risk_evidence_sha256"], "tail-risk evidence hash")
+        if tail_loss > 1 or tail_uncertainty > 1 or not 0 < risk_budget <= 1:
+            raise ManifestError("tail-risk estimate, uncertainty and budget must be fractions in [0, 1]")
+    if schema in {"fb.decision.v2", "fb.decision.v3"}:
         # The feature ID list is the frozen policy input contract. Every declared
         # input must have a point-in-time availability record, including explicit
         # missingness when the policy could not observe it.
@@ -230,7 +244,7 @@ def canonical_bytes(value: dict) -> bytes:
 
     for key, sort_key in (("selections", "lineage"), ("exclusions", "lineage"), ("sources", "source_id")):
         data[key] = sorted((dict(row) for row in data[key]), key=lambda row: row[sort_key])
-    if schema == "fb.decision.v2":
+    if schema in {"fb.decision.v2", "fb.decision.v3"}:
         data["feature_ids"] = sorted(feature_ids)
         data["feature_evidence"] = sorted((dict(row) for row in evidence), key=lambda row: row["feature_id"])
         for item in data["feature_evidence"]:

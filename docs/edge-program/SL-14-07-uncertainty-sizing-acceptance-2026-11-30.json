@@ -1,0 +1,33 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-14-07",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added policy abstention using bootstrap net-return lower bound, minimum edge hurdle, and remaining risk budget.",
+    "Added fractional sizing capped by stress lower-bound loss per unit and a configured maximum allocation.",
+    "Connected episode-bootstrap Q lower/upper intervals and a frozen stress scenario family to one evidence-hashed sizing study.",
+    "Every frozen scenario must have one matching policy outcome hash; unreconciled stress costs, incomplete bootstrap evidence, or invalid source report digests fail closed to zero allocation.",
+    "Tests cover source-bound bootstrap/stress sizing, incomplete scenario/cost evidence, digest tampering, abstention and invalid inputs.",
+    "Added an explicit positive holding horizon to every bootstrap observation; the signed-by-digest Q report now binds that horizon, and the sizing join rejects mismatched scenario path or policy outcome horizons."
+  ],
+  "remaining": [
+    "Policy outcomes under each stress scenario remain caller-supplied; the declared horizon is not independently attested, and prospective calibration and matched paper evaluation are absent.",
+    "Portfolio correlation, discrete-lot constraints, and capital allocator integration remain outstanding."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_uncertainty_sizing.py tests/test_q_uncertainty.py tests/test_stress_scenarios.py -q: 20 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/uncertainty_sizing.py src/financial_brain/learning/q_uncertainty.py tests/test_uncertainty_sizing.py tests/test_q_uncertainty.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/uncertainty_sizing.py src/financial_brain/learning/q_uncertainty.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/uncertainty_sizing.py": "f4d2b9ad60611f29290104a1e578412f94d0ca865ddcdf4bbd476394b58715a5",
+    "src/financial_brain/learning/q_uncertainty.py": "dc319c5cc08cd722c431a7bb96057388553db7fcd8927ddf9c91549a1be9272c",
+    "src/financial_brain/learning/stress_scenarios.py": "29034645953436b1ec8e87eec7cdc44100d2f3cd8794bf65dddd61407101abcc",
+    "tests/test_uncertainty_sizing.py": "e3d7eba0d490dfcde7583103d77025a118d3717696c01ae0a2dc3877cb5b7e3a",
+    "tests/test_q_uncertainty.py": "161639e116a4284e92a0a23a8db4c8710d24478e1ff1fa8c6707254f8c49f181",
+    "tests/test_stress_scenarios.py": "59084894cfb510cc2e10315f6134187648017fb48d0b9ec68c3f96b3092f1f00",
+    "docs/research/uncertainty-aware-sizing-v1.md": "b218b504d7103a81c790b98048b9b03aa481a0ce3baefc90dd94a1fe36107885"
+  },
+  "acceptance": "The research sizing receipt now enforces horizon consistency across episode-bootstrap estimates, stress paths, and policy outcomes. Caller-supplied stress outcomes, independent horizon attestation, prospective validation, portfolio correlation, discrete sizing, and allocator integration remain open."
+}

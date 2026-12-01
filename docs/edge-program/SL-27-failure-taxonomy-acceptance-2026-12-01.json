@@ -1,0 +1,32 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "package": "SL-27-failure-taxonomy",
+  "status": "PARTIAL",
+  "recorded_at_utc": "2026-12-01T01:33:28Z",
+  "implementation": [
+    "src/financial_brain/research/failure_taxonomy.py",
+    "tests/test_failure_taxonomy.py",
+    "docs/research/failure-taxonomy-v1.md"
+  ],
+  "sha256": {
+    "src/financial_brain/research/failure_taxonomy.py": "19eefd9d0621e43098335d164cad919864b3d55a1c097be21f0f647f021f4147",
+    "tests/test_failure_taxonomy.py": "70023797b658252e207874c75957e009d08a9202a068bc6b2b431fba53fd109f",
+    "docs/research/failure-taxonomy-v1.md": "6683cf09eb9d11cb45b6d0815a9aa7b0fa68b307af631cab147423e89b8536a0"
+  },
+  "checklist_items": {
+    "SL-27-05": "Versioned eight-category taxonomy records source/result/variant identity, detection and prevention notes, evidence quality, and counts; conversion into existing exact-variant failure memory preserves the direct-evidence-only repeat penalty. Existing corpus coverage, automatic diagnosis and prospective learning are incomplete.",
+    "SL-27-04": "This is taxonomy infrastructure only; it does not create missing strategy-family postmortems."
+  },
+  "validation": {
+    "focused_tests": "7 passed including existing failure-memory suite",
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "limits": [
+    "taxonomy classification is supplied by a reviewer, not inferred from raw sessions",
+    "historical failure imports retain their existing contamination caveats",
+    "incomplete/summary evidence cannot penalize exact-variant exploration",
+    "category counts are descriptive, not causal or family rejection rates"
+  ]
+}

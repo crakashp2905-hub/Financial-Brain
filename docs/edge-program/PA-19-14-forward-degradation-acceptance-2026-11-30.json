@@ -1,0 +1,50 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-19-14",
+  "title": "Require forward degradation monitoring after initial success, with rollback and deallocation",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T23:24:09Z",
+  "implementation_commit": "5234c387",
+  "acceptance": [
+    "The monitor consumes one net-excess value per unique completed session and rejects duplicate identifiers or dates.",
+    "A frozen policy specifies independent-session minimum, HAC lag count, confidence multiplier and minimum acceptable net excess.",
+    "Without a prior-success receipt, monitoring is NOT_ACTIVE; insufficient and inconclusive windows restrict new allocation.",
+    "The Newey-West HAC confidence interval returns DEALLOCATE only when its upper bound is at or below the frozen net-excess floor.",
+    "Rollback requires a hash-valid decision for the currently active strategy and model, records NET_VALUE_DEGRADATION in the durable governance event chain, and enters SAFE_HOLD with new entries disabled."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/economic_degradation.py": "cb99542413fe5ed6ca5a0e4fe32acf4f3835d7aad5b6f5903a13fbd633fb3efe",
+    "src/financial_brain/forward_edge/champion_governance.py": "8ea418d222f446225cedfe60c413ebc1e6d0869de71cfa3d7598777e839c91e4",
+    "tests/test_forward_edge_economic_degradation.py": "0737df026253c0372071d35fe7cbf56f84c56872a56f92416247a7bc34e2b81a",
+    "tests/test_forward_edge_champion_governance.py": "9f764e6c92a1ac923973ce4171f56f30a9b3dbb4c4b10d0cdd6f86c01d65b97e",
+    "docs/research/forward-economic-degradation-v1.md": "aaffb1668acdf612de287ead5b001acc4acfd169ba50f84abd15c185cb89bd29"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_forward_edge_economic_degradation.py tests/test_forward_edge_champion_governance.py -q --basetemp .pytest-economic-degradation-final",
+      "exit_code": 0,
+      "result": "24 passed in 14.89s."
+    },
+    {
+      "command": "ruff check src/financial_brain/forward_edge/economic_degradation.py src/financial_brain/forward_edge/champion_governance.py tests/test_forward_edge_economic_degradation.py tests/test_forward_edge_champion_governance.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/forward_edge/economic_degradation.py src/financial_brain/forward_edge/champion_governance.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Passed."
+    }
+  ],
+  "limitations": [
+    "There is no scheduler or automatic binding to Kite, authenticated fills, or the forward paper ledger; inputs are session-level net excess supplied by a caller.",
+    "The prior-success receipt is only hash-shaped, and the complete observation report/source data must be retained by the caller; the rollback event stores the decision digest.",
+    "The rollback blocks new entries and reconciles supplied pending orders but does not liquidate open positions. Threshold calibration, multiplicity control, regime coverage, and prospective alert validation remain open."
+  ]
+}

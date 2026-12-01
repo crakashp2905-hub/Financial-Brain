@@ -1,0 +1,41 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-03-08",
+  "title": "Freeze deployed policy weights, state definitions and reward functions for every active session",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T17:22:19Z",
+  "acceptance": [
+    "Persist per-session policy, artifact/weights, state-definition and reward-definition digests with aware start clock.",
+    "Identical freeze retries are idempotent; conflicting policy identities fail closed.",
+    "Runtime exact-match assertion detects changes to any frozen component.",
+    "SQLite freeze rows are immutable and replay verification checks their snapshot digest.",
+    "Seven freeze tests pass; Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/learning/policy_freeze.py": "ec6cf8e18fe5069d35165fb0ed6fa2fa787d7855ca4eee2bea6a835af64928b1",
+    "src/financial_brain/learning/__init__.py": "1bfa5d18731fbb5fd7343d5a247489c6ee5aefd50ca70411479f6ca6c275add0",
+    "tests/test_policy_freeze.py": "0d4fc7688a869ae3b742506f07cbe68f4edd39ab135e7dffb03e17bfd7ae03e5",
+    "docs/research/policy-session-freeze-v1.md": "f252a328a07828c09e0b5ddcc6c7803ed54d9a71465a63cce55c12ffdcf2ca11"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_policy_freeze.py",
+      "exit_code": 0,
+      "result": "7 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/learning/policy_freeze.py src/financial_brain/learning/__init__.py tests/test_policy_freeze.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/learning/policy_freeze.py src/financial_brain/learning/__init__.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "limitations": [
+    "The paper runner and deployed policy loader do not yet call freeze/assert_unchanged during the active session."
+  ]
+}

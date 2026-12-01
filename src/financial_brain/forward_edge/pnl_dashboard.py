@@ -9,6 +9,14 @@ from pathlib import Path
 from financial_brain.forward_edge.strategy_attribution import StrategyAttributionReport
 
 
+PNL_CLAIM_LABELS = {
+    "HISTORICAL": "Historical backtest/replay (not a prospective result)",
+    "HISTORICAL_PAPER": "Historical paper simulation (not broker execution)",
+    "LOCAL_PROSPECTIVE": "Prospective local paper simulation (not broker profit)",
+    "INDEPENDENTLY_AUDITABLE_FORWARD": "Independently auditable forward paper evidence (still simulated)",
+}
+
+
 class PnlDashboardError(ValueError):
     """P&L view cannot be built from inconsistent or unprovenanced inputs."""
 
@@ -36,6 +44,8 @@ def build_pnl_dashboard(attribution: StrategyAttributionReport, *, benchmark_net
     """Require ledger reconciliation before exposing reported strategy P&L as a dashboard."""
     if not attribution.ledger_reconciled:
         raise PnlDashboardError("strategy attribution does not reconcile to ledger")
+    if attribution.pnl_evidence_class not in PNL_CLAIM_LABELS:
+        raise PnlDashboardError("P&L evidence class has no supported public claim label")
     if not math.isfinite(benchmark_net_pnl):
         raise PnlDashboardError("benchmark P&L must be finite")
     if len(benchmark_source_sha256) != 64 or any(
@@ -49,6 +59,8 @@ def build_pnl_dashboard(attribution: StrategyAttributionReport, *, benchmark_net
 
 def render_pnl_dashboard(report: PnlDashboard, output: Path) -> Path:
     """Render component table and a compact P&L comparison chart, all values in caller currency."""
+    if report.pnl_evidence_class not in PNL_CLAIM_LABELS:
+        raise PnlDashboardError("P&L evidence class has no supported public claim label")
     max_abs = max([abs(report.benchmark_net_pnl), abs(report.portfolio_net_pnl),
                    *(abs(_number(row, "ledger_net_pnl")) for row in report.strategy_rows), 1.0])
     labels = [(str(row["strategy_id"]), _number(row, "ledger_net_pnl"))
@@ -83,7 +95,11 @@ def render_pnl_dashboard(report: PnlDashboard, output: Path) -> Path:
             "td:first-child,th:first-child{text-align:left}.chart-row{display:grid;grid-template-columns:140px 1fr 100px;gap:10px;align-items:center;margin:6px 0}"
             ".track{height:12px;background:#e9edf0}.bar{height:12px}.chart-row b{text-align:right}code{overflow-wrap:anywhere}</style><main>"
             f"<h1>After-cost P&amp;L — {html.escape(report.session)}</h1>"
-            f"<p>Evidence class: <strong>{html.escape(report.pnl_evidence_class)}</strong></p>"
+            f"<p>Evidence class: <strong>{html.escape(report.pnl_evidence_class)}</strong> — "
+            f"{html.escape(PNL_CLAIM_LABELS.get(report.pnl_evidence_class, 'UNSUPPORTED CLAIM'))}</p>"
+            "<p class='claim-disclosure'><strong>Do not equate these figures:</strong> a backtest is historical, local paper P&amp;L is simulated, "
+            "and forward paper evidence remains simulated. This report contains no real broker-profit claim; that requires independently "
+            "reconciled broker statements.</p>"
             "<p>Values are read from an attribution that reconciled to ledger within its configured tolerance. "
             "Filled orders are not assumed to be closed trades.</p><h2>Net P&amp;L comparison</h2>"
             + "".join(bars) + "<h2>Ledger reconciliation and cost components</h2><div style='overflow:auto'><table><thead><tr>"

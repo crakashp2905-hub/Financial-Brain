@@ -1,0 +1,37 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "PA-18-15",
+  "assessment": "COMPLETE",
+  "commit": "f873db1f",
+  "delivered": [
+    "Trader and after-cost P&L dashboards now derive explanatory public claim labels from allowlisted evidence/source classes rather than displaying unexplained caller text.",
+    "The dashboard distinguishes observed quotes, deterministic fixtures, historical replay/backtests, local paper simulation, prospective paper, and independent forward paper evidence. Forecasts are explicitly predictions and not orders.",
+    "Unsupported broker-profit performance tiers are rejected; dashboard content is digest-checked at render time so altered labels or values are refused. P&L views state that real broker profit requires independent broker-statement reconciliation and is not claimed by these paper evidence classes.",
+    "Updated the launch-gate contract and capability ownership record with the user-facing evidence-claim boundary."
+  ],
+  "remaining": [],
+  "scope_limitations": [
+    "This implements truthful labels in the trader dashboard and P&L report surfaces. It does not establish broker profitability; those views intentionally contain no broker-reconciled profit claim. Other reports outside these public dashboard surfaces retain their own evidence contracts."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_forward_edge_trader_dashboard.py tests/test_forward_edge_pnl_dashboard.py tests/test_forward_edge_claim_tier.py tests/test_evidence_labels.py tests/test_capability_ownership.py -q --basetemp .pytest-public-claims: 36 passed.",
+    "ruff": "python -m ruff check src/financial_brain/forward_edge/trader_dashboard.py src/financial_brain/forward_edge/pnl_dashboard.py tests/test_forward_edge_trader_dashboard.py tests/test_forward_edge_pnl_dashboard.py scripts/capability_ownership.py: passed.",
+    "mypy": "python -m mypy src/financial_brain/forward_edge/trader_dashboard.py src/financial_brain/forward_edge/pnl_dashboard.py: passed.",
+    "capability_ownership": "38 capability contracts and 738 modules verified.",
+    "source_inventory": "993 Python files inventoried; current.",
+    "dependency_graph": "Forward-engine dependency graph check passed.",
+    "diff_check": "git diff --check: passed."
+  },
+  "files_sha256": {
+    "src/financial_brain/forward_edge/trader_dashboard.py": "0ea1adf89807a8a01367ce854e2fc921ecaa63c2ad54133af73ce20b738b1f4f",
+    "src/financial_brain/forward_edge/pnl_dashboard.py": "d0b4471c7feaf1464881bfcb688d73ceb02f6c9bef4a044f0a49ea3dfe5ce60f",
+    "tests/test_forward_edge_trader_dashboard.py": "5a0e03235562a46afab2290ba9498ac3c9a47a7d4ca73897d2c875316bc84544",
+    "tests/test_forward_edge_pnl_dashboard.py": "cb7feb5bd3ee2f3b02eb19ac15e222f798520bf68e9390c9ce9f06fb1a6b4f47",
+    "scripts/capability_ownership.py": "2328c0c26209a14e469e2035623ea181806200ff488262a0fc4e5092cd117d1d",
+    "docs/edge-program/launch-gate-contract.md": "5229394f219c34b3e74d400a0cf29ff51bcad2f7a5fa3b957db3f00969b16e0a",
+    "docs/edge-program/capability-ownership.v1.json": "b6911706d08f659a760ca0c4de0fe282bfa887c9543b24c91c7ae81f178f29fc",
+    "docs/edge-program/source-inventory.v2.json": "a772ba1f5b6550e824850c5112fb87ae42963db0caa3aebde1f32b69c077ac4e",
+    "docs/edge-program/forward-engine-dependency-graph.v1.json": "841ac4fc1ef8d1f4d6004ec5d9f6225ccc2255ed8d787e2dbb986579b4859324"
+  },
+  "acceptance": "Public dashboard and P&L claims are displayed with their evidence meaning; historical predictions, local paper outcomes, independent forward paper evidence, and actual broker profit are not presented as interchangeable claims."
+}

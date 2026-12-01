@@ -1,0 +1,30 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-17",
+  "title": "Probability-weighted modeled execution outcomes",
+  "status": "PARTIAL",
+  "implemented": [
+    "ExecutionScenarioDistribution models mutually exclusive no-fill, partial-fill and full-fill outcomes with exact probability mass summing to one.",
+    "Summaries report expected filled quantity, no-fill probability, expected explicit costs and expected notional.",
+    "Synthetic stress, observed market inputs and calibrated paper history are separate provenance labels; a calibrated label requires a nonzero paper-history observation count.",
+    "Every summary explicitly states brokerage_execution_observed=false and includes a stable digest of the distribution and its source evidence reference.",
+    "Validation rejects impossible fill quantities, missing fill prices, duplicate outcomes, malformed evidence digests and invalid probability mass."
+  ],
+  "remaining_scope": [
+    "The distribution is not yet emitted or consumed by ForwardSessionRunner or the learner state transition.",
+    "Probabilities are caller supplied; this implementation does not estimate or calibrate them from Kite quotes, order-book events or paper execution records.",
+    "No direct reconciliation against actual broker order/fill reports is implemented; simulated outcomes must not be presented as brokerage executions."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_execution_distribution.py",
+    "result": "5 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/forward_edge/execution_distribution.py": "b38d791cdf1de3af7263916c5e8fb90c1fa0a60e84b9e8d138fdd7c24a0f3d7c",
+    "tests/test_execution_distribution.py": "563b642e94740533f11a505970a66e5845cfd3875f3166e57b9f0b207557b2a7"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://financial-brain.local/schemas/instrument-capability-evidence.v1.schema.json",
+  "title": "Instrument capability evidence records",
+  "description": "A JSON array accepted by fb paper-intraday --instrument-capability-evidence-file. Every record must be reviewed, source-hash-bound, and effective for the session date. This schema validates shape only and does not authenticate provider facts or data rights.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "instrument_id",
+      "capability",
+      "source_id",
+      "source_sha256",
+      "evidence_ref",
+      "status",
+      "effective_from",
+      "effective_through",
+      "reviewer"
+    ],
+    "properties": {
+      "instrument_id": {"type": "string", "minLength": 1},
+      "capability": {"type": "string", "minLength": 1},
+      "source_id": {"type": "string", "minLength": 1},
+      "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+      "evidence_ref": {"type": "string", "minLength": 1},
+      "status": {"enum": ["VERIFIED", "UNKNOWN", "DENIED"]},
+      "effective_from": {"type": ["string", "null"], "format": "date"},
+      "effective_through": {"type": ["string", "null"], "format": "date"},
+      "reviewer": {"type": ["string", "null"]}
+    }
+  }
+}

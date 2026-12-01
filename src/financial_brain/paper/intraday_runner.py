@@ -17,9 +17,12 @@ from __future__ import annotations
 
 import json
 import hashlib
+import inspect
 import logging
+import marshal
 import re
 import time as _time
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
@@ -29,6 +32,12 @@ import pandas as pd
 
 from . import board as BD
 from . import intraday as I
+from .capabilities import PaperCapability, require as require_paper_capability
+from .capability_admission import (
+    DataRequirement,
+    InstrumentCapabilityEvidence,
+    evaluate_paper_admission,
+)
 from ..costs.calculator import bucket_for
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -83,6 +92,204 @@ def cohort_path(base: Path, cohort: str | None, strategies, rules: dict[str, I.S
     if cohort is None:
         return base, fingerprint
     return base.with_name(f"{base.stem}-{cohort}-{fingerprint}{base.suffix}"), fingerprint
+
+
+def _intraday_capability_requirements(strategies, rules) -> tuple[PaperCapability, ...]:
+    result = []
+    for strategy in strategies:
+        name = str(strategy)
+        upper = name.upper()
+        if upper == "ORB":
+            result.append(require_paper_capability("intraday_orb"))
+        elif upper == "GAP":
+            result.append(require_paper_capability("intraday_gap"))
+        else:
+            capability = require_paper_capability("intraday_custom_rules")
+            rule = (rules or {}).get(name)
+            required = set(capability.requires)
+            if rule is not None:
+                required.update(rule.requires)
+            result.append(replace(capability, requires=tuple(sorted(required))))
+    return tuple(result)
+
+
+def live_operational_context(*, day: str, n: int, poll: int, strategies, rules,
+                             cohort: str | None, permission, symbols: list[str],
+                             ledger_path: Path,
+                             capability_evidence: tuple[InstrumentCapabilityEvidence, ...] = ()) -> dict[str, str]:
+    """Build exact source/config digests required by the legacy live-paper approval plan."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) or type(n) is not int or n < 1 \
+            or type(poll) is not int or poll < 1:
+        raise ValueError("live paper day, universe size, and poll interval are invalid")
+    rule_body = {}
+    for name, rule in sorted((rules or {}).items()):
+        code = getattr(rule.signal, "__code__", None)
+        if code is None:
+            try:
+                code_bytes = inspect.getsource(rule.signal).encode("utf-8")
+            except (OSError, TypeError) as exc:
+                raise ValueError(f"custom paper rule {name} has no hashable implementation") from exc
+        else:
+            code_bytes = marshal.dumps(code)
+        rule_body[name] = {"version": rule.version, "code_sha256": hashlib.sha256(code_bytes).hexdigest(),
+                           "requires": list(rule.requires)}
+    engine_code = Path(I.__file__).read_bytes()
+    runner_code = Path(__file__).read_bytes()
+    strategy_payload = {"engine_version": I.VERSION, "engine_source_sha256": hashlib.sha256(engine_code).hexdigest(),
+                        "strategies": list(strategies), "custom_rules": rule_body}
+    strategy_sha256 = hashlib.sha256(json.dumps(
+        strategy_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False).encode("utf-8")).hexdigest()
+    permission_body = {
+        "source_id": permission.source_id,
+        "use": permission.use.value,
+        "status": permission.status.value,
+        "effective_from": permission.effective_from.isoformat() if permission.effective_from else None,
+        "effective_through": permission.effective_through.isoformat() if permission.effective_through else None,
+        "evidence_ref": permission.evidence_ref,
+        "reviewer": permission.reviewer,
+    }
+    universe_sha256 = hashlib.sha256(json.dumps(sorted(set(symbols)), separators=(",", ":"),
+                                                 ensure_ascii=False).encode("utf-8")).hexdigest()
+    capability_body = sorted((row.as_dict() for row in capability_evidence),
+                             key=lambda row: (row["instrument_id"], row["capability"], row["source_id"]))
+    capability_evidence_sha256 = hashlib.sha256(json.dumps(
+        capability_body, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False).encode("utf-8")).hexdigest()
+    config_body = {
+        "schema": "fb.legacy_intraday_live_config.v1", "day": day, "n": n, "poll_seconds": poll,
+        "cohort": cohort, "cohort_fingerprint": cohort_path(ledger_path, cohort, strategies, rules)[1],
+        "strategy_sha256": strategy_sha256, "runner_source_sha256": hashlib.sha256(runner_code).hexdigest(),
+        "universe_sha256": universe_sha256, "data_permission": permission_body,
+        "instrument_capability_evidence_sha256": capability_evidence_sha256,
+        "cost_model": I.CostModel().as_dict(), "require_observed_quote": True,
+        "engine_account_default_inr": I.ACCOUNT_INR, "engine_risk_default_fraction": I.RISK_PER_TRADE,
+        "engine_max_weight": I.MAX_WEIGHT, "engine_max_gross": I.MAX_GROSS,
+    }
+    config_sha256 = hashlib.sha256(json.dumps(
+        config_body, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False).encode("utf-8")).hexdigest()
+    session_id = f"legacy-intraday-live:{day}:{config_body['cohort_fingerprint']}"
+    return {"session_id": session_id, "run_config_sha256": config_sha256,
+            "strategy_sha256": strategy_sha256, "universe_sha256": universe_sha256,
+            "instrument_capability_evidence_sha256": capability_evidence_sha256}
+
+
+def _authorize_legacy_live(plan, *, expected: dict[str, str], approval_path: Path | None,
+                           actor_keys, now: datetime) -> dict[str, str] | None:
+    from ..forward_edge.approvals import ApprovalReceiptStore
+    from ..forward_edge.operational_authorization import (
+        OperationalAuthorizationError, PaperOperationalPlan, authorize_paper_session,
+    )
+
+    if not isinstance(plan, PaperOperationalPlan) or approval_path is None or not actor_keys:
+        return None
+    plan_bindings = ("session_id", "run_config_sha256", "strategy_sha256")
+    if any(getattr(plan, key) != expected.get(key) for key in plan_bindings):
+        return None
+    if plan.capital_source_kind != "PAPER_LEDGER":
+        return None
+    if plan.session_start_utc.astimezone(IST).date().isoformat() != now.astimezone(IST).date().isoformat():
+        return None
+    if plan.session_end_utc.astimezone(IST).date().isoformat() != now.astimezone(IST).date().isoformat():
+        return None
+    if (plan.session_start_utc.astimezone(IST).time().replace(tzinfo=None) != OPEN
+            or plan.session_end_utc.astimezone(IST).time().replace(tzinfo=None) != CLOSE):
+        return None
+    store = ApprovalReceiptStore(approval_path, trusted_actor_keys=actor_keys)
+    try:
+        result = authorize_paper_session(plan, approvals=store, now=now)
+    except OperationalAuthorizationError:
+        return None
+    finally:
+        store.close()
+    if not result.authorized:
+        return None
+    return {"plan_id": plan.plan_id, "scope_sha256": result.scope_sha256,
+            "approval_actor_id": result.actor_id or "", "approval_expires_at_utc": result.approval_expires_at_utc or "",
+            "capital_source_sha256": result.capital_source_sha256}
+
+
+def apply_champion_financial_breach(governance, *, plan_id: str, trigger: str,
+                                    snapshot: dict, data_permission_sha256: str,
+                                    now: datetime):
+    """Persist a loss/drawdown breach from the live paper engine into champion SAFE_HOLD."""
+    from ..forward_edge.champion_governance import (
+        ChampionGovernanceError,
+        FinancialSafetySnapshot,
+    )
+
+    if trigger not in {"DAILY_LOSS_LIMIT", "DRAWDOWN_LIMIT"}:
+        raise ValueError("unsupported paper financial safety trigger")
+    if not isinstance(snapshot, dict) or snapshot.get("marks_complete") is not True:
+        raise ValueError("financial rollback requires a complete marked paper-account snapshot")
+    if (not isinstance(data_permission_sha256, str) or len(data_permission_sha256) != 64
+            or any(char not in "0123456789abcdef" for char in data_permission_sha256)):
+        raise ValueError("financial rollback requires a bound data-permission digest")
+    try:
+        snapshot_digest = hashlib.sha256(json.dumps({
+            "engine_snapshot_sha256": snapshot["snapshot_sha256"],
+            "data_permission_sha256": data_permission_sha256,
+        }, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+        evidence = FinancialSafetySnapshot(
+            snapshot_sha256=snapshot_digest,
+            session_net_pnl_inr=float(snapshot["session_net_pnl_inr"]),
+            session_loss_limit_inr=float(snapshot["daily_loss_limit_inr"]),
+            peak_to_valley_drawdown_inr=float(snapshot["peak_to_valley_drawdown_inr"]),
+            drawdown_limit_inr=float(snapshot["drawdown_limit_inr"]),
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("paper financial safety snapshot is malformed") from exc
+    if evidence.breach_trigger != trigger:
+        raise ValueError("paper financial safety snapshot does not prove its trigger")
+    transition_id = "paper-financial-breach-" + hashlib.sha256(
+        f"{plan_id}|{trigger}|{evidence.snapshot_sha256}".encode("utf-8")).hexdigest()[:32]
+    for event in governance.events():
+        if event.get("transition_id") == transition_id:
+            if (event.get("trigger") != trigger
+                    or event.get("evidence_manifest_sha256") != evidence.snapshot_sha256):
+                raise ChampionGovernanceError("financial rollback transition ID conflicts with prior evidence")
+            return governance.state()
+    return governance.automatic_rollback(
+        transition_id=transition_id, trigger=trigger, now=now,
+        active_order_count=0, unknown_order_count=0, financial_snapshot=evidence)
+
+
+def apply_champion_operational_breach(governance, *, plan_id: str, trigger: str,
+                                      evidence_sha256: str, now: datetime):
+    """Persist an operational hard-stop, such as repeated Kite quote failures, in SAFE_HOLD."""
+    from ..forward_edge.champion_governance import ChampionGovernanceError
+
+    if trigger not in {"DRIFT", "OUTAGE", "ACCOUNTING_MISMATCH", "MANUAL_PAUSE"}:
+        raise ValueError("unsupported paper operational safety trigger")
+    if (not isinstance(evidence_sha256, str) or len(evidence_sha256) != 64
+            or any(char not in "0123456789abcdef" for char in evidence_sha256)):
+        raise ValueError("operational rollback requires a lowercase evidence SHA-256")
+    transition_id = "paper-operational-breach-" + hashlib.sha256(
+        f"{plan_id}|{trigger}|{evidence_sha256}".encode("utf-8")).hexdigest()[:32]
+    for event in governance.events():
+        if event.get("transition_id") == transition_id:
+            if (event.get("trigger") != trigger
+                    or event.get("evidence_manifest_sha256") != evidence_sha256):
+                raise ChampionGovernanceError("operational rollback transition ID conflicts with prior evidence")
+            return governance.state()
+    return governance.automatic_rollback(
+        transition_id=transition_id, trigger=trigger, now=now,
+        active_order_count=0, unknown_order_count=0,
+        evidence_manifest_sha256=evidence_sha256)
+
+
+def _data_permission_digest(permission) -> str:
+    permission_body = {
+        "source_id": permission.source_id, "use": permission.use.value,
+        "status": permission.status.value,
+        "effective_from": permission.effective_from.isoformat() if permission.effective_from else None,
+        "effective_through": permission.effective_through.isoformat()
+            if permission.effective_through else None,
+        "evidence_ref": permission.evidence_ref, "reviewer": permission.reviewer,
+    }
+    return hashlib.sha256(json.dumps(
+        permission_body, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
 
 def ledger(path: Path = LEDGER):
@@ -222,10 +429,14 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
              sleep_fn=_time.sleep, path: Path = LEDGER, max_failures: int = 90, candles_fn=None,
              token_fn=None, daily_fn=None, strategies=I.STRATEGIES,
              rules: dict[str, I.StrategyRule] | None = None, cohort: str | None = None,
-             clock=None, data_permission=None) -> dict:
+             clock=None, data_permission=None, operational_plan=None,
+             instrument_capability_evidence=None,
+             operational_approval_path: Path | None = None, operational_actor_keys=None,
+             champion_governance_store=None) -> dict:
     from ..providers import kite_data as kd
     from ..forward_edge.clock import ClockProvider, SystemClock
     from ..forward_edge.data_permissions import DataPermission, DataUse
+    from ..forward_edge.operational_authorization import OperationalAuthorizationError, PaperOperationalPlan
 
     if clock is not None and now_fn is not None:
         raise ValueError("pass either clock or legacy now_fn, not both")
@@ -248,23 +459,151 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
         return {"day": day, "status": "rights_blocked",
                 "reason": "a current KITE_CONNECT_READ_ONLY PAPER_SIMULATION permission is required",
                 "quote_requests": 0, "broker_orders": False}
+    if champion_governance_store is not None:
+        try:
+            champion_governance_store.state()
+        except Exception as exc:  # noqa: BLE001 - unverified governance means no paper run starts
+            return {"day": day, "status": "champion_governance_blocked", "reason": str(exc),
+                    "quote_requests": 0, "broker_orders": False}
     path, fingerprint = cohort_path(path, cohort, strategies, rules)
-    con = ledger(path)
     uni = universe(n)
     syms = [u["tradingsymbol"] for u in uni]
+    try:
+        evidence = tuple(
+            row if isinstance(row, InstrumentCapabilityEvidence)
+            else InstrumentCapabilityEvidence.from_dict(row)
+            for row in (instrument_capability_evidence or ())
+        )
+        capabilities = _intraday_capability_requirements(strategies, rules)
+        admission_results = tuple(
+            evaluate_paper_admission(
+                strategy=capability,
+                requirements=tuple(DataRequirement(required, permission.source_id, permission.use)
+                                   for required in capability.requires),
+                instrument_ids=tuple(syms), on=now.date(), permissions=(permission,),
+                capabilities=evidence,
+            )
+            for capability in capabilities
+        )
+    except (TypeError, ValueError, KeyError) as exc:
+        return {"day": day, "status": "capability_blocked", "reason": str(exc),
+                "quote_requests": 0, "broker_orders": False}
+    if isinstance(operational_plan, dict):
+        try:
+            operational_plan = PaperOperationalPlan.from_dict(operational_plan)
+        except OperationalAuthorizationError as exc:
+            return {"day": day, "status": "operational_authorization_blocked", "reason": str(exc),
+                    "quote_requests": 0, "broker_orders": False}
+    try:
+        operational_context = live_operational_context(
+            day=day, n=n, poll=poll, strategies=strategies, rules=rules, cohort=cohort,
+            permission=permission, symbols=syms, ledger_path=path, capability_evidence=evidence)
+    except (TypeError, ValueError, OSError) as exc:
+        return {"day": day, "status": "operational_authorization_blocked", "reason": str(exc),
+                "quote_requests": 0, "broker_orders": False}
+    if any(not result.admitted for result in admission_results):
+        reasons = sorted(f"{result.strategy_id}:{reason}"
+                         for result in admission_results for reason in result.reasons)
+        return {"day": day, "status": "capability_blocked",
+                "reason_codes": reasons, "required_context": operational_context,
+                "quote_requests": 0, "broker_orders": False}
+    if not isinstance(operational_plan, PaperOperationalPlan):
+        return {"day": day, "status": "operational_authorization_blocked",
+                "reason": "a signed PAPER_SESSION_OPERATIONS plan is required for live-paper polling",
+                "required_context": operational_context, "quote_requests": 0, "broker_orders": False}
+    auth_clock = now if now >= operational_plan.session_start_utc else operational_plan.session_start_utc
+    operational_evidence = _authorize_legacy_live(
+        operational_plan, expected=operational_context, approval_path=operational_approval_path,
+        actor_keys=operational_actor_keys, now=auth_clock)
+    if operational_evidence is None:
+        return {"day": day, "status": "operational_authorization_blocked",
+                "reason": "exact-scope human approval, trusted actor key, or current capital evidence is missing",
+                "required_context": operational_context, "quote_requests": 0, "broker_orders": False}
+    assert operational_evidence is not None
+    con = ledger(path)
     from ..forward_edge.feed_health import FeedHealthMonitor
 
     feed_health = FeedHealthMonitor(tuple(f"NSE:{symbol}" for symbol in syms),
                                     poll_interval_seconds=float(poll),
                                     stale_after_seconds=max(90.0, float(poll) * 2))
+    capability_admission_evidence = {
+        "schema": "fb.paper.capability-admission-evidence.v1",
+        "data_permission": {
+            "source_id": permission.source_id, "use": permission.use.value,
+            "status": permission.status.value,
+            "effective_from": permission.effective_from.isoformat() if permission.effective_from else None,
+            "effective_through": (permission.effective_through.isoformat()
+                                  if permission.effective_through else None),
+            "evidence_ref": permission.evidence_ref, "reviewer": permission.reviewer,
+        },
+        "instrument_capability_evidence": [row.as_dict() for row in evidence],
+        "decisions": [{"strategy_id": row.strategy_id, "decision": row.decision,
+                       "reason_codes": list(row.reasons), "evidence_sha256": row.evidence_sha256}
+                      for row in admission_results],
+        "evidence_sha256": operational_context["instrument_capability_evidence_sha256"],
+    }
 
     def feed_health_note(**extra) -> str:
-        body = {"feed_health": feed_health.snapshot(now=now_fn())}
+        body = {"feed_health": feed_health.snapshot(now=now_fn()),
+                "paper_capability_admission": capability_admission_evidence,
+                "operational_authorization": {**(operational_evidence or {}),
+                                              "session_end_utc": operational_plan.session_end_utc.isoformat(),
+                                              "entries_halted_reason": eng.entries_halted_reason},
+                "champion_governance_rollback": champion_rollback_evidence}
         body.update(extra)
         return json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
     buckets = {u["tradingsymbol"]: bucket_for(u.get("adv")) for u in uni}
-    eng = I.DayEngine(day, strategies=strategies, rules=rules, require_observed_quote=True)
+    eng = I.DayEngine(
+        day, account=float(operational_plan.allocated_capital_inr),
+        risk=float(operational_plan.max_loss_per_trade_inr / operational_plan.allocated_capital_inr),
+        max_daily_loss_inr=float(operational_plan.max_daily_loss_inr),
+        max_drawdown_inr=float(operational_plan.max_drawdown_inr),
+        strategies=strategies, rules=rules, require_observed_quote=True)
+    champion_rollback_evidence = None
+    outage_evidence_sha256 = None
+    if champion_governance_store is not None:
+        champion_state = champion_governance_store.state()
+        if champion_state.execution_mode == "SAFE_HOLD" or not champion_state.entries_allowed:
+            eng.halt_entries("CHAMPION_GOVERNANCE_SAFE_HOLD")
+
+    def persist_feed_outage_breach(at: datetime, error: BaseException) -> None:
+        nonlocal champion_rollback_evidence, outage_evidence_sha256
+        eng.halt_entries("KITE_FEED_OUTAGE")
+        if champion_governance_store is None:
+            return
+        if outage_evidence_sha256 is None:
+            outage_snapshot = {
+                "schema": "fb.kite-feed-outage-evidence.v1",
+                "plan_id": operational_plan.plan_id,
+                "day": day,
+                "trigger": "OUTAGE",
+                "failure_class": type(error).__name__,
+                "consecutive_failures": feed_health.consecutive_failures,
+                "feed_health": feed_health.snapshot(now=at),
+                "data_permission_sha256": _data_permission_digest(permission),
+            }
+            outage_evidence_sha256 = hashlib.sha256(json.dumps(
+                outage_snapshot, sort_keys=True, separators=(",", ":"), allow_nan=False
+            ).encode()).hexdigest()
+        try:
+            state = apply_champion_operational_breach(
+                champion_governance_store, plan_id=operational_plan.plan_id,
+                trigger="OUTAGE", evidence_sha256=outage_evidence_sha256,
+                now=at.astimezone(timezone.utc))
+            champion_rollback_evidence = {
+                "status": "SAFE_HOLD", "trigger": "OUTAGE",
+                "transition_sequence": state.transition_sequence,
+                "event_sha256": state.event_sha256,
+                "evidence_manifest_sha256": outage_evidence_sha256,
+            }
+        except Exception as exc:  # noqa: BLE001 - local latch still blocks entry; retry same digest
+            champion_rollback_evidence = {
+                "status": "ROLLBACK_WRITE_FAILED", "trigger": "OUTAGE",
+                "evidence_manifest_sha256": outage_evidence_sha256,
+                "reason": str(exc)[:300],
+            }
+
     eng.daily_up = daily_up(date.fromisoformat(day))
     started = now.isoformat()
     daily, asof, rcon = daily_view() if daily_fn is None else daily_fn()
@@ -295,6 +634,7 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
     opened = False
     from .live_view import publish
     quote_at = None
+    revalidated_at_open = False
     publish(path, eng, now=now, status="Starting paper session", polls=polls)
     while True:
         now = now_fn()
@@ -304,6 +644,25 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
         if clock < OPEN:
             sleep_fn(min(60, (datetime.combine(now.date(), OPEN, IST) - now).total_seconds()))
             continue
+        if not revalidated_at_open:
+            operational_evidence = _authorize_legacy_live(
+                operational_plan, expected=operational_context, approval_path=operational_approval_path,
+                actor_keys=operational_actor_keys, now=now)
+            if operational_evidence is None:
+                record_run(con, day, "live", started=started, finished=now.isoformat(),
+                           status="authorization_blocked", symbols=len(syms), polls=polls,
+                           version=fingerprint,
+                           note=feed_health_note(reason="SIGNED_OPERATIONAL_APPROVAL_REVALIDATION_FAILED"))
+                con.close()
+                if qcon is not None:
+                    qcon.close()
+                return {"day": day, "status": "operational_authorization_blocked",
+                        "reason": "approval could not be revalidated at market open",
+                        "quote_requests": polls, "broker_orders": False}
+            revalidated_at_open = True
+        if now.astimezone(timezone.utc) >= operational_plan.session_end_utc.astimezone(timezone.utc):
+            # Keep monitoring and managing open positions after the approved new-entry window ends.
+            eng.halt_entries("APPROVED_SESSION_WINDOW_ENDED")
         feed_health.record_attempt(now)
         try:
             q = {}
@@ -315,6 +674,8 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
                 session_issue = None
         except (kd.KiteNotConfigured, kd.KiteAuthError) as e:
             feed_health.record_failure(now, e)
+            if feed_health.consecutive_failures >= max_failures:
+                persist_feed_outage_breach(now, e)
             issue = type(e).__name__
             if issue != session_issue:
                 log.warning("Kite session unavailable: %s. Complete scripts\\kite_login.cmd or check API access; paper polling will retry.", issue)
@@ -328,6 +689,8 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
         except Exception as e:                          # noqa: BLE001 - a bad poll is not the end of the day
             failures += 1
             feed_health.record_failure(now, e)
+            if failures >= max_failures:
+                persist_feed_outage_breach(now, e)
             log.warning("quote failed (%s/%s): %s", failures, max_failures, str(e)[:120])
             publish(path, eng, now=now, status=("Quote feed down — holding open positions, retrying"
                                        if failures >= max_failures and any(t.is_open for t in eng.trades)
@@ -352,10 +715,14 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
                            symbols=len(syms), polls=polls,
                            note=feed_health_note(failure_class=type(e).__name__, unresolved_positions=unresolved,
                                                  valuation_estimate_only=True), version=fingerprint)
+                con.close()
+                if qcon is not None:
+                    qcon.close()
                 return {"day": day, "status": "aborted", "why": str(e)[:200],
                         "unresolved_positions": unresolved, "valuation_estimate_only": bool(unresolved),
                         "realized_pnl_released": False,
-                        "feed_health": feed_health.snapshot(now=now_fn())}
+                        "feed_health": feed_health.snapshot(now=now_fn()),
+                        "champion_governance_rollback": champion_rollback_evidence}
             record_run(con, day, "live", started=started, status="running", symbols=len(syms), polls=polls,
                        note=feed_health_note(), version=fingerprint)
             sleep_fn(poll)
@@ -454,6 +821,33 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
                 bid, ask = book.get(sym, (None, None))
                 for t in eng.on_price(sym, now.replace(tzinfo=None), px, bid=bid, ask=ask):
                     save(con, t, "live")
+                if (champion_governance_store is not None
+                        and (champion_rollback_evidence is None
+                             or champion_rollback_evidence.get("status") == "ROLLBACK_WRITE_FAILED")
+                        and eng.financial_breach_trigger is not None
+                        and eng.financial_safety_snapshot is not None):
+                    try:
+                        permission_sha256 = _data_permission_digest(permission)
+                        bound_snapshot_sha256 = hashlib.sha256(json.dumps({
+                            "engine_snapshot_sha256": eng.financial_safety_snapshot["snapshot_sha256"],
+                            "data_permission_sha256": permission_sha256,
+                        }, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+                        state = apply_champion_financial_breach(
+                            champion_governance_store, plan_id=operational_plan.plan_id,
+                            trigger=eng.financial_breach_trigger,
+                            snapshot=eng.financial_safety_snapshot,
+                            data_permission_sha256=permission_sha256,
+                            now=now.astimezone(timezone.utc))
+                        champion_rollback_evidence = {
+                            "status": "SAFE_HOLD", "transition_sequence": state.transition_sequence,
+                            "event_sha256": state.event_sha256,
+                            "snapshot_sha256": bound_snapshot_sha256,
+                        }
+                    except Exception as exc:  # noqa: BLE001 - latch entries; keep managing open positions
+                        # The engine's own loss latch already blocks new entries; surface
+                        # a governance-store failure and keep position exits running.
+                        champion_rollback_evidence = {"status": "ROLLBACK_WRITE_FAILED",
+                                                      "reason": str(exc)[:300]}
             if clock >= I.TIME_EXIT and not eng.closed_for_day:
                 for t in eng.end_of_day(now.replace(tzinfo=None), last):
                     save(con, t, "live")
@@ -479,7 +873,8 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
         BD.resolve_close(con, day, "live", last)
     out = {"day": day, "status": status, "summary": eng.summary(), "polls": polls,
            "forward_quote_archive": forward_quote_archive_stats,
-           "feed_health": feed_health.snapshot(now=now_fn())}
+           "feed_health": feed_health.snapshot(now=now_fn()),
+           "champion_governance_rollback": champion_rollback_evidence}
     if unresolved:
         out.update({"unresolved_positions": unresolved, "valuation_estimate_only": True,
                     "realized_pnl_released": False})

@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-16",
+  "assessment": "COMPLETE",
+  "feature_commit": "65144261",
+  "delivered": [
+    "Added Hypothesis to the development test extra so generated properties run in clean dev/test installations.",
+    "Generated OPE cases vary positive target probability for a zero-propensity action and require NO_VALID_OPE with empty estimates.",
+    "Bandit portfolio risk inputs now carry explicit coverage; any incomplete joint risk coverage halts the full allocation to CASH and gives every model zero weight rather than redistributing missing risk budget.",
+    "A generated coverage property verifies this all-CASH invariant across incomplete coverage fractions."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_learning_off_policy.py tests/test_bandit_portfolio.py tests/test_forward_edge_risk_allocator.py -q --basetemp .pytest-sl11-16",
+    "result": "14 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/bandit_portfolio.py tests/test_bandit_portfolio.py tests/test_learning_off_policy.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/bandit_portfolio.py src/financial_brain/learning/off_policy.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Hypothesis uses 50 deterministic OPE examples and 40 deterministic incomplete-risk-coverage examples; all unsupported target actions are refused and any missing joint risk coverage produces zero model weights and 100% CASH."
+  },
+  "files_sha256": {
+    "pyproject.toml": "c35ba98df16e8d90242a4cdccf32d86f85380f5231fb07095c10d0bfa2dbd913",
+    "src/financial_brain/learning/bandit_portfolio.py": "b458347952a6266487afa7e8db6e055bcb5dcbcb5fe0c315cfb2295786a4dd14",
+    "tests/test_bandit_portfolio.py": "94147a0d0278736092629ba612521dd9f441593783ac1c288d06e02f8b0e538b",
+    "tests/test_learning_off_policy.py": "cee96610122dd8f5bc693aaa4f06139dc52d51b139ae2617cee75e70bf3bf489",
+    "docs/research/bandit-missing-data-properties-v1.md": "8cf8c227be6f9c4c4c126a2e5f77011db08eaf161241218d7a1f512e5f54ce42"
+  },
+  "acceptance": "The checklist item specifically requires generated property coverage for unsupported OPE and missing-data capital allocation. Both properties are implemented and verified; production source wiring is tracked separately."
+}

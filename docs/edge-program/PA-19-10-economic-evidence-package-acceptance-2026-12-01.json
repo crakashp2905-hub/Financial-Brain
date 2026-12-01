@@ -1,0 +1,47 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-19-10",
+  "title": "Publish a reproducible package of raw equity, fees, trades, rejections, open marks, and dated source access",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-12-01T00:31:47Z",
+  "implementation_commit": "272a9518",
+  "source_sha256": {
+    "src/financial_brain/forward_edge/economic_evidence_package.py": "f7c9724559951c63cad1d21f4586a43e045dc54abd8815be17059333fcdcbea0",
+    "tests/test_economic_evidence_package.py": "2db3bf4aa37c0edd8904a631995307653ac99f1cb04438cd058540dfd0bee035",
+    "docs/research/economic-evidence-package-v1.md": "f00f082cc0ba51d579fb9fcb5b3dc69060c90fe90157f9d1cb6fa5743ac9e996"
+  },
+  "acceptance": [
+    "The exporter requires all six named evidence datasets, retaining empty datasets as explicit files.",
+    "Daily equity P&L reconciles gross minus itemized costs to net, net plus flows to closing equity, and each day close to the next opening balance.",
+    "Trade/order outcomes, rejected opportunity reasons, open marks with point-in-time source availability, and dated data-source access with permission reference are explicit and source-hashed.",
+    "Canonical JSONL and a package manifest are exported with the deterministic existing evidence-bundle archive; archive hashes are verified."
+  ],
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_economic_evidence_package.py -q --basetemp .pytest-pa1910-final2",
+      "exit_code": 0,
+      "result": "5 passed."
+    },
+    {
+      "command": "ruff check src/financial_brain/forward_edge/economic_evidence_package.py tests/test_economic_evidence_package.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/forward_edge/economic_evidence_package.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Passed."
+    }
+  ],
+  "limitations": [
+    "The package validates and exports caller-supplied records; source hashes are not authenticated in this component.",
+    "Completeness of sessions, costs, trades, rejected candidates, open positions and data access must be established against a frozen authoritative source manifest.",
+    "No production paper-runner adapter currently builds the package from durable trading and accounting ledgers; therefore PA-19-10 remains PARTIAL."
+  ]
+}

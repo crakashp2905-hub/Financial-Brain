@@ -57,6 +57,20 @@ def test_no_quote_after_latency_is_a_recorded_miss() -> None:
     assert (r.status, r.reason, r.filled_qty) == ("MISSED", "NO_QUOTE_AFTER_LATENCY", 0)
 
 
+@pytest.mark.parametrize("quote,side", [
+    (X.Quote(T0 + timedelta(milliseconds=300), None, D("100.05"), 10, 10), "BUY"),
+    (X.Quote(T0 + timedelta(milliseconds=300), D("100.00"), None, 10, 10), "SELL"),
+    (_q(300, "100.00", "100.05", bq=0, aq=10), "BUY"),
+    (_q(300, "100.00", "100.05", bq=10, aq=0), "SELL"),
+    (_q(300, "100.05", "100.00"), "BUY"),
+])
+def test_incomplete_or_non_executable_two_sided_quotes_fail_closed(quote, side) -> None:
+    result = X.marketable_limit(_intent(side), [quote], LAT)
+    assert result.status == "MISSED"
+    assert result.filled_qty == 0
+    assert result.reason == "INVALID_OR_MISSING_TWO_SIDED_QUOTE"
+
+
 # ---- FE-0057 marketable limit ----
 
 def test_buy_pays_the_ask_and_sell_receives_the_bid_never_the_mid() -> None:

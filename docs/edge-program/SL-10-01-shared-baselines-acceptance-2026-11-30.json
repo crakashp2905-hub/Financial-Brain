@@ -1,0 +1,25 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-10-01",
+  "assessment": "COMPLETE",
+  "feature_commit": "637a511c9850bbd276f0394356e3997b1fc3604d",
+  "delivered": [
+    "Existing no-trade/CASH and fixed-threshold paper baselines were retained.",
+    "Added broad-market proxy buy-and-hold, point-in-time long-only momentum entry, and volatility-scaled buy-and-hold policies to the shared simulator interface.",
+    "All policy inputs are explicit, missing/invalid data abstains, and the common simulator supplies the realized fills/costs/rewards."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_learning_baselines.py",
+    "result": "3 passed in 2.92s",
+    "ruff": "python -m ruff check src/financial_brain/learning/baselines.py tests/test_learning_baselines.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/baselines.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests verify shared-stepper cash and fixed-rule behavior, feature-triggered momentum, index proxy entry, and volatility-scaled sizing."
+  },
+  "file_sha256": {
+    "src/financial_brain/learning/baselines.py": "2d8c41e7b045dd080750fb9bd65e6c921924c01dcd915a40d565d291a3dbf7d1",
+    "tests/test_learning_baselines.py": "5b61444a7f916c216b72e661155fb485306ef07f628dac9978a974e4f7a0a80b",
+    "docs/research/learning-baseline-policy-set-v1.md": "970cac4ac4082f62f4abeb6368c229876f104c79e072cb0445714802bdbe274d"
+  },
+  "remaining": []
+}

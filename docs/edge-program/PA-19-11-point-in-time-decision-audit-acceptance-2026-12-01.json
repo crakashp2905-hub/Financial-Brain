@@ -1,0 +1,47 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-19-11",
+  "title": "Reproduce candidate recommendations using only point-in-time data",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-12-01T00:37:46Z",
+  "implementation_commit": "7b709eac",
+  "source_sha256": {
+    "src/financial_brain/forward_edge/decision_audit.py": "f8248dc76917a7f94eeb1aa5fe798e21e59b7ed66516de92108c6e6de11974a4",
+    "tests/test_decision_audit.py": "1ad7d1368c805091e936f769064f7c8072eae60762df02c211159ea32e37d22d",
+    "docs/research/point-in-time-decision-audit-v1.md": "3864c7544ee8bdf04d158b4bb15da43d55fb8afbb3a0161faa18a885d7441fdb"
+  },
+  "acceptance": [
+    "A frozen decision receipt identifies candidate, time, strategy/model/parameter/risk-policy versions, exact input-manifest digest, action, reasons, notional, and output digest.",
+    "Replay inputs are hashed from canonical payloads, duplicate IDs are rejected, and inputs unavailable after the decision timestamp are rejected.",
+    "The same evaluator reruns only when frozen identities and exact input digest match; the report distinguishes reproduced decisions, changed decisions, and frozen-input/policy mismatch.",
+    "Audit report always states that it is not a profitability claim or trade authorization."
+  ],
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_decision_audit.py -q --basetemp .pytest-pa1911-final2",
+      "exit_code": 0,
+      "result": "5 passed."
+    },
+    {
+      "command": "ruff check src/financial_brain/forward_edge/decision_audit.py tests/test_decision_audit.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/forward_edge/decision_audit.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Passed."
+    }
+  ],
+  "limitations": [
+    "Decision receipts and evaluator/model identities are caller supplied and only locally checksummed; independent pre-entry custody is not verified.",
+    "The replay callback is not cryptographically bound to a deployed source artifact, and no production decision journal currently invokes this audit automatically.",
+    "Historical input completeness and source custody must be established by the independent market-data/decision pipeline. PA-19-11 remains PARTIAL."
+  ]
+}

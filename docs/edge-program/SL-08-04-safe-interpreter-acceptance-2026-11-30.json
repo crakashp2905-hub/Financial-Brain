@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-08-04",
+  "assessment": "COMPLETE",
+  "feature_commit": "03d3ae97656431760bbd9cd08576522d2d236933",
+  "delivered": [
+    "Typed strategy grammar is evaluated as data; no Python source parsing, eval/exec, network access, dynamic imports or broker-order path exists in the interpreter.",
+    "Feature histories are immutable tuples of finite values with timezone-aware availability timestamps; future observations, unordered histories, unresolved dependencies and non-finite output fail closed.",
+    "Hard limits cover histories, transform count, lookback, input/context maps and estimated evaluation work.",
+    "The interpreter emits deterministic, action-mask-checked paper-intent proposals with content hashes and does not mutate source histories.",
+    "The safe interpreter remains deterministic while SL-08-05 adds timestamp-aligned context-dependent primitives.",
+    "Interpreter now validates declarative data-access constraints before evaluation, including typed access plans for context transforms."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_strategy_grammar.py tests/test_strategy_interpreter.py -q",
+    "result": "16 passed",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_constraints.py src/financial_brain/research/strategy_interpreter.py tests/test_strategy_interpreter.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_constraints.py src/financial_brain/research/strategy_interpreter.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_interpreter.py": "d84561a088c867397faa52497e233e717686f853880a863c6d864dbebc99046a",
+    "tests/test_strategy_interpreter.py": "830489064d526addcccf6f4f44d458b5cbac9e7c615d54e4a6317c9774caf0db",
+    "docs/research/strategy-interpreter-v1.md": "703763afd9b4ad217c01a6ba4699bd0021fca4c376aec37d75f394eb760a8ba5"
+  },
+  "remaining": []
+}

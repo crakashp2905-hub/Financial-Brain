@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-08-10",
+  "assessment": "COMPLETE",
+  "feature_commit": "d7fbf9557dc45ad15c189d101dd15bbbeeb215b2",
+  "delivered": [
+    "Every new StrategyGrammar trial receives cash/no-trade, matched passive-hold and deterministic matched-random-time null hypotheses before outcome access.",
+    "Baselines bind to semantic trial identity, candidate code/syntax hashes, frozen cost schedule bundle hash, scope, predicted direction, horizon and predeclared turnover matching.",
+    "Append-only local ledger rejects duplicate semantic trials, blocks unregistered/ same-clock outcome access, issues permits and binds result hashes to permits.",
+    "No return series is accepted by the baseline generator or registration API; baseline outcomes are outside this pre-registration operation.",
+    "The ledger hash chain is tamper-evident locally, not an independently attested clock or an enforcement hook over unrelated historical backtest code."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_strategy_baselines.py -q",
+    "result": "4 passed",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_baselines.py tests/test_strategy_baselines.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_baselines.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_baselines.py": "91bf4d5fb3d7f747b7f503a11a328a71699a29ec829678884f78b6d3bd28c123",
+    "tests/test_strategy_baselines.py": "eec6fea075b0921517c789d6f8a51f46ab99cd867cdbe67cc74ddb866bb5874d",
+    "docs/research/strategy-baselines-v1.md": "11a1484b27c32f9be8799d07925b11db06add509bd6637473a8a9d3c34317435"
+  },
+  "remaining": [],
+  "integrity_refresh_utc": "2026-11-30T02:43:52Z",
+  "integrity_refresh_note": "Shared strategy search-budget source hashes refreshed after additive family-budget enforcement; original acceptance scope and test claims are unchanged."
+}

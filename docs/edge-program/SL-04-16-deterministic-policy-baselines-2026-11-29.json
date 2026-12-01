@@ -1,0 +1,30 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-16",
+  "title": "Deterministic no-trade and fixed-threshold policy baselines",
+  "status": "PARTIAL",
+  "implemented": [
+    "NoTradeBaseline always emits an explicit ABSTAIN action with a reason.",
+    "FixedThresholdBaseline reads one declared point-in-time observation feature and deterministically emits an eligible long/short entry or ABSTAIN.",
+    "run_baseline_episode uses a caller-supplied common simulator stepper, validates state/action transition identity, accumulates the canonical after-cost RealizedTransition reward and hashes the result without a profitability claim.",
+    "Tests run both baseline policies through the same stepper and verify cost-aware reward, action trace and unavailable-feature abstention."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner does not yet expose this shared policy-stepper API, and candidate strategy runs are not yet benchmarked alongside baselines in a frozen matched cohort.",
+    "Only a simple single-feature threshold family is supplied; other fixed-rule baselines and deterministic no-trade inclusion in the permanent benchmark are not wired."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_baselines.py tests/test_learning_pomdp.py",
+    "result": "14 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/baselines.py": "29e1dc22b6ba00a9c323ee85e370198fdc37eb8f4804d25b73ac70650b3c49d0",
+    "src/financial_brain/learning/pomdp.py": "d09bcb2c37ea52f12796ca7588a1ae1c32c342083198ee939df76ef15976dc5d",
+    "tests/test_learning_baselines.py": "aae247508011545305591ef3e69e6984cc7002eabf16c5661c69a18aa62623fe",
+    "tests/test_learning_pomdp.py": "8ed11c6e91c4de7e1d584db46802667748aa0f462a6e469b7d7aec344123b7ae"
+  }
+}

@@ -9,7 +9,7 @@ import argparse
 import hashlib
 import json
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from .config import load
@@ -70,6 +70,33 @@ def cmd_learning_audit(args) -> int:
         if result["blocker_count"] > 20:
             print(f"  ... {result['blocker_count'] - 20} more; use --json for the full list")
     return 0 if result["status"] == "READY" else 1
+
+
+def cmd_registry_compare(args: argparse.Namespace) -> int:
+    """Compare two registered policies from a frozen paired-session input file."""
+    from pathlib import Path
+
+    from .learning.policy_compare import PolicyComparisonError, compare_registered_policies
+
+    try:
+        report = compare_registered_policies(Path(args.registry), Path(args.comparison))
+        rendered = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False,
+                              allow_nan=False) + "\n"
+        if args.output:
+            output = Path(args.output)
+            if output.resolve() in {Path(args.registry).resolve(), Path(args.comparison).resolve()}:
+                raise ValueError("report output must not overwrite the registry or comparison input")
+            output.parent.mkdir(parents=True, exist_ok=True)
+            temporary = output.with_name(output.name + ".tmp")
+            temporary.write_text(rendered, encoding="utf-8", newline="\n")
+            temporary.replace(output)
+        else:
+            print(rendered, end="")
+        return 0
+    except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError,
+            PolicyComparisonError) as exc:
+        print(f"policy comparison failed: {exc}", file=sys.stderr)
+        return 2
 
 
 def cmd_trader_core(args) -> int:
@@ -2004,6 +2031,70 @@ def cmd_costs_calc(args) -> int:
     return 0
 
 
+def cmd_champion_governance_init(args: argparse.Namespace) -> int:
+    """Initialize the immutable emergency safe policy; this cannot enable entries."""
+    from pathlib import Path
+    from dataclasses import asdict
+
+    from .forward_edge.champion_governance import (
+        ChampionGovernanceError,
+        ChampionGovernanceStore,
+        ChampionPolicy,
+    )
+
+    path = Path(args.safe_policy_file)
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        expected = {"schema", "strategy_id", "model_sha256", "max_risk_fraction",
+                    "capital_fraction", "live_release_sha256"}
+        if not isinstance(payload, dict) or set(payload) != expected:
+            raise ValueError("safe policy JSON fields or schema are invalid")
+        if payload["schema"] != "fb.champion-safe-policy.v1":
+            raise ValueError("unsupported safe policy schema")
+        policy = ChampionPolicy(payload["strategy_id"], payload["model_sha256"],
+                                payload["max_risk_fraction"], payload["capital_fraction"])
+        store = ChampionGovernanceStore(Path(args.db))
+        try:
+            state = store.initialize(policy, now=datetime.now(timezone.utc),
+                                     live_release_sha256=payload["live_release_sha256"])
+            events = store.events()
+            print(json.dumps({"state": asdict(state), "transition_count": len(events),
+                              "event_sha256": state.event_sha256}, indent=2, default=str))
+        finally:
+            store.close()
+        return 0
+    except (OSError, json.JSONDecodeError, TypeError, ValueError, ChampionGovernanceError) as exc:
+        print(f"champion governance initialization failed: {exc}", file=sys.stderr)
+        return 2
+
+
+def cmd_champion_governance_status(args: argparse.Namespace) -> int:
+    """Verify the champion governance chain and show its current fail-safe state."""
+    from pathlib import Path
+    from dataclasses import asdict
+
+    from .forward_edge.champion_governance import ChampionGovernanceError, ChampionGovernanceStore
+
+    path = Path(args.db)
+    if not path.is_file():
+        print("champion governance database does not exist", file=sys.stderr)
+        return 2
+    store = ChampionGovernanceStore(path)
+    try:
+        state = store.state()
+        events = store.events()
+        print(json.dumps({"state": asdict(state), "transition_count": len(events),
+                          "event_sha256": state.event_sha256,
+                          "pending_cancel_order_ids": state.pending_cancel_order_ids},
+                         indent=2, default=str))
+        return 0
+    except (ChampionGovernanceError, ValueError) as exc:
+        print(f"champion governance status failed: {exc}", file=sys.stderr)
+        return 2
+    finally:
+        store.close()
+
+
 def cmd_paper_intraday(args) -> int:
     """Intraday paper trading: live from Kite quotes, a replay of a past day, or the evidence so far."""
     import logging
@@ -2027,7 +2118,71 @@ def cmd_paper_intraday(args) -> int:
             except (OSError, json.JSONDecodeError) as exc:
                 print(json.dumps({"status": "rights_blocked", "reason": f"cannot load permission: {exc}"}))
                 return 2
-        out = IR.run_live(n=args.names, data_permission=permission)
+        capability_evidence = None
+        if args.instrument_capability_evidence_file:
+            try:
+                capability_evidence = json.loads(
+                    Path(args.instrument_capability_evidence_file).read_text(encoding="utf-8"))
+                if not isinstance(capability_evidence, list):
+                    raise ValueError("instrument capability evidence must be a JSON array")
+            except (OSError, json.JSONDecodeError, ValueError) as exc:
+                print(json.dumps({"status": "capability_blocked",
+                                  "reason": f"cannot load instrument capability evidence: {exc}"}))
+                return 2
+        operational_plan = None
+        if args.operational_plan_file:
+            try:
+                from .forward_edge.operational_authorization import PaperOperationalPlan
+
+                operational_plan = PaperOperationalPlan.from_dict(
+                    json.loads(Path(args.operational_plan_file).read_text(encoding="utf-8")))
+            except (OSError, json.JSONDecodeError, ValueError) as exc:
+                print(json.dumps({"status": "operational_authorization_blocked",
+                                  "reason": f"cannot load operational plan: {exc}"}))
+                return 2
+        actor_keys = None
+        if args.operational_actor_keys_file:
+            try:
+                import base64
+
+                key_document = json.loads(Path(args.operational_actor_keys_file).read_text(encoding="utf-8"))
+                if not isinstance(key_document, dict) or not key_document:
+                    raise ValueError("trusted actor keys must be a non-empty actor-id to base64 map")
+                actor_keys = {actor: base64.b64decode(encoded, validate=True)
+                              for actor, encoded in key_document.items()}
+                if any(not isinstance(actor, str) or not actor.strip() or len(key) != 32
+                       for actor, key in actor_keys.items()):
+                    raise ValueError("each trusted actor key must have an actor id and 32-byte Ed25519 key")
+            except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+                print(json.dumps({"status": "operational_authorization_blocked",
+                                  "reason": f"cannot load trusted actor keys: {exc}"}))
+                return 2
+        governance = None
+        if args.champion_governance_db:
+            from .forward_edge.champion_governance import ChampionGovernanceStore
+
+            governance_path = Path(args.champion_governance_db)
+            if not governance_path.is_file():
+                print(json.dumps({"status": "champion_governance_blocked",
+                                  "reason": "initialized champion governance database does not exist"}))
+                return 2
+            governance = ChampionGovernanceStore(governance_path)
+            try:
+                governance.state()
+            except ValueError as exc:
+                governance.close()
+                print(json.dumps({"status": "champion_governance_blocked", "reason": str(exc)}))
+                return 2
+        try:
+            out = IR.run_live(n=args.names, data_permission=permission, operational_plan=operational_plan,
+                              instrument_capability_evidence=capability_evidence,
+                              operational_approval_path=(Path(args.operational_approval_db)
+                                                         if args.operational_approval_db else None),
+                              operational_actor_keys=actor_keys,
+                              champion_governance_store=governance)
+        finally:
+            if governance is not None:
+                governance.close()
     print(out)
     return 0
 
@@ -3167,6 +3322,15 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--repo", default=".", help="repository root (default: current directory)")
     a.add_argument("--json", action="store_true", help="emit the full machine-readable audit result")
     a.set_defaults(fn=cmd_learning_audit)
+    g = sub.add_parser("registry", help="inspect registered learning-policy evidence")
+    registry_sub = g.add_subparsers(dest="registry_action", required=True)
+    compare = registry_sub.add_parser(
+        "compare", help="compare registered policies on a frozen paired cohort")
+    compare.add_argument("--registry", required=True, help="append-only policy registry SQLite path")
+    compare.add_argument("--comparison", required=True,
+                         help="fb.policy-comparison-input.v1 JSON with paired sessions and protocol")
+    compare.add_argument("--output", help="write the hashed evidence report without modifying inputs")
+    compare.set_defaults(fn=cmd_registry_compare)
     g = sub.add_parser("trader-core", help="read-only integrated trader research status")
     g.add_argument("--limit", type=int, default=20)
     g.set_defaults(fn=cmd_trader_core)
@@ -3195,7 +3359,7 @@ def main(argv: list[str] | None = None) -> int:
     budget = campaign_sub.add_parser(
         "allocate-budget", help="allocate bounded research units across preregistered hypotheses"
     )
-    budget.add_argument("--request", required=True, help="strict fb.research-budget-request.v1 JSON")
+    budget.add_argument("--request", required=True, help="strict fb.research-budget-request.v2 JSON")
     budget.add_argument("--ledger", required=True, help="append-only SQLite research allocation ledger")
     budget.add_argument("--output", help="write the allocation report without modifying inputs")
     budget.set_defaults(fn=cmd_research_campaign_allocate_budget)
@@ -3554,7 +3718,27 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--report", action="store_true")
     g.add_argument("--names", type=int, default=200)
     g.add_argument("--data-permission-file", help="reviewed source/use permission JSON required for live Kite quotes")
+    g.add_argument("--instrument-capability-evidence-file",
+                   help="reviewed JSON array binding each live-paper instrument to required Kite data capabilities")
+    g.add_argument("--operational-plan-file", help="frozen PAPER_SESSION_OPERATIONS plan JSON for live paper")
+    g.add_argument("--operational-approval-db", help="signed operational approval receipt database")
+    g.add_argument("--operational-actor-keys-file",
+                   help="trusted actor public keys as JSON {actor_id: base64_ed25519_public_key}")
+    g.add_argument("--champion-governance-db",
+                   help="initialized ChampionGovernanceStore DB; financial loss/drawdown latches demote to SAFE_HOLD")
     g.set_defaults(fn=cmd_paper_intraday)
+
+    g = sub.add_parser("champion-governance", help="read-only champion governance status and safe initialization")
+    governance_sub = g.add_subparsers(dest="champion_governance_action", required=True)
+    initialize_governance = governance_sub.add_parser(
+        "init", help="initialize the immutable safe policy in SAFE_HOLD")
+    initialize_governance.add_argument("--db", required=True, help="champion governance SQLite path")
+    initialize_governance.add_argument("--safe-policy-file", required=True,
+        help="JSON with strategy_id, model_sha256, max_risk_fraction, capital_fraction and live_release_sha256")
+    initialize_governance.set_defaults(fn=cmd_champion_governance_init)
+    governance_status = governance_sub.add_parser("status", help="verify and print the current governance state")
+    governance_status.add_argument("--db", required=True, help="champion governance SQLite path")
+    governance_status.set_defaults(fn=cmd_champion_governance_status)
 
     g = sub.add_parser("paper-compare", help="read-only exact-day live/replay reconciliation")
     g.add_argument("--start", help="first session, YYYY-MM-DD")

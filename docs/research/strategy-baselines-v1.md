@@ -1,0 +1,9 @@
+# Strategy baseline pre-registration v1
+
+`research.strategy_baselines.build_baseline_suite` pairs each semantic strategy trial with three outcome-free null declarations: no-trade/cash, matched passive holding, and deterministic matched random timing. The controls inherit the candidate's instrument scope, forecast horizon and predicted direction, bind to a frozen cost-schedule bundle hash, and predeclare same-signal-count turnover matching for random timing; its seed is derived from the semantic trial hash. The suite contains hypotheses and matching rules only. It accepts no prices or return series and computes no performance results.
+
+`BaselineTrialLedger.register_candidate` stores the candidate's semantic identity, syntax hash, code hash, full canonical baseline suite and local registration clock as the first event in an append-only hash chain. A semantic duplicate cannot be separately registered, so renaming or resubmitting the same strategy does not create an independent trial. `authorize_outcome_access` refuses unregistered trials and requires a strictly later ledger clock. Result hashes must reference a permit already recorded in the same ledger. `verify_chain` detects ordinary record edits/deletions, but local hash chaining is not external timestamp custody and cannot prevent an operator from replacing the database and its code.
+
+The registration API has no return-series parameter. A caller must register before computing candidate or baseline outcomes and obtain an authorization receipt before result recording. The current package defines the pre-registration boundary and matched null suite; it does not wire every historical backtest engine to enforce this API automatically or execute the baseline return calculations.
+
+Tests are in `tests/test_strategy_baselines.py`.

@@ -4,13 +4,14 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 import re
 import sqlite3
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import InvalidOperation, ROUND_CEILING, ROUND_HALF_EVEN, Decimal
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, Mapping, cast
 from zoneinfo import ZoneInfo
 
 from financial_brain.evidence.decision_manifest import ManifestError, canonical_bytes
@@ -38,6 +39,10 @@ from financial_brain.forward_edge.session_recovery import (
 from financial_brain.forward_edge.data_permissions import DataPermission, DataUse
 from financial_brain.forward_edge.data_distribution import DistributionThresholds, compare_windows
 from financial_brain.forward_edge.instrument_rules import InstrumentRuleBook, InstrumentRuleError
+from financial_brain.forward_edge.approvals import ApprovalReceiptStore
+from financial_brain.forward_edge.operational_authorization import (
+    OperationalAuthorizationError, PaperOperationalPlan, authorize_paper_session, receipt_sha256,
+)
 from financial_brain.forward_edge.clock import ClockProvider, SystemClock, capture_local_time
 from financial_brain.forward_edge.intent_timing import create_timed_intent
 from financial_brain.forward_edge.incident_lifecycle import (
@@ -46,6 +51,10 @@ from financial_brain.forward_edge.incident_lifecycle import (
 )
 from financial_brain.forward_edge.market_data import executable_quote
 from financial_brain.forward_edge.market_events import EventKind, MarketEvent
+from financial_brain.forward_edge.transaction_cost_attribution import (
+    TransactionCostAttributionError,
+    attribute_transaction_costs,
+)
 from financial_brain.forward_edge.order_journal import OrderEvent, OrderJournal, OrderJournalError
 from financial_brain.forward_edge.provenance import repository_provenance
 from financial_brain.forward_edge.quote_archive import QuoteArchive
@@ -63,9 +72,11 @@ from financial_brain.portfolio.durable_reservations import (
 )
 from financial_brain.forward_edge.session_ops import REQUIRED_PREFLIGHT
 from financial_brain.forward_edge.venue_calendar import VenueCalendar
+from financial_brain.learning.lifecycle import LearningLifecycle, LearningLifecycleError, TrialIdentity
 
 IST = ZoneInfo("Asia/Kolkata")
 DEFAULT_MAX_QUOTE_AGE_MS = 5_000
+EXECUTABLE_DECISION_OUTCOMES = frozenset({"TRADE", "CLOSE_POSITION"})
 log = logging.getLogger("forward_session_runner")
 
 
@@ -144,19 +155,20 @@ def _timing_telemetry(records: dict[str, Any]) -> dict[str, Any]:
             missing.append("FEATURE_COMPUTATION_START_TIMESTAMP")
         if not decision.get("model_inference_started_at") or not decision.get("model_inference_completed_at"):
             missing.append("MODEL_INFERENCE_TIMESTAMPS")
-        if decision["outcome"] == "TRADE" and not risk_record:
+        executable_decision = decision["outcome"] in EXECUTABLE_DECISION_OUTCOMES
+        if executable_decision and not risk_record:
             missing.append("OMS_RISK_ASSESSMENT_TIMESTAMP")
-        if decision["outcome"] == "TRADE" and not order_timing:
+        if executable_decision and not order_timing:
             missing.append("SIMULATED_ORDER_OR_FILL")
-        if decision["outcome"] == "TRADE" and not any(row["fills"] for row in order_timing):
+        if executable_decision and not any(row["fills"] for row in order_timing):
             missing.append("SIMULATED_FILL_TIMESTAMP")
-        if decision["outcome"] == "TRADE" and not any(row["simulated_arrival_submitted_at"] for row in order_timing):
+        if executable_decision and not any(row["simulated_arrival_submitted_at"] for row in order_timing):
             missing.append("SIMULATED_ORDER_ARRIVAL_TIMESTAMP")
-        if decision["outcome"] == "TRADE" and not any(row["execution_ledger_recorded_at"] for row in order_timing):
+        if executable_decision and not any(row["execution_ledger_recorded_at"] for row in order_timing):
             missing.append("EXECUTION_LEDGER_RECORD_TIMESTAMP")
         if decision["outcome"] == "TRADE":
             missing.append("RISK_STOP_TRIGGER_TIMESTAMP")
-        if decision["outcome"] == "TRADE":
+        if executable_decision:
             missing.append("EXIT_ROLE_OR_EXECUTION_TIMESTAMP")
         signals.append({
             "decision_id": decision_id, "strategy_id": decision["strategy_id"],
@@ -327,10 +339,19 @@ class ForwardSessionRunner:
     """
 
     def __init__(self, state: ForwardSessionStore, journal_path: Path, *,
-                 clock: ClockProvider | None = None) -> None:
+                 clock: ClockProvider | None = None,
+                 operational_actor_keys: Mapping[str, bytes] | None = None,
+                 learning_lifecycle: LearningLifecycle | None = None) -> None:
         self.state_store = state
         self.clock = clock or SystemClock()
+        self.learning_lifecycle = learning_lifecycle
+        self._authorized_live_sessions: dict[str, tuple[str, datetime]] = {}
         self.journal_path = Path(journal_path)
+        self.operational_approvals = None
+        if operational_actor_keys is not None:
+            self.operational_approvals = ApprovalReceiptStore(
+                self.journal_path.with_name(f"{self.journal_path.stem}-operational-approvals.sqlite"),
+                trusted_actor_keys=operational_actor_keys)
         self.provenance = repository_provenance(entry_point="ForwardSessionRunner")
         self.journal_path.parent.mkdir(parents=True, exist_ok=True)
         self._con = sqlite3.connect(str(self.journal_path))
@@ -395,6 +416,15 @@ class ForwardSessionRunner:
 
         EventKernel(connection=self._con).close()
         self._con.execute("CREATE TABLE IF NOT EXISTS runner_migrations (migration_id TEXT PRIMARY KEY)")
+        self._con.execute("""CREATE TABLE IF NOT EXISTS learning_lifecycle_outbox (
+            session_id TEXT PRIMARY KEY, trial_id TEXT NOT NULL, event_id TEXT UNIQUE NOT NULL,
+            event_json TEXT NOT NULL, event_sha256 TEXT NOT NULL,
+            delivered INTEGER NOT NULL DEFAULT 0 CHECK (delivered IN (0,1)),
+            lifecycle_event_sha256 TEXT)""")
+        self._con.execute("CREATE TRIGGER IF NOT EXISTS learning_lifecycle_outbox_event_immutable "
+                          "BEFORE UPDATE OF session_id,trial_id,event_id,event_json,event_sha256 "
+                          "ON learning_lifecycle_outbox BEGIN "
+                          "SELECT RAISE(ABORT,'learning lifecycle outbox events are immutable'); END")
         self._migrate_legacy_outbox()
 
     def _migrate_legacy_outbox(self) -> None:
@@ -449,6 +479,74 @@ class ForwardSessionRunner:
     def close(self) -> None:
         self.paper_kill_switch.close()
         self._con.close()
+        if self.operational_approvals is not None:
+            self.operational_approvals.close()
+
+    def _operational_authorization_record(self, session_id: str, config: ForwardRunConfig,
+                                          now: datetime, plan: PaperOperationalPlan | None
+                                          ) -> tuple[bool, dict[str, Any]]:
+        if config.mode != "LIVE_PAPER":
+            return True, {"required": False}
+        reasons: list[str] = []
+        if self.operational_approvals is None:
+            reasons.append("TRUSTED_OPERATIONAL_APPROVAL_STORE_NOT_CONFIGURED")
+        if not isinstance(plan, PaperOperationalPlan):
+            reasons.append("SIGNED_PAPER_OPERATIONAL_PLAN_MISSING")
+        if isinstance(plan, PaperOperationalPlan):
+            if plan.session_id != session_id:
+                reasons.append("OPERATIONAL_PLAN_SESSION_ID_MISMATCH")
+            if plan.run_config_sha256 != config.sha256():
+                reasons.append("OPERATIONAL_PLAN_RUN_CONFIG_MISMATCH")
+            if plan.strategy_sha256 != config.strategy_sha256:
+                reasons.append("OPERATIONAL_PLAN_STRATEGY_MISMATCH")
+            if plan.allocated_capital_inr != Decimal(config.capital):
+                reasons.append("OPERATIONAL_PLAN_CAPITAL_MISMATCH")
+        if reasons:
+            return False, {"required": True, "authorized": False, "reasons": reasons,
+                           "plan_scope": plan.scope() if plan is not None else None}
+        assert plan is not None and self.operational_approvals is not None
+        try:
+            receipt = authorize_paper_session(plan, approvals=self.operational_approvals, now=now)
+        except OperationalAuthorizationError as exc:
+            return False, {"required": True, "authorized": False,
+                           "reasons": ["OPERATIONAL_AUTHORIZATION_INVALID", str(exc)],
+                           "plan_scope": plan.scope()}
+        body = {"authorized": receipt.authorized, "plan_id": receipt.plan_id,
+                "scope_sha256": receipt.scope_sha256, "reasons": list(receipt.reasons),
+                "actor_id": receipt.actor_id,
+                "approval_expires_at_utc": receipt.approval_expires_at_utc,
+                "approval_signature_sha256": receipt.approval_signature_sha256,
+                "capital_source_sha256": receipt.capital_source_sha256,
+                "broker_orders": receipt.broker_orders,
+                "receipt_sha256": receipt_sha256(receipt),
+                "plan_scope": plan.scope()}
+        return receipt.authorized, {"required": True, **body}
+
+    def _require_live_operational_authorization(self, session_id: str, config: ForwardRunConfig,
+                                                now: datetime, plan: PaperOperationalPlan | None) -> None:
+        allowed, record = self._operational_authorization_record(session_id, config, now, plan)
+        if config.mode == "LIVE_PAPER" and not allowed:
+            self._authorized_live_sessions.pop(session_id, None)
+            reasons = ",".join(record.get("reasons", ()))
+            raise ForwardSessionRunnerError(f"LIVE_PAPER operational authorization rejected: {reasons}")
+        if config.mode == "LIVE_PAPER":
+            assert plan is not None
+            self._authorized_live_sessions[session_id] = (
+                config.sha256(), plan.session_end_utc.astimezone(timezone.utc))
+
+    def _require_live_session_latch(self, session_id: str, config: ForwardRunConfig,
+                                    at: datetime) -> None:
+        if config.mode != "LIVE_PAPER":
+            return
+        authorization = self._authorized_live_sessions.get(session_id)
+        if authorization is None or authorization[0] != config.sha256():
+            raise ForwardSessionRunnerError(
+                "LIVE_PAPER session requires begin/resume with a current signed operational authorization")
+        if at.tzinfo is None or at.utcoffset() is None:
+            raise ForwardSessionRunnerError("LIVE_PAPER authorization check needs an aware event clock")
+        if at.astimezone(timezone.utc) >= authorization[1]:
+            self._authorized_live_sessions.pop(session_id, None)
+            raise ForwardSessionRunnerError("LIVE_PAPER operational authorization session window has expired")
 
     def record_component_heartbeat(self, *, session_id: str, component: str, heartbeat_id: str,
                                   occurred_at: datetime | None = None,
@@ -482,6 +580,38 @@ class ForwardSessionRunner:
             inserted = self.durable.append_audit(session_id=session_id, kind="position_monitor",
                                                  record_id=monitor_id, occurred_at=occurred_at,
                                                  record=record)
+            self._con.commit()
+            return inserted
+        except (DurableJournalError, sqlite3.Error) as exc:
+            raise ForwardSessionRunnerError(str(exc)) from exc
+
+    def record_index_signal_lifecycle(self, *, session_id: str, occurred_at: datetime,
+                                      record: dict[str, Any]) -> bool:
+        """Persist one content-addressed forecast-to-paper lifecycle reconciliation."""
+        try:
+            self.state_store.state(session_id)
+        except (OrderJournalError, ValueError) as exc:
+            raise ForwardSessionRunnerError("index signal lifecycle requires a known session") from exc
+        required = {"schema", "forecast_id", "forecast_payload_sha256", "state", "reason",
+                    "evaluated_at_utc", "decision_id", "instrument_id", "entry_filled_quantity",
+                    "exit_filled_quantity", "remaining_quantity", "mark_bid", "mark_event_id",
+                    "mark_event_sha256", "evidence_sha256"}
+        if (not required.issubset(record) or record.get("schema") != "fb.index-signal-lifecycle.v1"
+                or record.get("forecast_id") in (None, "") or record.get("state") not in {
+                    "RESEARCH_ONLY", "NO_TRADE", "WATCH", "PAPER_ELIGIBLE", "UNFILLED", "OPEN",
+                    "PARTIALLY_EXITED", "CLOSED", "UNPRICED"}
+                or record.get("evaluated_at_utc") != occurred_at.astimezone(timezone.utc).isoformat()):
+            raise ForwardSessionRunnerError("index signal lifecycle record is malformed or mismatched")
+        evidence = {key: value for key, value in record.items() if key != "evidence_sha256"}
+        digest = hashlib.sha256(json.dumps(
+            evidence, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+        if record.get("evidence_sha256") != digest:
+            raise ForwardSessionRunnerError("index signal lifecycle evidence hash does not verify")
+        record_id = f"{record['forecast_id']}:{digest}"
+        try:
+            inserted = self.durable.append_audit(
+                session_id=session_id, kind="index_signal_lifecycle", record_id=record_id,
+                occurred_at=occurred_at, record=record)
             self._con.commit()
             return inserted
         except (DurableJournalError, sqlite3.Error) as exc:
@@ -631,8 +761,132 @@ class ForwardSessionRunner:
         except (ValueError, OperatingModeError) as exc:
             raise ForwardSessionRunnerError(f"operating mode transition rejected: {exc}") from exc
 
+    def _learning_trial_binding(self, config: ForwardRunConfig) -> tuple[str, str] | None:
+        """Validate the immutable trial reference pinned in a prospective paper config."""
+        trial_id = config.constraints.get("learning_trial_id")
+        identity_sha256 = config.constraints.get("learning_trial_identity_sha256")
+        if trial_id is None and identity_sha256 is None:
+            return None
+        if (not isinstance(trial_id, str) or not trial_id.strip()
+                or not isinstance(identity_sha256, str) or len(identity_sha256) != 64
+                or any(char not in "0123456789abcdef" for char in identity_sha256)):
+            raise ForwardSessionRunnerError(
+                "learning lifecycle binding requires a trial ID and immutable identity SHA-256")
+        if config.mode != "LIVE_PAPER":
+            raise ForwardSessionRunnerError("learning lifecycle SHADOW entry requires LIVE_PAPER mode")
+        lifecycle = self.learning_lifecycle
+        if lifecycle is None:
+            raise ForwardSessionRunnerError("paper session names a learning trial but no lifecycle store is configured")
+        try:
+            body = cast(dict[str, Any], lifecycle.identity(trial_id))
+            for field in ("universe", "feature_set", "action_space"):
+                values = body.get(field)
+                if not isinstance(values, (list, tuple)):
+                    raise ForwardSessionRunnerError(f"registered trial {field} must be an array")
+                body[field] = tuple(values)
+            identity = TrialIdentity(**body)
+            if identity.sha256 != identity_sha256:
+                raise ForwardSessionRunnerError("paper session trial identity hash differs from lifecycle record")
+            if identity.code_sha256 != config.strategy_sha256:
+                raise ForwardSessionRunnerError("paper strategy SHA-256 differs from the registered trial code")
+            state = lifecycle.status(trial_id)
+        except (LearningLifecycleError, KeyError, TypeError, ValueError) as exc:
+            if isinstance(exc, ForwardSessionRunnerError):
+                raise
+            raise ForwardSessionRunnerError(f"paper session learning trial is invalid: {exc}") from exc
+        if state not in {"OOS_TESTED", "SHADOW"}:
+            raise ForwardSessionRunnerError(
+                f"paper SHADOW session requires OOS_TESTED lifecycle state; found {state}")
+        return trial_id, identity_sha256
+
+    def _ensure_learning_shadow(self, session_id: str, config: ForwardRunConfig,
+                                now: datetime) -> None:
+        """Durably enqueue and idempotently project an opened paper session to SHADOW."""
+        binding = self._learning_trial_binding(config)
+        if binding is None:
+            return
+        lifecycle = self.learning_lifecycle
+        if lifecycle is None:
+            raise ForwardSessionRunnerError("paper learning lifecycle store is unavailable")
+        trial_id, identity_sha256 = binding
+        if self.state_store.state(session_id) is not SessionState.OPEN:
+            raise ForwardSessionRunnerError("learning SHADOW transition requires an open paper session")
+        preflight_row = self._con.execute(
+            "SELECT event_sha256,available_at FROM runner_events WHERE session_id=? AND event_id=?",
+            [session_id, f"{session_id}:preflight"],
+        ).fetchone()
+        if preflight_row is None:
+            raise ForwardSessionRunnerError("learning SHADOW transition requires persisted session preflight")
+        current = lifecycle.status(trial_id)
+        if current == "OOS_TESTED":
+            event_id = f"forward-session:{session_id}:learning-shadow"
+            occurred_at = datetime.fromisoformat(preflight_row[1]).astimezone(timezone.utc)
+            evidence = {
+                "schema": "fb.learning-shadow-session-evidence.v1",
+                "session_id": session_id,
+                "config_sha256": self.state_store.config_sha256(session_id),
+                "preflight_event_sha256": preflight_row[0],
+                "trial_id": trial_id,
+                "trial_identity_sha256": identity_sha256,
+                "occurred_at": occurred_at.isoformat(),
+            }
+            evidence_sha256 = hashlib.sha256(json.dumps(
+                evidence, sort_keys=True, separators=(",", ":"), allow_nan=False
+            ).encode("utf-8")).hexdigest()
+            event = {
+                "trial_id": trial_id, "state": "SHADOW", "event_id": event_id,
+                "actor_id": "forward-session-runner", "actor_type": "PAPER_OPERATOR",
+                "reason": "prospective paper session opened with frozen trial identity",
+                "evidence_sha256": evidence_sha256, "approval_sha256": None,
+                "occurred_at": occurred_at.isoformat().replace("+00:00", "Z"),
+                "session_id": session_id, "config_sha256": self.state_store.config_sha256(session_id),
+                "preflight_event_sha256": preflight_row[0],
+                "trial_identity_sha256": identity_sha256,
+            }
+            encoded = json.dumps(event, sort_keys=True, separators=(",", ":"), allow_nan=False)
+            event_sha256 = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+            existing = self._con.execute(
+                "SELECT trial_id,event_id,event_json,event_sha256 FROM learning_lifecycle_outbox "
+                "WHERE session_id=?", [session_id]).fetchone()
+            if existing is None:
+                self._con.execute("INSERT INTO learning_lifecycle_outbox "
+                    "(session_id,trial_id,event_id,event_json,event_sha256) VALUES (?,?,?,?,?)",
+                    [session_id, trial_id, event_id, encoded, event_sha256])
+                self._con.commit()
+            elif tuple(existing) != (trial_id, event_id, encoded, event_sha256):
+                raise ForwardSessionRunnerError("learning SHADOW outbox conflicts with prior session evidence")
+        pending = self._con.execute(
+            "SELECT trial_id,event_id,event_json,event_sha256 FROM learning_lifecycle_outbox "
+            "WHERE session_id=? AND delivered=0", [session_id]).fetchone()
+        if pending is None:
+            if lifecycle.status(trial_id) != "SHADOW":
+                raise ForwardSessionRunnerError("learning lifecycle has not acknowledged the paper SHADOW stage")
+            return
+        outbox_trial_id, event_id, event_json, event_sha256 = pending
+        if hashlib.sha256(event_json.encode("utf-8")).hexdigest() != event_sha256:
+            raise ForwardSessionRunnerError("learning SHADOW outbox integrity check failed")
+        event = json.loads(event_json)
+        if outbox_trial_id != trial_id:
+            raise ForwardSessionRunnerError("learning SHADOW outbox trial differs from session binding")
+        try:
+            lifecycle.advance(
+                trial_id, state="SHADOW", event_id=event_id,
+                actor_id=event["actor_id"], actor_type=event["actor_type"],
+                reason=event["reason"], evidence_sha256=event["evidence_sha256"],
+                occurred_at=datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00")),
+            )
+            lifecycle_event = next(row for row in lifecycle.events(trial_id)
+                                   if row["event_id"] == event_id)
+        except (LearningLifecycleError, StopIteration, KeyError, ValueError) as exc:
+            raise ForwardSessionRunnerError(f"paper learning SHADOW transition failed: {exc}") from exc
+        self._con.execute("UPDATE learning_lifecycle_outbox SET delivered=1,lifecycle_event_sha256=? "
+                          "WHERE session_id=? AND delivered=0",
+                          [lifecycle_event["event_sha256"], session_id])
+        self._con.commit()
+
     def begin(self, session_id: str, config: ForwardRunConfig, *, now: datetime | None = None,
-              preflight: dict[str, bool]) -> SessionState:
+              preflight: dict[str, bool],
+              operational_plan: PaperOperationalPlan | None = None) -> SessionState:
         """Create or resume a session, recording every preflight check before opening it."""
         try:
             self.incident_lifecycle.require_strategy_enabled(config.strategy_sha256)
@@ -640,11 +894,20 @@ class ForwardSessionRunner:
             raise ForwardSessionRunnerError(f"paper strategy blocked by incident policy: {exc}") from exc
         if config.mode == "LIVE_PAPER":
             _validate_live_paper_freeze(config)
+        self._learning_trial_binding(config)
         try:
             profiles_from_constraints(config.constraints, config.instrument_universe)
         except DataProfileError as exc:
             raise ForwardSessionRunnerError(f"invalid frozen instrument data profiles: {exc}") from exc
         now = now or capture_local_time(self.clock, label="session start")
+        operational_ok, operational_record = self._operational_authorization_record(
+            session_id, config, now, operational_plan)
+        if config.mode == "LIVE_PAPER" and not operational_ok:
+            self._authorized_live_sessions.pop(session_id, None)
+        elif config.mode == "LIVE_PAPER":
+            assert operational_plan is not None
+            self._authorized_live_sessions[session_id] = (
+                config.sha256(), operational_plan.session_end_utc.astimezone(timezone.utc))
         self.state_store.create(session_id, config, now=now)
         if config.mode == "LIVE_PAPER":
             try:
@@ -658,8 +921,13 @@ class ForwardSessionRunner:
         except OperatingModeError as exc:
             raise ForwardSessionRunnerError(f"operating mode initialization failed: {exc}") from exc
         state = self.state_store.state(session_id)
+        if state is SessionState.OPEN and config.mode == "LIVE_PAPER" and not operational_ok:
+            reasons = ",".join(operational_record.get("reasons", ()))
+            raise ForwardSessionRunnerError(f"LIVE_PAPER operational authorization rejected: {reasons}")
         if state in {SessionState.OPEN, SessionState.REJECTED, SessionState.CLOSED,
                      SessionState.NO_TRADE, SessionState.INCOMPLETE}:
+            if state is SessionState.OPEN:
+                self._ensure_learning_shadow(session_id, config, now)
             return state
         if not isinstance(preflight, dict) or not preflight:
             raise ForwardSessionRunnerError("preflight must contain explicit checks")
@@ -669,19 +937,23 @@ class ForwardSessionRunner:
         # A caller may not omit a required gate and thereby turn absence into readiness.
         # Persist the complete fixed set, representing missing checks explicitly as false.
         checks = {**preflight, **{name: preflight.get(name) is True for name in REQUIRED_PREFLIGHT}}
+        if config.mode == "LIVE_PAPER":
+            checks["paper_operational_authorization"] = operational_ok
         if state is SessionState.PLANNED:
             self.state_store.transition(session_id, SessionState.PREFLIGHT, now=now)
         elif state is not SessionState.PREFLIGHT:
             raise ForwardSessionRunnerError(f"cannot resume preflight from {state.value}")
         record = {"session_id": session_id, "event": "PREFLIGHT", "occurred_at": now.astimezone(timezone.utc).isoformat(),
                   "checks": dict(sorted(checks.items())),
-                  "config_sha256": config.sha256()}
+                  "config_sha256": config.sha256(),
+                  "operational_authorization": operational_record}
         event_id = f"{session_id}:preflight"
         previous = self._con.execute("SELECT event_json FROM runner_events WHERE session_id=? AND event_id=?",
                                      [session_id, event_id]).fetchone()
         if previous:
             old = json.loads(previous[0])
-            if any(old.get(key) != record.get(key) for key in ("session_id", "event", "checks", "config_sha256")):
+            if any(old.get(key) != record.get(key) for key in (
+                    "session_id", "event", "checks", "config_sha256", "operational_authorization")):
                 raise ForwardSessionRunnerError("preflight evidence conflicts with the prior attempt")
         else:
             self._append_record("preflight", session_id, record)
@@ -691,6 +963,7 @@ class ForwardSessionRunner:
                                         reason="failed preflight: " + ",".join(failed))
             return SessionState.REJECTED
         self.state_store.transition(session_id, SessionState.OPEN, now=now)
+        self._ensure_learning_shadow(session_id, config, now)
         return SessionState.OPEN
 
     def run_event_loop(self, *, session_id: str, config: ForwardRunConfig,
@@ -702,7 +975,8 @@ class ForwardSessionRunner:
                        venue_calendar: VenueCalendar | None = None, venue: str | None = None,
                        on_close: Callable[["ForwardSessionRunner"], None] | None = None,
                        session_close_at: datetime | None = None,
-                       close_complete: bool = False) -> dict[str, Any]:
+                       close_complete: bool = False,
+                       operational_plan: PaperOperationalPlan | None = None) -> dict[str, Any]:
         """Run one restartable, deterministic session event loop.
 
         Events are made available one at a time in canonical time/sequence/ID order. The
@@ -761,12 +1035,16 @@ class ForwardSessionRunner:
                 raise ForwardSessionRunnerError("venue is required with a sourced session calendar")
             state = self.plan_calendar_day(
                 session_id, config, venue=venue, calendar=venue_calendar,
-                now=session_open_at, preflight=preflight)
+                now=session_open_at, preflight=preflight, operational_plan=operational_plan)
         else:
             self.state_store.create(session_id, config, now=session_open_at)
             state = self.state_store.state(session_id)
             if state is SessionState.PLANNED:
-                state = self.begin(session_id, config, now=session_open_at, preflight=preflight)
+                state = self.begin(session_id, config, now=session_open_at, preflight=preflight,
+                                   operational_plan=operational_plan)
+            elif config.mode == "LIVE_PAPER" and operational_plan is not None:
+                self._require_live_operational_authorization(
+                    session_id, config, session_open_at, operational_plan)
         if state is not SessionState.OPEN:
             return {"session_id": session_id, "status": state.value, "processed_event_ids": [],
                     "persisted_event_ids": [], "close_report": None}
@@ -886,7 +1164,8 @@ class ForwardSessionRunner:
 
     def plan_calendar_day(self, session_id: str, config: ForwardRunConfig, *, venue: str,
                           calendar: VenueCalendar, now: datetime, preflight: dict[str, bool],
-                          supported_session_types: frozenset[str] = frozenset({"NORMAL"})) -> SessionState:
+                          supported_session_types: frozenset[str] = frozenset({"NORMAL"}),
+                          operational_plan: PaperOperationalPlan | None = None) -> SessionState:
         """Turn a source-covered venue date into an open session, NO_TRADE, or INCOMPLETE."""
         if now.tzinfo is None or now.utcoffset() is None:
             raise ForwardSessionRunnerError("calendar planning clock must be timezone aware")
@@ -943,9 +1222,11 @@ class ForwardSessionRunner:
             self.state_store.transition(session_id, SessionState.NO_TRADE, now=now,
                                         reason=f"unsupported venue session type {session_type}")
             return SessionState.NO_TRADE
-        return self.begin(session_id, config, now=now, preflight=preflight)
+        return self.begin(session_id, config, now=now, preflight=preflight,
+                          operational_plan=operational_plan)
 
-    def resume(self, session_id: str, *, now: datetime | None = None) -> dict[str, Any]:
+    def resume(self, session_id: str, *, now: datetime | None = None,
+               operational_plan: PaperOperationalPlan | None = None) -> dict[str, Any]:
         """Reopen durable session context after a process restart without replaying side effects."""
         now = now or capture_local_time(self.clock, label="session resume")
         if now.tzinfo is None or now.utcoffset() is None:
@@ -954,13 +1235,16 @@ class ForwardSessionRunner:
         if self.state_store.config_sha256(session_id) != config.sha256():
             raise ForwardSessionRunnerError("stored session configuration hash does not match its contents")
         state = self.state_store.state(session_id)
+        if config.mode == "LIVE_PAPER" and state in {SessionState.PREFLIGHT, SessionState.OPEN}:
+            self._require_live_operational_authorization(session_id, config, now, operational_plan)
         records = self.records(session_id)
         if state is SessionState.PREFLIGHT:
             preflight = next((item.get("checks") for item in records["lifecycle"]
                               if item.get("event") == "PREFLIGHT"), None)
             if not isinstance(preflight, dict) or not preflight:
                 raise ForwardSessionRunnerError("cannot resume PREFLIGHT without durable preflight checks")
-            state = self.begin(session_id, config, preflight=preflight)
+            state = self.begin(session_id, config, preflight=preflight,
+                               operational_plan=operational_plan)
         elif state is SessionState.DRAINING:
             try:
                 self.close_session(session_id, complete=True, now=now)
@@ -1337,7 +1621,7 @@ class ForwardSessionRunner:
             raise ForwardSessionRunnerError("decisions are accepted only in an OPEN session")
         if not all(value.strip() for value in (strategy_id, decision_id)):
             raise ForwardSessionRunnerError("strategy and decision IDs are required")
-        if outcome not in {"TRADE", "NO_TRADE", "WITHHELD", "NO_SIGNAL", "DATA_UNUSABLE"}:
+        if outcome not in {"TRADE", "CLOSE_POSITION", "NO_TRADE", "WITHHELD", "NO_SIGNAL", "DATA_UNUSABLE"}:
             raise ForwardSessionRunnerError("unsupported forward decision outcome")
         decided_at = decided_at or capture_local_time(self.clock, label="decision timestamp")
         if decided_at.tzinfo is None or decided_at.utcoffset() is None:
@@ -1345,9 +1629,57 @@ class ForwardSessionRunner:
         if outcome != "TRADE" and not reason_codes:
             raise ForwardSessionRunnerError("non-trade decision requires a reason code")
         config = self.state_store.config(session_id)
+        if outcome == "TRADE":
+            self._require_live_session_latch(session_id, config, decided_at)
         decision_payload = payload or {}
         if not isinstance(decision_payload, dict):
             raise ForwardSessionRunnerError("decision payload must be an object")
+        if outcome == "CLOSE_POSITION":
+            exit_reason = decision_payload.get("exit_reason")
+            adapter = decision_payload.get("adapter")
+            if adapter == "paper-book-horizon-v1":
+                close_quantity = decision_payload.get("shares")
+                close_reasons = {"STOP", "TIME", "FORCED_LIQUIDATION"}
+                expected_decision_id = f"paper-book-exit:{decision_payload.get('signal_id')}:{session_id}"
+                expected_reason = ("FORCED_LIQUIDATION" if exit_reason == "FORCED_LIQUIDATION"
+                                   else f"POSITION_EXIT_{exit_reason}")
+                valid_unit = True
+            elif adapter == "index-option-position-v1":
+                close_quantity = decision_payload.get("position_quantity")
+                close_reasons = {"STOP", "TAKE_PROFIT", "TIME", "EXPIRY", "INVALIDATION"}
+                expected_decision_id = (f"index-option-exit:{decision_payload.get('position_id')}:{session_id}:"
+                                        f"{decision_payload.get('trigger_event_id')}")
+                expected_reason = f"OPTION_POSITION_EXIT_{exit_reason}"
+                valid_unit = (decision_payload.get("quantity_unit") == "OPTION_CONTRACTS"
+                              and type(decision_payload.get("lot_size")) is int
+                              and decision_payload.get("lot_size", 0) > 0
+                              and type(close_quantity) is int
+                              and close_quantity % decision_payload.get("lot_size", 1) == 0
+                              and re.fullmatch(r"[0-9a-f]{64}", str(
+                                  decision_payload.get("exit_policy_sha256", ""))) is not None)
+            else:
+                close_quantity = None
+                close_reasons = set()
+                expected_decision_id = ""
+                expected_reason = ""
+                valid_unit = False
+            required_close_fields = (
+                ("signal_id", "instrument_id", "exit_reason")
+                if adapter == "paper-book-horizon-v1" else
+                ("signal_id", "position_id", "instrument_id", "position_quantity", "quantity_unit",
+                 "lot_size", "exit_policy_sha256", "trigger_event_id", "exit_reason")
+            )
+            if (adapter not in {"paper-book-horizon-v1", "index-option-position-v1"}
+                    or decision_payload.get("side") != "SELL"
+                    or any(decision_payload.get(key) in (None, "") for key in required_close_fields)
+                    or type(close_quantity) is not int or close_quantity < 1 or not valid_unit
+                    or exit_reason not in close_reasons or decision_id != expected_decision_id
+                    or (adapter == "index-option-position-v1" and
+                        decision_payload.get("signal_id") != decision_payload.get("position_id"))
+                    or tuple(sorted(set(reason_codes))) != (expected_reason,)):
+                raise ForwardSessionRunnerError(
+                    "CLOSE_POSITION requires a valid frozen position identity, SELL quantity/unit and exit reason"
+                )
         raw_forecast = decision_payload.get("expected_value_forecast")
         is_candidate = outcome == "TRADE" or isinstance(decision_payload.get("candidate_intent"), dict)
         forecast = None
@@ -1503,7 +1835,8 @@ class ForwardSessionRunner:
 
     def record_risk_verdict(self, *, session_id: str, decision_id: str, verdict_id: str,
                             allowed: bool, policy_id: str, policy_sha256: str,
-                            reason_codes: tuple[str, ...] = (), assessed_at: datetime | None = None) -> bool:
+                            reason_codes: tuple[str, ...] = (), assessed_at: datetime | None = None,
+                            risk_model_evidence: object | None = None) -> bool:
         """Persist the immutable policy verdict before any paper order intent."""
         if self.state_store.state(session_id) is not SessionState.OPEN:
             raise ForwardSessionRunnerError("risk verdicts are accepted only in an OPEN session")
@@ -1514,17 +1847,67 @@ class ForwardSessionRunner:
         decision = self._con.execute(
             "SELECT outcome, decided_at FROM runner_decisions WHERE session_id=? AND decision_id=?",
             [session_id, decision_id]).fetchone()
-        if decision is None or decision[0] != "TRADE":
-            raise ForwardSessionRunnerError("risk verdict requires a journaled TRADE decision")
+        if decision is None or decision[0] not in EXECUTABLE_DECISION_OUTCOMES:
+            raise ForwardSessionRunnerError("risk verdict requires a journaled executable decision")
         assessed_at = assessed_at or capture_local_time(self.clock, label="risk assessment timestamp")
         if assessed_at.tzinfo is None or assessed_at.utcoffset() is None:
             raise ForwardSessionRunnerError("risk assessment time must be timezone aware")
         occurred = assessed_at.astimezone(timezone.utc)
         if occurred < datetime.fromisoformat(decision[1]):
             raise ForwardSessionRunnerError("risk verdict cannot precede its decision")
+        effective_allowed = allowed
+        effective_reasons = set(reason_codes)
+        risk_guard_record: dict[str, Any] | None = None
+        if allowed or risk_model_evidence is not None:
+            from financial_brain.learning.risk_model_guard import (
+                RiskModelEvidence, RiskModelGuardError, evaluate_risk_model_guard,
+            )
+
+            try:
+                if not isinstance(risk_model_evidence, RiskModelEvidence):
+                    raise RiskModelGuardError("typed risk-model evidence is required")
+                guard = evaluate_risk_model_guard(risk_model_evidence)
+                risk_guard_record = {
+                    "permitted_for_research_paper": guard.permitted_for_research_paper,
+                    "reasons": list(guard.reasons),
+                    "evidence": {name: getattr(risk_model_evidence, name)
+                                 for name in risk_model_evidence.__dataclass_fields__},
+                    "observation_coverage": guard.observation_coverage,
+                    "correlation_excess": guard.correlation_excess,
+                    "risk_budget_excess": guard.risk_budget_excess,
+                    "evidence_sha256": guard.evidence_sha256,
+                    "live_execution_allowed": False,
+                }
+                manifest_row = self._con.execute(
+                    "SELECT manifest_json FROM runner_decision_manifests WHERE session_id=? AND decision_id=?",
+                    [session_id, decision_id]).fetchone()
+                if manifest_row is None:
+                    raise RiskModelGuardError("approved risk verdict requires a persisted tail-risk decision manifest")
+                bound_manifest = json.loads(manifest_row[0])
+                numeric_bindings = (
+                    ("expected_tail_loss_fraction", risk_model_evidence.estimated_tail_loss_fraction),
+                    ("tail_loss_uncertainty_fraction",
+                     risk_model_evidence.estimated_tail_loss_uncertainty_fraction),
+                    ("risk_budget_fraction", risk_model_evidence.risk_budget_fraction),
+                )
+                if (any(Decimal(bound_manifest.get(key, "NaN")) != Decimal(str(value))
+                        for key, value in numeric_bindings)
+                        or bound_manifest.get("tail_risk_evidence_sha256") != guard.evidence_sha256):
+                    raise RiskModelGuardError("decision manifest tail-risk fields differ from the evaluated evidence")
+                if not guard.permitted_for_research_paper:
+                    effective_allowed = False
+                    effective_reasons.add("RISK_MODEL_GUARD_BLOCKED")
+                    effective_reasons.update(guard.reasons)
+            except RiskModelGuardError as exc:
+                effective_allowed = False
+                effective_reasons.update({"RISK_MODEL_GUARD_BLOCKED", "RISK_MODEL_EVIDENCE_INVALID"})
+                risk_guard_record = {"permitted_for_research_paper": False,
+                                     "reasons": ["RISK_MODEL_EVIDENCE_INVALID", str(exc)],
+                                     "evidence_sha256": None, "live_execution_allowed": False}
         record = {"session_id": session_id, "decision_id": decision_id, "verdict_id": verdict_id,
-                  "allowed": allowed, "policy_id": policy_id, "policy_sha256": policy_sha256,
-                  "reason_codes": sorted(set(reason_codes)), "assessed_at": occurred.isoformat()}
+                  "allowed": effective_allowed, "policy_id": policy_id, "policy_sha256": policy_sha256,
+                  "reason_codes": sorted(effective_reasons), "assessed_at": occurred.isoformat(),
+                  "risk_model_guard": risk_guard_record}
         canonical = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
         digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         previous = self._con.execute("SELECT record_sha256 FROM runner_risk_verdicts "
@@ -1534,7 +1917,7 @@ class ForwardSessionRunner:
                 raise ForwardSessionRunnerError("risk verdict conflicts with the immutable prior verdict")
             return False
         self._con.execute("INSERT INTO runner_risk_verdicts VALUES (?, ?, ?, ?, ?, ?)",
-                          [session_id, decision_id, verdict_id, int(allowed), digest, canonical])
+                          [session_id, decision_id, verdict_id, int(effective_allowed), digest, canonical])
         self._append_audit("risk_verdict", session_id, verdict_id, occurred,
                            {**record, "provenance": self.provenance})
         self._con.commit()
@@ -1546,9 +1929,11 @@ class ForwardSessionRunner:
             "LOST_HEARTBEAT": "LOST_HEARTBEAT",
             "BROKER_STATE_UNKNOWN": "BROKER_STATE_UNKNOWN",
             "RISK_LIMIT_BREACH": "RISK_LIMIT_BREACH",
+            "RISK_MODEL_GUARD_BLOCKED": "RISK_LIMIT_BREACH",
+            "FORCED_LIQUIDATION": "RISK_LIMIT_BREACH",
         }
-        if not allowed:
-            for reason_code in sorted(set(reason_codes)):
+        if not effective_allowed:
+            for reason_code in sorted(effective_reasons):
                 kill_reason = critical_reasons.get(reason_code)
                 if kill_reason is not None:
                     self.paper_kill_switch.trip(
@@ -1578,8 +1963,8 @@ class ForwardSessionRunner:
         """Bind a strict canonical decision manifest to its journaled source events."""
         if self.state_store.state(session_id) is not SessionState.OPEN:
             raise ForwardSessionRunnerError("decision manifests are accepted only in an OPEN session")
-        if not isinstance(manifest, dict) or manifest.get("schema") != "fb.decision.v2":
-            raise ForwardSessionRunnerError("new session decisions require feature-complete manifest schema v2")
+        if not isinstance(manifest, dict) or manifest.get("schema") != "fb.decision.v3":
+            raise ForwardSessionRunnerError("new session decisions require tail-risk-complete manifest schema v3")
         try:
             canonical = canonical_bytes(manifest)
         except ManifestError as exc:
@@ -1620,7 +2005,8 @@ class ForwardSessionRunner:
             if manifest["cost_model_sha256"] != expected_cost_sha:
                 raise ForwardSessionRunnerError("decision cost hash differs from the frozen session cost schedule")
             forecast = decision_payload.get("expected_value_forecast") if isinstance(decision_payload, dict) else None
-            if decision["outcome"] == "TRADE" or isinstance(decision_payload.get("candidate_intent"), dict):
+            if (decision["outcome"] == "TRADE"
+                    or isinstance(decision_payload.get("candidate_intent"), dict)):
                 if not isinstance(forecast, dict):
                     raise ForwardSessionRunnerError("LIVE_PAPER decision manifest lacks its pre-entry forecast")
                 earliest_entry = datetime.fromisoformat(manifest["entry_earliest_at_utc"].replace("Z", "+00:00"))
@@ -1741,6 +2127,290 @@ class ForwardSessionRunner:
         result["operating_mode_events"] = self.operating_modes.events(session_id)
         result["handler_recovery_events"] = self.recovery.events(session_id)
         return result
+
+    def _forced_liquidation_events(self, session_id: str,
+                                   records: dict[str, Any]) -> list[dict[str, Any]]:
+        """Derive only fully filled, policy-authorized close events from durable runner rows."""
+        decisions = {row["decision_id"]: row for row in records["decisions"]}
+        risks = {row["decision_id"]: row for row in records["risk_verdicts"]}
+        intents_by_decision: dict[str, list[dict[str, Any]]] = {}
+        for intent in records["intents"]:
+            intents_by_decision.setdefault(intent["decision_id"], []).append(intent)
+        receipts = {row["order_id"]: row for row in records["execution_receipts"]}
+        order_events = {row["paper_order_id"]: row for row in records["order_events"]
+                        if row.get("paper_order_id") and row.get("state") == "FILLED"}
+        output: list[dict[str, Any]] = []
+        for decision_id, decision in sorted(decisions.items()):
+            payload = decision.get("payload", {})
+            if (decision.get("outcome") != "CLOSE_POSITION" or not isinstance(payload, dict)
+                    or payload.get("exit_reason") != "FORCED_LIQUIDATION"):
+                continue
+            risk = risks.get(decision_id)
+            if (risk is None or risk.get("allowed") is not True
+                    or "FORCED_LIQUIDATION" not in risk.get("reason_codes", [])):
+                continue
+            intents = intents_by_decision.get(decision_id, [])
+            if len(intents) != 1:
+                continue
+            intent = intents[0]
+            receipt = receipts.get(intent.get("order_id"))
+            order_event = order_events.get(intent.get("order_id"))
+            quantity = payload.get("shares")
+            instrument = payload.get("instrument_id")
+            if receipt is None:
+                continue
+            receipt_sha256 = hashlib.sha256(json.dumps(
+                receipt, sort_keys=True, separators=(",", ":"), allow_nan=False
+            ).encode("utf-8")).hexdigest()
+            if (intent.get("side") != "SELL" or intent.get("quantity") != quantity
+                    or intent.get("instrument_id") != instrument
+                    or receipt.get("status") != "FILLED"
+                    or receipt.get("side") != "SELL" or receipt.get("filled_quantity") != quantity
+                    or receipt.get("requested_quantity") != quantity
+                    or order_event is None or order_event.get("filled_quantity") != quantity
+                    or order_event.get("fill_evidence_id") != receipt_sha256
+                    or records["accounting"].get("positions", {}).get(instrument, 0) != 0):
+                continue
+            market_event, market_event_sha256 = self.source_event(session_id, intent["event_id"])
+            if market_event.instrument_id != instrument or market_event.sha256() != market_event_sha256:
+                continue
+            risk_row = self._con.execute(
+                "SELECT record_sha256 FROM runner_risk_verdicts WHERE session_id=? AND decision_id=?",
+                [session_id, decision_id]).fetchone()
+            decision_row = self._con.execute(
+                "SELECT record_sha256 FROM runner_decisions WHERE session_id=? AND decision_id=?",
+                [session_id, decision_id]).fetchone()
+            stored_receipt = self._con.execute(
+                "SELECT receipt_sha256 FROM paper_execution_receipts WHERE session_id=? AND order_id=?",
+                [session_id, intent["order_id"]]).fetchone()
+            intent_row = self._con.execute(
+                "SELECT request_sha256 FROM paper_intents WHERE session_id=? AND order_id=?",
+                [session_id, intent["order_id"]]).fetchone()
+            if (risk_row is None or decision_row is None or intent_row is None or stored_receipt is None
+                    or decision_row[0] != hashlib.sha256(json.dumps(
+                        decision, sort_keys=True, separators=(",", ":"), allow_nan=False
+                    ).encode("utf-8")).hexdigest()
+                    or risk_row[0] != hashlib.sha256(json.dumps(
+                        risk, sort_keys=True, separators=(",", ":"), allow_nan=False
+                    ).encode("utf-8")).hexdigest()
+                    or intent_row[0] != hashlib.sha256(json.dumps(
+                        intent, sort_keys=True, separators=(",", ":"), allow_nan=False
+                    ).encode("utf-8")).hexdigest()
+                    or stored_receipt[0] != receipt_sha256):
+                continue
+            body = {
+                "schema": "fb.forward.forced-liquidation-event.v1",
+                "session_id": session_id,
+                "decision_id": decision_id,
+                "decision_sha256": hashlib.sha256(json.dumps(
+                    decision, sort_keys=True, separators=(",", ":"), allow_nan=False
+                ).encode("utf-8")).hexdigest(),
+                "risk_verdict_id": risk["verdict_id"],
+                "risk_verdict_sha256": risk_row[0],
+                "policy_sha256": risk["policy_sha256"],
+                "order_id": intent["order_id"],
+                "order_intent_sha256": intent_row[0],
+                "fill_receipt_sha256": receipt_sha256,
+                "source_event_id": intent["event_id"],
+                "source_event_sha256": market_event_sha256,
+                "instrument_id": instrument,
+                "filled_quantity": quantity,
+                "occurred_at_utc": receipt["simulated_at"],
+            }
+            output.append(body | {"event_sha256": hashlib.sha256(json.dumps(
+                body, sort_keys=True, separators=(",", ":"), allow_nan=False
+            ).encode("utf-8")).hexdigest()})
+        return output
+
+    def build_long_horizon_risk_report_from_ledger(
+        self, *, ledger_id: str, benchmark_id: str, expected_sessions: tuple[date, ...],
+        benchmark_returns: dict[str, dict[str, Any]], cash_returns: dict[str, dict[str, Any]],
+        rolling_window_sessions: int = 250, ruin_horizon_sessions: int = 250,
+        ruin_threshold_fraction: float = 0.5, bootstrap_paths: int = 2000,
+        block_size: int = 10, minimum_history_sessions: int = 250, seed: int = 1729,
+    ) -> dict[str, Any]:
+        """Build long-horizon risk only from complete ledger closes and point-in-time returns.
+
+        ``benchmark_returns`` and ``cash_returns`` are keyed by ISO exchange date. Each
+        observation must contain ``return``, ``source_id``, ``source_sha256`` and
+        ``available_at_utc``. Every expected session must have one unique closed runner
+        session and both return observations available by that session's reconciliation.
+        Cash weight is the mean of opening and closing cash/equity snapshots.
+        """
+        from financial_brain.forward_edge.performance_report import (
+            LongHorizonRiskSession, PerformanceReportError, build_long_horizon_risk_report,
+        )
+
+        if not ledger_id.strip() or not benchmark_id.strip() or not expected_sessions:
+            raise ForwardSessionRunnerError("long-horizon reporting requires a ledger, benchmark and dates")
+        expected = tuple(expected_sessions)
+        if expected != tuple(sorted(expected)) or len(set(expected)) != len(expected):
+            raise ForwardSessionRunnerError("long-horizon expected sessions must be unique and chronological")
+        expected_keys = {value.isoformat() for value in expected}
+        if set(benchmark_returns) != expected_keys or set(cash_returns) != expected_keys:
+            raise ForwardSessionRunnerError(
+                "benchmark and cash-return evidence must cover exactly every expected session")
+
+        ledger_configs: list[tuple[str, ForwardRunConfig]] = []
+        sessions_by_date: dict[date, list[tuple[str, ForwardRunConfig]]] = {}
+        for candidate_id in self.state_store.session_ids():
+            config = self.state_store.config(candidate_id)
+            if config.ledger_id != ledger_id:
+                continue
+            ledger_configs.append((candidate_id, config))
+            if expected[0] <= config.exchange_date <= expected[-1]:
+                sessions_by_date.setdefault(config.exchange_date, []).append((candidate_id, config))
+        if any(config.exchange_date < expected[0] for _, config in ledger_configs):
+            raise ForwardSessionRunnerError(
+                "long-horizon series must start at the ledger's first session or include a persisted opening checkpoint")
+        if set(sessions_by_date) != set(expected) or any(len(rows) != 1 for rows in sessions_by_date.values()):
+            raise ForwardSessionRunnerError(
+                "paper ledger needs exactly one runner session for every expected exchange date")
+
+        rows: list[LongHorizonRiskSession] = []
+        previous_equity: Decimal | None = None
+        previous_cash: Decimal | None = None
+        opening_capital: Decimal | None = None
+        for exchange_date in expected:
+            session_id, config = sessions_by_date[exchange_date][0]
+            if config.benchmark != benchmark_id:
+                raise ForwardSessionRunnerError("paper session benchmark differs from supplied benchmark evidence")
+            if self.state_store.state(session_id) is not SessionState.CLOSED:
+                raise ForwardSessionRunnerError(f"paper session {session_id} is not completely closed")
+            records = self.records(session_id)
+            reports = records["session_reports"]
+            if len(reports) != 1 or not isinstance(reports[0], dict):
+                raise ForwardSessionRunnerError(f"paper session {session_id} lacks one persisted close report")
+            close_report = reports[0]
+            report_body = {key: value for key, value in close_report.items() if key != "report_sha256"}
+            report_hash = self._sha256(report_body)
+            reconciliation = close_report.get("day_end_reconciliation")
+            if (close_report.get("status") != "CLOSED"
+                    or close_report.get("report_sha256") != report_hash
+                    or not isinstance(reconciliation, dict)):
+                raise ForwardSessionRunnerError(f"paper session {session_id} close report is invalid")
+            reconciliation_body = {
+                key: value for key, value in reconciliation.items() if key != "reconciliation_sha256"
+            }
+            reconciliation_hash = self._sha256(reconciliation_body)
+            accounting = records.get("accounting")
+            if not isinstance(accounting, dict):
+                raise ForwardSessionRunnerError(f"paper session {session_id} has no rebuilt accounting")
+            try:
+                accounting_charges = Decimal(str(accounting.get("charges_inr", "NaN")))
+                accounting_cash = Decimal(str(accounting.get("cash_inr", "NaN")))
+            except InvalidOperation as exc:
+                raise ForwardSessionRunnerError(
+                    f"paper session {session_id} accounting cash or charges are malformed") from exc
+            flat_cash_day = (
+                accounting.get("status") in {"RECONCILED_GROSS", "RECONCILED_NET"}
+                and accounting.get("cash_reconciled") is True
+                and accounting.get("errors") == []
+                and accounting.get("unresolved_order_ids") == []
+                and type(accounting.get("filled_order_count")) is int
+                and accounting.get("filled_order_count") == 0
+                and accounting.get("positions") == {}
+                and accounting_charges.is_finite() and accounting_charges == 0
+                and accounting_cash.is_finite() and accounting_cash == config.capital
+            )
+            if (reconciliation.get("reconciliation_sha256") != reconciliation_hash
+                    or reconciliation.get("reconciled") is not True
+                    or (reconciliation.get("profitability_eligible") is not True and not flat_cash_day)
+                    or reconciliation.get("cash_reconciled") is not True
+                    or reconciliation.get("fees_reconciled") is not True
+                    or reconciliation.get("inventory_reconciled") is not True
+                    or reconciliation.get("fixture_gross_only") is True):
+                raise ForwardSessionRunnerError(
+                    f"paper session {session_id} lacks reconciled, cost-complete observed-book evidence")
+            try:
+                close_at = datetime.fromisoformat(str(reconciliation["reconciled_at_utc"]))
+                closing_equity = Decimal(str(reconciliation["marked_equity_inr"]))
+                closing_cash = Decimal(str(reconciliation["cash_inr"]))
+                reconciled_charges = Decimal(str(reconciliation["charges_inr"]))
+                capital = Decimal(config.capital)
+            except (KeyError, TypeError, ValueError, InvalidOperation) as exc:
+                raise ForwardSessionRunnerError(f"paper session {session_id} has malformed equity data") from exc
+            if (close_at.tzinfo is None or not closing_equity.is_finite() or closing_equity <= 0
+                    or not closing_cash.is_finite() or closing_cash < 0 or closing_cash > closing_equity):
+                raise ForwardSessionRunnerError(f"paper session {session_id} equity/cash snapshots are invalid")
+            if (not reconciled_charges.is_finite() or reconciled_charges < 0
+                    or accounting_cash != closing_cash or accounting_charges != reconciled_charges
+                    or accounting.get("positions") != reconciliation.get("positions")):
+                raise ForwardSessionRunnerError(
+                    f"paper session {session_id} close report differs from rebuilt ledger accounting")
+            if opening_capital is None:
+                opening_capital = capital
+                previous_equity = capital
+                previous_cash = capital
+            elif capital != opening_capital:
+                raise ForwardSessionRunnerError("sessions sharing a paper ledger changed opening capital")
+            assert previous_equity is not None and previous_cash is not None
+            if previous_equity <= 0 or previous_cash < 0 or previous_cash > previous_equity:
+                raise ForwardSessionRunnerError("prior paper close cannot support a cash allocation estimate")
+            opening_equity = previous_equity
+            net_return = float(closing_equity / opening_equity - Decimal(1))
+            cash_weight = float((previous_cash / previous_equity
+                                 + closing_cash / closing_equity) / Decimal(2))
+
+            def observation(source_rows: dict[str, dict[str, Any]], label: str,
+                            session_key: str, cutoff: datetime) -> tuple[float, str, str, str]:
+                value = source_rows[session_key]
+                if not isinstance(value, dict) or set(value) != {
+                    "return", "source_id", "source_sha256", "available_at_utc"
+                }:
+                    raise ForwardSessionRunnerError(f"{label} observation fields are incomplete")
+                result = value["return"]
+                source_id, source_hash = value["source_id"], value["source_sha256"]
+                try:
+                    available_at = datetime.fromisoformat(str(value["available_at_utc"]).replace("Z", "+00:00"))
+                    numeric = float(result)
+                except (TypeError, ValueError) as exc:
+                    raise ForwardSessionRunnerError(f"{label} observation is malformed") from exc
+                if (isinstance(result, bool) or not math.isfinite(numeric) or numeric <= -1
+                        or not isinstance(source_id, str) or not source_id.strip()
+                        or not isinstance(source_hash, str)
+                        or re.fullmatch(r"[0-9a-f]{64}", source_hash) is None
+                        or available_at.tzinfo is None or available_at > cutoff):
+                    raise ForwardSessionRunnerError(
+                        f"{label} observation is invalid or was unavailable at the paper session close")
+                return numeric, source_id, source_hash, available_at.astimezone(timezone.utc).isoformat()
+
+            try:
+                benchmark_return, benchmark_source_id, benchmark_hash, benchmark_available_at = observation(
+                    benchmark_returns, "benchmark", exchange_date.isoformat(), close_at)
+                cash_return, cash_source_id, cash_hash, cash_available_at = observation(
+                    cash_returns, "cash-rate", exchange_date.isoformat(), close_at)
+                rows.append(LongHorizonRiskSession(
+                    session=exchange_date, net_return=net_return, opening_equity=float(opening_equity),
+                    cash_weight=cash_weight, benchmark_return=benchmark_return, cash_return=cash_return,
+                    source_ids=tuple(sorted((
+                        ("benchmark_return", benchmark_source_id), ("cash_return", cash_source_id),
+                        ("paper_session_report", session_id),
+                    ))),
+                    source_hashes=tuple(sorted((
+                        ("benchmark_return", benchmark_hash), ("cash_return", cash_hash),
+                        ("paper_session_report", report_hash),
+                    ))),
+                    source_available_at_utc=tuple(sorted((
+                        ("benchmark_return", benchmark_available_at),
+                        ("cash_return", cash_available_at),
+                        ("paper_session_report", close_at.astimezone(timezone.utc).isoformat()),
+                    ))),
+                    cash_weight_basis="MEAN_OPEN_CLOSE_RECONCILED_CASH_TO_EQUITY",
+                ))
+            except PerformanceReportError as exc:
+                raise ForwardSessionRunnerError(f"paper history cannot form risk-report session: {exc}") from exc
+            previous_equity, previous_cash = closing_equity, closing_cash
+
+        try:
+            return build_long_horizon_risk_report(
+                sessions=tuple(rows), rolling_window_sessions=rolling_window_sessions,
+                ruin_horizon_sessions=ruin_horizon_sessions,
+                ruin_threshold_fraction=ruin_threshold_fraction, bootstrap_paths=bootstrap_paths,
+                block_size=block_size, minimum_history_sessions=minimum_history_sessions, seed=seed,
+            )
+        except PerformanceReportError as exc:
+            raise ForwardSessionRunnerError(f"long-horizon risk report inputs are invalid: {exc}") from exc
 
     def read_events_after(self, session_id: str, consumer_id: str, *, limit: int = 500) -> list[dict[str, Any]]:
         """Read persisted market events after a consumer's acknowledged insertion offset."""
@@ -1970,6 +2640,9 @@ class ForwardSessionRunner:
                           "decision_id": str(intent["decision_id"]),
                           "reservation_id": f"{session_id}::{order_id}",
                           "execution_receipt_sha256": receipt_sha256,
+                          "transaction_cost_attribution_sha256": (
+                              receipt.get("transaction_cost_attribution", {}).get("attribution_sha256")
+                              if isinstance(receipt.get("transaction_cost_attribution"), dict) else None),
                           "simulation_fidelity": receipt.get("simulation_fidelity")},
             )
             fee = None
@@ -1994,6 +2667,9 @@ class ForwardSessionRunner:
                         metadata={"session_id": session_id, "order_id": order_id,
                                   "fill_event_id": f"{session_id}:{order_id}:fill",
                                   "execution_receipt_sha256": receipt_sha256,
+                                  "transaction_cost_attribution_sha256": (
+                                      receipt.get("transaction_cost_attribution", {}).get("attribution_sha256")
+                                      if isinstance(receipt.get("transaction_cost_attribution"), dict) else None),
                                   "charges_inr": format(charges, "f"), "cost_items": cost_items,
                                   "cost_fidelity": receipt.get("cost_fidelity")},
                     )
@@ -2221,11 +2897,18 @@ class ForwardSessionRunner:
             hashes["accounting"] = self._sha256(records["accounting"])
             hashes["ledger"] = str(records["accounting"]["ledger_sha256"])
             hashes["outbox"] = self._sha256(outbox_rows)
+            learning_outbox = [{"trial_id": row[0], "event_id": row[1], "event_sha256": row[2],
+                                "delivered": bool(row[3]), "lifecycle_event_sha256": row[4]}
+                               for row in self._con.execute(
+                                   "SELECT trial_id,event_id,event_sha256,delivered,lifecycle_event_sha256 "
+                                   "FROM learning_lifecycle_outbox WHERE session_id=?", [session_id]).fetchall()]
+            hashes["learning_lifecycle_outbox"] = self._sha256(learning_outbox)
             hashes["event_cursors"] = self._event_cursors_hash(session_id)
             if existing:
                 prior = json.loads(existing[1])
                 prior_hashes = prior.get("record_hashes", {})
-                legacy_hashes = {key: value for key, value in hashes.items() if key != "event_cursors"}
+                legacy_hashes = {key: value for key, value in hashes.items()
+                                 if key not in {"event_cursors", "learning_lifecycle_outbox"}}
                 if (prior.get("session_state") != state.value or
                         prior_hashes not in (hashes, legacy_hashes)):
                     raise ForwardSessionRunnerError(
@@ -2271,9 +2954,12 @@ class ForwardSessionRunner:
         current_ok: bool | None = None
         if phase == "END" and immutable_ok:
             current = self._checkpoint_hashes(session_id)
-            if "event_cursors" not in body.get("record_hashes", {}):
+            checkpoint_hashes = body.get("record_hashes", {})
+            if "event_cursors" not in checkpoint_hashes:
                 current.pop("event_cursors", None)
-            current_ok = current == body["record_hashes"]
+            if "learning_lifecycle_outbox" not in checkpoint_hashes:
+                current.pop("learning_lifecycle_outbox", None)
+            current_ok = current == checkpoint_hashes
         return {"session_id": session_id, "checkpoint_id": checkpoint_id,
                 "immutable_evidence_valid": immutable_ok, "current_records_match": current_ok,
                 "ledger_sha256": body["ledger_sha256"], "ledger_status": body["ledger_status"],
@@ -2292,6 +2978,12 @@ class ForwardSessionRunner:
                            "SELECT key, state, reconciled_by FROM outbox "
                            "WHERE key LIKE ? ORDER BY key", [f"paper:{session_id}:%"]).fetchall()]
         hashes["outbox"] = self._sha256(outbox_rows)
+        learning_outbox = [{"trial_id": row[0], "event_id": row[1], "event_sha256": row[2],
+                            "delivered": bool(row[3]), "lifecycle_event_sha256": row[4]}
+                           for row in self._con.execute(
+                               "SELECT trial_id,event_id,event_sha256,delivered,lifecycle_event_sha256 "
+                               "FROM learning_lifecycle_outbox WHERE session_id=?", [session_id]).fetchall()]
+        hashes["learning_lifecycle_outbox"] = self._sha256(learning_outbox)
         hashes["event_cursors"] = self._event_cursors_hash(session_id)
         return hashes
 
@@ -2404,16 +3096,33 @@ class ForwardSessionRunner:
         decision_row = self._con.execute("SELECT outcome, record_json FROM runner_decisions "
                                          "WHERE session_id=? AND decision_id=?",
                                          [session_id, decision_id]).fetchone()
-        if decision_row is None or decision_row[0] != "TRADE":
-            raise ForwardSessionRunnerError("paper intent requires a journaled TRADE decision")
+        if decision_row is None or decision_row[0] not in EXECUTABLE_DECISION_OUTCOMES:
+            raise ForwardSessionRunnerError("paper intent requires a journaled executable decision")
         decision = json.loads(decision_row[1])
         decision_payload = decision.get("payload", {})
+        is_position_close = decision_row[0] == "CLOSE_POSITION"
+        if is_position_close:
+            close_quantity_key = ("position_quantity" if isinstance(decision_payload, dict) and
+                                  decision_payload.get("adapter") == "index-option-position-v1" else "shares")
+            close_quantity_unit = (decision_payload.get("quantity_unit")
+                                   if isinstance(decision_payload, dict) else None)
+            if (not isinstance(decision_payload, dict) or side != "SELL"
+                    or quantity != decision_payload.get(close_quantity_key)
+                    or decision_payload.get("side") != "SELL"
+                    or (close_quantity_key == "position_quantity" and quantity_unit != close_quantity_unit)):
+                raise ForwardSessionRunnerError(
+                    "position-close execution must sell exactly the frozen open-position quantity"
+                )
         candidate_intent = decision_payload.get("candidate_intent") if isinstance(decision_payload, dict) else None
         config = self.state_store.config(session_id)
-        try:
-            self.incident_lifecycle.require_strategy_enabled(config.strategy_sha256)
-        except IncidentLifecycleError as exc:
-            raise ForwardSessionRunnerError(f"paper strategy blocked by incident policy: {exc}") from exc
+        self._ensure_learning_shadow(session_id, config, simulated_at)
+        if decision_row[0] == "TRADE":
+            self._require_live_session_latch(session_id, config, simulated_at)
+        if not is_position_close:
+            try:
+                self.incident_lifecycle.require_strategy_enabled(config.strategy_sha256)
+            except IncidentLifecycleError as exc:
+                raise ForwardSessionRunnerError(f"paper strategy blocked by incident policy: {exc}") from exc
         configured_max_wait_ms = config.constraints.get("max_order_wait_ms")
         if configured_max_wait_ms is not None and (
                 type(configured_max_wait_ms) is not int or configured_max_wait_ms < 0):
@@ -2426,7 +3135,7 @@ class ForwardSessionRunner:
         elif configured_max_wait_ms is not None and max_wait_ms > configured_max_wait_ms:
             raise ForwardSessionRunnerError("paper order max_wait_ms exceeds the frozen order-wait limit")
         forecast = decision_payload.get("expected_value_forecast") if isinstance(decision_payload, dict) else None
-        if config.mode == "LIVE_PAPER":
+        if config.mode == "LIVE_PAPER" and not is_position_close:
             if not isinstance(forecast, dict):
                 raise ForwardSessionRunnerError("LIVE_PAPER paper intent requires its frozen expected-value forecast")
             forecasted_at = datetime.fromisoformat(forecast["forecasted_at_utc"])
@@ -2446,20 +3155,21 @@ class ForwardSessionRunner:
                     or candidate_intent.get("quantity_unit") != quantity_unit
                     or candidate_reference_price != limit):
                 raise ForwardSessionRunnerError("paper order differs from its canonical candidate intent")
-        risk = self._con.execute("SELECT allowed, record_json FROM runner_risk_verdicts "
-                                  "WHERE session_id=? AND decision_id=?", [session_id, decision_id]).fetchone()
-        if risk is None or risk[0] != 1:
-            raise ForwardSessionRunnerError("paper intent requires an explicit persisted allow risk verdict")
-        self._require_paper_entries_enabled()
-        risk_record = json.loads(risk[1])
-        if simulated_at.astimezone(timezone.utc) < datetime.fromisoformat(risk_record["assessed_at"]):
-            raise ForwardSessionRunnerError("simulated fill cannot precede the persisted risk assessment")
         manifest_row = self._con.execute("SELECT manifest_sha256, manifest_json FROM runner_decision_manifests "
                                          "WHERE session_id=? AND decision_id=?",
                                          [session_id, decision_id]).fetchone()
         if manifest_row is None:
             raise ForwardSessionRunnerError("paper intent requires a canonical persisted decision manifest")
         manifest = json.loads(manifest_row[1])
+        risk = self._con.execute("SELECT allowed, record_json FROM runner_risk_verdicts "
+                                  "WHERE session_id=? AND decision_id=?", [session_id, decision_id]).fetchone()
+        if risk is None or risk[0] != 1:
+            raise ForwardSessionRunnerError("paper intent requires an explicit persisted allow risk verdict")
+        if not is_position_close:
+            self._require_paper_entries_enabled()
+        risk_record = json.loads(risk[1])
+        if simulated_at.astimezone(timezone.utc) < datetime.fromisoformat(risk_record["assessed_at"]):
+            raise ForwardSessionRunnerError("simulated fill cannot precede the persisted risk assessment")
         if config.constraints.get("cost_schedule") is not None:
             if config.constraints.get("liquidity_bucket") not in {"mega", "large", "mid", "small", "micro"}:
                 raise ForwardSessionRunnerError(
@@ -2473,6 +3183,8 @@ class ForwardSessionRunner:
         if event_row is None:
             raise ForwardSessionRunnerError("paper quote is absent from the session event journal")
         event = MarketEvent.from_dict(json.loads(event_row[0]))
+        if is_position_close and event.instrument_id != decision_payload.get("instrument_id"):
+            raise ForwardSessionRunnerError("position-close quote differs from the frozen open position instrument")
         try:
             profiles = profiles_from_constraints(config.constraints, config.instrument_universe)
             if profiles is not None:
@@ -2482,6 +3194,10 @@ class ForwardSessionRunner:
         if candidate_intent is not None and candidate_intent.get("symbol") != event.instrument_id:
             raise ForwardSessionRunnerError("paper quote instrument differs from the canonical candidate intent")
         if self._instrument_halted(session_id, event.instrument_id, simulated_at):
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", "MARKET_INSTRUMENT_HALTED", [event],
+                context={"order_id": order_id, "attempt_status": "REJECTED",
+                         "constraint": "MARKET_HALT"})
             raise ForwardSessionRunnerError("market instrument is halted at simulated execution time")
         if event_id in decision["input_event_ids"]:
             signal_event = event
@@ -2525,12 +3241,85 @@ class ForwardSessionRunner:
                 instrument=event.instrument_id, day=config.exchange_date, session_phase=phase,
                 quantity=quantity, limit_price=limit, tick_size=tick, quantity_unit=quantity_unit)
         except InstrumentRuleError as exc:
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", str(exc), [event],
+                context={"order_id": order_id, "attempt_status": "REJECTED",
+                         "constraint": "INSTRUMENT_RULE"})
             raise ForwardSessionRunnerError(str(exc)) from exc
         if freeze_limit > rule.freeze_quantity:
             raise ForwardSessionRunnerError("requested freeze limit exceeds the effective instrument rule")
+        if (not is_position_close and
+                rule.quantity_unit in {"OPTION_CONTRACTS", "FUTURES_CONTRACTS"}
+                and rule.expiry == config.exchange_date):
+            expiry_policy = config.constraints.get("expiry_day_order_policy")
+            if (not isinstance(expiry_policy, str)
+                    or expiry_policy not in {"ALLOW", "REJECT", "UNRESOLVED"}):
+                self._record_data_rejection(
+                    session_id, "paper_execution_preflight", "EXPIRY_DAY_POLICY_MISSING", [event],
+                    context={"order_id": order_id, "attempt_status": "UNRESOLVED",
+                             "constraint": "EXPIRY_DAY_POLICY"})
+                raise ForwardSessionRunnerError("expiry-day derivative order requires an explicit frozen policy")
+            if expiry_policy in {"REJECT", "UNRESOLVED"}:
+                attempt_status = "REJECTED" if expiry_policy == "REJECT" else "UNRESOLVED"
+                self._record_data_rejection(
+                    session_id, "paper_execution_preflight", f"EXPIRY_DAY_POLICY_{expiry_policy}", [event],
+                    context={"order_id": order_id, "attempt_status": attempt_status,
+                             "constraint": "EXPIRY_DAY_POLICY"})
+                raise ForwardSessionRunnerError(f"expiry-day derivative order policy is {expiry_policy}")
         quantity_unit = rule.quantity_unit
+        quote_payload = event.payload
+        exchange_status = str(quote_payload.get("exchange_status", "")).strip().upper()
+        if exchange_status in {"HALTED", "SUSPENDED", "CLOSED", "AUCTION_ONLY"}:
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", f"EXCHANGE_STATUS_{exchange_status}", [event],
+                context={"order_id": order_id, "attempt_status": "REJECTED",
+                         "constraint": "EXCHANGE_STATUS"})
+            raise ForwardSessionRunnerError(f"exchange status {exchange_status} blocks paper execution")
+        try:
+            lower_circuit = (Decimal(str(quote_payload["lower_circuit_limit"]))
+                             if quote_payload.get("lower_circuit_limit") is not None else None)
+            upper_circuit = (Decimal(str(quote_payload["upper_circuit_limit"]))
+                             if quote_payload.get("upper_circuit_limit") is not None else None)
+            quoted_bid = Decimal(str(quote_payload["bid"])) if quote_payload.get("bid") is not None else None
+            quoted_ask = Decimal(str(quote_payload["ask"])) if quote_payload.get("ask") is not None else None
+        except (InvalidOperation, TypeError, ValueError) as exc:
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", "CIRCUIT_QUOTE_MALFORMED", [event],
+                context={"order_id": order_id, "attempt_status": "UNRESOLVED",
+                         "constraint": "CIRCUIT_LIMIT"})
+            raise ForwardSessionRunnerError("circuit limits or quote prices are malformed") from exc
+        if ((lower_circuit is not None and (not lower_circuit.is_finite() or lower_circuit <= 0))
+                or (upper_circuit is not None and (not upper_circuit.is_finite() or upper_circuit <= 0))
+                or (lower_circuit is not None and upper_circuit is not None
+                    and lower_circuit >= upper_circuit)):
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", "CIRCUIT_LIMITS_INVALID", [event],
+                context={"order_id": order_id, "attempt_status": "UNRESOLVED",
+                         "constraint": "CIRCUIT_LIMIT"})
+            raise ForwardSessionRunnerError("exchange circuit limits are invalid")
+        circuit_reason = None
+        if lower_circuit is not None and limit < lower_circuit:
+            circuit_reason = "LIMIT_BELOW_LOWER_CIRCUIT"
+        elif upper_circuit is not None and limit > upper_circuit:
+            circuit_reason = "LIMIT_ABOVE_UPPER_CIRCUIT"
+        elif (side == "BUY" and upper_circuit is not None and quoted_ask is not None
+              and quoted_ask >= upper_circuit):
+            circuit_reason = "BUY_LOCKED_AT_UPPER_CIRCUIT"
+        elif (side == "SELL" and lower_circuit is not None and quoted_bid is not None
+              and quoted_bid <= lower_circuit):
+            circuit_reason = "SELL_LOCKED_AT_LOWER_CIRCUIT"
+        if circuit_reason:
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", circuit_reason, [event],
+                context={"order_id": order_id, "attempt_status": "REJECTED",
+                         "constraint": "CIRCUIT_LIMIT"})
+            raise ForwardSessionRunnerError(f"paper order rejected by circuit limit: {circuit_reason}")
         quote = executable_quote(event)
         if quote is None:
+            self._record_data_rejection(
+                session_id, "paper_execution_preflight", "TWO_SIDED_EXECUTABLE_QUOTE_UNAVAILABLE", [event],
+                context={"order_id": order_id, "attempt_status": "UNRESOLVED",
+                         "constraint": "MARKET_DATA"})
             raise ForwardSessionRunnerError("paper fill requires a two-sided quote with positive visible depth")
         if not event.evidence_id or re.fullmatch(r"[0-9a-f]{64}", event.evidence_id) is None:
             raise ForwardSessionRunnerError("paper fill requires an immutable SHA-256 source-payload evidence ID")
@@ -2655,6 +3444,7 @@ class ForwardSessionRunner:
                     slice_size=slice_size, adverse_slippage_bps=slippage,
                     price_band=band)
             body = {"session_id": session_id, "order_id": order_id, "status": scenario.status,
+                    "side": request["side"],
                     "requested_quantity": scenario.requested_quantity,
                     "quantity_unit": quantity_unit,
                     "filled_quantity": scenario.filled_quantity, "inventory_delta": scenario.inventory_delta,
@@ -2701,6 +3491,33 @@ class ForwardSessionRunner:
             if scenario.filled_quantity:
                 self._attach_cost_evidence(session_id, request, body, price=scenario.average_price,
                                            filled_quantity=scenario.filled_quantity)
+                decision_at = datetime.fromisoformat(decision["decided_at"])
+                if body.get("cost_items") and signal_event.kind is EventKind.QUOTE:
+                    try:
+                        body["transaction_cost_attribution"] = attribute_transaction_costs(
+                            decision_quote=signal_event, arrival_quote=event,
+                            decision_at=decision_at, fill_receipt=body)
+                        body["transaction_cost_attribution_status"] = "RECONCILED"
+                    except TransactionCostAttributionError as exc:
+                        body["transaction_cost_attribution_status"] = "UNAVAILABLE_EVIDENCE_GAP"
+                        body["transaction_cost_attribution_reason"] = str(exc)
+                elif not body.get("cost_items"):
+                    body["transaction_cost_attribution_status"] = "UNAVAILABLE_ITEMIZED_FEES"
+                else:
+                    body["transaction_cost_attribution_status"] = "UNAVAILABLE_DECISION_QUOTE"
+            from financial_brain.forward_edge.simulator_invariants import (
+                SimulatorInvariantError, validate_simulated_receipt,
+            )
+            try:
+                body["simulator_invariants"] = validate_simulated_receipt(
+                    request=request, receipt=body,
+                    cash_before_inr=Decimal(str(accounting["cash_inr"])),
+                    position_before=int(accounting["positions"].get(instrument, 0)),
+                    session_date=config.exchange_date,
+                    cost_schedule_configured=config.constraints.get("cost_schedule") is not None,
+                )
+            except SimulatorInvariantError as exc:
+                raise ForwardSessionRunnerError(f"paper simulation invariant rejected receipt: {exc}") from exc
             self._persist_paper_receipt(session_id, order_id, body, commit=False)
 
         outbox = self._outbox_kernel()
@@ -3213,6 +4030,7 @@ class ForwardSessionRunner:
                 "event_count": len(records["events"]), "decision_count": len(records["decisions"]),
                 "intent_count": len(records["intents"]),
                 "execution_receipt_count": len(records["execution_receipts"]),
+                "forced_liquidation_events": self._forced_liquidation_events(session_id, records),
                 "position_dispositions": position_dispositions,
                 "day_end_reconciliation": day_end,
                 "unresolved_exposures": records["unresolved_exposures"],
@@ -3536,14 +4354,16 @@ class ForwardSessionRunner:
             raise ForwardSessionRunnerError(str(exc)) from exc
 
     def _record_data_rejection(self, session_id: str, operation: str, reason: str,
-                               events: list[MarketEvent]) -> None:
+                               events: list[MarketEvent], *,
+                               context: dict[str, Any] | None = None) -> None:
         rejected_at = capture_local_time(self.clock, label="data rejection timestamp").astimezone(timezone.utc)
         source_ids = sorted(event.event_id for event in events)
         seed = json.dumps({"operation": operation, "reason": reason, "event_ids": source_ids},
                           sort_keys=True, separators=(",", ":"))
         rejection_id = hashlib.sha256(f"{seed}:{uuid.uuid4()}".encode("utf-8")).hexdigest()
         record = {"session_id": session_id, "rejection_id": rejection_id, "operation": operation,
-                  "reason": reason, "source_event_ids": source_ids, "rejected_at": rejected_at.isoformat()}
+                  "reason": reason, "source_event_ids": source_ids, "rejected_at": rejected_at.isoformat(),
+                  "context": context or {}}
         canonical = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
         digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         previous = self._con.execute("SELECT record_sha256 FROM runner_data_rejections "

@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-12",
+  "assessment": "PARTIAL",
+  "feature_commit": "9f6ec4c1",
+  "delivered": [
+    "Added confidence intervals from posterior mean and confidence-scaled standard error for linear UCB/Thompson selections.",
+    "Abstains deterministically to CASH when the top arm interval overlaps CASH or another top-arm interval, with a reason code and interval receipt.",
+    "Retains the underlying frozen selector distribution only when the leading arm is separated; reports physical execution unauthorized."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_contextual_selection.py tests/test_bandit_policies.py -q --basetemp .pytest-sl11-12",
+    "result": "14 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/contextual_selection.py tests/test_contextual_selection.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/contextual_selection.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests cover overlapping top arms, positive separated intervals, uncertainty overlap with CASH, deterministic abstention, and no physical execution authorization."
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/contextual_selection.py": "b274732e60b6fe2bde6cfe68a9222d4e28a81b2efdadf69483a191a0c3e69901",
+    "tests/test_contextual_selection.py": "3167283eeeb9ae128482b5578de574762edaaf37a589b1fbce783a89c254f0e8",
+    "docs/research/bandit-confidence-abstention-v1.md": "c03ad18eda6bd51e187063611b5773be4da22450b73b19239bee3871a9ba58b0"
+  },
+  "remaining": [
+    "Wire the abstaining selector into production decisions, durably persist intervals/reasons, and validate interval calibration with prospective data."
+  ]
+}

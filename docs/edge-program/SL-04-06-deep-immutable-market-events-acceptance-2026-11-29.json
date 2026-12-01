@@ -1,0 +1,35 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-06",
+  "title": "Deep immutable market event snapshots",
+  "status": "PARTIAL",
+  "implemented": [
+    "MarketEvent snapshots nested mappings and sequences at construction, so mutation of source-owned objects cannot alter the accepted event or its canonical SHA-256.",
+    "Payload values exposed by an event are recursively immutable under normal Python mutation APIs.",
+    "Quote/depth execution readers accept immutable mappings and tuple sequences while retaining existing JSON serialization through the event canonicalization boundary.",
+    "Data-quality hostile-corruption tests explicitly bypass frozen dataclass protections with object.__setattr__, distinguishing corruption tests from supported API behavior."
+  ],
+  "remaining_scope": [
+    "The event-stream/environment contract does not yet prove observed market events remain exogenous to policy actions, except through separately modeled market impact and marketable participation.",
+    "The forward session runner has not yet enforced this invariant across all strategies and execution paths."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_forward_edge_market_events.py tests/test_forward_edge_market_quality.py tests/test_forward_edge_quote_archive.py tests/test_forward_edge_kite_market_data.py tests/test_kite_live_forward_events.py",
+    "result": "70 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/forward_edge/market_events.py": "24f83e3399b7c11bc5e70b88ebf3f99e8febd3f236e15a561bbc69f38fa7cb7d",
+    "src/financial_brain/forward_edge/market_data.py": "d128353f1a6f7f9ce5c331bdb30242a984e2c8a2131d529b279528b5afaed4a4",
+    "src/financial_brain/forward_edge/quote_archive.py": "7695ff801b7ded3f7fbe5330d0782c58e2c3bc6e61f94f4143d1aff7de9f22e8",
+    "tests/test_forward_edge_market_events.py": "3de01041700408bc8192d3411719ff28566272536e19ea7e0343471eb3da73eb",
+    "tests/test_forward_edge_market_quality.py": "13bae4301427cfab32dccd1098852cf6399141ae47a8c8036ef86464076bd974",
+    "tests/test_forward_edge_quote_archive.py": "604d6ede988bfd440f7a2c0c187f456621782cd1aaca2ab0e5f533837d4060e5",
+    "tests/test_forward_edge_kite_market_data.py": "a1189dd8024a6ff2ba95b5ddeb2afbd33c97e5387abeaa1fe10f327a8220b756",
+    "tests/test_kite_live_forward_events.py": "a13105e585f28ced304c4d0cde534ca7bd318bcd29b185cfa2bd19b3e266e0d3"
+  }
+}

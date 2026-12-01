@@ -1,0 +1,30 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-08",
+  "title": "Complete session equity curve including cash and no-trade days",
+  "status": "PARTIAL",
+  "implemented": [
+    "Learning return-series builder requires exact ordered coverage of the expected session schedule; missing, duplicate or reordered observations fail closed.",
+    "Cash/no-trade is an explicit state with a zero net return and evidence hash; unavailable sessions cannot be represented as flat returns.",
+    "Compounded net return and annualized Sharpe use every session, including cash/no-trade periods.",
+    "Risk-free return and sessions-per-year are explicit inputs; zero-variance Sharpe is reported as undefined (null), not infinity.",
+    "Canonical series digest binds ordered session IDs, values, activity types and evidence hashes."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner and learner evaluator do not yet generate the session schedule or consume this series as their standard score source.",
+    "The existing PortfolioAlpha and this learning series still need a shared canonical accounting and expected-session source.",
+    "Prospective policy for session calendar, risk-free benchmark and Sharpe minimum sample length remains to be frozen."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_session_returns.py",
+    "result": "7 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/session_returns.py": "20b8bfccea7834460b1f9ee36f242e6b8594dd9bc7519b807d049320a0a8793e",
+    "tests/test_learning_session_returns.py": "a7c4f7d90acca84fb3338b8c04f4ab019881a275e74540afe87dc1ee3f2b780f"
+  }
+}

@@ -79,7 +79,7 @@ def test_invalid_ohlc_payload_is_counted_instead_of_treated_as_market_data() -> 
         {"open": 100.0, "high": 102.0, "low": 99.0, "close": 101.0, "volume": 10},
         "KITE_CONNECT_READ_ONLY", evidence_id="d" * 64,
     )
-    bar.payload["high"] = 100.5
+    object.__setattr__(bar, "payload", bar.as_dict()["payload"] | {"high": 100.5})
     report = build_instrument_day_quality_report(
         [bar], venue="NSE", instrument_id="NSE:INFY", session_day=SESSION_DAY,
         as_of=AS_OF, expected_event_count=1,
@@ -95,7 +95,7 @@ def test_archive_revalidates_mutable_event_payload_before_persisting(tmp_path: P
         {"open": 100.0, "high": 102.0, "low": 99.0, "close": 101.0, "volume": 10},
         "KITE_CONNECT_READ_ONLY", evidence_id="e" * 64,
     )
-    bar.payload["high"] = 100.5
+    object.__setattr__(bar, "payload", bar.as_dict()["payload"] | {"high": 100.5})
     archive = QuoteArchive(tmp_path / "mutable.sqlite3")
     try:
         with pytest.raises(QuoteArchiveError, match="changed or became invalid"):

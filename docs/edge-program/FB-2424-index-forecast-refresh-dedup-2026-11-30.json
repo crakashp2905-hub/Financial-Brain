@@ -1,0 +1,48 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "FB-2424",
+  "title": "Prevent duplicate option orders when one index forecast refresh is replayed",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T22:25:01Z",
+  "implementation_commit": "d2fff8f2",
+  "acceptance": [
+    "Every option route uses the stable decision ID index-option:{forecast_id}:{instrument_id}.",
+    "A refresh of the same forecast and contract reuses the same identity and therefore the runner idempotency key.",
+    "A caller-supplied alternate decision ID for the same issue is rejected before the canonical candidate pipeline or OMS.",
+    "Tests verify valid route linkage and reject a non-deterministic refresh ID without invoking pipeline operations."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/index_forecast_adapter.py": "30670aa16312b2c73eb05da1c54eea4d6032470a111f0fd03f8464bd85776fa8",
+    "tests/test_index_forecast_adapter.py": "4beac0f5ec46f5bb1c71de5697135b41dc18b685bff0323944960be3d3004a70",
+    "docs/forward-edge/index-forecast-paper-route-v1.md": "29397d1b3087b4774439579396d93ba6cbe71b7d9491771f05139ea913ad4357"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_index_forecast_adapter.py tests/test_index_signal_lifecycle.py tests/test_forward_edge_strategy_pipeline.py",
+      "exit_code": 0,
+      "result": "31 passed in 39.82s."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/forward_edge/index_forecast_adapter.py tests/test_index_forecast_adapter.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/forward_edge/index_forecast_adapter.py tests/test_index_forecast_adapter.py --follow-imports=silent",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Passed before commit."
+    }
+  ],
+  "limitations": [
+    "FB-2424 remains PARTIAL: deterministic identity prevents duplicate routing of one forecast refresh, but does not prevent accumulation from separate 15-minute issues.",
+    "Cross-index, beta, sector, stock, ETF, option delta-equivalent caps and daily loss/drawdown gates are not yet bound into this route.",
+    "No prospective market-session results or independent source/timestamp attestation are established."
+  ],
+  "research_note": "docs/forward-edge/index-forecast-paper-route-v1.md"
+}

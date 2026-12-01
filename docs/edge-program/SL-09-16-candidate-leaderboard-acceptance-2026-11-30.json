@@ -1,0 +1,30 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-09-16",
+  "assessment": "PARTIAL",
+  "feature_commit": "e735e96a7d0455d2c432b35dabd464a44ae3cda6",
+  "delivered": [
+    "Added a durable hash-chained lifecycle ledger and report with mutually exclusive current counts for proposed, rejected without trial, trained, inconclusive, provisionally positive, and failed candidates.",
+    "Rejections require a reason and evidence hash; lifecycle transitions are constrained and linked to candidate identity and source/training/result hashes.",
+    "Provisionally positive is explicitly not promotion or a profitability certification. Added JSON CLI export and empty-ledger smoke check."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_strategy_leaderboard.py",
+    "result": "3 passed in 4.53s",
+    "ruff": "python -m ruff check src/financial_brain/research/strategy_leaderboard.py scripts/research/strategy_leaderboard.py tests/test_strategy_leaderboard.py: passed",
+    "mypy": "python -m mypy src/financial_brain/research/strategy_leaderboard.py: passed",
+    "diff_check": "git diff --check: passed",
+    "cli_smoke": "Exported a valid zero-candidate JSON report with all six lifecycle states and qualification notes.",
+    "coverage": "Tests cover current-state counts across rejection/training/outcome transitions, invalid duplicate/early outcomes, non-promoting provisional status, and hash-chain verification."
+  },
+  "file_sha256": {
+    "src/financial_brain/research/strategy_leaderboard.py": "1315b52fa8eb0a67466f201a9e9cea6fd5d5f201830fa7b847c84aabaff705f3",
+    "scripts/research/strategy_leaderboard.py": "dc5718c60c3fcc72583be908c649a82f8120f8cd382c49ad56b068b0e80b4541",
+    "tests/test_strategy_leaderboard.py": "b57f1f8a8739ae57b4f151abf2ac4b167772be44e5e8776697543a0f57e7dfaf",
+    "docs/research/candidate-leaderboard-v1.md": "900e28c82e1ed8cc40bd686f8b9f75303a4239eacaefe858420a3bf3dd5c36ba"
+  },
+  "remaining": [
+    "Baseline preregistration, research campaign, and training workflows do not yet publish lifecycle transitions into this ledger; reports cover only candidates explicitly recorded through this interface.",
+    "Existing real candidate and model-training artifacts have not been ingested, so this implementation does not claim production leaderboard coverage."
+  ]
+}

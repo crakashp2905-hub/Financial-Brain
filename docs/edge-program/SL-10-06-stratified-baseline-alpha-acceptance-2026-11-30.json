@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-10-06",
+  "assessment": "PARTIAL",
+  "feature_commit": "dd3a9a6cc2aae9217b02245a7fa4e6b7bc1a8478",
+  "delivered": [
+    "Added paired net-alpha comparison stratified independently by asset class, horizon, regime, cost bucket, exposure bucket, and signal availability.",
+    "The report requires common per-session strata and matched candidate/baseline observations, minimum time-series support, and reports trades/exposure with each estimate.",
+    "Dependence-aware moving-block intervals use Bonferroni adjustment across all reported strata; inputs and report are hash-bound and no profitability claim is made."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_matched_baselines.py",
+    "result": "7 passed in 5.91s",
+    "ruff": "python -m ruff check src/financial_brain/evaluation/matched_baselines.py tests/test_matched_baselines.py: passed",
+    "mypy": "python -m mypy src/financial_brain/evaluation/matched_baselines.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests verify all six stratification dimensions, paired net alpha, deterministic inference, and rejection of unmatched context labels."
+  },
+  "file_sha256": {
+    "src/financial_brain/evaluation/matched_baselines.py": "74167deaae503361170694e5f2b4201dafee3f704d80d762db14ce4eaffc3d3f",
+    "tests/test_matched_baselines.py": "f2ef87d9cf1be480738ccb2690825cadc990b70e99e66593cf95eda1d87f629e"
+  },
+  "remaining": [
+    "The stratified report is not yet wired to all candidate learning-policy outputs; it requires prepared, matched, cost-net session-arm rows, and no prospective alpha has been established."
+  ]
+}

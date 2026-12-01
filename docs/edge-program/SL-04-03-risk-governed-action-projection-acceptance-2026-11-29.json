@@ -1,0 +1,28 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-03",
+  "title": "Risk-governed policy action projection",
+  "status": "PARTIAL",
+  "implemented": [
+    "A policy request is joined to the canonical TradeDecision and source evidence available at observation time.",
+    "Entry actions require TRADE gate state, healthy point-in-time data, eligible instrument, positive price, and at least one feasible whole lot.",
+    "Requested size is reduced to the smaller of requested units and whole-lot feasible capacity; denied or infeasible entries become ABSTAIN with reason codes.",
+    "Close actions cannot exceed the observed holding; projected outputs explicitly deny physical execution authorization."
+  ],
+  "remaining_scope": [
+    "The adapter is not yet invoked by strategy training or forward-paper runners.",
+    "Cash, margin, options, venue and settlement constraints must be combined upstream into max_feasible_quantity; the adapter does not compute these account constraints itself."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_pomdp.py",
+    "result": "9 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "pomdp.py": "588ad8f5d5c1d9ec92dfa7b32bc00513453f25aa06452a743436707f9fb6ecf7",
+    "test_learning_pomdp.py": "479e8f689faca0f3e769486790b6a61b9abb13fd1bfcc6f2805f09d884d94e31"
+  }
+}

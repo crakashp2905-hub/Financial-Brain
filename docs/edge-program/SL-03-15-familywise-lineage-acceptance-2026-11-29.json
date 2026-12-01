@@ -1,0 +1,28 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-03-15",
+  "title": "Familywise discovery lineage",
+  "status": "PARTIAL",
+  "source": "src/financial_brain/agents/research_budget.py",
+  "behavior": [
+    "A descendant of a known hypothesis inherits its strategy family.",
+    "Descendants with a renamed family are rejected.",
+    "Siblings sharing a parent cannot split across family budgets.",
+    "Historical family trial counts affect under-testing priority, and family resource history is preserved."
+  ],
+  "not_implemented": [
+    "The allocator does not consume immutable trial verdicts, so actual FAIL and NO_EDGE history is not yet used in descendant scoring or eligibility."
+  ],
+  "tests": {
+    "command": "python -m pytest -q tests/test_research_budget.py",
+    "result": "15 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "research_budget.py": "3c4c5433d8eae52dc0a7126c4b5f7314b0e2f898893fc375f90e2cec3e576209",
+    "test_research_budget.py": "ce52bba1acbad97459b8f2595ddc84e9fb0f5a9ebc2c4882f3e0fe278da0f657"
+  }
+}

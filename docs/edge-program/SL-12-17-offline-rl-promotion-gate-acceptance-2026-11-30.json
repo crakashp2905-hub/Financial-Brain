@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-12-17",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added an offline-RL stage gate requiring independent OOS evidence before leaving RESEARCH_ONLY.",
+    "Passed OOS advances only to SHADOW_ONLY; prospective, cost-reconciled forward success advances only to HUMAN_REVIEW_REQUIRED.",
+    "The gate always denies live execution, including when a human approval hash is recorded."
+  ],
+  "remaining": [
+    "The gate is not integrated into the durable PolicyRegistry, trainer, or every policy consumer, so bypass paths remain possible.",
+    "No independently-attested OOS and prospective offline-RL forward receipts are currently available."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_offline_rl_gate.py -q --basetemp .pytest-sl12-17: 6 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/offline_rl_gate.py tests/test_offline_rl_gate.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/offline_rl_gate.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/offline_rl_gate.py": "c2c2b9839fab97b243b646e7de8b8edfbf97fd185ee65a41283735bf6e0aaeb3",
+    "tests/test_offline_rl_gate.py": "906ad7bd1ecc9c57eca06bc60575085dd477ce4993ee2ba9f74878823253b11d",
+    "docs/research/offline-rl-promotion-gate-v1.md": "9433c9b1e9b7286e1dc3ff7a761669d6f080c2f7af09566244b474c79d472bbe"
+  },
+  "acceptance": "Independent OOS/forward gate logic and research/shadow stages are implemented and contract-tested. Registry-wide enforcement and actual offline-RL prospective evidence remain outstanding."
+}

@@ -9,6 +9,15 @@ from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 
+from financial_brain.portfolio.durable_reservations import (
+    DurableReservationLedger,
+    ReservationDisposition,
+    ReservationError,
+    ReservationPolicy,
+    ReservationRequest,
+    ReservationResult,
+)
+
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _ZERO = Decimal("0")
@@ -254,5 +263,76 @@ def evaluate_daily_budgets(*, policy: DailyBudgetPolicy, as_of: datetime,
                             evidence_digest, tuple(decisions), _digest(report))
 
 
+def reserve_daily_order_budget(*, ledger: DurableReservationLedger,
+                               policy: DailyBudgetPolicy,
+                               proposal: ProposedOrderBudget) -> ReservationResult:
+    """Atomically reserve daily turnover and commission capacity across desk processes.
+
+    The session date is part of the durable account key, preventing yesterday's active
+    reservations from consuming today's budget. The underlying reservation journal binds
+    an order ID to one immutable request and refuses policy replacement. A capacity breach
+    raises ``DailyBudgetError`` and leaves both resource reservations unchanged.
+    """
+    if not isinstance(ledger, DurableReservationLedger):
+        raise DailyBudgetError("a DurableReservationLedger is required")
+    if proposal.scope_id != policy.scope_id or proposal.session_date != policy.session_date:
+        raise DailyBudgetError("proposal must match the daily budget scope and session")
+    if (proposal.decision_at.date() != policy.session_date
+            or proposal.decision_at <= policy.frozen_at):
+        raise DailyBudgetError("proposal decision must follow the frozen policy in its session")
+    account_id = f"daily-budget:{policy.scope_id}:{policy.session_date.isoformat()}"
+    durable_policy = ReservationPolicy(
+        account_id=account_id, version=policy.policy_version, frozen_at=policy.frozen_at,
+        limits={"DAILY_TURNOVER_INR": policy.maximum_turnover_inr,
+                "DAILY_COMMISSION_INR": policy.maximum_commission_inr},
+        source_sha256=policy.source_sha256,
+    )
+    amounts = {"DAILY_TURNOVER_INR": proposal.turnover_inr}
+    if proposal.commission_inr > _ZERO:
+        amounts["DAILY_COMMISSION_INR"] = proposal.commission_inr
+    request = ReservationRequest(
+        reservation_id=proposal.order_id, account_id=account_id, desk_id=policy.scope_id,
+        created_at=proposal.decision_at, amounts=amounts, source_sha256=proposal.source_sha256,
+    )
+    try:
+        return ledger.reserve(durable_policy, request)
+    except ReservationError as exc:
+        if "resource budget exceeded" in str(exc):
+            raise DailyBudgetError("daily turnover or commission cap exceeded") from exc
+        raise DailyBudgetError(f"durable daily reservation failed: {exc}") from exc
+
+
+def release_unfilled_daily_order_budget(*, ledger: DurableReservationLedger,
+                                        policy: DailyBudgetPolicy, order_id: str,
+                                        terminal_event_id: str, terminal_kind: str,
+                                        occurred_at: datetime, filled_quantity: int,
+                                        source_sha256: str) -> ReservationDisposition:
+    """Release a daily budget hold only with source-bound zero-fill terminal evidence.
+
+    Partial or full fills retain their conservative reservation for the rest of the
+    session, because realized turnover/fees are not yet integrated with this adapter.
+    """
+    if not isinstance(ledger, DurableReservationLedger):
+        raise DailyBudgetError("a DurableReservationLedger is required")
+    if not order_id.strip() or not terminal_event_id.strip():
+        raise DailyBudgetError("order and terminal event identities are required")
+    if terminal_kind not in {"CANCELLED", "REJECTED", "EXPIRED"}:
+        raise DailyBudgetError("only a no-fill cancel, reject or expiry can release daily capacity")
+    if isinstance(filled_quantity, bool) or not isinstance(filled_quantity, int) or filled_quantity != 0:
+        raise DailyBudgetError("daily capacity release requires verified zero filled quantity")
+    when = _utc(occurred_at, "terminal event time")
+    if when.date() != policy.session_date or when <= policy.frozen_at:
+        raise DailyBudgetError("terminal event must occur after policy freeze in the budget session")
+    account_id = f"daily-budget:{policy.scope_id}:{policy.session_date.isoformat()}"
+    try:
+        return ledger.release(account_id=account_id, reservation_id=order_id,
+                              terminal_event_id=terminal_event_id,
+                              terminal_kind=terminal_kind, occurred_at=when,
+                              source_sha256=source_sha256)
+    except ReservationError as exc:
+        raise DailyBudgetError(f"daily budget release failed: {exc}") from exc
+
+
 __all__ = ["BudgetDisposition", "DailyBudgetAudit", "DailyBudgetDecision", "DailyBudgetError",
-           "DailyBudgetPolicy", "ProposedOrderBudget", "ReservedOrderBudget", "evaluate_daily_budgets"]
+           "DailyBudgetPolicy", "ProposedOrderBudget", "ReservedOrderBudget", "evaluate_daily_budgets",
+           "release_unfilled_daily_order_budget", "reserve_daily_order_budget"]

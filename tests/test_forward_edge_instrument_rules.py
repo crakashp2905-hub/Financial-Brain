@@ -74,7 +74,7 @@ def test_status_and_expiry_are_applied_as_of_requested_date():
 def test_option_quantity_uses_contract_units_and_effective_lot_size():
     book = InstrumentRuleBook(fixture_rule_book(
         "NFO:NIFTY-2026-12-31-26000-CE", lot_size=25,
-        quantity_unit="OPTION_CONTRACTS", freeze_quantity=250,
+        quantity_unit="OPTION_CONTRACTS", freeze_quantity=250, expiry=date(2026, 12, 31),
     ))
     arguments = {
         "instrument": "NFO:NIFTY-2026-12-31-26000-CE", "day": date(2026, 11, 13),

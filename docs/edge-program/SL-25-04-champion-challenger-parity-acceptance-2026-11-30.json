@@ -1,0 +1,49 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-25-04",
+  "title": "Run challenger and champion on same eligible market snapshots with identical capital, costs and refusal rules.",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T19:35:40.842009Z",
+  "verification_commit": "3e8ce956",
+  "acceptance": [
+    "Every strategy P&L record carries SHA-256 identities for its source ledger, cost schedule, market snapshot and refusal-rule configuration.",
+    "For each session, champion and every challenger must share the same market snapshot digest and refusal-rule digest.",
+    "The complete frozen challenger family must appear on every expected session; allocated capital must match per session.",
+    "One cost-schedule digest and one refusal-rule digest must remain frozen across the comparison cohort.",
+    "Report output and report hash expose session-to-snapshot mapping plus cohort refusal-rule and cost-schedule identities.",
+    "Each expected strategy/session explicitly records CLOSED, CASH, MARKED_OPEN, or UNRESOLVED position outcome.",
+    "Cash outcomes have zero P&L/cost and stay in the paired denominator; open positions require mark-source evidence.",
+    "Unresolved sessions remain in the denominator and report but carry no invented P&L, are excluded from paired inference, and force INCOMPLETE_UNRESOLVED_POSITIONS with promotion disabled.",
+    "Comparison statistical settings, margin criterion and confidence level are now bound to a durable preregistered protocol receipt."
+  ],
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_forward_edge_champion_challenger.py tests/test_forward_edge_familywise.py",
+      "exit_code": 0,
+      "result": "17 passed, including immutable protocol registration, late-registration rejection, superiority/non-inferiority margins, lower bounds, and paired-data parity."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/forward_edge/champion_challenger.py tests/test_forward_edge_champion_challenger.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/forward_edge/champion_challenger.py tests/test_forward_edge_champion_challenger.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/champion_challenger.py": "0bb43b4f0c75b7e5340b0d1b6168f5b63924c901e68ed05d612b764c6bbf35c2",
+    "tests/test_forward_edge_champion_challenger.py": "66179bd3dd587b133ddf1c0351bf4de126133c196ef0c469ef8a6aef1258defa",
+    "docs/research/champion-challenger-parity-v2.md": "1b4cf9eb8443f5ecfa504a98f6c77b4cd5092a8f6aeb577d3fd4724061ffcc3e",
+    "docs/research/champion-replacement-protocol-v1.md": "a64c70310182c8dd21bd0749ffbe41dce536eb374d1a6e0ebe0ad9630cabf530"
+  },
+  "limitations": [
+    "Hash identities are consistency checks only; trusted capture/custody from actual market and evaluator inputs remains unintegrated.",
+    "Unresolved rows are visibly retained and block complete-result status, but unknown numeric outcomes cannot be fabricated or included in net-return differences.",
+    "The report does not establish profitability, capacity, or promotion eligibility."
+  ],
+  "research_note": "docs/research/champion-challenger-parity-v2.md"
+}

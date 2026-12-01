@@ -9,8 +9,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from ..forward_edge.claim_tier import ClaimTier, TierEvidence, qualify_claim
+
 ARCHIVABLE = frozenset({"NO_EDGE_FOUND", "REJECTED"})
-SCHEMA = "fb.research-outcome-archive.v1"
+SCHEMA = "fb.research-outcome-archive.v4"
+LEGACY_V3_SCHEMA = "fb.research-outcome-archive.v3"
+LEGACY_V2_SCHEMA = "fb.research-outcome-archive.v2"
+LEGACY_V1_SCHEMA = "fb.research-outcome-archive.v1"
 
 
 class ArchiveConflict(ValueError):
@@ -76,11 +81,79 @@ class ResearchOutcomeArchive:
         if any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value)
                for value in metrics.values()):
             raise ValueError("campaign metrics must contain only finite numbers")
+        gate_eligible = result.get("research_gate_eligible")
+        rejection_codes = result.get("rejection_codes")
+        gate_evidence_sha256 = result.get("gate_evidence_sha256")
+        if not isinstance(gate_eligible, bool):
+            raise ValueError("campaign result requires an explicit research_gate_eligible boolean")
+        if (not isinstance(rejection_codes, list)
+                or any(not isinstance(code, str) or not code.strip() for code in rejection_codes)
+                or len(set(rejection_codes)) != len(rejection_codes)):
+            raise ValueError("campaign result requires unique research rejection codes")
+        if gate_eligible != (not rejection_codes):
+            raise ValueError("campaign gate eligibility must agree with rejection codes")
+        if (not isinstance(gate_evidence_sha256, str) or len(gate_evidence_sha256) != 64
+                or any(char not in "0123456789abcdef" for char in gate_evidence_sha256)):
+            raise ValueError("campaign result requires gate evidence SHA-256")
+        outcome_record = result.get("research_outcome")
+        if not isinstance(outcome_record, dict):
+            raise ValueError("campaign result requires a typed research_outcome record")
+        record_body = {key: value for key, value in outcome_record.items() if key != "record_sha256"}
+        record_bytes = _canonical(record_body).encode("utf-8")
+        if (outcome_record.get("schema") != "fb.research-outcome.v1"
+                or hashlib.sha256(record_bytes).hexdigest() != outcome_record.get("record_sha256")
+                or outcome_record.get("hypothesis_id") != result["hypothesis_id"]
+                or outcome_record.get("evidence_tier") != "FIXTURE"
+                or outcome_record.get("promotion_authority") is not False):
+            raise ValueError("campaign research_outcome must be valid, fixture-tier and non-promoting")
+        outcome_status = outcome_record.get("status")
+        expected_statuses = {"NO_EDGE_FOUND": {"NO_EDGE"},
+                             "REJECTED": {"FAIL", "INSUFFICIENT_EVIDENCE"}}
+        if outcome_status not in expected_statuses[result["outcome"]]:
+            raise ValueError("campaign outcome and typed research_outcome status disagree")
+        evidence_refs = outcome_record.get("evidence_refs")
+        if (not isinstance(evidence_refs, list)
+                or not any(isinstance(ref, dict) and ref.get("sha256") == gate_evidence_sha256
+                           for ref in evidence_refs)):
+            raise ValueError("typed research_outcome must reference the shared gate evidence digest")
+        claim = result.get("forward_edge_claim")
+        expected_tiers = {"FIXTURE": "FIXTURE", "REPLAY": "HISTORICAL",
+                          "LOCAL_PAPER": "LOCAL_PAPER", "ATTESTED_FORWARD": "INDEPENDENT_FORWARD"}
+        if not isinstance(claim, dict):
+            raise ValueError("campaign result requires a canonical forward_edge_claim")
+        adr_hashes = claim.get("adr_sha256")
+        tier_evidence = claim.get("tier_evidence")
+        if (claim.get("trial_id") != result["hypothesis_id"]
+                or claim.get("tier") != expected_tiers[outcome_record["evidence_tier"]]
+                or claim.get("qualification") != claim.get("tier")
+                or claim.get("outcome_sha256") != outcome_record.get("record_sha256")
+                or claim.get("promotion_allowed") is not False
+                or claim.get("release_authorized") is not False
+                or not isinstance(tier_evidence, dict)
+                or not isinstance(adr_hashes, dict)
+                or set(adr_hashes) != {"ADR-0004", "ADR-0005", "ADR-0006"}
+                or any(not isinstance(digest, str) or len(digest) != 64
+                       or any(char not in "0123456789abcdef" for char in digest)
+                       for digest in adr_hashes.values())):
+            raise ValueError("forward_edge_claim does not preserve the canonical outcome tier and limits")
+        try:
+            tier_label = qualify_claim(ClaimTier(claim["tier"]), TierEvidence(**tier_evidence))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"forward_edge_claim fails canonical claim-tier qualification: {exc}") from exc
+        claim_body = {"trial_id": claim["trial_id"], "tier": tier_label,
+                      "tier_evidence": tier_evidence, "adr_sha256": adr_hashes,
+                      "outcome_sha256": claim["outcome_sha256"]}
+        if hashlib.sha256(_canonical(claim_body).encode("utf-8")).hexdigest() != claim.get("claim_sha256"):
+            raise ValueError("forward_edge_claim digest is invalid")
         return {
             "schema": SCHEMA, "hypothesis_id": result["hypothesis_id"],
             "parent_hypothesis_id": result["parent_hypothesis_id"], "family_id": result["family_id"],
             "outcome": result["outcome"], "contract_sha256": result["contract_sha256"],
             "fixture_sha256": fixture_sha256, "metrics": metrics,
+            "research_gate_eligible": gate_eligible, "rejection_codes": rejection_codes,
+            "gate_evidence_sha256": gate_evidence_sha256,
+            "research_outcome": outcome_record,
+            "forward_edge_claim": claim,
             "critique": result.get("critique", []), "trace_sha256": result["trace_sha256"],
         }
 
@@ -138,10 +211,26 @@ class ResearchOutcomeArchive:
             try:
                 for expected_sequence, row in enumerate(rows):
                     record = json.loads(row["record_json"])
-                    content = {key: record[key] for key in (
+                    common = (
                         "schema", "hypothesis_id", "parent_hypothesis_id", "family_id", "outcome",
                         "contract_sha256", "fixture_sha256", "metrics", "critique", "trace_sha256"
-                    )}
+                    )
+                    fields: tuple[str, ...]
+                    if record.get("schema") == SCHEMA:
+                        fields = common[:8] + ("research_gate_eligible", "rejection_codes",
+                                               "gate_evidence_sha256", "research_outcome",
+                                               "forward_edge_claim") + common[8:]
+                    elif record.get("schema") == LEGACY_V3_SCHEMA:
+                        fields = common[:8] + ("research_gate_eligible", "rejection_codes",
+                                               "gate_evidence_sha256", "research_outcome") + common[8:]
+                    elif record.get("schema") == LEGACY_V2_SCHEMA:
+                        fields = common[:8] + ("research_gate_eligible", "rejection_codes",
+                                               "gate_evidence_sha256") + common[8:]
+                    elif record.get("schema") == LEGACY_V1_SCHEMA:
+                        fields = common
+                    else:
+                        return False
+                    content = {key: record[key] for key in fields}
                     if (row["sequence"] != expected_sequence or record.get("sequence") != expected_sequence
                             or record.get("previous_sha256") != previous_hash or row["previous_sha256"] != previous_hash
                             or _sha256(_canonical(content)) != row["content_sha256"]

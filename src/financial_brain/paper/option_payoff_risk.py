@@ -50,8 +50,9 @@ def long_option_capital_at_risk(*, requested_contracts: int, lot_size: int,
         raise OptionPaperError("fills plus cancellations exceed the requested contract quantity")
     open_quantity = requested_contracts - filled - cancelled_contracts
     reserve_value = open_quantity * limit_premium
-    reserve_fees = float(model.one_way(turnover=reserve_value, side=Side.BUY,
-                                       segment=Segment.OPT, include_impact=False)["total"])
+    reserve_fees = (float(model.one_way(turnover=reserve_value, side=Side.BUY,
+                                        segment=Segment.OPT, include_impact=False)["total"])
+                    if open_quantity > 0 else 0.0)
     filled_max_loss = filled_premium + filled_fees
     return {"requested_contracts": requested_contracts, "filled_contracts": filled,
             "cancelled_contracts": cancelled_contracts, "open_contracts": open_quantity,

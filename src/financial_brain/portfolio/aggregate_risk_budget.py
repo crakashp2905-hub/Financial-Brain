@@ -195,6 +195,11 @@ def evaluate_aggregate_risk_budget(*, ledger: CanonicalPortfolioLedger,
             unresolved_order_ids)
 
     try:
+        ledger_integrity = ledger.integrity_report(policy.account_id)
+        if (ledger_integrity.get("event_count") == 0
+                or ledger_integrity.get("valid_count") != ledger_integrity.get("event_count")
+                or ledger_integrity.get("invalid_sequences")):
+            raise AggregateRiskError("canonical ledger integrity checkpoint is incomplete or corrupt")
         events = ledger.events(policy.account_id, as_of=now.isoformat())
         if not events:
             raise AggregateRiskError("canonical ledger has no events for the account")
@@ -202,7 +207,8 @@ def evaluate_aggregate_risk_budget(*, ledger: CanonicalPortfolioLedger,
         if verify != {"verified": len(events), "missing": 0, "mismatched": 0}:
             raise AggregateRiskError("canonical ledger event payload hash verification failed")
         snapshot = ledger.snapshot(policy.account_id, as_of=now.isoformat())
-        events_hash = _digest(events)
+        events_hash = _digest({"as_of_events": events,
+                               "ledger_integrity_sha256": ledger_integrity["report_sha256"]})
         snapshot_hash = _digest(snapshot)
         unresolved_rows = snapshot.get("unresolved_positions", [])
         if isinstance(unresolved_rows, list):

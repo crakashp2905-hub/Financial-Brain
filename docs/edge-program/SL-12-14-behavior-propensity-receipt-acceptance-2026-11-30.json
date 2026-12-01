@@ -1,0 +1,30 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-12-14",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added decision-bound behavior propensity receipts binding policy version, timestamps, canonical probability distribution hash, and source event hash.",
+    "Contextual and sequential OPE abstain if any receipt is missing or if the logged distribution/event does not match estimator inputs.",
+    "Updated options-bandit OPE to expose that its baseline seed path currently lacks a verifiable propensity receipt and therefore abstains."
+  ],
+  "remaining": [
+    "Receipt origin is not authenticated by the module; production callers must load it from a durable append-only decision log and verify source identity and retention rights.",
+    "No production OPE cohort with authenticated propensity receipts was evaluated."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_behavior_logging.py tests/test_learning_off_policy.py tests/test_sequential_ope.py tests/test_options_bandit.py -q --basetemp .pytest-sl12-14: 31 passed",
+    "ruff": "python -m ruff check behavior logging, contextual OPE, sequential OPE and their tests: passed",
+    "mypy": "python -m mypy behavior_logging.py off_policy.py sequential_ope.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/behavior_logging.py": "0da02fa4b78fdc0c5ad4574a5895f5d011b74ba89fb740979fb17aa32e4416dc",
+    "src/financial_brain/learning/off_policy.py": "0e7cd2a59a5995567fabb3a628746755056c1e4630c3a8046d5c5a79a522f55d",
+    "src/financial_brain/learning/sequential_ope.py": "a36b9fdb273916bb10b1f35024b46730200302d26bcd972b28c0916131a08803",
+    "tests/test_behavior_logging.py": "c628f735e78bd58121c93efc3f8460e7b6f833f6575d6d588ce3e716ba0c4eac",
+    "tests/test_learning_off_policy.py": "e541546af5e0ab4bd102a05a5a8dc04389f65a65123fe3d7a4df16f179b81bc6",
+    "tests/test_sequential_ope.py": "0fc23d4e505324749010b80357e67ea9cf903537debcd9a96e6f3d8fa5847d0c",
+    "docs/research/behavior-propensity-receipts-v1.md": "c84c8ae97d6eed478e0fc747b5f1194ced12b660f0b17f3cf1557cb0a53f06b2"
+  },
+  "acceptance": "Propensity-sensitive OPE now fails closed without a decision-bound logged propensity receipt. The receipt contract is tested, but source authentication, durable log integration, and production cohort evidence remain outstanding."
+}

@@ -4,8 +4,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import random
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from itertools import groupby
 
 
@@ -28,6 +29,22 @@ class PerformanceSession:
 class PerformanceTrade:
     net_pnl_inr: float
     traded_notional: float
+
+
+@dataclass(frozen=True)
+class LongHorizonRiskSession:
+    """One complete scheduled session needed for long-horizon portfolio risk reporting."""
+
+    session: date
+    net_return: float
+    opening_equity: float
+    cash_weight: float
+    benchmark_return: float
+    cash_return: float
+    source_ids: tuple[tuple[str, str], ...] = ()
+    source_hashes: tuple[tuple[str, str], ...] = ()
+    source_available_at_utc: tuple[tuple[str, str], ...] = ()
+    cash_weight_basis: str = "CALLER_SUPPLIED"
 
 
 def _compound(values: list[float]) -> float:
@@ -127,6 +144,166 @@ def build_performance_report(*, sessions: tuple[PerformanceSession, ...],
         "capacity_utilization": total_traded / total_capacity if total_capacity > 0 else None,
         "interpretation": "descriptive, after-cost; unresolved trade outcomes must be reported separately",
         "confidence_intervals": "NOT_COMPUTED_USE_STATIONARY_BLOCK_RISK_REPORT",
+    }
+    report["report_sha256"] = hashlib.sha256(json.dumps(
+        report, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8")).hexdigest()
+    return report
+
+
+def build_long_horizon_risk_report(*, sessions: tuple[LongHorizonRiskSession, ...],
+                                   rolling_window_sessions: int = 250,
+                                   ruin_horizon_sessions: int = 250,
+                                   ruin_threshold_fraction: float = 0.5,
+                                   bootstrap_paths: int = 2000,
+                                   block_size: int = 10,
+                                   minimum_history_sessions: int = 250,
+                                   seed: int = 1729) -> dict[str, object]:
+    """Report drawdown, underwater time, CVaR, cash drag and block-bootstrap ruin risk.
+
+    Ruin probability is the fraction of seeded circular-block bootstrap paths whose equity
+    reaches ``ruin_threshold_fraction`` within the requested horizon. It is conditional on
+    the supplied net-return history and is not a forecast guarantee. All scheduled cash days
+    must be included. Cash drag is the foregone benchmark-minus-cash return on the reported
+    cash allocation, valued at each session's opening equity.
+    """
+    if not sessions:
+        raise PerformanceReportError("long-horizon scheduled sessions are required")
+    positive_ints = (rolling_window_sessions, ruin_horizon_sessions, bootstrap_paths,
+                     block_size, minimum_history_sessions)
+    if any(type(value) is not int or value <= 0 for value in positive_ints):
+        raise PerformanceReportError("risk report windows, paths, block and minimum history must be positive integers")
+    if type(seed) is not int:
+        raise PerformanceReportError("bootstrap seed must be an integer")
+    if (not math.isfinite(ruin_threshold_fraction)
+            or not 0 < ruin_threshold_fraction < 1):
+        raise PerformanceReportError("ruin threshold must be a finite fraction in (0, 1)")
+    dates = tuple(row.session for row in sessions)
+    if dates != tuple(sorted(dates)) or len(set(dates)) != len(dates):
+        raise PerformanceReportError("long-horizon sessions must be unique and chronological")
+    for row in sessions:
+        values = (row.net_return, row.opening_equity, row.cash_weight,
+                  row.benchmark_return, row.cash_return)
+        if any(not math.isfinite(float(value)) for value in values):
+            raise PerformanceReportError("long-horizon risk inputs must be finite")
+        if (row.net_return <= -1 or row.benchmark_return <= -1 or row.cash_return <= -1
+                or row.opening_equity <= 0 or not 0 <= row.cash_weight <= 1):
+            raise PerformanceReportError("returns, opening equity or cash weight are out of bounds")
+        if (not row.cash_weight_basis.strip()
+                or tuple(sorted(row.source_ids)) != row.source_ids
+                or tuple(sorted(row.source_hashes)) != row.source_hashes
+                or tuple(sorted(row.source_available_at_utc)) != row.source_available_at_utc
+                or {key for key, _ in row.source_ids} != {key for key, _ in row.source_hashes}
+                or {key for key, _ in row.source_ids} != {key for key, _ in row.source_available_at_utc}
+                or any(not key.strip() or not source.strip() for key, source in row.source_ids)
+                or any(not key.strip() or len(digest) != 64
+                       or any(char not in "0123456789abcdef" for char in digest)
+                       for key, digest in row.source_hashes)):
+            raise PerformanceReportError("long-horizon input source identities or hashes are malformed")
+        for key, available_at in row.source_available_at_utc:
+            if not isinstance(key, str) or not key.strip() or not isinstance(available_at, str):
+                raise PerformanceReportError("long-horizon source availability clocks are malformed")
+            try:
+                instant = datetime.fromisoformat(available_at.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise PerformanceReportError("long-horizon source availability clock is invalid") from exc
+            if instant.tzinfo is None or instant.utcoffset() is None:
+                raise PerformanceReportError("long-horizon source availability clock lacks timezone")
+
+    returns = [float(row.net_return) for row in sessions]
+    equity = peak = 1.0
+    max_drawdown = 0.0
+    underwater_sessions = 0
+    longest_underwater = current_underwater = 0
+    drawdowns: list[float] = []
+    for value in returns:
+        equity *= 1 + value
+        peak = max(peak, equity)
+        drawdown = (peak - equity) / peak
+        drawdowns.append(drawdown)
+        max_drawdown = max(max_drawdown, drawdown)
+        if drawdown > 0:
+            underwater_sessions += 1
+            current_underwater += 1
+            longest_underwater = max(longest_underwater, current_underwater)
+        else:
+            current_underwater = 0
+
+    cvar_count = max(1, math.ceil(0.05 * len(returns)))
+    worst_returns = sorted(returns)[:cvar_count]
+    cvar_loss = max(0.0, -sum(worst_returns) / len(worst_returns))
+    cash_drag_inr = sum(row.opening_equity * row.cash_weight
+                        * (row.benchmark_return - row.cash_return) for row in sessions)
+    rolling_drawdowns: list[float] = []
+    if len(returns) >= rolling_window_sessions:
+        for start in range(len(returns) - rolling_window_sessions + 1):
+            window_equity = window_peak = 1.0
+            window_max = 0.0
+            for value in returns[start:start + rolling_window_sessions]:
+                window_equity *= 1 + value
+                window_peak = max(window_peak, window_equity)
+                window_max = max(window_max, (window_peak - window_equity) / window_peak)
+            rolling_drawdowns.append(window_max)
+
+    ruin_probability: float | None = None
+    ruin_interval: tuple[float, float] | None = None
+    if len(returns) >= minimum_history_sessions:
+        rng = random.Random(seed)
+        ruined = 0
+        for _ in range(bootstrap_paths):
+            simulated_equity = 1.0
+            observations = 0
+            while observations < ruin_horizon_sessions and simulated_equity > ruin_threshold_fraction:
+                start = rng.randrange(len(returns))
+                for offset in range(block_size):
+                    simulated_equity *= 1 + returns[(start + offset) % len(returns)]
+                    observations += 1
+                    if simulated_equity <= ruin_threshold_fraction or observations >= ruin_horizon_sessions:
+                        break
+            ruined += simulated_equity <= ruin_threshold_fraction
+        ruin_probability = ruined / bootstrap_paths
+        # Wilson 95% interval communicates Monte Carlo error without a normal approximation at 0/1.
+        z = 1.959963984540054
+        denominator = 1 + z * z / bootstrap_paths
+        center = (ruin_probability + z * z / (2 * bootstrap_paths)) / denominator
+        half = z * math.sqrt(ruin_probability * (1 - ruin_probability) / bootstrap_paths
+                             + z * z / (4 * bootstrap_paths ** 2)) / denominator
+        ruin_interval = (max(0.0, center - half), min(1.0, center + half))
+
+    report: dict[str, object] = {
+        "schema": "fb.long_horizon_portfolio_risk.v1",
+        "sessions": len(sessions),
+        "input_evidence": [{
+            "session": row.session.isoformat(),
+            "net_return": row.net_return,
+            "opening_equity": row.opening_equity,
+            "cash_weight": row.cash_weight,
+            "benchmark_return": row.benchmark_return,
+            "cash_return": row.cash_return,
+            "source_ids": dict(row.source_ids),
+            "source_sha256": dict(row.source_hashes),
+            "source_available_at_utc": dict(row.source_available_at_utc),
+            "cash_weight_basis": row.cash_weight_basis,
+        } for row in sessions],
+        "evidence_status": "SUFFICIENT" if len(sessions) >= minimum_history_sessions else "INSUFFICIENT",
+        "rolling_window_sessions": rolling_window_sessions,
+        "rolling_max_drawdown": max(rolling_drawdowns) if rolling_drawdowns else None,
+        "rolling_max_drawdown_windows": len(rolling_drawdowns),
+        "observed_max_drawdown": max_drawdown,
+        "time_underwater_sessions": underwater_sessions,
+        "time_underwater_fraction": underwater_sessions / len(sessions),
+        "longest_time_underwater_sessions": longest_underwater,
+        "historical_cvar_95_loss_fraction": cvar_loss,
+        "cash_drag_inr": cash_drag_inr,
+        "cash_drag_definition": "opening_equity * cash_weight * (benchmark_return - cash_return), summed by session",
+        "ruin_threshold_fraction": ruin_threshold_fraction,
+        "ruin_horizon_sessions": ruin_horizon_sessions,
+        "ruin_probability": ruin_probability,
+        "ruin_probability_wilson_95": ruin_interval,
+        "ruin_bootstrap": {"method": "circular_block", "paths": bootstrap_paths,
+                           "block_size_sessions": block_size, "seed": seed,
+                           "minimum_history_sessions": minimum_history_sessions},
+        "limitations": "historical conditional scenario estimate; not a guaranteed forecast or profitability claim",
     }
     report["report_sha256"] = hashlib.sha256(json.dumps(
         report, sort_keys=True, separators=(",", ":"), allow_nan=False

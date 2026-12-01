@@ -1,0 +1,42 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-19-06",
+  "title": "Require selected candidates to improve on an implementable matched baseline",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T23:59:24Z",
+  "implementation_commit": "b15df61f",
+  "acceptance": [
+    "The matched comparator withholds alpha claims unless market beta, gross leverage, turnover, sector weights, cash allocation, factor loadings, 95% expected shortfall, risk basis, and fixed capital basis are within frozen tolerances.",
+    "Matched active-return uncertainty uses a Newey-West Bartlett standard error; fewer than three sessions cannot produce an alpha claim.",
+    "The companion matched-baseline evaluator provides paired block-bootstrap comparisons against N2 breakout, opening-range, random matched, and no-trade arms."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/matched_benchmark.py": "53ff27941b5d19398bfafeffea2e59de42d27d034db996e28d260b3c67271089",
+    "tests/test_forward_edge_matched_benchmark.py": "19160f653dcc9d32828da97f233e4d8b84abd460a08b56f2cc76be64d2d752eb",
+    "src/financial_brain/evaluation/matched_baselines.py": "fac70944ff5d95a3c8057ea70cf50024d62d8d36dbe927f88f813943740e59f2",
+    "tests/test_matched_baselines.py": "0d865aebedf3708f3edaa3b10f2a64c851b25fabda42be8f7ddcc73323c015ff"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_forward_edge_matched_benchmark.py tests/test_matched_baselines.py -q --basetemp .pytest-pa1906-final",
+      "exit_code": 0,
+      "result": "11 passed in 7.99s."
+    },
+    {
+      "command": "ruff check src/financial_brain/forward_edge/matched_benchmark.py tests/test_forward_edge_matched_benchmark.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/forward_edge/matched_benchmark.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    }
+  ],
+  "limitations": [
+    "Exposure and benchmark series remain caller supplied; the comparator does not establish their data lineage or empirical construction.",
+    "The comparator and matched-baseline harness are not yet fed by an authenticated prospective paper portfolio or mandatory capital allocator gate.",
+    "Sector/factor mappings and expected-shortfall values need per-desk calibration; a matched exposure report alone does not prove the baseline is investable."
+  ]
+}

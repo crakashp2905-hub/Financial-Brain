@@ -28,6 +28,12 @@ def test_readiness_is_derived_from_canonical_ledger_and_bound_to_evidence() -> N
     assert report["assessed_count"] == status["assessment_summary"]["audited_count"]
     assert "completion_percentage" not in report
     assert report["overall_status"] in {"RED", "AMBER", "GREEN"}
+    assert report["economic_outcome"]["status"] == "INSUFFICIENT_EVIDENCE"
+    assert report["economic_outcome"]["no_profitable_strategy_found_is_valid"] is True
+    assert report["economic_outcome"]["no_confirmed_edge_is_valid"] is True
+    assert report["economic_outcome"]["profitability_claimed"] is False
+    assert "NO_PROFITABLE_STRATEGY_FOUND" in report["economic_outcome"]["valid_release_outputs"]
+    assert "NO_CONFIRMED_EDGE" in report["economic_outcome"]["valid_release_outputs"]
     forward_gate = next(gate for gate in report["gates"] if gate["id"] == "forward_evidence_gate")
     assert forward_gate["status"] == "RED"
     assert forward_gate["evidence"][0]["release_blocked"] is True
@@ -35,6 +41,13 @@ def test_readiness_is_derived_from_canonical_ledger_and_bound_to_evidence() -> N
     assert all("status" in item for gate in report["gates"] for item in gate["evidence"]
                if "item_id" in item)
     assert report["deployment"]["live_trading_authorized"] is False
+    launch = next(gate for gate in report["gates"] if gate["id"] == "production_launch_gate")
+    assert launch["status"] == "RED"
+    assert launch["evidence"][0]["launch_permitted"] is False
+    assert set(launch["evidence"][0]["required_gate_states"]) == {
+        "data_rights", "compliance", "liquidity", "cash_positions",
+        "unresolved_orders", "forward_evidence",
+    }
 
 
 def test_artifact_validator_rejects_hand_edited_counts_and_gate_states(tmp_path) -> None:

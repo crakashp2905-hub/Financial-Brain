@@ -1,0 +1,27 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-10-10",
+  "assessment": "PARTIAL",
+  "feature_commit": "2844eff13daaacf56c876ccfbc47052a8e713667",
+  "delivered": [
+    "Added deterministic tabular fitted Q evaluation for a fixed policy over finite string actions and one-to-eight-dimensional discrete state bins.",
+    "Bellman targets follow the declared policy at successor states, average repeated logged pairs, and fail closed when target actions lack observed support.",
+    "Documented that this is a method primitive, not learned function approximation or evidence of market edge."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_learning_bellman.py",
+    "result": "11 passed in 2.92s",
+    "ruff": "python -m ruff check src/financial_brain/learning/bellman.py tests/test_learning_bellman.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/bellman.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Includes hand-checkable sequential value, fixed-policy versus max-action behavior, unsupported-action rejection, deterministic finite actions, and compact-state validation."
+  },
+  "file_sha256": {
+    "src/financial_brain/learning/bellman.py": "e7e2656937ade11c0c5e45af0a255408862019f8e42425f56205c226250e89fb",
+    "tests/test_learning_bellman.py": "5926bf938dd3d2d3208067ad5ee3fcdf6508b198cc83a8b1d49531f8a289d9fe",
+    "docs/research/tabular-fitted-q-evaluation-v1.md": "d59021ac092b449a4cbecadecf44e53e354014f753a1907e9cb39c9d792709ce"
+  },
+  "remaining": [
+    "Connect frozen state discretization and policy identity to mature after-cost paper episodes; report real cohort support/coverage and prospective sequential baseline results."
+  ]
+}

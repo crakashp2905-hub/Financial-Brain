@@ -1,0 +1,30 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-05",
+  "title": "Cumulative portfolio utility over sequential learning episodes",
+  "status": "PARTIAL",
+  "implemented": [
+    "Compounds net portfolio and matched benchmark wealth over the complete ordered episode.",
+    "Reports cumulative log relative wealth less each explicit non-negative risk penalty exactly once.",
+    "Requires contiguous complete window coverage and includes zero-return cash/no-trade intervals.",
+    "Hard constraint violations make reward_eligible false regardless of positive return; no trade win-rate, average win, gross P&L or direction inputs exist in the score API.",
+    "Canonical episode result includes a deterministic SHA-256 digest."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner and the learner state machine do not yet emit episode windows or consume this score as their reward.",
+    "Risk penalties are explicit inputs but do not yet come from frozen, preregistered coefficients and calibrated risk diagnostics.",
+    "Prospective episode-level statistical validation and online reward availability timing remain unimplemented."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_cumulative_portfolio_utility.py",
+    "result": "6 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/cumulative_utility.py": "8e0d61672baaaaa024171555d0ce6687b5d288ebe29fcaf026b9bc412283871a",
+    "tests/test_cumulative_portfolio_utility.py": "82680b5cafa0c4e44e5c907f3b0efcacaab199b44c46de796860bbddfdd796e3"
+  }
+}

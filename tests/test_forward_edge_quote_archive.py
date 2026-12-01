@@ -119,6 +119,32 @@ def test_feed_health_reports_sequence_gaps_and_transport_lag(tmp_path) -> None:
         archive.close()
 
 
+def test_quote_history_coverage_is_instrument_window_and_availability_scoped(tmp_path):
+    archive = QuoteArchive(tmp_path / "quote-history.sqlite3")
+    try:
+        archive.append(_quote(1))
+        archive.append(_quote(2))
+        archive.append(_quote(3))
+        other = replace(_quote(1), event_id="other-instrument", instrument_id="NSE:OTHER")
+        archive.append(other)
+
+        report = archive.quote_history_coverage(
+            venue="NSE", instrument_id="NSE:INFY", start=T0, end=T0 + timedelta(seconds=4),
+            as_of=T0 + timedelta(seconds=2), expected_quote_observations=4,
+        )
+
+        assert report.observed_valid_quotes == 2
+        assert report.coverage_fraction == 0.5
+        assert report.sources == ("kite-fixture",)
+        assert report.as_of == T0 + timedelta(seconds=2)
+        assert len(report.events_sha256) == len(report.report_sha256) == 64
+        assert report.report_sha256 == replace(report).report_sha256
+        with pytest.raises(QuoteArchiveError, match="report hash"):
+            replace(report, events_sha256="f" * 64)
+    finally:
+        archive.close()
+
+
 def test_archive_recovers_rows_after_close_and_reopen(tmp_path) -> None:
     path = tmp_path / "quotes.sqlite3"
     first = QuoteArchive(path)

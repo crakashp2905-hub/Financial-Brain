@@ -15,8 +15,10 @@ from financial_brain.agents.contracts import (
     ExperimentRequest,
     HypothesisGenerator,
     HypothesisProposal,
+    OwnershipGate,
     PaperOperation,
     PaperOperator,
+    PolicyDecision,
     PolicyRegistry,
     ResearchAgent,
     ResearchRequest,
@@ -121,6 +123,65 @@ def test_agent_reports_and_audit_requests_keep_evidence_references_typed():
 
 
 def test_paper_operation_cannot_encode_live_order_recommendations():
+    gate = OwnershipGate("paper-book-owner", True, H, ())
     with pytest.raises(AgentContractError, match="unsupported paper recommendation"):
-        PaperOperation("decision-1", "LIVE_BUY", H, NOW)  # type: ignore[arg-type]
-    assert PaperOperation("decision-1", "PROPOSE", H, NOW).recommendation == "PROPOSE"
+        PaperOperation("decision-1", "LIVE_BUY", H, NOW, gate)  # type: ignore[arg-type]
+    assert PaperOperation("decision-1", "PROPOSE", H, NOW, gate).recommendation == "PROPOSE"
+
+
+@pytest.mark.parametrize("recommendation", ["PROPOSE", "WATCH", "NO_TRADE", "EXIT_PROPOSAL"])
+def test_paper_operation_intent_requires_ownership_gate_and_proposal_action(recommendation):
+    eligible = OwnershipGate("paper-book-owner", True, H, ())
+    blocked = OwnershipGate("paper-book-owner", False, H, ("ACCOUNT_NOT_OWNED",))
+    assert PaperOperation("decision-1", recommendation, H, NOW, eligible).eligible_for_paper_intent is (
+        recommendation in {"PROPOSE", "EXIT_PROPOSAL"}
+    )
+    assert not PaperOperation("decision-2", recommendation, H, NOW, blocked).eligible_for_paper_intent
+
+
+def test_paper_operation_requires_a_reasoned_ownership_decision():
+    with pytest.raises(AgentContractError, match="blocked ownership gate requires reason codes"):
+        OwnershipGate("paper-book-owner", False, H, ())
+    with pytest.raises(AgentContractError, match="typed ownership gate"):
+        PaperOperation("decision-1", "PROPOSE", H, NOW, None)  # type: ignore[arg-type]
+
+
+def _policy_decision(**overrides):
+    values = {
+        "policy_id": "policy-1",
+        "instrument_id": "NSE:INFY",
+        "recommendation": "PROPOSE",
+        "action_probabilities": {"NO_TRADE": 0.2, "PROPOSE": 0.8},
+        "expected_net_excess_bps": 12.5,
+        "uncertainty_bps": 4.0,
+        "capacity_notional_inr": 250_000,
+        "risk_budget_inr": 5_000,
+        "provenance": (EvidenceRef("eval-1", H, NOW, "research-store"),),
+        "available_at_utc": NOW,
+    }
+    values.update(overrides)
+    return PolicyDecision(**values)
+
+
+def test_policy_decision_validates_and_freezes_probabilities_and_point_in_time_evidence():
+    decision = _policy_decision()
+    assert decision.action_probabilities == {"NO_TRADE": 0.2, "PROPOSE": 0.8}
+    with pytest.raises(TypeError):
+        decision.action_probabilities["PROPOSE"] = 0.1
+    with pytest.raises(AgentContractError, match="predates its evidence"):
+        _policy_decision(available_at_utc=NOW - timedelta(seconds=1))
+
+
+@pytest.mark.parametrize("probabilities", [
+    {}, {"PROPOSE": 0.8}, {"PROPOSE": -0.1, "NO_TRADE": 1.1},
+    {"PROPOSE": float("nan"), "NO_TRADE": 0.0},
+])
+def test_policy_decision_rejects_invalid_probability_distributions(probabilities):
+    with pytest.raises(AgentContractError):
+        _policy_decision(action_probabilities=probabilities)
+
+
+@pytest.mark.parametrize("field", ["uncertainty_bps", "capacity_notional_inr", "risk_budget_inr"])
+def test_policy_decision_rejects_negative_uncertainty_capacity_or_risk(field):
+    with pytest.raises(AgentContractError, match="cannot be negative"):
+        _policy_decision(**{field: -1})

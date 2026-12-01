@@ -1,0 +1,25 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-10-08",
+  "assessment": "COMPLETE",
+  "feature_commit": "5e57c2ad630a9b232bbf70fa73785ade3d6bb420",
+  "delivered": [
+    "Added a thresholded probability-to-paper policy with explicit point-in-time probability, threshold, instrument, and size; missing/unhealthy/ineligible observations remain cash/abstain.",
+    "Before an entry, the paper runner requires a typed full-admissibility TRADE result with no reasons, positive expected net P&L, economic receipt, cohort identity, and no broker authorization. Failed gates abstain.",
+    "Paper fills, costs, and realized outcomes come from the same shared simulator stepper; no broker execution is available."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_learning_baselines.py",
+    "result": "5 passed in 3.01s",
+    "ruff": "python -m ruff check src/financial_brain/learning/baselines.py tests/test_learning_baselines.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/baselines.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Tests exercise forecast-triggered admission through a positive cohort-bound gate, cash fallback on execution rejection, and shared-stepper realized after-cost reward."
+  },
+  "file_sha256": {
+    "src/financial_brain/learning/baselines.py": "4f359b254d7c9b8fc975fe7d464b3aab085ae9a6b0c3cdb8d83acdedfa8967e8",
+    "tests/test_learning_baselines.py": "1a9cb831022d529c0ad50ebecbf0fc055631cd4050e78f652c62de6cdc37b8f0",
+    "docs/research/thresholded-forecast-paper-baseline-v1.md": "7ad3996d2d450d839f65eb34a4afaf350fa997a53efddfd095af1f53bfff8cd9"
+  },
+  "remaining": []
+}

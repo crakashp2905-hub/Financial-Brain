@@ -1,0 +1,29 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-07",
+  "title": "Evidence-bound learner-step execution constraints",
+  "status": "PARTIAL",
+  "implemented": [
+    "StepExecutionConstraints is a typed immutable snapshot requiring source evidence available by the observation time.",
+    "Projection checks instrument identity/eligibility, continuous session phase, option/future expiry, short permission, exchange price bounds, maximum order quantity, whole lots, cash, margin, and cumulative dated settlement debits.",
+    "Infeasible or ineligible entries become ABSTAIN; feasible size is reduced to exchange lot multiples and output has no physical execution authority.",
+    "Tests cover constrained capacity, ineligible instrument, expired derivative, future evidence and price-limit violations."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner and strategy adapters do not yet require this projection on every action.",
+    "Constraint values remain supplied by callers; this adapter does not resolve the canonical instrument master, account ledger, exchange calendar, contract rules or settlement projection itself.",
+    "Cross-asset cash flow profiles beyond nonnegative settlement debits (including futures variation margin and option exercise/assignment) need typed product-specific resolution."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_pomdp.py",
+    "result": "12 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/pomdp.py": "d09bcb2c37ea52f12796ca7588a1ae1c32c342083198ee939df76ef15976dc5d",
+    "tests/test_learning_pomdp.py": "8ed11c6e91c4de7e1d584db46802667748aa0f462a6e469b7d7aec344123b7ae"
+  }
+}

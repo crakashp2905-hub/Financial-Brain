@@ -5,6 +5,8 @@ import math
 from dataclasses import dataclass
 from typing import Mapping
 
+from .behavior_logging import BehaviorPolicyLoggingReceipt
+
 
 class OffPolicyError(ValueError):
     """Malformed logged decision or invalid OPE configuration."""
@@ -21,6 +23,7 @@ class LoggedBanditDecision:
     target_probabilities: Mapping[str, float]
     behavior_probabilities: Mapping[str, float] | None
     action_values: Mapping[str, float] | None = None
+    behavior_logging_receipt: BehaviorPolicyLoggingReceipt | None = None
 
     def __post_init__(self) -> None:
         if not self.decision_id.strip() or not self.logged_action.strip():
@@ -69,6 +72,8 @@ def evaluate_logged_policy(
         raise OffPolicyError("decision IDs must be unique")
     if any(row.behavior_probabilities is None for row in decisions):
         return _no_ope(variant_id, len(decisions), "BEHAVIOR_PROPENSITY_MISSING")
+    if any(row.behavior_logging_receipt is None for row in decisions):
+        return _no_ope(variant_id, len(decisions), "BEHAVIOR_PROPENSITY_RECEIPT_MISSING")
 
     raw_weights: list[float] = []
     rewards: list[float] = []
@@ -78,6 +83,10 @@ def evaluate_logged_policy(
     for row in decisions:
         behavior = row.behavior_probabilities
         assert behavior is not None
+        receipt = row.behavior_logging_receipt
+        assert receipt is not None
+        if not receipt.validates(decision_id=row.decision_id, probabilities=behavior):
+            return _no_ope(variant_id, len(decisions), "BEHAVIOR_PROPENSITY_RECEIPT_MISMATCH")
         for action, target_probability in row.target_probabilities.items():
             if target_probability > 0 and behavior[action] <= 0:
                 return _no_ope(variant_id, len(decisions), "TARGET_ACTION_OUTSIDE_BEHAVIOR_SUPPORT")
@@ -109,6 +118,10 @@ def evaluate_logged_policy(
         "target_support_passed": True,
         "variant_id": variant_id,
         "max_importance_weight": max_importance_weight,
+        "behavior_policy_versions": sorted({row.behavior_logging_receipt.behavior_policy_version
+                                             for row in decisions
+                                             if row.behavior_logging_receipt is not None}),
+        "behavior_logging_receipt_count": len(decisions),
     }
     if sum_weights <= 0 or effective_n < minimum_effective_sample_size:
         return {"status": "NO_VALID_OPE", "reason": "INSUFFICIENT_WEIGHTED_SUPPORT", **diagnostics,

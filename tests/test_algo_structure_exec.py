@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import random
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -13,9 +13,11 @@ from financial_brain.strategies.execution_rules import (
     AcceptedOrder,
     FillRecord,
     Intent,
+    IntrabarPathPoint,
     NoFillRecord,
     Outcome,
     Signal,
+    resolve_gap_halt_stop,
     coverage_score,
     monte_carlo_drill,
     must_flat,
@@ -23,6 +25,7 @@ from financial_brain.strategies.execution_rules import (
     participation_fill,
     realised_pnl,
     resolve_intrabar,
+    resolve_intrabar_with_path,
     round_to_tick,
     stop_fill_price,
     usable_for_paper,
@@ -129,10 +132,48 @@ def test_ambiguous_bar_takes_the_adverse_branch() -> None:  # ALG-086
     assert resolve_intrabar(bar_high=104.0, bar_low=99.0, stop=97.0, target=103.0, side="LONG") == "TARGET"
 
 
+def test_intrabar_ordering_requires_contiguous_sourced_tick_path() -> None:
+    start = datetime(2026, 11, 24, 4, 0, tzinfo=timezone.utc)
+    path = tuple(IntrabarPathPoint(start + timedelta(seconds=i), price, "TICK", "kite-1",
+                                  i, f"{i + 1:064x}")
+                 for i, price in enumerate((100, 104, 96)))
+    assert resolve_intrabar_with_path(
+        bar_high=105, bar_low=95, stop=97, target=103, side="LONG",
+        bar_start_at=start, bar_end_at=start + timedelta(minutes=1), path=path,
+    ) == "TARGET"
+    # A sequence gap invalidates the alleged ordering and returns the adverse branch.
+    gapped = (path[0], IntrabarPathPoint(start + timedelta(seconds=2), 96, "TICK", "kite-1",
+                                         2, f"{9:064x}"), path[2])
+    assert resolve_intrabar_with_path(
+        bar_high=105, bar_low=95, stop=97, target=103, side="LONG",
+        bar_start_at=start, bar_end_at=start + timedelta(minutes=1), path=gapped,
+        ambiguity_policy="UNRESOLVED",
+    ) == "UNRESOLVED"
+
+
 def test_gap_through_stop_fills_at_the_adverse_open() -> None:  # ALG-087
     assert stop_fill_price(open_=94.0, stop=97.0, side="LONG") == 94.0
     assert stop_fill_price(open_=106.0, stop=97.0, side="SHORT") == 106.0
     assert round_to_tick(100.07, 0.05, direction="down") == 100.05
+
+
+def test_gap_stop_is_not_guaranteed_and_halt_preserves_open_risk() -> None:
+    halted = resolve_gap_halt_stop(open_price=94, stop=97, side="LONG",
+                                   position_quantity=10, executable_quantity=10,
+                                   exchange_halted=True)
+    assert (halted.status, halted.filled_quantity, halted.residual_quantity,
+            halted.fill_price, halted.reason) == (
+                "UNEXECUTABLE", 0, 10, None, "EXCHANGE_HALTED")
+    no_depth = resolve_gap_halt_stop(open_price=94, stop=97, side="LONG",
+                                     position_quantity=10, executable_quantity=0,
+                                     exchange_halted=False)
+    assert no_depth.residual_quantity == 10 and no_depth.fill_price is None
+    partial = resolve_gap_halt_stop(open_price=94, stop=97, side="LONG",
+                                    position_quantity=10, executable_quantity=4,
+                                    exchange_halted=False)
+    assert (partial.status, partial.filled_quantity, partial.residual_quantity,
+            partial.fill_price, partial.reason) == (
+                "PARTIAL", 4, 6, 94, "RESIDUAL_OPEN_RISK")
 
 
 def test_participation_cap_reports_unfilled_quantity() -> None:  # ALG-088

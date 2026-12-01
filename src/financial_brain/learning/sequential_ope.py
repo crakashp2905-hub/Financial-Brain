@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Mapping
 
+from .behavior_logging import BehaviorPolicyLoggingReceipt
 from .trajectory import TransitionEvidence
 
 
@@ -54,6 +55,7 @@ class LoggedTrajectoryStep:
     evidence: TransitionEvidence
     source_event_sha256: str
     done: bool = False
+    behavior_logging_receipt: BehaviorPolicyLoggingReceipt | None = None
 
     def __post_init__(self) -> None:
         if not self.episode_id.strip() or not self.decision_id.strip():
@@ -88,6 +90,11 @@ class LoggedTrajectoryStep:
             raise SequentialOPEError("done must be boolean")
         object.__setattr__(self, "decision_at", decision)
         object.__setattr__(self, "reward_matured_at", matured)
+        if self.behavior_logging_receipt is not None and not self.behavior_logging_receipt.validates(
+            decision_id=self.decision_id, probabilities=self.behavior_probabilities,
+            decision_at=decision, source_event_sha256=self.source_event_sha256,
+        ):
+            raise SequentialOPEError("behavior-policy receipt does not bind this decision, distribution and event")
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +136,9 @@ def evaluate_sequential_policy(steps: tuple[LoggedTrajectoryStep, ...], *,
         return _abstain(variant_id, 0, "NO_LOGGED_STEPS")
     if len({step.decision_id for step in steps}) != len(steps):
         raise SequentialOPEError("decision IDs must be unique")
+    if any(step.behavior_logging_receipt is None for step in steps):
+        return _abstain(variant_id, len({step.episode_id for step in steps}),
+                        "BEHAVIOR_PROPENSITY_RECEIPT_MISSING")
     episodes: dict[str, list[LoggedTrajectoryStep]] = defaultdict(list)
     for step in steps:
         if abs(step.reward) > config.max_abs_reward:
@@ -225,6 +235,8 @@ def evaluate_sequential_policy(steps: tuple[LoggedTrajectoryStep, ...], *,
             "radius": radius, "lower": max(-bound, pdis - radius), "upper": min(bound, pdis + radius),
             "alpha": alpha},
         "evidence_classes": sorted({row.evidence.value for row in steps}),
+        "behavior_policy_versions": sorted({row.behavior_logging_receipt.behavior_policy_version
+                                             for row in steps if row.behavior_logging_receipt is not None}),
         "research_only": True, "promotion_authorized": False,
         "uncertainty_limit": "Episode independence is assumed for this interval; cluster by session/instrument externally.",
     }

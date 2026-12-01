@@ -1,0 +1,28 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-10",
+  "title": "Adverse-first intrabar outcome with sourced path override",
+  "status": "PARTIAL",
+  "implemented": [
+    "The existing OHLC resolver takes the stop/adverse branch when stop and target both occur within one candle.",
+    "A new evidence-aware resolver allows the observed first touch to decide only when tick/quote/depth points have timezone-aware times inside the bar, a stable source identity, verified source hashes and contiguous sequence numbers, with both barriers observed.",
+    "Missing, gapped, out-of-window or single-barrier path evidence falls back to adverse-first or an explicitly requested UNRESOLVED outcome.",
+    "Tests cover adverse-first behavior, sourced target-first resolution and fail-closed sequence gaps."
+  ],
+  "remaining_scope": [
+    "No common forward-learning/paper simulator requires this resolver for all stop/target transitions.",
+    "Contiguous supplied sequence numbers do not independently prove feed completeness; production data ingestion must bind sequence continuity and coverage attestations to the bar interval."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_algo_structure_exec.py",
+    "result": "20 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/strategies/execution_rules.py": "5d5dee5be45f088ad1b240cfca591f963b4364547d82a6b69310309d0326a070",
+    "tests/test_algo_structure_exec.py": "e6ccbe6eb058dc95993ce8bd05758ff21e2f3d61f4981ca250d778cce384df2c"
+  }
+}

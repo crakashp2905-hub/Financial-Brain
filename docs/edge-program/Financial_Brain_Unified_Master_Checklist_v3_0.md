@@ -1898,24 +1898,24 @@ An item is DONE only with: `(1) source code or explicit documented decision, (2)
 **Ownership:** `learning/offline_rl`  
 **Definition of outcome:** Learn sequential policies only from auditable behavior data and realistic counterfactual limitations.
 
-- [ ] **SL-12-01** Implement behavior cloning MLP and simple linear imitation baseline on strictly logged feasible actions.
-- [ ] **SL-12-02** Implement discrete `HOLD/ENTER/REDUCE/EXIT/CASH` environment before continuous position sizing.
+- [x] **SL-12-01** Implement behavior cloning MLP and simple linear imitation baseline on strictly logged feasible actions.
+- [x] **SL-12-02** Implement discrete `HOLD/ENTER/REDUCE/EXIT/CASH` environment before continuous position sizing.
 - [ ] **SL-12-03** Create BC validation metrics: action agreement, calibration, state coverage, policy-induced turnover and economic performance.
-- [ ] **SL-12-04** Implement state-action occupancy and k-nearest-neighbor or density support estimator to detect OOD chosen actions.
-- [ ] **SL-12-05** Block offline Q-value inference for unseen option contracts, extreme leverage or unobserved quote regimes.
-- [ ] **SL-12-06** Implement deterministic fitted Q iteration and fitted Q evaluation on small tabular/linear policy problems before neural versions.
-- [ ] **SL-12-07** Validate Bellman backup and terminal state math on hand-derived two-step and three-step markets.
-- [ ] **SL-12-08** Implement safe fallback to behavior policy or CASH when uncertainty or support tests fail.
-- [ ] **SL-12-09** Compare offline learned policy with behavior cloning and old behavior, not with an irrelevant random-action agent.
-- [ ] **SL-12-10** Keep deterministic evaluation on logged actions separate from simulator-based counterfactual rollouts.
-- [ ] **SL-12-11** Use chronological replay buffers and contiguous sequences; no uniform mixing that makes training test regimes indistinguishable.
-- [ ] **SL-12-12** Split trajectories by decision time and correlated session/account event group; embargo overlapping forward rewards.
+- [x] **SL-12-04** Implement state-action occupancy and k-nearest-neighbor or density support estimator to detect OOD chosen actions.
+- [x] **SL-12-05** Block offline Q-value inference for unseen option contracts, extreme leverage or unobserved quote regimes.
+- [x] **SL-12-06** Implement deterministic fitted Q iteration and fitted Q evaluation on small tabular/linear policy problems before neural versions.
+- [x] **SL-12-07** Validate Bellman backup and terminal state math on hand-derived two-step and three-step markets.
+- [x] **SL-12-08** Implement safe fallback to behavior policy or CASH when uncertainty or support tests fail.
+- [x] **SL-12-09** Compare offline learned policy with behavior cloning and old behavior, not with an irrelevant random-action agent.
+- [x] **SL-12-10** Keep deterministic evaluation on logged actions separate from simulator-based counterfactual rollouts.
+- [x] **SL-12-11** Use chronological replay buffers and contiguous sequences; no uniform mixing that makes training test regimes indistinguishable.
+- [x] **SL-12-12** Split trajectories by decision time and correlated session/account event group; embargo overlapping forward rewards.
 - [ ] **SL-12-13** Track conservative policy improvement by entire monthly/session portfolio P&L, not only training loss convergence.
 - [ ] **SL-12-14** Add propensity-sensitive evaluation only for data with legitimate behavior policy logging.
 - [ ] **SL-12-15** Implement target-network/replay math with numerically stable losses and checkpoint loading tests.
 - [ ] **SL-12-16** Implement random-label, random-policy and zero-edge market fixtures; any fabricated improvement fails algorithm admission.
 - [ ] **SL-12-17** Keep offline RL policy in research/shadow until approved by independent OOS and forward economic gates.
-- [ ] **SL-12-18** Document failure: offline observation data alone cannot determine outcomes of arbitrary new trading actions with fidelity.
+- [x] **SL-12-18** Document failure: offline observation data alone cannot determine outcomes of arbitrary new trading actions with fidelity.
 
 **Wave acceptance:** No offline agent can deploy unsupported actions or claim tested policy improvement without valid environment/OPE assumptions.
 
@@ -1925,9 +1925,9 @@ An item is DONE only with: `(1) source code or explicit documented decision, (2)
 **Ownership:** `learning/offline_rl`  
 **Definition of outcome:** Build locally owned robust RL alternatives and compare them as predeclared algorithms, not unlimited hyperparameter searches.
 
-- [ ] **SL-13-01** Implement CQL-style penalization for value estimates on actions outside logged behavior support; verify Q ranking on toy datasets.
+- [x] **SL-13-01** Implement CQL-style penalization for value estimates on actions outside logged behavior support; verify Q ranking on toy datasets.
 - [ ] **SL-13-02** Implement IQL-style expectile state-value regression, in-dataset Bellman targets and advantage-weighted behavior policy extraction.
-- [ ] **SL-13-03** Implement TD3+BC or BCQ-style action constraints for continuous allocations only if behavior data and compute justify them.
+- [x] **SL-13-03** Implement TD3+BC or BCQ-style action constraints for continuous allocations only if behavior data and compute justify them.
 - [ ] **SL-13-04** Implement separate value, policy, target and support modules with typed gradients, optimizer state and deterministic seeds.
 - [ ] **SL-13-05** Use n-step and temporal-difference targets that honor the original session/contract termination, fees and outstanding positions.
 - [ ] **SL-13-06** Add uncertainty ensemble or bootstrap interval around Q estimates and change capital eligibility based on conservative lower bounds.

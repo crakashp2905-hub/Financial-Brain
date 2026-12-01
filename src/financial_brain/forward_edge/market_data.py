@@ -12,7 +12,7 @@ import json
 import math
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, Mapping
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
@@ -67,11 +67,11 @@ def executable_quote(event: MarketEvent) -> dict[str, Any] | None:
     depth = payload.get("depth")
     if (not bid.is_finite() or not ask.is_finite() or bid <= 0 or ask <= bid or
             bid_quantity <= 0 or ask_quantity <= 0 or volume <= 0 or
-            not isinstance(depth, dict) or not depth.get("buy") or not depth.get("sell")):
+            not isinstance(depth, Mapping) or not depth.get("buy") or not depth.get("sell")):
         return None
 
     def level(row: Any) -> tuple[Decimal, int]:
-        if isinstance(row, dict):
+        if isinstance(row, Mapping):
             raw_price, raw_quantity = row["price"], row["quantity"]
         elif isinstance(row, (list, tuple)) and len(row) == 2:
             raw_price, raw_quantity = row
@@ -170,10 +170,10 @@ def normalize_kite_quote(instrument: str, quote: dict[str, Any], *,
     if not math.isfinite(last_price) or last_price <= 0 or volume < 0:
         raise KiteQuoteNormalizationError("Kite quote last price must be positive and volume non-negative")
     depth = quote.get("depth")
-    bids = depth.get("buy") if isinstance(depth, dict) else None
-    asks = depth.get("sell") if isinstance(depth, dict) else None
-    bid_rows = bids if isinstance(bids, list) else []
-    ask_rows = asks if isinstance(asks, list) else []
+    bids = depth.get("buy") if isinstance(depth, Mapping) else None
+    asks = depth.get("sell") if isinstance(depth, Mapping) else None
+    bid_rows = bids if isinstance(bids, (list, tuple)) else []
+    ask_rows = asks if isinstance(asks, (list, tuple)) else []
     executable = bool(bid_rows) and bool(ask_rows)
     kind = EventKind.QUOTE if executable else EventKind.TICK
     if executable:

@@ -1,0 +1,23 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-22-16",
+  "status": "PARTIAL",
+  "scope": "Strengthen the aggregate cross-desk loss-risk gate against ordinary persisted-ledger mutation.",
+  "implementation": [
+    "CanonicalPortfolioLedger installs SQLite triggers that reject UPDATE and DELETE against canonical portfolio event rows.",
+    "Adds append-only per-account checkpoints recording event count, last sequence and cumulative event hash after each committed append/import batch. The integrity report compares current rows to the latest checkpoint, detecting event deletion even after the event-table delete trigger is deliberately removed.",
+    "The aggregate risk-budget evaluator requires a complete, payload-hash-valid, checkpoint-matching canonical ledger integrity report before evaluating the as-of account snapshot and binds that report hash into its ledger evidence digest.",
+    "Regression tests prove ordinary SQL update/delete attempts are rejected, trigger-bypassed event deletion breaks the checkpoint, and the aggregate risk gate denies an account whose checkpoint no longer matches."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_canonical_portfolio_ledger.py tests/test_portfolio_aggregate_risk_budget.py tests/test_cross_desk_rl_gate.py tests/test_portfolio_equity_reconciliation.py tests/test_desk_account_audit.py -q --basetemp=.pytest-sl2216-checkpoint",
+    "result": "71 passed",
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "limitations": [
+    "The checkpoint is local to the same SQLite file. An owner with database write access can drop both event and checkpoint protections and append a forged checkpoint; independent custody/attestation remains absent.",
+    "Risk estimates remain caller supplied and the gate is not wired into every desk guard/OMS; prospective validation and external custody remain open.",
+    "SL-22-16 remains PARTIAL."
+  ]
+}

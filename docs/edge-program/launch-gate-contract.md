@@ -19,6 +19,17 @@ between stages; it does not claim a desk is implemented or profitable.
 performance evidence answer different questions. Caller-supplied labels do not
 grant a stage. Any failed, missing, stale, or unknown gate blocks promotion.
 
+## Public performance claims
+
+Trader and P&amp;L dashboards derive a plain-language claim label from the
+validated evidence class. Forecasts are shown as predictions, historical
+backtests as assumption-dependent simulations, and local paper P&amp;L as
+simulated rather than broker profit. Independently attested forward evidence
+remains paper evidence. These dashboard classes do not represent actual broker
+profit; that claim requires independently reconciled broker statements. The
+renderer verifies the snapshot digest and rejects unsupported or altered claim
+labels.
+
 ## Desk-specific preflight
 
 - **Swing:** effective-dated listings/corporate actions, overnight gap and

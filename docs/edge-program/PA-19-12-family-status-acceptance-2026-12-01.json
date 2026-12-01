@@ -1,0 +1,47 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-19-12",
+  "title": "Classify strategy families using frozen evidence gates",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-12-01T00:43:44Z",
+  "implementation_commit": "36b50205",
+  "source_sha256": {
+    "src/financial_brain/forward_edge/family_economic_status.py": "c501dd838a65b260e69f9002033ec0d89765d65d22c7da925db1e79c40ee3d56",
+    "tests/test_family_economic_status.py": "44d5589aac3f2fb93aa21e2771d38d15573b0958bc23c24fbcb60b93ed6f8b05",
+    "docs/research/strategy-family-economic-status-v1.md": "fbba47938c8f5e83e60cb0a038dc79a2747e7f348690ce86ce2781fca894625b"
+  },
+  "acceptance": [
+    "The frozen policy is fixed before its first eligible session, and every family assessment provides exactly one source-hashed result for all 12 declared gates.",
+    "The classifier emits only the seven required statuses and applies explicit evidence-tier, sample-floor, predictive/after-cost, risk, independent-forward, cost-stress, cash/compliance, permission, rehearsal, and human-approval rules.",
+    "PAPER_CONFIRMED requires at least 60 sessions, independent-forward custody, positive net-alpha lower-bound, robust cost-stress, and risk acceptance.",
+    "All reports explicitly keep live trading and broker orders unauthorized."
+  ],
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_family_economic_status.py -q --basetemp .pytest-pa1912-final",
+      "exit_code": 0,
+      "result": "4 passed."
+    },
+    {
+      "command": "ruff check src/financial_brain/forward_edge/family_economic_status.py tests/test_family_economic_status.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/forward_edge/family_economic_status.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Passed."
+    }
+  ],
+  "limitations": [
+    "Gate states and evidence hashes are supplied by the caller and are not independently authenticated by the classifier.",
+    "The classifier is not yet populated from the canonical prospective paper ledger or connected to automated family lifecycle/launch controls.",
+    "Threshold calibration and the empirical completeness of the 60-session sample policy need prospective validation; no label authorizes cash trading. PA-19-12 remains PARTIAL."
+  ]
+}

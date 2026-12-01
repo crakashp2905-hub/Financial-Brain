@@ -1,0 +1,24 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-12-07",
+  "assessment": "COMPLETE",
+  "delivered": [
+    "Added a two-step quote path that enters and exits a paper position; Bellman targets are checked against the paper environment's after-cost rewards.",
+    "Added a three-step quote path that enters, marks/holds, and exits; each terminal/nonterminal backup is verified against the resulting paper reward.",
+    "Market-step fixtures use ordered bid/ask timestamps, discrete feasible actions, and hashed step receipts.",
+    "The tests establish market-shaped arithmetic only and do not claim real-market reward validity or profitability."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_learning_bellman_market_env.py -q --basetemp .pytest-sl12-07: 2 passed",
+    "ruff": "python -m ruff check tests/test_learning_bellman_market_env.py src/financial_brain/learning/discrete_trading_env.py src/financial_brain/learning/bellman.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/bellman.py src/financial_brain/learning/discrete_trading_env.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "tests/test_learning_bellman_market_env.py": "64986b214703ec0e9145e3ea7eefd0a02449ee13a0f164e3bd458a9030afd9a0",
+    "src/financial_brain/learning/discrete_trading_env.py": "f101338b6ff65ef321ef8d0a3730e9cbccec06a81c104a828c0ca4bf09347851",
+    "src/financial_brain/learning/bellman.py": "e7e2656937ade11c0c5e45af0a255408862019f8e42425f56205c226250e89fb",
+    "docs/research/tabular-fitted-q-iteration-and-evaluation-v1.md": "95ebde004c360856ebf0c452d4ebfd3e69a4ce333ffa8d0d321d882123e9b97f"
+  },
+  "acceptance": "Hand-derived two-step and three-step quote-based paper paths validate Bellman backup and terminal math using after-cost environment rewards. Real feed and reward quality remain separate empirical requirements."
+}

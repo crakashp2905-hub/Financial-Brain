@@ -11,6 +11,7 @@ from financial_brain.forward_edge.claim_tier import (
 
 
 def test_each_tier_requires_its_own_evidence_and_returns_one_label() -> None:
+    assert qualify_claim(ClaimTier.FIXTURE, TierEvidence(deterministic_fixture=True)) == "FIXTURE"
     assert qualify_claim(ClaimTier.HISTORICAL, TierEvidence(historical_replay=True)) == "HISTORICAL"
     assert render_tier_badge(ClaimTier.SHADOW, TierEvidence(complete_shadow_log=True)) == "Evidence tier: SHADOW"
     assert qualify_claim(ClaimTier.LOCAL_PAPER, TierEvidence(local_paper_reconciled=True)) == "LOCAL_PAPER"
@@ -40,3 +41,17 @@ def test_artifact_has_exactly_one_valid_tier_label() -> None:
         validate_artifact_tier_labels(("HISTORICAL", "LOCAL_PAPER"))
     with pytest.raises(ClaimTierError, match="unknown"):
         validate_artifact_tier_labels(("PROFITABLE",))
+
+
+def test_tier_evidence_rejects_truthy_non_boolean_and_invalid_session_counts():
+    with pytest.raises(ClaimTierError, match="explicit boolean"):
+        TierEvidence(deterministic_fixture=1)  # type: ignore[arg-type]
+    with pytest.raises(ClaimTierError, match="nonnegative integer"):
+        TierEvidence(eligible_independent_sessions=True)  # type: ignore[arg-type]
+    with pytest.raises(ClaimTierError, match="nonnegative integer"):
+        TierEvidence(eligible_independent_sessions=-1)
+
+
+def test_fixture_tier_is_never_inferred_from_historical_replay_flag():
+    with pytest.raises(ClaimTierError, match="deterministic fixture source"):
+        qualify_claim(ClaimTier.FIXTURE, TierEvidence(historical_replay=True))

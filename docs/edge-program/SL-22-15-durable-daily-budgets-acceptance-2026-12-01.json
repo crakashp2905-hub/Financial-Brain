@@ -1,0 +1,23 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-22-15",
+  "status": "PARTIAL",
+  "scope": "Persist separate account/session turnover and commission reservations atomically across paper desks.",
+  "implementation": [
+    "Adds reserve_daily_order_budget over the existing DurableReservationLedger so daily turnover and commission capacity are reserved together in one SQLite immediate transaction.",
+    "Uses a session-scoped durable account key, immutable policy binding and proposal source hash; duplicate proposal retries return REPLAYED, changed requests or policies fail closed, and the same order cannot reserve capacity twice.",
+    "A two-process race test proves two desk requests cannot both consume capacity beyond the frozen daily turnover cap; a new session date gets an independent budget scope.",
+    "Adds a terminal release path requiring a source-hashed CANCELLED, REJECTED or EXPIRED receipt and exactly zero filled quantity; repeated receipts are idempotent and released capacity may be reused by a new order."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_portfolio_daily_budgets.py tests/test_portfolio_durable_reservations.py -q --basetemp=.pytest-sl2215-release",
+    "result": "27 passed",
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "limitations": [
+    "Zero-fill terminal cancellations/rejections/expiries can release capacity. Full/partial fills conservatively retain the entire reservation for the session because actual filled turnover and fees are not yet reconciled.",
+    "Current India fee/tax schedules, product-specific turnover/netting rules, OMS wiring and prospective validation are not supplied by this change.",
+    "SL-22-15 remains PARTIAL."
+  ]
+}

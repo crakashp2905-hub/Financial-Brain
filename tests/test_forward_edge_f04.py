@@ -30,7 +30,8 @@ def _manifest(session="2027-01-04", **over) -> D.DecisionManifest:
     base = dict(session_id=session, strategy_version_sha256=H, snapshot_sha256=H,
                 decision_at_utc=DECIDE.isoformat(), entry_earliest_at_utc=ENTRY.isoformat(), side="BUY",
                 instrument_id="INE009A01021", intended_quantity=10, risk_policy_sha256=H,
-                benchmark_id="NIFTY_CASH", evidence_tier="LOCAL_PAPER")
+                benchmark_id="NIFTY_CASH", evidence_tier="LOCAL_PAPER",
+                expected_tail_loss_fraction="0.04", tail_loss_uncertainty_half_width="0.01")
     base.update(over)
     return D.DecisionManifest(**base)
 
@@ -71,6 +72,27 @@ def test_manifest_rejects_floats_bad_hashes_and_late_decisions() -> None:
         _manifest(decision_at_utc=ENTRY.isoformat())
     with pytest.raises(D.CustodyError, match="side"):
         _manifest(side="SHORT")
+
+
+@pytest.mark.parametrize(
+    "over, message",
+    [
+        ({"expected_tail_loss_fraction": None}, "expected tail-loss fraction"),
+        ({"expected_tail_loss_fraction": "1.01"}, "decimal fraction"),
+        ({"expected_tail_loss_fraction": "NaN"}, "decimal fraction"),
+        ({"tail_loss_uncertainty_half_width": "-0.01"}, "decimal fraction"),
+        ({"expected_tail_loss_fraction": "0.8", "tail_loss_uncertainty_half_width": "0.3"}, "cannot exceed one"),
+    ],
+)
+def test_manifest_requires_bounded_tail_estimate_and_uncertainty(over: dict, message: str) -> None:
+    with pytest.raises(D.CustodyError, match=message):
+        _manifest(**over)
+
+
+def test_manifest_hash_binds_tail_estimate_and_uncertainty() -> None:
+    manifest = _manifest()
+    assert manifest.sha256() != _manifest(expected_tail_loss_fraction="0.05").sha256()
+    assert manifest.sha256() != _manifest(tail_loss_uncertainty_half_width="0.02").sha256()
 
 
 # ---- FE-0048 record before entry; FE-0049 denominators ----

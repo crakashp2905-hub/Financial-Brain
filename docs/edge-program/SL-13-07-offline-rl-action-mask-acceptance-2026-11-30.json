@@ -1,0 +1,26 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-13-07",
+  "assessment": "PARTIAL",
+  "delivered": [
+    "Added per-candidate masks for instrument tradability, session/contract time remaining, max-loss budget, concentration, and permitted order type.",
+    "Requires CASH as an always-eligible fallback and records explicit mask reasons with context hash.",
+    "Added tests for each risk dimension, fallback-only behavior, duplicate actions, and invalid context."
+  ],
+  "remaining": [
+    "Context is caller-supplied and is not sourced from the effective-dated instrument rules, exchange calendar, or canonical risk ledger.",
+    "No shared risk governor, paper runner, or offline-policy consumer enforces this mask yet."
+  ],
+  "verification": {
+    "pytest": "python -m pytest tests/test_learning_action_mask.py -q --basetemp .pytest-sl13-07-recheck: 8 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/action_mask.py tests/test_learning_action_mask.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/action_mask.py: passed",
+    "diff_check": "git diff --check: passed"
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/action_mask.py": "396e01f511616b76b6c00aca4bf326e57ac0f4a012694aa890b2607d7d09b168",
+    "tests/test_learning_action_mask.py": "46d5f34239320d5e530089efbb9613fc1b8c8aaf2b2857f40f72603a60c30d47",
+    "docs/research/offline-rl-action-mask-v1.md": "d37293ac910c922a3e7766a2d25e197689844de360212f573ee3ad241c427984"
+  },
+  "acceptance": "Risk dimensions and CASH fallback are implemented/tested. Authority-source integration and enforcement by all offline policy consumers remain open."
+}

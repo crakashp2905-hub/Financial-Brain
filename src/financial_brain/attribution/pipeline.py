@@ -88,6 +88,42 @@ def decompose_available_trader_layers(*, strategy_selection: float | None,
     )
 
 
+def reconcile_trader_layers(*, realized_net_return: float,
+                            tolerance: float = 1e-10,
+                            strategy_selection: float | None,
+                            sizing: float | None, market_beta: float | None,
+                            timing: float | None, execution: float | None,
+                            taxes: float | None,
+                            other_costs: float | None = 0.0) -> dict:
+    """Check an arithmetic layer decomposition against the account's net return.
+
+    This detects incomplete or inconsistent component sets; it does not establish that
+    the supplied components are economically identified or causally attributable.
+    Both the components and realized return must share the same decimal-return and
+    opening-capital denominator.
+    """
+    try:
+        realized = float(realized_net_return)
+        allowed = float(tolerance)
+    except (TypeError, ValueError) as exc:
+        raise AttributionError("realized return and tolerance must be finite numbers") from exc
+    if not np.isfinite(realized) or not np.isfinite(allowed) or allowed < 0:
+        raise AttributionError("realized return must be finite and tolerance non-negative")
+    report = decompose_available_trader_layers(
+        strategy_selection=strategy_selection, sizing=sizing, market_beta=market_beta,
+        timing=timing, execution=execution, taxes=taxes, other_costs=other_costs,
+    )
+    if not report["complete"]:
+        return {**report, "realized_net_return": realized, "reconciled": False,
+                "reconciliation_residual": None,
+                "reconciliation_tolerance": allowed}
+    residual = realized - float(report["total"])
+    return {**report, "realized_net_return": realized,
+            "reconciliation_residual": residual,
+            "reconciliation_tolerance": allowed,
+            "reconciled": abs(residual) <= allowed}
+
+
 def decompose(*, weights, returns, universe_return: float, cost: float = 0.0,
               slippage_realised: float | None = None, slippage_modelled: float | None = None,
               expected_net_alpha: float | None = None) -> dict:

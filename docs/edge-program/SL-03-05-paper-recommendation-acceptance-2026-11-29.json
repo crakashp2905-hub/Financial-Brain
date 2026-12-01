@@ -1,0 +1,42 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "SL-03-05",
+  "title": "Model strategy recommendations as PROPOSE, WATCH, NO_TRADE, EXIT_PROPOSAL; ownership gates decide eligibility",
+  "status": "COMPLETE",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-29T17:17:15Z",
+  "acceptance": [
+    "Paper recommendation vocabulary is restricted to the four requested values; live order labels are rejected.",
+    "Every PaperOperation requires an evidence-hashed OwnershipGate with an account owner identifier.",
+    "Only ownership-approved PROPOSE and EXIT_PROPOSAL operations report eligible for a paper intent; WATCH and NO_TRADE never do.",
+    "A blocked ownership gate requires reason codes and missing/untyped gates fail closed.",
+    "PaperOperator is record-only and contains no broker-order method.",
+    "30 agent contract/permission tests pass; Ruff and mypy pass."
+  ],
+  "source_sha256": {
+    "src/financial_brain/agents/contracts.py": "7873c89836b3f0c9dbfac069f7bb1af5c4b62c9a2b26795e8e990a403099a81d",
+    "src/financial_brain/agents/__init__.py": "b3d95e39fe4aa00cb8ef4ebcda1a5b349293d5bef38ba4066c05307c61e22d2c",
+    "tests/test_agent_contracts.py": "0b6060d17c89594bb79ada3bf502484551f0fbc360be892991cafe2ff006b217",
+    "docs/research/agent-paper-recommendations-v1.md": "85b91879563f1ebfff383d2108cf0944500289b2e55eeda9e82270cde7ca48ae"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest -q tests/test_agent_contracts.py tests/test_agent_permissions.py",
+      "exit_code": 0,
+      "result": "30 passed."
+    },
+    {
+      "command": "python -m ruff check src/financial_brain/agents/contracts.py src/financial_brain/agents/__init__.py tests/test_agent_contracts.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "python -m mypy src/financial_brain/agents/contracts.py src/financial_brain/agents/permissions.py --follow-imports=skip",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files."
+    }
+  ],
+  "limitations": [
+    "The current PaperOperator contract records operations; downstream paper adapters must preserve and enforce eligible_for_paper_intent when integrated."
+  ]
+}

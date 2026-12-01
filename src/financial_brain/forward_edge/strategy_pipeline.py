@@ -17,7 +17,9 @@ from financial_brain.forward_edge.strategy_adapter import (
     StrategyAdapterError,
     adapt_candidate,
 )
+from financial_brain.learning.risk_model_guard import RiskModelEvidence, evaluate_risk_model_guard
 from financial_brain.kernel.registry import StrategyEligibility, StrategySpec
+from financial_brain.forward_edge.index_option_monitor import IndexOptionMonitorError, OptionExitPolicy
 
 if TYPE_CHECKING:
     from financial_brain.forward_edge.session_runner import ForwardSessionRunner
@@ -114,6 +116,24 @@ def execute_candidate(
     if type(allowed) is not bool:
         raise StrategyPipelineError("risk verdict must contain an explicit boolean")
     reason_codes = tuple(str(code) for code in risk.get("reason_codes", ()))
+    risk_model_evidence = risk.get("risk_model_evidence")
+    if allowed and not isinstance(risk_model_evidence, RiskModelEvidence):
+        raise StrategyPipelineError("allowed candidate requires typed portfolio risk-model evidence")
+    if isinstance(risk_model_evidence, RiskModelEvidence):
+        guard = evaluate_risk_model_guard(risk_model_evidence)
+        bindings = (
+            ("expected_tail_loss_fraction", risk_model_evidence.estimated_tail_loss_fraction),
+            ("tail_loss_uncertainty_fraction",
+             risk_model_evidence.estimated_tail_loss_uncertainty_fraction),
+            ("risk_budget_fraction", risk_model_evidence.risk_budget_fraction),
+        )
+        if (manifest.get("tail_risk_evidence_sha256") != guard.evidence_sha256
+                or any(Decimal(str(manifest.get(key, "NaN"))) != Decimal(str(value))
+                       for key, value in bindings)):
+            raise StrategyPipelineError("decision manifest does not bind the candidate's evaluated tail-risk evidence")
+        if allowed and not guard.permitted_for_research_paper:
+            allowed = False
+            reason_codes = tuple(sorted({*reason_codes, "RISK_MODEL_GUARD_BLOCKED", *guard.reasons}))
     if not allowed and not reason_codes:
         raise StrategyPipelineError("risk rejection requires at least one reason code")
     if allowed:
@@ -140,6 +160,49 @@ def execute_candidate(
             "spec_sha256": eligibility.spec_sha256,
         },
     }
+    # Preserve stable issue identity in the decision journal so dashboards and lifecycle
+    # reconciliation can follow one issued forecast through risk, OMS and close receipts.
+    forecast_binding = {
+        "forecast_id": signal.signal_payload.get("forecast_id"),
+        "forecast_payload_sha256": signal.signal_payload.get("forecast_payload_sha256"),
+        "forecast_model_sha256": signal.signal_payload.get("forecast_model_sha256"),
+    }
+    present_forecast_binding = {key for key, value in forecast_binding.items() if value is not None}
+    if present_forecast_binding and len(present_forecast_binding) != len(forecast_binding):
+        raise StrategyPipelineError("forecast decision binding requires ID, payload hash, and model hash")
+    if present_forecast_binding:
+        for field in ("forecast_payload_sha256", "forecast_model_sha256"):
+            value = forecast_binding[field]
+            if (not isinstance(value, str) or len(value) != 64 or
+                    any(char not in "0123456789abcdef" for char in value)):
+                raise StrategyPipelineError(f"forecast decision binding {field} must be lowercase SHA-256")
+        if not isinstance(forecast_binding["forecast_id"], str) or not forecast_binding["forecast_id"].strip():
+            raise StrategyPipelineError("forecast decision binding ID is required")
+        decision_payload.update(forecast_binding)
+    raw_exit_policy = signal.signal_payload.get("option_exit_policy")
+    if raw_exit_policy is not None:
+        try:
+            exit_policy = OptionExitPolicy.from_dict(raw_exit_policy)
+        except (IndexOptionMonitorError, TypeError) as exc:
+            raise StrategyPipelineError(f"candidate option exit policy is invalid: {exc}") from exc
+        if (exit_policy.position_id != signal.decision_id or
+                exit_policy.instrument_id != signal.symbol or exit_policy.quantity != signal.quantity or
+                exit_policy.quantity_unit != signal.quantity_unit):
+            raise StrategyPipelineError("candidate option exit policy differs from candidate identity or size")
+        decision_payload["option_exit_policy"] = exit_policy.as_dict()
+        decision_payload["option_exit_policy_sha256"] = exit_policy.sha256
+    cross_asset_risk = signal.signal_payload.get("index_portfolio_risk")
+    if cross_asset_risk is not None:
+        cross_asset_evidence = signal.signal_payload.get("index_portfolio_risk_evidence")
+        if (not isinstance(cross_asset_risk, dict) or
+                cross_asset_risk.get("schema") != "fb.index-portfolio-risk-verdict.v1" or
+                not isinstance(cross_asset_risk.get("policy_sha256"), str) or
+                not isinstance(cross_asset_risk.get("evidence_sha256"), str) or
+                not isinstance(cross_asset_evidence, dict) or
+                cross_asset_evidence.get("evidence_sha256") != cross_asset_risk.get("evidence_sha256")):
+            raise StrategyPipelineError("index cross-asset risk evidence is malformed")
+        decision_payload["index_portfolio_risk"] = cross_asset_risk
+        decision_payload["index_portfolio_risk_evidence"] = cross_asset_evidence
     forecast_fields = {"decision_at_utc", "predicted_return_fraction", "predicted_cost_fraction",
                        "forecast", "model_sha256", "cost_model_sha256"}
     if forecast_fields.issubset(manifest):
@@ -179,6 +242,7 @@ def execute_candidate(
         policy_sha256=str(risk.get("policy_sha256", "")),
         reason_codes=reason_codes,
         assessed_at=risk.get("assessed_at", decided_at),
+        risk_model_evidence=risk_model_evidence,
     )
     if not allowed:
         return CandidateExecution(intent=intent, receipt=None)

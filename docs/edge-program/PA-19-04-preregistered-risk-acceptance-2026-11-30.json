@@ -1,0 +1,48 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-19-04",
+  "title": "Lock drawdown, scenario, operational, concentration, quote-age, and exposure limits in advance",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-11-30T23:47:58Z",
+  "implementation_commit": "23ba09de",
+  "acceptance": [
+    "RiskAcceptancePlan freezes a UTC preregistration time and first eligible session; registration on/after cohort start is rejected.",
+    "The hashed plan explicitly records maximum peak-to-trough drawdown, worst scenario loss in INR, operational errors, quote age, concentration, gross exposure, and absolute net exposure.",
+    "RiskObservation is evaluated only after the supplied session close; every measure is required and validated.",
+    "Every threshold is independently checked; any breach returns FAIL and the report hash binds plan, observed values, and checks.",
+    "Related existing modules include portfolio exposure caps, preregistered block concentration, and quote-age execution checks."
+  ],
+  "source_sha256": {
+    "src/financial_brain/forward_edge/risk_acceptance.py": "0b27be2e268e3495b3a896cc6ad45b1bc974e36de7a77e2e83ccaf2557659eae",
+    "tests/test_forward_edge_risk_acceptance.py": "7b3202c2825919dcb2f9185b39647b767e26c7fa383661640e4a7511d775911c",
+    "src/financial_brain/forward_edge/exposure_limits.py": "c1832f3edff5a85ed1de721b2af0037995d6a02662a01aade8753bd6041e6292",
+    "src/financial_brain/forward_edge/cohort_blocks.py": "3b4daab1c5883819fcdd9664592d25f69f0bf910cf652fd711ed3f01f0107e18",
+    "src/financial_brain/forward_edge/evidence_stats.py": "ae4d942f00bae4929739052cdc6ca6603e34f5843155e84486b0dc1298980501",
+    "tests/test_forward_edge_exposure_limits.py": "feb5fa60360b769f3a2b333aece843a61821bd101ceda5d96f4162192b856635",
+    "tests/test_forward_edge_cohort_blocks.py": "decfe7fbf7cb3162feae64ea95c07e9afd4250f132658d9be99cc56524397bce",
+    "docs/research/preregistered-risk-acceptance-v1.md": "f492f7997db531d7d682c1b12ea9b0e56fa9ca85e8c7f174e81bce37f8924ede"
+  },
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_forward_edge_risk_acceptance.py tests/test_forward_edge_exposure_limits.py tests/test_forward_edge_cohort_blocks.py tests/test_forward_edge_f08.py -q --basetemp .pytest-pa1904",
+      "exit_code": 0,
+      "result": "62 passed in 15.96s."
+    },
+    {
+      "command": "ruff check src/financial_brain/forward_edge/risk_acceptance.py tests/test_forward_edge_risk_acceptance.py src/financial_brain/forward_edge/exposure_limits.py src/financial_brain/forward_edge/cohort_blocks.py tests/test_forward_edge_exposure_limits.py tests/test_forward_edge_cohort_blocks.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/forward_edge/risk_acceptance.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    }
+  ],
+  "limitations": [
+    "The new plan is not yet wired to the canonical paper ledger, risk engine, scenario generator, quote stream, or promotion gate.",
+    "Scenario loss and operational/market measures are supplied by callers and are not source-authenticated.",
+    "Limits require instrument- and horizon-specific justification; this contract does not select or empirically calibrate thresholds."
+  ]
+}

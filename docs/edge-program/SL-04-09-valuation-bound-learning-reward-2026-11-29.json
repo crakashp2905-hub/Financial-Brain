@@ -1,0 +1,31 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-04-09",
+  "title": "Learning rewards from current reconciled valuation events",
+  "status": "PARTIAL",
+  "implemented": [
+    "The reward adapter accepts only a persisted EquityReconciliation and verifies that its report remains current against the canonical ledger event cutoff.",
+    "Net investment P&L comes from opening/closing marked equity less explicitly recorded external flows; fees, fills and distributions remain in account performance.",
+    "Reward event time is the closing valuation cutoff and availability comes from an injectable local clock, preventing availability before valuation; historical replay must pass an explicit simulated clock.",
+    "The typed valuation reward event is appendable/idempotent in the learner WAL stream and does not grant promotion authority."
+  ],
+  "remaining_scope": [
+    "ForwardSessionRunner does not yet emit this event automatically when the portfolio ledger is marked/reconciled.",
+    "The account-level P&L reward is not yet attributed among overlapping strategies/actions or translated into the canonical RealizedTransition lifecycle.",
+    "Prospective clock provenance and paper-book valuation cadence are not yet bound by a runner-level receipt."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_learning_valuation_reward.py tests/test_learning_event_stream.py tests/test_portfolio_equity_reconciliation.py",
+    "result": "31 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/event_stream.py": "dee3d8da5312ffb5b4d69978ff12621648ebd8763c5e56f42d5a6993c576a87d",
+    "src/financial_brain/learning/valuation_reward.py": "5c426b6669c30d1413887418fdf5013bee099cbff920f166c22158748f9ff43e",
+    "tests/test_learning_valuation_reward.py": "93857d37d44c4a44e4fd35212a6a7b754497816e708e9a52b3a6d75f8b26972e",
+    "src/financial_brain/portfolio/equity_reconciliation.py": "3b555fe833ba5a16bf5296c76996740cefa7f7d569adf14dc9e2748705df33ad"
+  }
+}

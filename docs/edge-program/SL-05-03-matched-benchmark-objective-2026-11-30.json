@@ -1,0 +1,30 @@
+{
+  "schema": "fb.edge_program.acceptance.v1",
+  "checklist_item": "SL-05-03",
+  "title": "Matched benchmark excess separated from risk-adjusted utility",
+  "status": "PARTIAL",
+  "implemented": [
+    "Typed objective requires an after-cost portfolio return, matched benchmark return, risk penalty, and evidence SHA-256.",
+    "Net alpha is calculated once as portfolio net return minus matched benchmark return.",
+    "Risk-adjusted utility is reported separately as net alpha minus the explicit risk penalty.",
+    "Inputs that declare benchmark adjustment already embedded or risk penalty already applied are rejected to prevent double subtraction.",
+    "Canonical record includes objective semantics and a deterministic SHA-256 digest."
+  ],
+  "remaining_scope": [
+    "No learner transition/reward pipeline consumes this objective contract yet.",
+    "The repository does not yet provide a canonical point-in-time matched benchmark feed and flow-adjustment attestation for all supported portfolios.",
+    "Frozen risk-penalty coefficients and prospective evaluation/selection controls remain separate work."
+  ],
+  "test": {
+    "command": "python -m pytest -q tests/test_benchmark_objective.py",
+    "result": "8 passed"
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "evidence_hashes": {
+    "src/financial_brain/learning/benchmark_objective.py": "73c0d28181a6e95a9d26a3f7f4173185468b5dacbcd187a4bf6708d493a70268",
+    "tests/test_benchmark_objective.py": "33ccda14e94c2b5ce5b903a33bb6b9e6da7d54c8979d4dbf2f740fbd2447020a"
+  }
+}

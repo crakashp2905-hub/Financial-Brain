@@ -1,0 +1,28 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_item": "SL-11-11",
+  "assessment": "PARTIAL",
+  "feature_commit": "20f4f3eb",
+  "delivered": [
+    "Added a typed bandit-portfolio adapter over the repository risk allocator using arm alpha, volatility, CVaR, instrument identity, and correlation cluster.",
+    "Enforced shared gross, single-name, cluster, and covariance-based volatility constraints; correlated arms share the sector/cluster cap.",
+    "Bound candidate risk inputs, correlation matrix/evidence, as-of timestamps, and frozen allocation policy into a deterministic paper-only receipt.",
+    "Three momentum arms in one cluster are tested to share, not multiply, the cluster exposure cap."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_bandit_portfolio.py tests/test_forward_edge_risk_allocator.py -q --basetemp .pytest-sl11-11",
+    "result": "6 passed",
+    "ruff": "python -m ruff check src/financial_brain/learning/bandit_portfolio.py tests/test_bandit_portfolio.py: passed",
+    "mypy": "python -m mypy src/financial_brain/learning/bandit_portfolio.py: passed",
+    "diff_check": "git diff --check: passed",
+    "coverage": "Deterministic correlated-cluster cap, aggregate exposure, portfolio volatility, decision-time evidence availability, and strict cluster-cap coverage."
+  },
+  "files_sha256": {
+    "src/financial_brain/learning/bandit_portfolio.py": "5d3cfae9643cd0a6d92ac4809fd9d46b810ab4bd6b073712f510de2b79ec212d",
+    "tests/test_bandit_portfolio.py": "525e4aff8a7183c7326aab5363d3102432cd61101c20158a5a20408ce45bf424",
+    "docs/research/bandit-portfolio-risk-v1.md": "81cfdbd64b16c0746323fbf9401783acb119dcd7b86d582aba94f1c1b5a11e73"
+  },
+  "remaining": [
+    "Wire this adapter into bandit portfolio selection and the production session runner, sourcing and persisting authoritative decision-time risk/correlation data."
+  ]
+}
