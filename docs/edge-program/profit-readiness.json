@@ -4,8 +4,8 @@
   "as_of_utc": "2026-12-01T04:26:51Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "64d89989ae86be2aaa0585e3eec11b0f71519c19c876fa07c25e955efd6b07d0",
-  "status_ledger_sha256": "84846c86e6ba76e512e7d385cb84bb24e676373759061c8d5d3d47d1bc2fc560",
-  "audit_export_sha256": "bda29700fff15e80bd53b5f0f19bbe9e23c0d7458ee3de26584484aa6bfa9ba5",
+  "status_ledger_sha256": "daff1b193553bbc0952a04e19af3c4930d775caaf43e7a0791c71bda126505e3",
+  "audit_export_sha256": "118d847068b7176845f68a261172fde3294eeb66d7d8657618bc7adea7476eae",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 205,
@@ -2068,15 +2068,16 @@
             "text": "Cap daily policy turnover and commissions separately from per-trade cost penalty."
           },
           "commit": "PENDING",
-          "blocker": "The reservation cap is now atomic across processes, but reservations are held conservatively for the session rather than reconciled against actual partial/full fills and cancel/reject events; current commission schedules, product-specific turnover/netting rules, OMS integration and prospective paper validation remain missing.",
+          "blocker": "Unfilled terminal cancellations/rejections/expiries can release capacity, but full/partial fills are held at their full proposed reservation instead of reconciling actual turnover/fees. Current commission schedules, product-specific turnover/netting rules, OMS integration and prospective paper validation remain missing.",
           "evidence": [
             "`portfolio.daily_budgets.evaluate_daily_budgets` applies separate daily gross-turnover and commission ceilings to source-hashed reservations and proposals, with deterministic priority ordering and Decimal INR arithmetic. A proposal must fit both budgets; rejected orders consume neither.",
             "`portfolio.daily_budgets.reserve_daily_order_budget` now binds each session's caps to `DurableReservationLedger`, atomically reserving turnover and commission across processes and desks, with idempotent request replay and frozen-policy enforcement. The session date has an independent reservation scope.",
             "Four focused tests cover independent cap failures, deterministic order priority, existing reservations, prior budget breach, duplicate IDs, scope/session mismatch, timestamp gates, and deterministic audit hashes; Ruff and targeted mypy pass.",
-            "`docs/edge-program/SL-22-15-durable-daily-budgets-acceptance-2026-12-01.json` records 26 focused tests passing, including a concurrent cross-desk cap-race test (SHA-256 c5f6c83d641edfa6a1df1caad43bcb331656708a0217483880361a295ea7f160). `docs/edge-program/daily-turnover-commission-budget-audit-2026-11-25.md` documents the scope."
+            "`portfolio.daily_budgets.release_unfilled_daily_order_budget` now frees capacity only with source-bound CANCELLED/REJECTED/EXPIRED terminal evidence and exactly zero filled quantity; receipt replay is idempotent.",
+            "`docs/edge-program/SL-22-15-durable-daily-budgets-acceptance-2026-12-01.json` records 27 focused tests passing, including cross-desk cap-race and zero-fill terminal-release cases (SHA-256 17fa486b82ba10b762f3ccb9c3a503143786f208bb1e7643d7a368bd789214e4). `docs/edge-program/daily-turnover-commission-budget-audit-2026-11-25.md` documents the scope."
           ],
           "tests": [
-            "`python -m pytest tests/test_portfolio_daily_budgets.py tests/test_portfolio_durable_reservations.py -q --basetemp=.pytest-sl2215-durable`: 26 passed.",
+            "`python -m pytest tests/test_portfolio_daily_budgets.py tests/test_portfolio_durable_reservations.py -q --basetemp=.pytest-sl2215-release`: 27 passed.",
             "`ruff check src/financial_brain/portfolio/daily_budgets.py tests/test_portfolio_daily_budgets.py`: passed.",
             "`mypy src/financial_brain/portfolio/daily_budgets.py`: passed."
           ]
@@ -3725,5 +3726,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "42431c4dd58f21e2d2f96173b3c503ddd7c3a421d76a65c9a07ffabeb1689275"
+  "report_sha256": "0ccdc9c4088341c0bf47f31cc431ae0ed1521a63c5eb1b249196057ca5ac5b2c"
 }

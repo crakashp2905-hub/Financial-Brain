@@ -11,6 +11,7 @@ from financial_brain.portfolio.daily_budgets import (
     ProposedOrderBudget,
     ReservedOrderBudget,
     evaluate_daily_budgets,
+    release_unfilled_daily_order_budget,
     reserve_daily_order_budget,
 )
 from financial_brain.portfolio.durable_reservations import (
@@ -169,4 +170,45 @@ def test_daily_budget_cross_desk_race_cannot_oversubscribe_and_dates_are_isolate
     )
     result = reserve_daily_order_budget(
         ledger=DurableReservationLedger(path), policy=next_policy, proposal=next_proposal)
+    assert result.disposition is ReservationDisposition.RESERVED
+
+
+def test_only_source_bound_zero_fill_terminal_orders_release_daily_budget(tmp_path):
+    ledger = DurableReservationLedger(tmp_path / "daily-budget-release.sqlite")
+    policy = _policy(maximum_turnover_inr=Decimal("1000"))
+    proposal = _proposal("cancelled-order", "600", "40", 1)
+    reserve_daily_order_budget(ledger=ledger, policy=policy, proposal=proposal)
+    account_id = "daily-budget:paper-account-1:2026-11-26"
+
+    with pytest.raises(DailyBudgetError, match="zero filled quantity"):
+        release_unfilled_daily_order_budget(
+            ledger=ledger, policy=policy, order_id=proposal.order_id,
+            terminal_event_id="cancel-1", terminal_kind="CANCELLED", occurred_at=AS_OF,
+            filled_quantity=1, source_sha256="c" * 64,
+        )
+    with pytest.raises(DailyBudgetError, match="no-fill cancel"):
+        release_unfilled_daily_order_budget(
+            ledger=ledger, policy=policy, order_id=proposal.order_id,
+            terminal_event_id="fill-1", terminal_kind="FILLED", occurred_at=AS_OF,
+            filled_quantity=0, source_sha256="c" * 64,
+        )
+
+    released = release_unfilled_daily_order_budget(
+        ledger=ledger, policy=policy, order_id=proposal.order_id,
+        terminal_event_id="cancel-1", terminal_kind="CANCELLED", occurred_at=AS_OF,
+        filled_quantity=0, source_sha256="c" * 64,
+    )
+    replay = release_unfilled_daily_order_budget(
+        ledger=ledger, policy=policy, order_id=proposal.order_id,
+        terminal_event_id="cancel-1", terminal_kind="CANCELLED", occurred_at=AS_OF,
+        filled_quantity=0, source_sha256="c" * 64,
+    )
+    assert released is ReservationDisposition.RELEASED
+    assert replay is ReservationDisposition.ALREADY_RELEASED
+    assert ledger.active_amounts(account_id) == {}
+    assert ledger.verify(account_id)["mismatched"] == 0
+
+    # The released capacity can be reused by a new, independently identified order.
+    next_proposal = _proposal("replacement-order", "900", "80", 1)
+    result = reserve_daily_order_budget(ledger=ledger, policy=policy, proposal=next_proposal)
     assert result.disposition is ReservationDisposition.RESERVED

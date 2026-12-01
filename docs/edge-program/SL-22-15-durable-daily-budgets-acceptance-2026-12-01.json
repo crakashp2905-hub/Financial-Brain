@@ -6,16 +6,17 @@
   "implementation": [
     "Adds reserve_daily_order_budget over the existing DurableReservationLedger so daily turnover and commission capacity are reserved together in one SQLite immediate transaction.",
     "Uses a session-scoped durable account key, immutable policy binding and proposal source hash; duplicate proposal retries return REPLAYED, changed requests or policies fail closed, and the same order cannot reserve capacity twice.",
-    "A two-process race test proves two desk requests cannot both consume capacity beyond the frozen daily turnover cap; a new session date gets an independent budget scope."
+    "A two-process race test proves two desk requests cannot both consume capacity beyond the frozen daily turnover cap; a new session date gets an independent budget scope.",
+    "Adds a terminal release path requiring a source-hashed CANCELLED, REJECTED or EXPIRED receipt and exactly zero filled quantity; repeated receipts are idempotent and released capacity may be reused by a new order."
   ],
   "verification": {
-    "command": "python -m pytest tests/test_portfolio_daily_budgets.py tests/test_portfolio_durable_reservations.py -q --basetemp=.pytest-sl2215-durable",
-    "result": "26 passed",
+    "command": "python -m pytest tests/test_portfolio_daily_budgets.py tests/test_portfolio_durable_reservations.py -q --basetemp=.pytest-sl2215-release",
+    "result": "27 passed",
     "ruff": "passed",
     "mypy": "passed"
   },
   "limitations": [
-    "The adapter conservatively holds reservations for the session; fill, partial-fill, cancel and reject reconciliation into actual daily turnover/commission remains to be integrated with OMS lifecycle events.",
+    "Zero-fill terminal cancellations/rejections/expiries can release capacity. Full/partial fills conservatively retain the entire reservation for the session because actual filled turnover and fees are not yet reconciled.",
     "Current India fee/tax schedules, product-specific turnover/netting rules, OMS wiring and prospective validation are not supplied by this change.",
     "SL-22-15 remains PARTIAL."
   ]

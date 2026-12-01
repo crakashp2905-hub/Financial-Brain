@@ -11,6 +11,7 @@ from enum import StrEnum
 
 from financial_brain.portfolio.durable_reservations import (
     DurableReservationLedger,
+    ReservationDisposition,
     ReservationError,
     ReservationPolicy,
     ReservationRequest,
@@ -301,6 +302,37 @@ def reserve_daily_order_budget(*, ledger: DurableReservationLedger,
         raise DailyBudgetError(f"durable daily reservation failed: {exc}") from exc
 
 
+def release_unfilled_daily_order_budget(*, ledger: DurableReservationLedger,
+                                        policy: DailyBudgetPolicy, order_id: str,
+                                        terminal_event_id: str, terminal_kind: str,
+                                        occurred_at: datetime, filled_quantity: int,
+                                        source_sha256: str) -> ReservationDisposition:
+    """Release a daily budget hold only with source-bound zero-fill terminal evidence.
+
+    Partial or full fills retain their conservative reservation for the rest of the
+    session, because realized turnover/fees are not yet integrated with this adapter.
+    """
+    if not isinstance(ledger, DurableReservationLedger):
+        raise DailyBudgetError("a DurableReservationLedger is required")
+    if not order_id.strip() or not terminal_event_id.strip():
+        raise DailyBudgetError("order and terminal event identities are required")
+    if terminal_kind not in {"CANCELLED", "REJECTED", "EXPIRED"}:
+        raise DailyBudgetError("only a no-fill cancel, reject or expiry can release daily capacity")
+    if isinstance(filled_quantity, bool) or not isinstance(filled_quantity, int) or filled_quantity != 0:
+        raise DailyBudgetError("daily capacity release requires verified zero filled quantity")
+    when = _utc(occurred_at, "terminal event time")
+    if when.date() != policy.session_date or when <= policy.frozen_at:
+        raise DailyBudgetError("terminal event must occur after policy freeze in the budget session")
+    account_id = f"daily-budget:{policy.scope_id}:{policy.session_date.isoformat()}"
+    try:
+        return ledger.release(account_id=account_id, reservation_id=order_id,
+                              terminal_event_id=terminal_event_id,
+                              terminal_kind=terminal_kind, occurred_at=when,
+                              source_sha256=source_sha256)
+    except ReservationError as exc:
+        raise DailyBudgetError(f"daily budget release failed: {exc}") from exc
+
+
 __all__ = ["BudgetDisposition", "DailyBudgetAudit", "DailyBudgetDecision", "DailyBudgetError",
            "DailyBudgetPolicy", "ProposedOrderBudget", "ReservedOrderBudget", "evaluate_daily_budgets",
-           "reserve_daily_order_budget"]
+           "release_unfilled_daily_order_budget", "reserve_daily_order_budget"]
