@@ -13753,10 +13753,10 @@
       "evidence": [
         "New frozen regime/calendar evaluator uses exact preregistered sessions, a pinned regime-classifier and market-calendar identity, date-based non-overlapping blocks, after-cost returns, per-regime sample support, and day/block concentration limits.",
         "Missing/extra dates, duplicates, mismatched labels, underpowered regimes/blocks, nonpositive regimes and concentrated returns cannot receive a distributed-profit result; report is descriptive and promotion_authorized=false.",
-        "Acceptance artifact: docs/edge-program/PA-19-09-regime-calendar-acceptance-2026-12-01.json (SHA-256 fd0c1445647e5571d4d9fd56e029abcd1753775227e243d701bf1881775ef9e1)."
+        "Acceptance artifact: docs/edge-program/PA-19-09-regime-calendar-acceptance-2026-12-01.json (SHA-256 7d4e293100d957180c4ee2ba059257623eabfa3cecf0aba26d4d8ee0d8e99958)."
       ],
       "blocker": "Partial: return rows, regime labels, session calendar and source hashes remain caller supplied and unauthenticated. The evaluator is not wired to the reconciled prospective paper ledger or live capital gate.",
-      "last_audited_at_utc": "2026-12-01T00:24:02Z",
+      "last_audited_at_utc": "2026-12-01T00:27:04Z",
       "commit": "31ed8bef",
       "test_evidence": [
         "python -m pytest tests/test_regime_calendar_performance.py -q --basetemp .pytest-pa1909-final2: 6 passed.",
@@ -13766,10 +13766,10 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/PA-19-09-regime-calendar-acceptance-2026-12-01.json",
-          "sha256": "fd0c1445647e5571d4d9fd56e029abcd1753775227e243d701bf1881775ef9e1"
+          "sha256": "7d4e293100d957180c4ee2ba059257623eabfa3cecf0aba26d4d8ee0d8e99958"
         }
       ],
-      "artifact_hash": "fd0c1445647e5571d4d9fd56e029abcd1753775227e243d701bf1881775ef9e1"
+      "artifact_hash": "7d4e293100d957180c4ee2ba059257623eabfa3cecf0aba26d4d8ee0d8e99958"
     },
     {
       "id": "PA-19-10",

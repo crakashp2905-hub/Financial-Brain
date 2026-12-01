@@ -4,7 +4,7 @@
   "title": "Compare profits across frozen market regimes and independent calendar blocks",
   "status": "PARTIAL",
   "owner": "Financial-Brain engineering",
-  "verified_at_utc": "2026-12-01T00:24:02Z",
+  "verified_at_utc": "2026-12-01T00:27:04Z",
   "implementation_commit": "31ed8bef",
   "source_sha256": {
     "src/financial_brain/evaluation/regime_calendar_performance.py": "a351626e02e7a233a9929eb0188e45a938ecb8e82b2d73d7358141bf468f6f50",
