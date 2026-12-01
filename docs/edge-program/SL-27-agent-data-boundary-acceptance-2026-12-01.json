@@ -1,0 +1,33 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_id": "SL-27-10",
+  "status": "PARTIAL",
+  "recorded_at_utc": "2026-12-01T01:55:51Z",
+  "implementation": [
+    "src/financial_brain/agents/data_boundary.py",
+    "tests/test_agent_data_boundary.py",
+    "docs/research/agent-data-boundary-v1.md",
+    "docs/edge-program/SL-27-source-audit-2026-12-01.md",
+    "docs/edge-program/V3.0_PROGRESS.md"
+  ],
+  "validation": {
+    "pytest": "8 passed",
+    "ruff": "passed",
+    "mypy": "passed",
+    "security_scope": "unknown and nested payloads rejected; credential-shaped fields/values redacted before serialization"
+  },
+  "limitations": [
+    "The boundary is not wired through every agent adapter.",
+    "Schema declaration and field authorization are caller supplied.",
+    "This serializer does not isolate processes or block direct filesystem/network access.",
+    "End-to-end privacy leakage testing remains incomplete."
+  ],
+  "artifact_sha256": {
+    "src/financial_brain/agents/data_boundary.py": "9dbe9585e951b1df41d8c1c0b1b5d07bda58178093c162d9e469e2beaa1ec45e",
+    "tests/test_agent_data_boundary.py": "defeda146915cefa55ca41a3fa1d6b94e088317dc12428e05a9ce4bbe47845af",
+    "docs/research/agent-data-boundary-v1.md": "48df304a919099fa4472c0c6c1a97338a148a4357e26c0b733f98decb531d238",
+    "docs/edge-program/SL-27-source-audit-2026-12-01.md": "12c8a6b413ed53a0b1488dfbe76b404c58aba0336cecec170419b82905016141",
+    "docs/edge-program/V3.0_PROGRESS.md": "ded69d314e8b0cdf319b68b4f3b37422bf14499e35a342f48902d9516fc97bbf"
+  },
+  "source_sha256": "12c8a6b413ed53a0b1488dfbe76b404c58aba0336cecec170419b82905016141"
+}
