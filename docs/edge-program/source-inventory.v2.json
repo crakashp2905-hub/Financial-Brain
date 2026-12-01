@@ -5657,7 +5657,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/desk_account_audit.py",
-      "source_sha256": "06e22cc6d0fec7cf79e5877beaed23c8605c65be1304dbbf089539c4f8610d8c",
+      "source_sha256": "bfd1e1ef8c16ceef36efd77402f9e20b724cc4f8f07bba30d3f0f1ce5700a37c",
       "test_paths": []
     },
     {
