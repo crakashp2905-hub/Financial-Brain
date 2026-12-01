@@ -4760,6 +4760,12 @@
       "module_owner": "src/financial_brain/research/fragility.py"
     },
     {
+      "capability_id": "module:src/financial_brain/research/historical_postmortems.py",
+      "path": "src/financial_brain/research/historical_postmortems.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/historical_postmortems.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/research/history_audit.py",
       "path": "src/financial_brain/research/history_audit.py",
       "module_role": "research_or_strategy_research",

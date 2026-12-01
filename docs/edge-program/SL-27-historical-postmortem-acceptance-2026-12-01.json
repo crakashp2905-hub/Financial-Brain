@@ -1,0 +1,36 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_id": "SL-27-04",
+  "status": "PARTIAL",
+  "recorded_at_utc": "2026-12-01T01:39:21Z",
+  "implementation": [
+    "src/financial_brain/research/historical_postmortems.py",
+    "tests/test_historical_postmortems.py",
+    "docs/research/historical-postmortem-memory-v1.md",
+    "docs/trials/ledger.jsonl",
+    "docs/strategies/four_node/results/README.md",
+    "docs/strategies/four_node/results/grid.json"
+  ],
+  "source_sha256": "a93669515894070781edacb8ae76ed926ef4b712281ab5200dde03e3875698d1",
+  "validation": {
+    "historical_ledger_import": "13 FAIL rows imported as SUMMARY_ONLY; 0 repeat-penalty eligible; hash audit valid",
+    "pytest": "12 passed including existing taxonomy and failure-memory tests",
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "limitations": [
+    "Historical ledger rows are aggregate summaries and do not identify behavior-complete strategy variants.",
+    "All 13 imported rows are summary-only and cannot penalize new variant priority.",
+    "The repository contains no clearly identified indicator-only intraday postmortem.",
+    "Four-Node results preserve their existing study and data contamination limits; they do not establish a universal family-level impossibility."
+  ],
+  "artifact_sha256": {
+    "src/financial_brain/research/historical_postmortems.py": "645e12be936c4be60cadfb7b20c55a65f191d4fcb120693a4c72f500ddcf147c",
+    "tests/test_historical_postmortems.py": "fac89e38f81766e331075caf1e5a34010d155f4bae096dfd11d7e3aeb28698e3",
+    "docs/research/historical-postmortem-memory-v1.md": "c84d73c66017927e2ac1dc60d5fa7bd44538d6d728d8ce16e7350296e68bf6e8",
+    "docs/trials/ledger.jsonl": "a93669515894070781edacb8ae76ed926ef4b712281ab5200dde03e3875698d1",
+    "docs/strategies/four_node/results/README.md": "95277f028c05facc97a3910b4f215b89f0f0f68f060f7d453a1f33c7da00c024",
+    "docs/strategies/four_node/results/grid.json": "ac233e989813d782a5f7eb3dbddfeb849a38b17b1d523ae29aee3fdbd217f7d8"
+  }
+}

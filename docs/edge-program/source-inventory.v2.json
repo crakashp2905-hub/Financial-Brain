@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1013,
+  "source_count": 1014,
   "sources": [
     {
       "capability_ids": [],
@@ -16798,6 +16798,25 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "datetime",
+        "failure_memory",
+        "hashlib",
+        "json",
+        "pathlib",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/research/historical_postmortems.py",
+      "source_sha256": "645e12be936c4be60cadfb7b20c55a65f191d4fcb120693a4c72f500ddcf147c",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
         "inverse_strategy"
       ],
       "maturity": "unassessed",
@@ -18841,6 +18860,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 978,
+  "unassessed_count": 979,
   "unassigned_role_count": 602
 }

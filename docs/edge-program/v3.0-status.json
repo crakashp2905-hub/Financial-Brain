@@ -25021,16 +25021,17 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
-        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
-        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
-        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
-        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
-        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+        "docs/research/historical-postmortem-memory-v1.md (13 historical failures imported with explicit summary-only/no-penalty limits; Four-Node and VWAP references)",
+        "src/financial_brain/research/historical_postmortems.py (transactional, hash-bound and idempotent JSONL importer; summary-only rows never penalize exact variants)",
+        "tests/test_historical_postmortems.py and tests/test_failure_memory.py (12 passed across import, idempotency, rejection, and penalty limits)",
+        "docs/strategies/four_node/results/README.md and docs/strategies/four_node/results/grid.json (128-variant Four-Node failure study)",
+        "docs/edge-program/SL-27-historical-postmortem-acceptance-2026-12-01.json (actual 13-row import and hashes)"
       ],
-      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
-      "last_audited_at_utc": "2026-12-01T00:00:00Z",
-      "commit": "4054d8bc"
+      "blocker": "A source-backed indicator-only intraday postmortem is absent. The historical ledger does not contain behavior-complete definitions for each failure, so its 13 imported rows are summary-only and cannot guide exact-variant penalties.",
+      "last_audited_at_utc": "2026-12-01T01:39:21Z",
+      "commit": null,
+      "artifact_hash": "780cf8d7f8786a91d1c35e55e6ac2275158026c36ab94ec8edd89bedd53f95b0",
+      "artifact_sha256": "780cf8d7f8786a91d1c35e55e6ac2275158026c36ab94ec8edd89bedd53f95b0"
     },
     {
       "id": "SL-27-05",
@@ -28150,7 +28151,8 @@
       "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json",
       "docs/edge-program/SL-27-agent-decision-memory-acceptance-2026-12-01.json",
       "docs/edge-program/SL-27-role-and-disagreement-acceptance-2026-12-01.json",
-      "docs/edge-program/SL-27-failure-taxonomy-acceptance-2026-12-01.json"
+      "docs/edge-program/SL-27-failure-taxonomy-acceptance-2026-12-01.json",
+      "docs/edge-program/SL-27-historical-postmortem-acceptance-2026-12-01.json"
     ],
     "evidence_update": "Current snapshot: 1239 of 1378 assessed; 205 COMPLETE, 1020 PARTIAL, 7 NOT_STARTED, 7 EXTERNAL_BLOCKED, 139 UNASSESSED."
   },
