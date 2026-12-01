@@ -2420,6 +2420,12 @@
       "module_owner": "src/financial_brain/forward_edge/outperformance.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/owner_economic_report.py",
+      "path": "src/financial_brain/forward_edge/owner_economic_report.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/owner_economic_report.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/paired_controls.py",
       "path": "src/financial_brain/forward_edge/paired_controls.py",
       "module_role": "forward_trading_contract_or_support",

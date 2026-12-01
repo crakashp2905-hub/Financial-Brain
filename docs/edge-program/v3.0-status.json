@@ -13906,12 +13906,19 @@
     {
       "id": "PA-19-15",
       "text": "Produce a final owner-facing economic report: what made money, when, why, how much was lost, how robust results are and why actual cash remains gated.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/research/owner-economic-report-v1.md (owner report contract and limitations)",
+        "src/financial_brain/forward_edge/owner_economic_report.py (frozen input validation, fee reconciliation, realized/unrealized separation, family/month/reason summaries, robustness and cash gate reporting)",
+        "tests/test_owner_economic_report.py (4 passed: economic aggregation, empty-cohort fail-closed, costs/orphan fees, bad robustness digest and future marks)",
+        "Ruff, mypy, and git diff --check passed"
+      ],
+      "blocker": "Caller-provided source data is not authenticated or checked for ledger completeness; the durable paper ledger and production session runner are not wired to this report. It cannot establish actual strategy profitability.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": null,
+      "artifact_hash": "b718594331c0a271ebaf2a5c2567eaa034c78ea4f07bdb5a65e461c3a542e30f",
+      "artifact_sha256": "b718594331c0a271ebaf2a5c2567eaa034c78ea4f07bdb5a65e461c3a542e30f"
     },
     {
       "id": "SL-00-01",
@@ -27242,6 +27249,7 @@
       "PA-19-12",
       "PA-19-13",
       "PA-19-14",
+      "PA-19-15",
       "SL-00-01",
       "SL-00-02",
       "SL-00-03",
@@ -27738,13 +27746,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1220,
+    "audited_count": 1221,
     "status_counts": {
       "COMPLETE": 205,
-      "PARTIAL": 1004,
+      "PARTIAL": 1005,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "UNASSESSED": 158
+      "UNASSESSED": 157
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27993,16 +28001,20 @@
       "tests/test_paper_options_forward.py",
       "docs/edge-program/SL-25-07-08-financial-champion-rollback-acceptance-2026-11-30.json",
       "docs/edge-program/SL-25-09-policy-registry-compare-acceptance-2026-11-30.json",
-      "docs/edge-program/SL-25-08-risk-monotonicity-acceptance-2026-11-30.json"
+      "docs/edge-program/SL-25-08-risk-monotonicity-acceptance-2026-11-30.json",
+      "docs/edge-program/PA-19-15-owner-economic-report-acceptance-2026-12-01.json",
+      "docs/research/owner-economic-report-v1.md",
+      "src/financial_brain/forward_edge/owner_economic_report.py",
+      "tests/test_owner_economic_report.py"
     ],
-    "evidence_update": "Current snapshot: 1214 of 1378 assessed; 205 COMPLETE, 998 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 164 UNASSESSED."
+    "evidence_update": "Current snapshot: 1221 of 1378 assessed; 205 COMPLETE, 1005 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 157 UNASSESSED."
   },
   "counts_by_status": {
     "COMPLETE": 205,
-    "PARTIAL": 1004,
+    "PARTIAL": 1005,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "UNASSESSED": 158
+    "UNASSESSED": 157
   },
-  "evidence_update": "Current snapshot: 1220 of 1378 assessed; 205 COMPLETE, 1004 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 158 UNASSESSED."
+  "evidence_update": "Current snapshot: 1221 of 1378 assessed; 205 COMPLETE, 1005 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 157 UNASSESSED."
 }
