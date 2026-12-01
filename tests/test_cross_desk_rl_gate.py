@@ -102,6 +102,7 @@ def test_shared_cash_events_without_opening_balance_are_not_validated(tmp_path):
 def test_corrupt_common_ledger_payload_hash_blocks_gate(tmp_path):
     ledger = shared_ledger(tmp_path / "portfolio.sqlite")
     with ledger._connection() as con:
+        con.execute("DROP TRIGGER portfolio_events_no_update")
         event_json = con.execute("SELECT event_json FROM portfolio_events LIMIT 1").fetchone()[0]
         con.execute("UPDATE portfolio_events SET event_json=? WHERE sequence=1",
                     (event_json.replace('"cash_delta":"1000"', '"cash_delta":"900"'),))

@@ -1,0 +1,22 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-22-16",
+  "status": "PARTIAL",
+  "scope": "Strengthen the aggregate cross-desk loss-risk gate against ordinary persisted-ledger mutation.",
+  "implementation": [
+    "CanonicalPortfolioLedger installs SQLite triggers that reject UPDATE and DELETE against canonical portfolio event rows.",
+    "The aggregate risk-budget evaluator now requires a complete, payload-hash-valid canonical ledger integrity report before it evaluates the as-of account snapshot and binds that report hash into its ledger evidence digest.",
+    "Regression tests prove ordinary SQL update/delete attempts are rejected and deliberate trigger-bypassed payload tampering is still rejected by the aggregate gate or other accounting consumers."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_canonical_portfolio_ledger.py tests/test_portfolio_aggregate_risk_budget.py tests/test_cross_desk_rl_gate.py tests/test_portfolio_equity_reconciliation.py tests/test_desk_account_audit.py -q --basetemp=.pytest-sl2216-ledger-guards",
+    "result": "69 passed",
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "limitations": [
+    "A database owner who drops triggers and deletes rows can still remove history without detection because an independently custodied event-count/checkpoint anchor is not implemented.",
+    "Risk estimates remain caller supplied and the gate is not wired into every desk guard/OMS; prospective validation and external custody remain open.",
+    "SL-22-16 remains PARTIAL."
+  ]
+}

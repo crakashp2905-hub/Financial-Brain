@@ -538,3 +538,17 @@ def test_zero_value_expiry_is_option_only_and_closes_without_synthetic_cashflow(
                             asset_class=AssetClass.EQUITY, instrument_id="NSE:INFY",
                             side="SELL", quantity="1", price="0"))
 
+
+def test_canonical_ledger_event_rows_reject_sql_update_and_delete(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "immutable.sqlite"
+    ledger = CanonicalPortfolioLedger(path)
+    ledger.append(event("opening", EventKind.CASH_FLOW, cash_delta="1000"))
+    with sqlite3.connect(path) as connection:
+        with pytest.raises(sqlite3.IntegrityError, match="immutable"):
+            connection.execute("UPDATE portfolio_events SET event_json='{}' WHERE source_event_id='opening'")
+        with pytest.raises(sqlite3.IntegrityError, match="immutable"):
+            connection.execute("DELETE FROM portfolio_events WHERE source_event_id='opening'")
+    assert ledger.integrity_report("paper-main")["invalid_sequences"] == []
+

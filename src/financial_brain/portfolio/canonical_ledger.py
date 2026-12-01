@@ -313,6 +313,12 @@ class CanonicalPortfolioLedger:
                 source_sha256 TEXT NOT NULL, payload_sha256 TEXT NOT NULL,
                 event_json TEXT NOT NULL,
                 UNIQUE (account_id, source_system, source_event_id))""")
+            con.execute("CREATE TRIGGER IF NOT EXISTS portfolio_events_no_update "
+                        "BEFORE UPDATE ON portfolio_events BEGIN "
+                        "SELECT RAISE(ABORT,'canonical portfolio events are immutable'); END")
+            con.execute("CREATE TRIGGER IF NOT EXISTS portfolio_events_no_delete "
+                        "BEFORE DELETE ON portfolio_events BEGIN "
+                        "SELECT RAISE(ABORT,'canonical portfolio events are immutable'); END")
 
     def _connect(self) -> sqlite3.Connection:
         con = sqlite3.connect(self.path, timeout=30)

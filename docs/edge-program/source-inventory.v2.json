@@ -15397,7 +15397,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/aggregate_risk_budget.py",
-      "source_sha256": "e274219d958ca2ff7aeca422b12311884861f3f8e9e8fda6cc5c950fc5a9ce29",
+      "source_sha256": "7a7f065913218f1bd549a9d31a4b3dc6024db56b6e4efeca0351d1392b0f53cd",
       "test_paths": []
     },
     {
@@ -15480,7 +15480,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/canonical_ledger.py",
-      "source_sha256": "e6e4d38c3e8461985492b10c69f2d518404493d28e3c77ade899e43acafcbcab",
+      "source_sha256": "1b7a8d0781b8edfac2ee9ee51ad94c2b085c69f11a1d99f2f5f26a2608cecec4",
       "test_paths": []
     },
     {

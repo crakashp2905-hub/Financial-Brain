@@ -23466,17 +23466,24 @@
       "status": "PARTIAL",
       "evidence": [
         "`portfolio/aggregate_risk_budget.py` adds a deterministic, hash-bound cross-desk loss-risk gate over exact-as-of desk estimates and the canonical account ledger. Missing/duplicate desk estimates, stale/future marks, unsupported currencies, unresolved positions, missing opening balance, incomplete projection, payload-hash mismatch, or ledger read failure deny order permission. Per-desk risk may not exceed the account cap; projected total risk may not exceed the account cap.",
-        "The gate consumes caller-supplied loss-risk estimates and is not atomically integrated with every desk guard or OMS. It does not independently calibrate risk scenarios, detect event deletion from the database, or prove economic completeness of ledger inputs."
+        "`CanonicalPortfolioLedger` now blocks ordinary SQL UPDATE/DELETE operations on its event rows. The aggregate gate requires a valid full-account ledger integrity report before as-of evaluation and binds that report into its evidence digest. Trigger-bypassed payload edits remain detectable by hash verification.",
+        "Acceptance artifact: `docs/edge-program/SL-22-16-canonical-ledger-immutability-acceptance-2026-12-01.json` (SHA-256 1780bbaf0eb98427dd1c27021b5711e98201426208c85e59a8711df60161a7e3)."
       ],
-      "blocker": "Caller-supplied risk evidence, durable deletion detection, complete desk guard/OMS integration and prospective validation remain open.",
-      "last_audited_at_utc": "2026-11-25T03:10:00Z",
-      "commit": "013b0640",
+      "blocker": "Caller-supplied risk evidence and complete desk guard/OMS integration remain open. An owner who drops database triggers and deletes events can evade detection because an independent event-count/checkpoint anchor and custody are absent; prospective validation is also open.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "`python -m pytest tests/test_portfolio_aggregate_risk_budget.py tests/test_canonical_portfolio_ledger.py -q --basetemp=.pytest-sl2216`: 14 passed.",
-        "`python -m ruff check src/financial_brain/portfolio/aggregate_risk_budget.py tests/test_portfolio_aggregate_risk_budget.py`: passed.",
-        "`python -m mypy src/financial_brain/portfolio/aggregate_risk_budget.py`: passed."
+        "`python -m pytest tests/test_canonical_portfolio_ledger.py tests/test_portfolio_aggregate_risk_budget.py tests/test_cross_desk_rl_gate.py tests/test_portfolio_equity_reconciliation.py tests/test_desk_account_audit.py -q --basetemp=.pytest-sl2216-ledger-guards`: 69 passed.",
+        "`ruff check src/financial_brain/portfolio/canonical_ledger.py src/financial_brain/portfolio/aggregate_risk_budget.py tests/test_canonical_portfolio_ledger.py tests/test_portfolio_aggregate_risk_budget.py tests/test_cross_desk_rl_gate.py tests/test_portfolio_equity_reconciliation.py`: passed.",
+        "`mypy src/financial_brain/portfolio/canonical_ledger.py src/financial_brain/portfolio/aggregate_risk_budget.py`: passed."
       ],
-      "test_result": "Fail-closed aggregate loss-risk budget: 14 focused tests passed; Ruff and targeted mypy passed."
+      "test_result": "Ledger immutability and aggregate/cross-desk risk integrity: 69 tests passed; Ruff and mypy passed.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-22-16-canonical-ledger-immutability-acceptance-2026-12-01.json",
+          "sha256": "1780bbaf0eb98427dd1c27021b5711e98201426208c85e59a8711df60161a7e3"
+        }
+      ]
     },
     {
       "id": "SL-22-17",

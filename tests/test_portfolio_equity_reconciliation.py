@@ -318,6 +318,7 @@ def test_mutated_persisted_event_payload_fails_closed(tmp_path):
     path = tmp_path / "equity.sqlite"
     ledger = _ledger(path)
     with sqlite3.connect(path) as connection:
+        connection.execute("DROP TRIGGER portfolio_events_no_update")
         row = connection.execute(
             "SELECT event_json FROM portfolio_events WHERE source_event_id='fee'"
         ).fetchone()
