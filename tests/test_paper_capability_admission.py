@@ -114,3 +114,12 @@ def test_untyped_use_and_capability_status_are_rejected():
             "NSE:ABC", "OHLCV", "KITE", "a" * 64, "instrument-master.json#ABC",
             "VERIFIED", date(2026, 1, 1), None, "reviewer",  # type: ignore[arg-type]
         )
+
+
+def test_capability_evidence_json_round_trips_with_a_closed_field_set():
+    evidence = _evidence()
+    assert InstrumentCapabilityEvidence.from_dict(evidence.as_dict()) == evidence
+    invalid = evidence.as_dict()
+    invalid["unreviewed_override"] = "yes"
+    with pytest.raises(ValueError, match="missing or unknown fields"):
+        InstrumentCapabilityEvidence.from_dict(invalid)

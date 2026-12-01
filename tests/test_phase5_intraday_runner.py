@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta
 import base64
 from dataclasses import replace
+import json
 import tempfile
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from financial_brain.providers import kite_data as KD
 from financial_brain.ingest import quote_archive as QA
 from financial_brain.forward_edge.approvals import Approval, ApprovalReceiptStore, approval_signed_payload
 from financial_brain.forward_edge.data_permissions import DataPermission
+from financial_brain.paper.capability_admission import CapabilityStatus, InstrumentCapabilityEvidence
 from financial_brain.forward_edge.operational_authorization import (
     PaperOperationalPlan, REQUIRED_EMERGENCY_ACTIONS,
 )
@@ -144,9 +146,22 @@ def setup(monkeypatch, tmp_path):
         universe_rows = R.universe(n)
         symbols = [row["tradingsymbol"] for row in universe_rows]
         permission = DataPermission.from_dict(kwargs["data_permission"])
+        evidence_by_key = {
+            (symbol, required, permission.source_id): InstrumentCapabilityEvidence(
+                symbol, required, permission.source_id, "a" * 64,
+                f"test-instrument-capability.json#{symbol}#{required}", CapabilityStatus.VERIFIED,
+                date(2026, 1, 1), None, "test-fixture",
+            )
+            for capability in R._intraday_capability_requirements(strategies, rules)
+            for symbol in symbols
+            for required in capability.requires
+        }
+        evidence = tuple(evidence_by_key.values())
+        kwargs.setdefault("instrument_capability_evidence", evidence)
         context = R.live_operational_context(
             day=current.date().isoformat(), n=n, poll=poll, strategies=strategies, rules=rules,
-            cohort=cohort, permission=permission, symbols=symbols, ledger_path=selected_path)
+            cohort=cohort, permission=permission, symbols=symbols, ledger_path=selected_path,
+            capability_evidence=evidence)
         if "operational_plan" not in kwargs:
             start = datetime.combine(current.date(), R.OPEN, R.IST)
             end = datetime.combine(current.date(), R.CLOSE, R.IST)
@@ -199,6 +214,21 @@ def test_live_kite_runner_blocks_missing_permission_before_quote_request(monkeyp
     assert result["broker_orders"] is False
 
 
+def test_live_kite_runner_blocks_missing_instrument_capability_evidence_before_quotes(monkeypatch, tmp_path):
+    monkeypatch.setattr(R, "universe", lambda n=200: [{"tradingsymbol": "X", "adv": 5e9}])
+    permission = DataPermission.from_dict({"source_id": "KITE_CONNECT_READ_ONLY", "use": "PAPER_SIMULATION",
+                                           "status": "USE_ALLOWED", "effective_from": "2026-01-01",
+                                           "effective_through": None, "evidence_ref": "test", "reviewer": "test"})
+    clock = Clock(datetime(2026, 10, 6, 9, 10, tzinfo=R.IST))
+    requested = []
+    result = R.run_live(quote_fn=lambda *_args: requested.append(True), now_fn=clock.now,
+                        path=tmp_path / "missing-capabilities.duckdb", data_permission=permission,
+                        instrument_capability_evidence=())
+    assert result["status"] == "capability_blocked"
+    assert result["quote_requests"] == 0 and requested == []
+    assert result["broker_orders"] is False
+
+
 def test_live_kite_runner_requires_signed_ops_plan_before_creating_ledger_or_requesting_quotes(monkeypatch, tmp_path):
 
     monkeypatch.setattr(R, "universe", lambda n=200: [{"tradingsymbol": "X", "adv": 5e9}])
@@ -209,7 +239,13 @@ def test_live_kite_runner_requires_signed_ops_plan_before_creating_ledger_or_req
     requested = []
     ledger_path = tmp_path / "must-not-create.duckdb"
     result = R.run_live(quote_fn=lambda *_args: requested.append(True), now_fn=clock.now,
-                        path=ledger_path, data_permission=permission)
+                        path=ledger_path, data_permission=permission,
+                        instrument_capability_evidence=(InstrumentCapabilityEvidence(
+                            "X", "OHLCV", permission.source_id, "a" * 64, "test#X#OHLCV",
+                            CapabilityStatus.VERIFIED, date(2026, 1, 1), None, "test-fixture"),
+                            InstrumentCapabilityEvidence(
+                                "X", "quotes", permission.source_id, "a" * 64, "test#X#quotes",
+                                CapabilityStatus.VERIFIED, date(2026, 1, 1), None, "test-fixture"),))
     assert result["status"] == "operational_authorization_blocked"
     assert result["quote_requests"] == 0 and requested == []
     assert not ledger_path.exists()
@@ -222,6 +258,12 @@ def test_a_live_day_opens_on_the_breakout_takes_the_target_and_writes_the_ledger
     con = R.ledger(setup / "l.duckdb")
     rows = con.execute("SELECT strategy, side, exit_reason, mode FROM trades").fetchall()
     assert ("ORB", "long", "target", "live") in rows
+    note = json.loads(con.execute("SELECT note FROM runs WHERE day=? AND mode='live'",
+                                 ["2026-10-06"]).fetchone()[0])
+    admission = note["paper_capability_admission"]
+    assert {row["decision"] for row in admission["decisions"]} == {"ADMITTED"}
+    assert {row["capability"] for row in admission["instrument_capability_evidence"]} == {"OHLCV", "quotes"}
+    assert len(admission["evidence_sha256"]) == 64
     assert (setup / "reports" / "2026-10-06-live.md").exists()
 
 

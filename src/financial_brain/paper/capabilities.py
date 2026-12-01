@@ -22,8 +22,8 @@ class PaperCapability:
 CAPABILITIES = (
     PaperCapability("portfolio_rebalance", "daily", "paper.engine.Run", requires=("OHLCV",)),
     PaperCapability("strategy_zoo", "daily", "paper.zoo.run_day", requires=("OHLCV",)),
-    PaperCapability("intraday_orb", "intraday", "paper.intraday.DayEngine", requires=("OHLCV",)),
-    PaperCapability("intraday_gap", "intraday", "paper.intraday.DayEngine", requires=("OHLCV",)),
+    PaperCapability("intraday_orb", "intraday", "paper.intraday.DayEngine", requires=("OHLCV", "quotes")),
+    PaperCapability("intraday_gap", "intraday", "paper.intraday.DayEngine", requires=("OHLCV", "quotes")),
     PaperCapability("intraday_custom_rules", "intraday", "paper.intraday.StrategyRule", requires=("quotes",)),
     PaperCapability("long_option_intent", "options", "paper.options_runner.run_intent", requires=("two_sided_quotes",)),
     PaperCapability("option_spread_intent", "options", "paper.options_spread", requires=("two_sided_quotes",)),

@@ -2118,6 +2118,17 @@ def cmd_paper_intraday(args) -> int:
             except (OSError, json.JSONDecodeError) as exc:
                 print(json.dumps({"status": "rights_blocked", "reason": f"cannot load permission: {exc}"}))
                 return 2
+        capability_evidence = None
+        if args.instrument_capability_evidence_file:
+            try:
+                capability_evidence = json.loads(
+                    Path(args.instrument_capability_evidence_file).read_text(encoding="utf-8"))
+                if not isinstance(capability_evidence, list):
+                    raise ValueError("instrument capability evidence must be a JSON array")
+            except (OSError, json.JSONDecodeError, ValueError) as exc:
+                print(json.dumps({"status": "capability_blocked",
+                                  "reason": f"cannot load instrument capability evidence: {exc}"}))
+                return 2
         operational_plan = None
         if args.operational_plan_file:
             try:
@@ -2164,6 +2175,7 @@ def cmd_paper_intraday(args) -> int:
                 return 2
         try:
             out = IR.run_live(n=args.names, data_permission=permission, operational_plan=operational_plan,
+                              instrument_capability_evidence=capability_evidence,
                               operational_approval_path=(Path(args.operational_approval_db)
                                                          if args.operational_approval_db else None),
                               operational_actor_keys=actor_keys,
@@ -3706,6 +3718,8 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--report", action="store_true")
     g.add_argument("--names", type=int, default=200)
     g.add_argument("--data-permission-file", help="reviewed source/use permission JSON required for live Kite quotes")
+    g.add_argument("--instrument-capability-evidence-file",
+                   help="reviewed JSON array binding each live-paper instrument to required Kite data capabilities")
     g.add_argument("--operational-plan-file", help="frozen PAPER_SESSION_OPERATIONS plan JSON for live paper")
     g.add_argument("--operational-approval-db", help="signed operational approval receipt database")
     g.add_argument("--operational-actor-keys-file",

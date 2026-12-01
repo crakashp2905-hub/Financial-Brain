@@ -22,6 +22,7 @@ import logging
 import marshal
 import re
 import time as _time
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
@@ -31,6 +32,12 @@ import pandas as pd
 
 from . import board as BD
 from . import intraday as I
+from .capabilities import PaperCapability, require as require_paper_capability
+from .capability_admission import (
+    DataRequirement,
+    InstrumentCapabilityEvidence,
+    evaluate_paper_admission,
+)
 from ..costs.calculator import bucket_for
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -87,9 +94,29 @@ def cohort_path(base: Path, cohort: str | None, strategies, rules: dict[str, I.S
     return base.with_name(f"{base.stem}-{cohort}-{fingerprint}{base.suffix}"), fingerprint
 
 
+def _intraday_capability_requirements(strategies, rules) -> tuple[PaperCapability, ...]:
+    result = []
+    for strategy in strategies:
+        name = str(strategy)
+        upper = name.upper()
+        if upper == "ORB":
+            result.append(require_paper_capability("intraday_orb"))
+        elif upper == "GAP":
+            result.append(require_paper_capability("intraday_gap"))
+        else:
+            capability = require_paper_capability("intraday_custom_rules")
+            rule = (rules or {}).get(name)
+            required = set(capability.requires)
+            if rule is not None:
+                required.update(rule.requires)
+            result.append(replace(capability, requires=tuple(sorted(required))))
+    return tuple(result)
+
+
 def live_operational_context(*, day: str, n: int, poll: int, strategies, rules,
                              cohort: str | None, permission, symbols: list[str],
-                             ledger_path: Path) -> dict[str, str]:
+                             ledger_path: Path,
+                             capability_evidence: tuple[InstrumentCapabilityEvidence, ...] = ()) -> dict[str, str]:
     """Build exact source/config digests required by the legacy live-paper approval plan."""
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) or type(n) is not int or n < 1 \
             or type(poll) is not int or poll < 1:
@@ -124,11 +151,17 @@ def live_operational_context(*, day: str, n: int, poll: int, strategies, rules,
     }
     universe_sha256 = hashlib.sha256(json.dumps(sorted(set(symbols)), separators=(",", ":"),
                                                  ensure_ascii=False).encode("utf-8")).hexdigest()
+    capability_body = sorted((row.as_dict() for row in capability_evidence),
+                             key=lambda row: (row["instrument_id"], row["capability"], row["source_id"]))
+    capability_evidence_sha256 = hashlib.sha256(json.dumps(
+        capability_body, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False).encode("utf-8")).hexdigest()
     config_body = {
         "schema": "fb.legacy_intraday_live_config.v1", "day": day, "n": n, "poll_seconds": poll,
         "cohort": cohort, "cohort_fingerprint": cohort_path(ledger_path, cohort, strategies, rules)[1],
         "strategy_sha256": strategy_sha256, "runner_source_sha256": hashlib.sha256(runner_code).hexdigest(),
         "universe_sha256": universe_sha256, "data_permission": permission_body,
+        "instrument_capability_evidence_sha256": capability_evidence_sha256,
         "cost_model": I.CostModel().as_dict(), "require_observed_quote": True,
         "engine_account_default_inr": I.ACCOUNT_INR, "engine_risk_default_fraction": I.RISK_PER_TRADE,
         "engine_max_weight": I.MAX_WEIGHT, "engine_max_gross": I.MAX_GROSS,
@@ -138,7 +171,8 @@ def live_operational_context(*, day: str, n: int, poll: int, strategies, rules,
         allow_nan=False).encode("utf-8")).hexdigest()
     session_id = f"legacy-intraday-live:{day}:{config_body['cohort_fingerprint']}"
     return {"session_id": session_id, "run_config_sha256": config_sha256,
-            "strategy_sha256": strategy_sha256, "universe_sha256": universe_sha256}
+            "strategy_sha256": strategy_sha256, "universe_sha256": universe_sha256,
+            "instrument_capability_evidence_sha256": capability_evidence_sha256}
 
 
 def _authorize_legacy_live(plan, *, expected: dict[str, str], approval_path: Path | None,
@@ -396,6 +430,7 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
              token_fn=None, daily_fn=None, strategies=I.STRATEGIES,
              rules: dict[str, I.StrategyRule] | None = None, cohort: str | None = None,
              clock=None, data_permission=None, operational_plan=None,
+             instrument_capability_evidence=None,
              operational_approval_path: Path | None = None, operational_actor_keys=None,
              champion_governance_store=None) -> dict:
     from ..providers import kite_data as kd
@@ -433,6 +468,26 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
     path, fingerprint = cohort_path(path, cohort, strategies, rules)
     uni = universe(n)
     syms = [u["tradingsymbol"] for u in uni]
+    try:
+        evidence = tuple(
+            row if isinstance(row, InstrumentCapabilityEvidence)
+            else InstrumentCapabilityEvidence.from_dict(row)
+            for row in (instrument_capability_evidence or ())
+        )
+        capabilities = _intraday_capability_requirements(strategies, rules)
+        admission_results = tuple(
+            evaluate_paper_admission(
+                strategy=capability,
+                requirements=tuple(DataRequirement(required, permission.source_id, permission.use)
+                                   for required in capability.requires),
+                instrument_ids=tuple(syms), on=now.date(), permissions=(permission,),
+                capabilities=evidence,
+            )
+            for capability in capabilities
+        )
+    except (TypeError, ValueError, KeyError) as exc:
+        return {"day": day, "status": "capability_blocked", "reason": str(exc),
+                "quote_requests": 0, "broker_orders": False}
     if isinstance(operational_plan, dict):
         try:
             operational_plan = PaperOperationalPlan.from_dict(operational_plan)
@@ -442,9 +497,15 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
     try:
         operational_context = live_operational_context(
             day=day, n=n, poll=poll, strategies=strategies, rules=rules, cohort=cohort,
-            permission=permission, symbols=syms, ledger_path=path)
+            permission=permission, symbols=syms, ledger_path=path, capability_evidence=evidence)
     except (TypeError, ValueError, OSError) as exc:
         return {"day": day, "status": "operational_authorization_blocked", "reason": str(exc),
+                "quote_requests": 0, "broker_orders": False}
+    if any(not result.admitted for result in admission_results):
+        reasons = sorted(f"{result.strategy_id}:{reason}"
+                         for result in admission_results for reason in result.reasons)
+        return {"day": day, "status": "capability_blocked",
+                "reason_codes": reasons, "required_context": operational_context,
                 "quote_requests": 0, "broker_orders": False}
     if not isinstance(operational_plan, PaperOperationalPlan):
         return {"day": day, "status": "operational_authorization_blocked",
@@ -465,9 +526,26 @@ def run_live(*, n: int = UNIVERSE_SIZE, poll: int = POLL_SECONDS, quote_fn=None,
     feed_health = FeedHealthMonitor(tuple(f"NSE:{symbol}" for symbol in syms),
                                     poll_interval_seconds=float(poll),
                                     stale_after_seconds=max(90.0, float(poll) * 2))
+    capability_admission_evidence = {
+        "schema": "fb.paper.capability-admission-evidence.v1",
+        "data_permission": {
+            "source_id": permission.source_id, "use": permission.use.value,
+            "status": permission.status.value,
+            "effective_from": permission.effective_from.isoformat() if permission.effective_from else None,
+            "effective_through": (permission.effective_through.isoformat()
+                                  if permission.effective_through else None),
+            "evidence_ref": permission.evidence_ref, "reviewer": permission.reviewer,
+        },
+        "instrument_capability_evidence": [row.as_dict() for row in evidence],
+        "decisions": [{"strategy_id": row.strategy_id, "decision": row.decision,
+                       "reason_codes": list(row.reasons), "evidence_sha256": row.evidence_sha256}
+                      for row in admission_results],
+        "evidence_sha256": operational_context["instrument_capability_evidence_sha256"],
+    }
 
     def feed_health_note(**extra) -> str:
         body = {"feed_health": feed_health.snapshot(now=now_fn()),
+                "paper_capability_admission": capability_admission_evidence,
                 "operational_authorization": {**(operational_evidence or {}),
                                               "session_end_utc": operational_plan.session_end_utc.isoformat(),
                                               "entries_halted_reason": eng.entries_halted_reason},

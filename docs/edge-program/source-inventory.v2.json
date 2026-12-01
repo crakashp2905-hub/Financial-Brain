@@ -722,7 +722,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/cli.py",
-      "source_sha256": "1c0fd981e3329c36d0941e4680d76888c783b1b159330226384083295726738c",
+      "source_sha256": "458d9e3531ee40e6b7f9eabf0690e9d97279f367978457c4e3992ed913db1eae",
       "test_paths": [
         "tests/test_mf_decisions.py",
         "tests/test_oci_sandbox.py",
@@ -13625,7 +13625,7 @@
       "owner_role_hint": "Paper",
       "parse_status": "ok",
       "source": "src/financial_brain/paper/capabilities.py",
-      "source_sha256": "abb4f960fe6035138f90632cc7eac35c36bb047f149befe272361de6bd5413de",
+      "source_sha256": "51474b1e64bdee2f1c52c5ae50a49e0ead67a06d1eb20fe5bdf1ad96f5bb77c6",
       "test_paths": []
     },
     {
@@ -13646,7 +13646,7 @@
       "owner_role_hint": "Paper",
       "parse_status": "ok",
       "source": "src/financial_brain/paper/capability_admission.py",
-      "source_sha256": "771474117ff31c37c24d5c09cda5d33a8bf2fb32978a128e9659f84651a1be3a",
+      "source_sha256": "1e40f5a55a9aa760d494238e743819335a753008cbc26c59477840808bf3ee1d",
       "test_paths": []
     },
     {
@@ -13823,8 +13823,10 @@
       "imports": [
         "__future__",
         "capabilities",
+        "capability_admission",
         "costs.calculator",
         "costs.india",
+        "dataclasses",
         "datetime",
         "duckdb",
         "forward_edge.approvals",
@@ -13854,7 +13856,7 @@
       "owner_role_hint": "Paper",
       "parse_status": "ok",
       "source": "src/financial_brain/paper/intraday_runner.py",
-      "source_sha256": "eaec41e3f4b8120609304fb8bd360a8513ce194e9bea7185f81982b1f6fd1d8d",
+      "source_sha256": "5675aecdb177e3ebd99b125ca6de2a3772b9c20972a54013c0921befc4655d0d",
       "test_paths": [
         "tests/test_forward_edge_cli.py",
         "tests/test_phase5_intraday_runner.py"

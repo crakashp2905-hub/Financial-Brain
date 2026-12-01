@@ -65,6 +65,39 @@ class InstrumentCapabilityEvidence:
                 (self.effective_from is None or self.effective_through < self.effective_from)):
             raise ValueError("capability evidence end date precedes its start date")
 
+    @classmethod
+    def from_dict(cls, value: dict[str, object]) -> "InstrumentCapabilityEvidence":
+        expected = {"instrument_id", "capability", "source_id", "source_sha256", "evidence_ref",
+                    "status", "effective_from", "effective_through", "reviewer"}
+        if not isinstance(value, dict) or set(value) != expected:
+            raise ValueError("instrument capability evidence has missing or unknown fields")
+        try:
+            start = value["effective_from"]
+            through = value["effective_through"]
+            status = value["status"]
+            if not isinstance(status, str):
+                raise ValueError("capability status must be a string")
+            return cls(
+                instrument_id=str(value["instrument_id"]), capability=str(value["capability"]),
+                source_id=str(value["source_id"]), source_sha256=str(value["source_sha256"]),
+                evidence_ref=str(value["evidence_ref"]), status=CapabilityStatus(status),
+                effective_from=date.fromisoformat(start) if isinstance(start, str) else None,
+                effective_through=date.fromisoformat(through) if isinstance(through, str) else None,
+                reviewer=str(value["reviewer"]) if value["reviewer"] is not None else None,
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("instrument capability evidence values are invalid") from exc
+
+    def as_dict(self) -> dict[str, str | None]:
+        return {
+            "instrument_id": self.instrument_id, "capability": self.capability,
+            "source_id": self.source_id, "source_sha256": self.source_sha256,
+            "evidence_ref": self.evidence_ref, "status": self.status.value,
+            "effective_from": self.effective_from.isoformat() if self.effective_from else None,
+            "effective_through": self.effective_through.isoformat() if self.effective_through else None,
+            "reviewer": self.reviewer,
+        }
+
 
 @dataclass(frozen=True)
 class AdmissionResult:
