@@ -26,8 +26,8 @@
     "src/financial_brain/agents/data_boundary.py": "9dbe9585e951b1df41d8c1c0b1b5d07bda58178093c162d9e469e2beaa1ec45e",
     "tests/test_agent_data_boundary.py": "defeda146915cefa55ca41a3fa1d6b94e088317dc12428e05a9ce4bbe47845af",
     "docs/research/agent-data-boundary-v1.md": "48df304a919099fa4472c0c6c1a97338a148a4357e26c0b733f98decb531d238",
-    "docs/edge-program/SL-27-source-audit-2026-12-01.md": "6d85ca60e4ae75810ded120161d2b6dca36c4f3e24cf353ab1cd05f2853f700f",
-    "docs/edge-program/V3.0_PROGRESS.md": "79a1495ffe4d68080d78b919fa561208e309b1a46eb7d284d413691c9db49117"
+    "docs/edge-program/SL-27-source-audit-2026-12-01.md": "531517449f81b8aeeb0fe4c29b5d7756af4a7667b012571b956d2c2b106c195e",
+    "docs/edge-program/V3.0_PROGRESS.md": "4014bfd7cba65068b0a9d8d5c5a814e2eae1f740f4cf71d3fe3bbfc966374c67"
   },
-  "source_sha256": "6d85ca60e4ae75810ded120161d2b6dca36c4f3e24cf353ab1cd05f2853f700f"
+  "source_sha256": "531517449f81b8aeeb0fe4c29b5d7756af4a7667b012571b956d2c2b106c195e"
 }
