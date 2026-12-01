@@ -123,3 +123,7 @@ def test_capability_evidence_json_round_trips_with_a_closed_field_set():
     invalid["unreviewed_override"] = "yes"
     with pytest.raises(ValueError, match="missing or unknown fields"):
         InstrumentCapabilityEvidence.from_dict(invalid)
+    invalid = evidence.as_dict()
+    invalid["instrument_id"] = 17
+    with pytest.raises(ValueError, match="instrument_id must be a string"):
+        InstrumentCapabilityEvidence.from_dict(invalid)

@@ -22973,16 +22973,16 @@
         "All seven registered paper capabilities now declare minimum input classes. The legacy live intraday Kite paper runner maps ORB/GAP/custom rules to those requirements and fails before quote polling if point-in-time source/use permission or any per-symbol instrument capability evidence is missing, ambiguous, unknown, denied, or expired. Its signed run-config digest binds the capability evidence, and the paper run note records the permission, instrument records, decisions, reasons, and evidence digest. Other ETF/MF/equity/futures/options adapters remain unintegrated; source facts are not independently authenticated."
       ],
       "blocker": "Runtime enforcement now covers only the legacy intraday Kite runner; ETF, MF, other equity, futures, and options adapters still need integration, and provider/rights facts remain externally reviewed inputs.",
-      "last_audited_at_utc": "2026-12-01T03:19:28Z",
+      "last_audited_at_utc": "2026-12-01T03:26:20Z",
       "commit": "pending",
       "test_evidence": [
-        "python -m pytest tests/test_paper_capability_admission.py tests/test_paper_capabilities.py tests/test_phase5_intraday_runner.py -q: 33 passed.",
-        "Repeated the end-to-end intraday trade test after adding the persisted admission evidence record: 1 passed.",
+        "python -m pytest tests/test_paper_capability_admission.py tests/test_paper_capabilities.py tests/test_phase5_intraday_runner.py -q: 33 passed on the runtime-integration revision.",
+        "After strict JSON type validation and passing CLI-style JSON records into the runner: admission tests plus the end-to-end intraday run-note test, 9 passed.",
         "Ruff and mypy checks for the admission evaluator, live intraday runner, CLI, and focused tests: passed.",
         "Instrument capability JSON Schema meta-schema validation and paper-intraday CLI help: passed.",
         "docs/edge-program/SL-21-13-paper-capability-admission-acceptance-2026-12-01.json records implementation scope and remaining desk integrations."
       ],
-      "test_result": "Thirty-three combined admission/inventory/intraday-runner tests pass; the end-to-end trade test confirms the paper ledger note contains the admitted strategies, instrument capabilities, and evidence digest. Full multi-desk runtime enforcement remains unverified."
+      "test_result": "The 33-test combined suite passed on the runtime-integration revision. After strict JSON type validation and serialized evidence was used by the test runner, 9 targeted admission/end-to-end tests passed; the live run-note assertion confirms the records and digest persist. Full multi-desk runtime enforcement remains unverified."
     },
     {
       "id": "SL-21-14",

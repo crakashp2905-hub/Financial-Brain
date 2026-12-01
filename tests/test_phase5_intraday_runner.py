@@ -157,7 +157,7 @@ def setup(monkeypatch, tmp_path):
             for required in capability.requires
         }
         evidence = tuple(evidence_by_key.values())
-        kwargs.setdefault("instrument_capability_evidence", evidence)
+        kwargs.setdefault("instrument_capability_evidence", tuple(row.as_dict() for row in evidence))
         context = R.live_operational_context(
             day=current.date().isoformat(), n=n, poll=poll, strategies=strategies, rules=rules,
             cohort=cohort, permission=permission, symbols=symbols, ledger_path=selected_path,

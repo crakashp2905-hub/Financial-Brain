@@ -72,21 +72,40 @@ class InstrumentCapabilityEvidence:
         if not isinstance(value, dict) or set(value) != expected:
             raise ValueError("instrument capability evidence has missing or unknown fields")
         try:
+            text_values = {field_name: value[field_name] for field_name in
+                           ("instrument_id", "capability", "source_id", "source_sha256", "evidence_ref")}
+            for field_name, field_value in text_values.items():
+                if not isinstance(field_value, str):
+                    raise ValueError(f"{field_name} must be a string")
             start = value["effective_from"]
             through = value["effective_through"]
             status = value["status"]
             if not isinstance(status, str):
                 raise ValueError("capability status must be a string")
+            if start is not None and not isinstance(start, str):
+                raise ValueError("effective_from must be a date string or null")
+            if through is not None and not isinstance(through, str):
+                raise ValueError("effective_through must be a date string or null")
+            reviewer = value["reviewer"]
+            if reviewer is not None and not isinstance(reviewer, str):
+                raise ValueError("reviewer must be a string or null")
+            instrument_id = text_values["instrument_id"]
+            capability = text_values["capability"]
+            source_id = text_values["source_id"]
+            source_sha256 = text_values["source_sha256"]
+            evidence_ref = text_values["evidence_ref"]
+            assert isinstance(instrument_id, str) and isinstance(capability, str)
+            assert isinstance(source_id, str) and isinstance(source_sha256, str)
+            assert isinstance(evidence_ref, str)
             return cls(
-                instrument_id=str(value["instrument_id"]), capability=str(value["capability"]),
-                source_id=str(value["source_id"]), source_sha256=str(value["source_sha256"]),
-                evidence_ref=str(value["evidence_ref"]), status=CapabilityStatus(status),
+                instrument_id=instrument_id, capability=capability, source_id=source_id,
+                source_sha256=source_sha256, evidence_ref=evidence_ref, status=CapabilityStatus(status),
                 effective_from=date.fromisoformat(start) if isinstance(start, str) else None,
                 effective_through=date.fromisoformat(through) if isinstance(through, str) else None,
-                reviewer=str(value["reviewer"]) if value["reviewer"] is not None else None,
+                reviewer=reviewer,
             )
         except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError("instrument capability evidence values are invalid") from exc
+            raise ValueError(str(exc)) from exc
 
     def as_dict(self) -> dict[str, str | None]:
         return {

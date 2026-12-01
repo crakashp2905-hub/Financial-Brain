@@ -13646,7 +13646,7 @@
       "owner_role_hint": "Paper",
       "parse_status": "ok",
       "source": "src/financial_brain/paper/capability_admission.py",
-      "source_sha256": "1e40f5a55a9aa760d494238e743819335a753008cbc26c59477840808bf3ee1d",
+      "source_sha256": "33bbd9dea916b3e95556837c34577be94b79fc03eddf917218b8c8f29670a7ea",
       "test_paths": []
     },
     {
