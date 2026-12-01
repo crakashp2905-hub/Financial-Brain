@@ -14395,7 +14395,7 @@
         "tests/test_forward_edge_evidence_bundle.py"
       ],
       "artifact_sha256": "03005c488e3781b6110083f1c13426bbda1382faa133ce439750ecd7251f12c0",
-      "test_result": "The frozen source snapshot archive was rebuilt with unresolved-position reconciliation coverage in the desk audit package; scripts/build_checklist_evidence_bundle.py --check reproduces SHA-256 03005c488e3781b6110083f1c13426bbda1382faa133ce439750ecd7251f12c0. Source remains pinned at c0fbd419; hashes are local integrity only.",
+      "test_result": "The frozen source snapshot archive was rebuilt with canonical per-desk audit and unresolved-position evidence in its local tools set; scripts/build_checklist_evidence_bundle.py --check reproduces SHA-256 03005c488e3781b6110083f1c13426bbda1382faa133ce439750ecd7251f12c0. Source remains pinned at c0fbd419; hashes are local integrity only.",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-00-18-release-evidence-bundle-acceptance-2026-11-28.json",
