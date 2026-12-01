@@ -13721,12 +13721,29 @@
     {
       "id": "PA-19-08",
       "text": "Evaluate out-of-sample calibration for forecasts separately from actual option premium P&L; false confidence must reduce position sizes and trigger abstention.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "Out-of-time forecast probabilities are calibrated separately from option trading P&L; the typed decision-quality report keeps predictive skill and net trading economics in distinct report sections.",
+        "Prospective option confidence sizing requires a minimum 60-session independently attested sample, verified predictive skill, and calibration error within policy; failed or missing evidence returns NO_TRADE.",
+        "Option premium scenario P&L is computed separately and explicitly remains uncalibrated research output.",
+        "Acceptance artifact: docs/edge-program/PA-19-08-option-calibration-acceptance-2026-12-01.json (SHA-256 c92905bc1fe30e117a8501c1d946bb757a91f596c08697bf4cc2bb7f75a0b652)."
+      ],
+      "blocker": "Partial: no production path binds one frozen calibration cohort to actual option fill and premium-ledger evidence plus the sizing decision. The generic report assumes identical sample counts, and key calibration/sizing inputs remain caller supplied.",
+      "last_audited_at_utc": "2026-12-01T00:17:37Z",
+      "commit": "50a68616",
+      "test_evidence": [
+        "Focused out-of-time calibration, option sizing, report separation, paper option replay, and premium-scenario tests: 42 passed.",
+        "Ruff and mypy on calibration/report/sizing/scenario modules: passed."
+      ],
+      "test_result": "42 focused tests passed; forecast calibration stays separate from option economics and unqualified confidence sizing abstains.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-19-08-option-calibration-acceptance-2026-12-01.json",
+          "sha256": "c92905bc1fe30e117a8501c1d946bb757a91f596c08697bf4cc2bb7f75a0b652"
+        }
+      ],
+      "artifact_hash": "c92905bc1fe30e117a8501c1d946bb757a91f596c08697bf4cc2bb7f75a0b652"
     },
     {
       "id": "PA-19-09",
@@ -27154,6 +27171,7 @@
       "PA-19-05",
       "PA-19-06",
       "PA-19-07",
+      "PA-19-08",
       "PA-19-13",
       "PA-19-14",
       "SL-00-01",
@@ -27652,13 +27670,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1215,
+    "audited_count": 1216,
     "status_counts": {
       "COMPLETE": 205,
-      "PARTIAL": 999,
+      "PARTIAL": 1000,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "UNASSESSED": 163
+      "UNASSESSED": 162
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27913,10 +27931,10 @@
   },
   "counts_by_status": {
     "COMPLETE": 205,
-    "PARTIAL": 999,
+    "PARTIAL": 1000,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "UNASSESSED": 163
+    "UNASSESSED": 162
   },
-  "evidence_update": "Current snapshot: 1215 of 1378 assessed; 205 COMPLETE, 999 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 163 UNASSESSED."
+  "evidence_update": "Current snapshot: 1216 of 1378 assessed; 205 COMPLETE, 1000 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 162 UNASSESSED."
 }
