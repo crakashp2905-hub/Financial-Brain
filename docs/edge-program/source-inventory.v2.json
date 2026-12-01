@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1014,
+  "source_count": 1017,
   "sources": [
     {
       "capability_ids": [],
@@ -72,6 +72,43 @@
       "parse_status": "ok",
       "source": "src/financial_brain/agents/contracts.py",
       "source_sha256": "f97aa4c3d2e5fcae879cb667e4bb5c0bca541feb19f6f857d09d46935888af3c",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "research_campaign",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/critique_coverage.py",
+      "source_sha256": "e614c6d43b264c2fec62fd6b10ff777833855e1c954446aeb052d6abb75c389e",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "kernel.batch20f_safety",
+        "math",
+        "re",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/data_boundary.py",
+      "source_sha256": "9dbe9585e951b1df41d8c1c0b1b5d07bda58178093c162d9e469e2beaa1ec45e",
       "test_paths": []
     },
     {
@@ -14234,7 +14271,7 @@
       "owner_role_hint": "Paper",
       "parse_status": "ok",
       "source": "src/financial_brain/paper/option_payoff_risk.py",
-      "source_sha256": "f637265b8b10c718c574cf562d9ef0a12cc836c85ab9e53c23681a0c4bde23af",
+      "source_sha256": "ffd314b4b9212f51b6a532f7cc0666264a9d37bc8f8af0b0bbe4a4a6126599c0",
       "test_paths": []
     },
     {
@@ -16444,6 +16481,25 @@
       "parse_status": "ok",
       "source": "src/financial_brain/research/catalogue_events.py",
       "source_sha256": "545bffbe40f750b1430a63ca8807e797b61b500a3fbb7314c7b3415c7101ab9b",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "enum",
+        "hashlib",
+        "json",
+        "math",
+        "re"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/research/causal_evidence_report.py",
+      "source_sha256": "d7d8175e410fa5ea131401c90f0ab37763e4a109918b73a384ad004797aed0db",
       "test_paths": []
     },
     {
@@ -18860,6 +18916,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 979,
+  "unassessed_count": 982,
   "unassigned_role_count": 602
 }

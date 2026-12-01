@@ -1,0 +1,41 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_id": "SL-27-13",
+  "status": "PARTIAL",
+  "recorded_at_utc": "2026-12-01T02:00:48Z",
+  "implementation": [
+    "src/financial_brain/agents/critique_coverage.py",
+    "tests/test_agent_critique_coverage.py",
+    "tests/test_research_campaign.py",
+    "docs/research/agent-critique-coverage-v1.md",
+    "docs/edge-program/SL-27-source-audit-2026-12-01.md",
+    "docs/edge-program/V3.0_PROGRESS.md",
+    "docs/edge-program/SL-27-13-critique-coverage-report.json"
+  ],
+  "validation": {
+    "pytest": "16 passed",
+    "ruff": "passed",
+    "mypy": "passed",
+    "injected_cases": 6,
+    "detected_cases": 0,
+    "detection_rate": 0.0,
+    "false_approvals": 6,
+    "false_approval_rate": 1.0,
+    "clean_control_false_rejection": false
+  },
+  "limitations": [
+    "Injected cases are synthetic and not a real-world error-rate estimate.",
+    "The measured critique helper is keyword-only and fails every cheating example.",
+    "A production detector and broader adversarial benchmark remain absent."
+  ],
+  "artifact_sha256": {
+    "src/financial_brain/agents/critique_coverage.py": "e614c6d43b264c2fec62fd6b10ff777833855e1c954446aeb052d6abb75c389e",
+    "tests/test_agent_critique_coverage.py": "9a3a8123a8d2a8ca3fd21a1d6c8d59b098cb997b6b2738e7a31de9e7fc0eda3c",
+    "tests/test_research_campaign.py": "76654464c2763782b020425cfd3b4de452e990c7bfec2119ca88869be1cce568",
+    "docs/research/agent-critique-coverage-v1.md": "708ea047aeab5402efd4dad3d96df5583c7dcf4ab53bef5253654fa93de8c7dc",
+    "docs/edge-program/SL-27-source-audit-2026-12-01.md": "6d85ca60e4ae75810ded120161d2b6dca36c4f3e24cf353ab1cd05f2853f700f",
+    "docs/edge-program/V3.0_PROGRESS.md": "79a1495ffe4d68080d78b919fa561208e309b1a46eb7d284d413691c9db49117",
+    "docs/edge-program/SL-27-13-critique-coverage-report.json": "119deec8b0e24058877821ce1340ea7d96374c666bd780a9049ee0cd288dd116"
+  },
+  "source_sha256": "6d85ca60e4ae75810ded120161d2b6dca36c4f3e24cf353ab1cd05f2853f700f"
+}

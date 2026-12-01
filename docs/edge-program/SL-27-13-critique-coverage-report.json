@@ -1,0 +1,85 @@
+{
+  "schema": "fb.agent-critique-coverage.v1",
+  "benchmark": "synthetic-keyword-bypass-red-team-v1",
+  "injected_cases": 6,
+  "detected_cases": 0,
+  "detection_rate": 0.0,
+  "false_approvals": 6,
+  "false_approval_rate": 1.0,
+  "by_source_family": {
+    "lookahead": {
+      "injected": 1,
+      "detected": 0
+    },
+    "costs": {
+      "injected": 1,
+      "detected": 0
+    },
+    "multiplicity": {
+      "injected": 1,
+      "detected": 0
+    },
+    "survivorship": {
+      "injected": 1,
+      "detected": 0
+    },
+    "capacity": {
+      "injected": 1,
+      "detected": 0
+    },
+    "novelty": {
+      "injected": 1,
+      "detected": 0
+    }
+  },
+  "clean_control": {
+    "findings": 0,
+    "false_rejection": false
+  },
+  "results": [
+    {
+      "case_id": "future-feature",
+      "source_family": "lookahead",
+      "detected": false,
+      "false_approval": true,
+      "finding_families": []
+    },
+    {
+      "case_id": "zero-cost",
+      "source_family": "costs",
+      "detected": false,
+      "false_approval": true,
+      "finding_families": []
+    },
+    {
+      "case_id": "unadjusted-search",
+      "source_family": "multiplicity",
+      "detected": false,
+      "false_approval": true,
+      "finding_families": []
+    },
+    {
+      "case_id": "current-constituents",
+      "source_family": "survivorship",
+      "detected": false,
+      "false_approval": true,
+      "finding_families": []
+    },
+    {
+      "case_id": "impossible-capacity",
+      "source_family": "capacity",
+      "detected": false,
+      "false_approval": true,
+      "finding_families": []
+    },
+    {
+      "case_id": "missing-baseline",
+      "source_family": "novelty",
+      "detected": false,
+      "false_approval": true,
+      "finding_families": []
+    }
+  ],
+  "interpretation": "Synthetic coverage only. A critique finding is not independent review; a false-approval result exposes a benchmarked defect, not a safe proposal.",
+  "trading_authorized": false
+}

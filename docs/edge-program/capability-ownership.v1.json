@@ -4658,6 +4658,12 @@
       "module_owner": "src/financial_brain/research/catalogue_events.py"
     },
     {
+      "capability_id": "module:src/financial_brain/research/causal_evidence_report.py",
+      "path": "src/financial_brain/research/causal_evidence_report.py",
+      "module_role": "research_or_strategy_research",
+      "module_owner": "src/financial_brain/research/causal_evidence_report.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/research/causal_regime.py",
       "path": "src/financial_brain/research/causal_regime.py",
       "module_role": "research_or_strategy_research",

@@ -116,11 +116,11 @@
   ],
   "evidence_source_sha256": {
     "src/financial_brain/forward_edge/cost_schedule.py": "d5dc500642f99f3d1ff02686ff82d393fb2229b3e9a54fd157a86d5a64113ced",
-    "src/financial_brain/forward_edge/execution.py": "0f2e53d714d971682af3db6bb50f5c447afd096e67146be4d9ee021275b1e7f1",
+    "src/financial_brain/forward_edge/execution.py": "7d17c31fe00b63c72186c0c350a6ae055013af7d13b0487758e2bb066c5f5635",
     "src/financial_brain/forward_edge/execution_scenario.py": "036c0430564fc6f662605e35e837e89e77302e8d6c19db4720b102d36700bcf8",
     "src/financial_brain/forward_edge/market_events.py": "6f4f6d7de5fa70a7fe6cbfb7173efaa768be49cf00bc1ed19239404073787435",
     "src/financial_brain/forward_edge/passive_queue.py": "62d43df6485e611356def18984879083ef99720c162f8601d682d1c50905a58e",
-    "src/financial_brain/forward_edge/session_runner.py": "6af498d557ea0b7537255e32b7e61c0a815153f636c3a1688ebb8410971aa1ad",
+    "src/financial_brain/forward_edge/session_runner.py": "a18869560198e9d67cc7730d8c541e5f7e8cc710275b7a2f08dff865c453660a",
     "src/financial_brain/forward_edge/simulator_invariants.py": "8de0754ea8fb455c5975e92707a55401df0bbf415d216822b96505196c1d06ef",
     "src/financial_brain/strategies/four_node/backtest.py": "bfdbc6d42ba2cdc583ca1ba59c0b32990057a8f5b29ba489674abad5cf24c0b6"
   },
@@ -129,7 +129,7 @@
     "No class of simulated paper fill is brokerage-executed evidence.",
     "Cost schedules, latency, slippage and fill probabilities remain uncalibrated unless a future record supplies held-out empirical support and source hashes."
   ],
-  "manifest_sha256": "4614b3485a428985b6bf9da431aa46876699f8ae34d79ccfdb82746136d211ac",
+  "manifest_sha256": "7f3f738ede04b961ce7e0b65a986009f5e358b00de7fd2c4d7a5446482c1c1e5",
   "schema": "fb.simulator-fidelity-manifest.v1",
   "scope": "Financial Brain ForwardSessionRunner paper/replay execution assumptions"
 }
