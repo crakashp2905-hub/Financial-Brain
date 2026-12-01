@@ -14385,17 +14385,17 @@
         "CI step: .github/workflows/ci.yml (bundle freshness verification)",
         "Bundle scope is frozen through SL-00-17; hashes are local integrity checks, not independent timestamps or external attestation",
         "docs/edge-program/SL-00-18-release-evidence-bundle-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 6ef013d5ef059163dc1030534d4d20465af97a34e8f34543dff97b71711b4a6a)",
-        "Refreshed local evidence archive SHA-256: 44bfb39b8d89705202cce073063609e20026c09a26da897794f347855f516920; source snapshot remains pinned at c0fbd419."
+        "Refreshed local evidence archive SHA-256: 94d7c6e311d41ac682e78770626b36c861cc0f43a8804ece0189a095214a3289; source snapshot remains pinned at c0fbd419."
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-12-01T04:35:20Z",
-      "commit": "2ad9b709",
+      "commit": "effe5d3f",
       "test_evidence": [
         "tests/test_checklist_evidence_bundle.py",
         "tests/test_forward_edge_evidence_bundle.py"
       ],
-      "artifact_sha256": "44bfb39b8d89705202cce073063609e20026c09a26da897794f347855f516920",
-      "test_result": "The frozen source snapshot archive was rebuilt with the per-desk account audit package in the local tools set; scripts/build_checklist_evidence_bundle.py --check reproduces SHA-256 44bfb39b8d89705202cce073063609e20026c09a26da897794f347855f516920. Source remains pinned at c0fbd419; hashes are local integrity only.",
+      "artifact_sha256": "94d7c6e311d41ac682e78770626b36c861cc0f43a8804ece0189a095214a3289",
+      "test_result": "The frozen source snapshot archive was rebuilt with the corrected per-desk audit accounting contract in the local tools set; scripts/build_checklist_evidence_bundle.py --check reproduces SHA-256 94d7c6e311d41ac682e78770626b36c861cc0f43a8804ece0189a095214a3289. Source remains pinned at c0fbd419; hashes are local integrity only.",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-00-18-release-evidence-bundle-acceptance-2026-11-28.json",
@@ -23080,22 +23080,22 @@
       "evidence": [
         "Added src/financial_brain/forward_edge/desk_account_audit.py: deterministic shared-as-of per-desk report validates cash plus marked positions against NAV, computes flow-adjusted net P&L/return, and emits sourced settled units, exposures, and pending instructions.",
         "Missing order or settled-unit sources remain explicit completeness gaps; no empty-queue/zero-unit inference. Inputs are caller supplied and source hashes are not independently authenticated.",
-        "Acceptance record docs/edge-program/SL-21-17-desk-account-audit-acceptance-2026-12-01.json; SHA-256 9c871398cf4084ce0bcade8e750e6dfe3598b06c25ddc97b9150dde032c27bd1."
+        "Acceptance record docs/edge-program/SL-21-17-desk-account-audit-acceptance-2026-12-01.json; SHA-256 67933c045a54fed8b120f8f94cf2a837f1aeaa809a5e707f1fdabe392b529497."
       ],
       "blocker": "Not wired to the canonical paper ledger, MF settlement journal, or OMS instruction stream. Caller-supplied source completeness, independent authentication, and observed all-desk net-return reconciliation remain unverified.",
       "last_audited_at_utc": "2026-12-01T04:35:20Z",
-      "commit": "2ad9b709",
+      "commit": "effe5d3f",
       "test_evidence": [
-        "python -m pytest -q tests/test_desk_account_audit.py: 5 passed, covering reconciled NAV/returns, sourced positions/units/orders, missing-source gaps, duplicate identities, common as-of and invalid hashes.",
+        "python -m pytest -q tests/test_desk_account_audit.py: 7 passed, including futures notional versus variation-margin NAV treatment, explicit return horizon, missing source gaps, duplicate identities, common as-of and invalid hashes.",
         "ruff check src/financial_brain/forward_edge/desk_account_audit.py tests/test_desk_account_audit.py: passed.",
         "mypy src/financial_brain/forward_edge/desk_account_audit.py: passed."
       ],
       "test_result": "The strict report contract and deterministic output pass focused tests and static checks. Real source adapters, account completeness, settlement status and authenticated source custody remain unverified.",
-      "artifact_hash": "9c871398cf4084ce0bcade8e750e6dfe3598b06c25ddc97b9150dde032c27bd1",
+      "artifact_hash": "67933c045a54fed8b120f8f94cf2a837f1aeaa809a5e707f1fdabe392b529497",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-21-17-desk-account-audit-acceptance-2026-12-01.json",
-          "sha256": "9c871398cf4084ce0bcade8e750e6dfe3598b06c25ddc97b9150dde032c27bd1"
+          "sha256": "67933c045a54fed8b120f8f94cf2a837f1aeaa809a5e707f1fdabe392b529497"
         }
       ]
     },
