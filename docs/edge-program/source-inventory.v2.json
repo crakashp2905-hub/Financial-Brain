@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1010,
+  "source_count": 1012,
   "sources": [
     {
       "capability_ids": [],
@@ -93,6 +93,24 @@
       "parse_status": "ok",
       "source": "src/financial_brain/agents/decision_memory.py",
       "source_sha256": "49f1f6eceee715a1ab24a78648909ec020c9179c24b617cb2b03fe0162c3bc92",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/disagreement.py",
+      "source_sha256": "89f630e723d03e9a6be464c18cde3f5b54bdb996120be9b7ec3d00c568eb33d8",
       "test_paths": []
     },
     {
@@ -377,6 +395,21 @@
       "test_paths": [
         "tests/test_research_strategy_dsl.py"
       ]
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "enum"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/agents/roles.py",
+      "source_sha256": "255080b77aad671d270c235b0378fde40a854f310443f9fb935cce8619ccbc2b",
+      "test_paths": []
     },
     {
       "capability_ids": [],
@@ -18787,6 +18820,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 975,
+  "unassessed_count": 977,
   "unassigned_role_count": 602
 }

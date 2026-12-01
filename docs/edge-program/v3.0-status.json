@@ -24967,15 +24967,19 @@
       "id": "SL-27-01",
       "text": "Assign nonoverlapping roles: macro/market researcher, data auditor, statistical reviewer, execution engineer, risk critic and experiment registrar.",
       "source_checked": true,
-      "status": "NOT_STARTED",
+      "status": "PARTIAL",
       "evidence": [
-        "docs/edge-program/SL-27-source-audit-2026-12-01.md (source review found no sufficient implementation in audited modules)"
+        "docs/research/agent-role-and-disagreement-v1.md (role assignment and fail-closed consensus behavior; deployment limitations)",
+        "src/financial_brain/agents/roles.py (six unique default research roles and exact-role registry validation)",
+        "src/financial_brain/agents/disagreement.py (conflict/veto HOLD, abstention review, zero evidence for consensus without new market data)",
+        "tests/test_agent_roles_disagreement.py (6 assignment, disagreement, safety and consensus tests)",
+        "docs/edge-program/SL-27-role-and-disagreement-acceptance-2026-12-01.json (source hashes and limitations)"
       ],
-      "blocker": "Capability has no implementation sufficient to claim progress; source audit lists required engineering work.",
+      "blocker": "Application controls are not integrated with deployed independent agents or the production coordinator, and market-data hashes are not independently authenticated.",
       "last_audited_at_utc": "2026-12-01T00:00:00Z",
-      "commit": "4054d8bc",
-      "artifact_hash": "bd13ff7d25c548837288a8c478e33396d265a0b362fcc26ccf7058fe2fec3bc7",
-      "artifact_sha256": "bd13ff7d25c548837288a8c478e33396d265a0b362fcc26ccf7058fe2fec3bc7"
+      "commit": null,
+      "artifact_hash": "4ba1b1166497d303fbed97c23415589fd41e5662d550ce2c0159203be2809f6e",
+      "artifact_sha256": "4ba1b1166497d303fbed97c23415589fd41e5662d550ce2c0159203be2809f6e"
     },
     {
       "id": "SL-27-02",
@@ -25085,16 +25089,17 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
-        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
-        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
-        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
-        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
-        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+        "docs/research/agent-role-and-disagreement-v1.md (role assignment and fail-closed consensus behavior; deployment limitations)",
+        "src/financial_brain/agents/roles.py (six unique default research roles and exact-role registry validation)",
+        "src/financial_brain/agents/disagreement.py (conflict/veto HOLD, abstention review, zero evidence for consensus without new market data)",
+        "tests/test_agent_roles_disagreement.py (6 assignment, disagreement, safety and consensus tests)",
+        "docs/edge-program/SL-27-role-and-disagreement-acceptance-2026-12-01.json (source hashes and limitations)"
       ],
-      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "blocker": "Application controls are not integrated with deployed independent agents or the production coordinator, and market-data hashes are not independently authenticated.",
       "last_audited_at_utc": "2026-12-01T00:00:00Z",
-      "commit": "4054d8bc"
+      "commit": null,
+      "artifact_hash": "4ba1b1166497d303fbed97c23415589fd41e5662d550ce2c0159203be2809f6e",
+      "artifact_sha256": "4ba1b1166497d303fbed97c23415589fd41e5662d550ce2c0159203be2809f6e"
     },
     {
       "id": "SL-27-09",
@@ -25195,16 +25200,17 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
-        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
-        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
-        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
-        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
-        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+        "docs/research/agent-role-and-disagreement-v1.md (role assignment and fail-closed consensus behavior; deployment limitations)",
+        "src/financial_brain/agents/roles.py (six unique default research roles and exact-role registry validation)",
+        "src/financial_brain/agents/disagreement.py (conflict/veto HOLD, abstention review, zero evidence for consensus without new market data)",
+        "tests/test_agent_roles_disagreement.py (6 assignment, disagreement, safety and consensus tests)",
+        "docs/edge-program/SL-27-role-and-disagreement-acceptance-2026-12-01.json (source hashes and limitations)"
       ],
-      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "blocker": "Application controls are not integrated with deployed independent agents or the production coordinator, and market-data hashes are not independently authenticated.",
       "last_audited_at_utc": "2026-12-01T00:00:00Z",
-      "commit": "4054d8bc"
+      "commit": null,
+      "artifact_hash": "4ba1b1166497d303fbed97c23415589fd41e5662d550ce2c0159203be2809f6e",
+      "artifact_sha256": "4ba1b1166497d303fbed97c23415589fd41e5662d550ce2c0159203be2809f6e"
     },
     {
       "id": "SL-27-16",
@@ -27881,9 +27887,9 @@
     "audited_count": 1239,
     "status_counts": {
       "COMPLETE": 205,
-      "PARTIAL": 1019,
+      "PARTIAL": 1020,
       "EXTERNAL_BLOCKED": 7,
-      "NOT_STARTED": 8,
+      "NOT_STARTED": 7,
       "UNASSESSED": 139
     },
     "verified_complete_count": 205,
@@ -28142,16 +28148,17 @@
       "docs/edge-program/SL-27-source-audit-2026-12-01.md",
       "docs/edge-program/SL-27-source-audit-2026-12-01.md",
       "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json",
-      "docs/edge-program/SL-27-agent-decision-memory-acceptance-2026-12-01.json"
+      "docs/edge-program/SL-27-agent-decision-memory-acceptance-2026-12-01.json",
+      "docs/edge-program/SL-27-role-and-disagreement-acceptance-2026-12-01.json"
     ],
-    "evidence_update": "Current snapshot: 1239 of 1378 assessed; 205 COMPLETE, 1019 PARTIAL, 8 NOT_STARTED, 7 EXTERNAL_BLOCKED, 139 UNASSESSED."
+    "evidence_update": "Current snapshot: 1239 of 1378 assessed; 205 COMPLETE, 1020 PARTIAL, 7 NOT_STARTED, 7 EXTERNAL_BLOCKED, 139 UNASSESSED."
   },
   "counts_by_status": {
     "COMPLETE": 205,
-    "PARTIAL": 1019,
+    "PARTIAL": 1020,
     "EXTERNAL_BLOCKED": 7,
-    "NOT_STARTED": 8,
+    "NOT_STARTED": 7,
     "UNASSESSED": 139
   },
-  "evidence_update": "Current snapshot: 1239 of 1378 assessed; 205 COMPLETE, 1019 PARTIAL, 8 NOT_STARTED, 7 EXTERNAL_BLOCKED, 139 UNASSESSED."
+  "evidence_update": "Current snapshot: 1239 of 1378 assessed; 205 COMPLETE, 1020 PARTIAL, 7 NOT_STARTED, 7 EXTERNAL_BLOCKED, 139 UNASSESSED."
 }

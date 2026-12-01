@@ -1,0 +1,35 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "package": "SL-27-role-and-disagreement-controls",
+  "status": "PARTIAL",
+  "recorded_at_utc": "2026-12-01T00:00:00Z",
+  "implementation": [
+    "src/financial_brain/agents/roles.py",
+    "src/financial_brain/agents/disagreement.py",
+    "tests/test_agent_roles_disagreement.py",
+    "docs/research/agent-role-and-disagreement-v1.md"
+  ],
+  "sha256": {
+    "src/financial_brain/agents/roles.py": "255080b77aad671d270c235b0378fde40a854f310443f9fb935cce8619ccbc2b",
+    "src/financial_brain/agents/disagreement.py": "89f630e723d03e9a6be464c18cde3f5b54bdb996120be9b7ec3d00c568eb33d8",
+    "tests/test_agent_roles_disagreement.py": "3628e10ad8d2a3e6209b5f6d4f7f63d26ad45ec7e2620598f19ae6b1686dbcc2",
+    "docs/research/agent-role-and-disagreement-v1.md": "6f8754e5e87c9aeddbc2e259b976a66f63f3d3b479bbbcc752ab8b64e36c289e"
+  },
+  "checklist_items": {
+    "SL-27-01": "Six distinct named research roles are assigned; application-level defaults are defined. Separate deployment/process/custody enforcement and actual use remain unverified.",
+    "SL-27-08": "Typed disagreement resolver sends different inputs or safety veto to HOLD, abstentions/conflicts to HUMAN_REVIEW, and unanimous opinions to RESEARCH_ONLY. Coordinator integration and source attestation remain open.",
+    "SL-27-15": "Consensus without new market-data hashes adds zero empirical evidence and cannot authorize orders. Adversarial false-approval coverage and coordinator integration remain open."
+  },
+  "validation": {
+    "focused_tests": "6 passed",
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "limits": [
+    "application-level role IDs are not organizational independence",
+    "consensus helper is not wired to production coordinator",
+    "market-data novelty is hash-based, not independently authenticated",
+    "no physical-order authority"
+  ]
+}
