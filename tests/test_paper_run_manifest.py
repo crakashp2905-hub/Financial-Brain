@@ -28,7 +28,7 @@ def test_manifest_rejects_unknown_capability_and_mode():
 def test_manifest_binds_mode_version_inputs_and_hash():
     base = dict(run_id="run-1", day="2026-11-01", mode="intraday",
                 capability="intraday_orb", capability_version="v1", data_hash="a" * 64,
-                required_inputs=("OHLCV",))
+                required_inputs=("OHLCV", "quotes"))
     assert PaperRunManifest(**base).sha256
     with pytest.raises(ValueError, match="mode"):
         PaperRunManifest(**{**base, "mode": "options"}).canonical()
