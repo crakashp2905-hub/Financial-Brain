@@ -15509,6 +15509,7 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "collections.abc",
         "dataclasses",
         "datetime",
         "decimal",
@@ -15520,7 +15521,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/capital_allocation_report.py",
-      "source_sha256": "4627fb67f79513672ae6534d174cb02a8a5860246dfa71d80210924bc82f4c10",
+      "source_sha256": "e1560fbe93a28ac61f493f37fe8734750bab823b145c1ffaddb7d24453cd7b45",
       "test_paths": []
     },
     {

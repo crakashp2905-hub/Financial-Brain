@@ -14385,7 +14385,7 @@
         "CI step: .github/workflows/ci.yml (bundle freshness verification)",
         "Bundle scope is frozen through SL-00-17; hashes are local integrity checks, not independent timestamps or external attestation",
         "docs/edge-program/SL-00-18-release-evidence-bundle-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 6ef013d5ef059163dc1030534d4d20465af97a34e8f34543dff97b71711b4a6a)",
-        "Refreshed local evidence archive SHA-256: 03005c488e3781b6110083f1c13426bbda1382faa133ce439750ecd7251f12c0; source snapshot remains pinned at c0fbd419."
+        "Refreshed local evidence archive SHA-256: ca1ce5f209a8b43e777f6281ea7ca91b57c508d3806a7a1ff547a3d70bb8ab33; source snapshot remains pinned at c0fbd419."
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-12-01T04:35:20Z",
@@ -14394,8 +14394,8 @@
         "tests/test_checklist_evidence_bundle.py",
         "tests/test_forward_edge_evidence_bundle.py"
       ],
-      "artifact_sha256": "03005c488e3781b6110083f1c13426bbda1382faa133ce439750ecd7251f12c0",
-      "test_result": "The frozen source snapshot archive was rebuilt with canonical per-desk audit and unresolved-position evidence in its local tools set; scripts/build_checklist_evidence_bundle.py --check reproduces SHA-256 03005c488e3781b6110083f1c13426bbda1382faa133ce439750ecd7251f12c0. Source remains pinned at c0fbd419; hashes are local integrity only.",
+      "artifact_sha256": "ca1ce5f209a8b43e777f6281ea7ca91b57c508d3806a7a1ff547a3d70bb8ab33",
+      "test_result": "The deterministic frozen source archive now includes the per-desk audit to capital-allocation bridge; scripts/build_checklist_evidence_bundle.py --check reproduces SHA-256 ca1ce5f209a8b43e777f6281ea7ca91b57c508d3806a7a1ff547a3d70bb8ab33. Source remains pinned at c0fbd419; hashes are local integrity only.",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-00-18-release-evidence-bundle-acceptance-2026-11-28.json",
@@ -23107,25 +23107,26 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "Added src/financial_brain/portfolio/capital_allocation_report.py: deterministic report groups observed-paper returns by exact period and return-basis hash, excludes hypothetical/unverified totals, deduplicates identical stable capital/return/position IDs, rejects conflicting identity reuse, nets signed exposures, preserves gross and unresolved amounts, and hashes the output.",
-        "Documentation: docs/research/combined-capital-allocation-report-v1.md. Report explicitly says caller-supplied data, no source authentication, and no account reconciliation.",
-        "Acceptance record docs/edge-program/SL-21-18-combined-capital-allocation-acceptance-2026-11-29.json; SHA-256 a5dca2835e1760a62cc71e0b87527900c47a0f6d281b7df656efc457d9338f76."
+        "Added capital_allocation_inputs_from_desk_audit in src/financial_brain/portfolio/capital_allocation_report.py: converts checksum-valid complete fb.desk_account_audit.v1 rows into combined report inputs without re-entering positions or returns.",
+        "The adapter rejects incomplete/tampered audit reports, contexts that do not exactly cover the desk set, and unresolved legacy positions. Caller still supplies capital allocation, return basis and evidence class.",
+        "Documentation updated at docs/research/combined-capital-allocation-report-v1.md; evidence classes and source hashes remain caller-declared and unauthenticated.",
+        "Acceptance artifact docs/edge-program/SL-21-18-combined-capital-allocation-acceptance-2026-11-29.json; SHA-256 9d11ffc6692a9d7eb09913b94e77238fbf1a9de8e271fe85f8995addd3a958a0."
       ],
-      "blocker": "Not integrated with a complete authoritative canonical portfolio snapshot or governed desk-return sources; input evidence classes, IDs and source hashes are caller-supplied and not independently authenticated. End-to-end completeness and account reconciliation are unverified.",
-      "last_audited_at_utc": "2026-11-29T10:56:54Z",
-      "commit": null,
+      "blocker": "The combined report consumes the audit API but does not orchestrate discovery of every desk/account or independently authenticate capital allocation, return basis, and evidence classification. Complete all-desk source coverage and account reconciliation remain unverified.",
+      "last_audited_at_utc": "2026-12-01T05:20:00Z",
+      "commit": "aef7fcc3",
       "test_evidence": [
-        "python -m pytest tests/test_capital_allocation_report.py -q: 9 passed, including strict CLI schema and deterministic output tests.",
-        "python -m pytest tests/test_capital_allocation_report.py tests/test_cross_desk_overlap.py tests/test_capability_ownership.py -q: 18 passed.",
-        "ruff check src/financial_brain/portfolio/capital_allocation_report.py scripts/build_capital_allocation_report.py tests/test_capital_allocation_report.py scripts/capability_ownership.py: passed.",
-        "mypy src/financial_brain/portfolio/capital_allocation_report.py scripts/build_capital_allocation_report.py: passed."
+        "python -m pytest -q tests/test_capital_allocation_report.py tests/test_desk_account_audit.py --basetemp .pytest-allocation-bridge: 23 passed, including checksum-valid conversion and incomplete/tampered report rejection.",
+        "ruff check src/financial_brain/portfolio/capital_allocation_report.py tests/test_capital_allocation_report.py: passed.",
+        "mypy src/financial_brain/portfolio/capital_allocation_report.py: passed.",
+        "git diff --check: passed."
       ],
-      "test_result": "The report and CLI verify grouping/exclusions/deduplication and strict deterministic input/output on supplied fixtures. No live-book completeness, reconciliation or profitability claim is made.",
-      "artifact_hash": "a5dca2835e1760a62cc71e0b87527900c47a0f6d281b7df656efc457d9338f76",
+      "test_result": "The audit-to-allocation API reuses verified per-desk positions and returns, and rejects incomplete or modified source reports. It is not an all-desk discovery/reconciliation service; caller-supplied financial basis and evidence labels remain unverified.",
+      "artifact_hash": "9d11ffc6692a9d7eb09913b94e77238fbf1a9de8e271fe85f8995addd3a958a0",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-21-18-combined-capital-allocation-acceptance-2026-11-29.json",
-          "sha256": "a5dca2835e1760a62cc71e0b87527900c47a0f6d281b7df656efc457d9338f76"
+          "sha256": "9d11ffc6692a9d7eb09913b94e77238fbf1a9de8e271fe85f8995addd3a958a0"
         }
       ]
     },
