@@ -24966,182 +24966,296 @@
     {
       "id": "SL-27-01",
       "text": "Assign nonoverlapping roles: macro/market researcher, data auditor, statistical reviewer, execution engineer, risk critic and experiment registrar.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "NOT_STARTED",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (source review found no sufficient implementation in audited modules)"
+      ],
+      "blocker": "Capability has no implementation sufficient to claim progress; source audit lists required engineering work.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc",
+      "artifact_hash": "bd13ff7d25c548837288a8c478e33396d265a0b362fcc26ccf7058fe2fec3bc7",
+      "artifact_sha256": "bd13ff7d25c548837288a8c478e33396d265a0b362fcc26ccf7058fe2fec3bc7"
     },
     {
       "id": "SL-27-02",
       "text": "Create evidence graph from hypothesis → inputs → model → backtest → critiques → outcomes → promotion decision.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/research/agent-evidence-graph-v1.md (node and edge contract, append-only storage, correction links, limitations)",
+        "src/financial_brain/agents/evidence_graph.py (typed graph nodes, temporal edge gate, immutable chained events, corrections, tamper verification)",
+        "tests/test_agent_evidence_graph.py (5 graph contract/tamper tests)",
+        "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json (source hashes, 59 adjacent regression tests, limits)"
+      ],
+      "blocker": "Graph is an evidence-lineage component only; complete per-agent belief/checkpoint memory, external source authentication, prospective calibration, and production linkage remain absent.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": null,
+      "artifact_hash": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08",
+      "artifact_sha256": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08"
     },
     {
       "id": "SL-27-03",
       "text": "Build immutable decision memory for each agent with versioned model state, known data as-of, contradictions and uncertainty.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/research/agent-evidence-graph-v1.md (node and edge contract, append-only storage, correction links, limitations)",
+        "src/financial_brain/agents/evidence_graph.py (typed graph nodes, temporal edge gate, immutable chained events, corrections, tamper verification)",
+        "tests/test_agent_evidence_graph.py (5 graph contract/tamper tests)",
+        "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json (source hashes, 59 adjacent regression tests, limits)"
+      ],
+      "blocker": "Graph is an evidence-lineage component only; complete per-agent belief/checkpoint memory, external source authentication, prospective calibration, and production linkage remain absent.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": null,
+      "artifact_hash": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08",
+      "artifact_sha256": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08"
     },
     {
       "id": "SL-27-04",
       "text": "Store postmortems for Four-Node, indicator-only intraday, VWAP and other failed strategy families to prevent rediscovery loops.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
+        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
+        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
+        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
+        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
+        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+      ],
+      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc"
     },
     {
       "id": "SL-27-05",
       "text": "Implement failure-taxonomy learning: leakage, impossible fill, fees, missing rights, invalid null, overfit, low power, market regime shift.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
+        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
+        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
+        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
+        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
+        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+      ],
+      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc"
     },
     {
       "id": "SL-27-06",
       "text": "Use independent critic prompts/rules for economic mechanisms, causal correctness, code safety, and mathematical evaluation.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
+        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
+        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
+        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
+        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
+        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+      ],
+      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc"
     },
     {
       "id": "SL-27-07",
       "text": "Keep independent reviewer from reading candidate author's private training result labels when reviewing protocol.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
+        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
+        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
+        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
+        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
+        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+      ],
+      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc"
     },
     {
       "id": "SL-27-08",
       "text": "Develop disagreement escalation to human review or `HOLD`, never average unsafe proposals into an approved trade.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
+        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
+        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
+        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
+        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
+        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+      ],
+      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc"
     },
     {
       "id": "SL-27-09",
       "text": "Create exact reproducibility packet for accepted and rejected hypotheses with model checkpoint and raw source snapshots.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
+        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
+        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
+        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
+        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
+        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+      ],
+      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc"
     },
     {
       "id": "SL-27-10",
       "text": "Implement cross-project separation: no investing/finance agent uses unrelated personal secrets as trading features.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "NOT_STARTED",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (source review found no sufficient implementation in audited modules)"
+      ],
+      "blocker": "Capability has no implementation sufficient to claim progress; source audit lists required engineering work.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc",
+      "artifact_hash": "bd13ff7d25c548837288a8c478e33396d265a0b362fcc26ccf7058fe2fec3bc7",
+      "artifact_sha256": "bd13ff7d25c548837288a8c478e33396d265a0b362fcc26ccf7058fe2fec3bc7"
     },
     {
       "id": "SL-27-11",
       "text": "Make memory updates append-only with correction records, not mutable narratives that change prior evidence.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/research/agent-evidence-graph-v1.md (node and edge contract, append-only storage, correction links, limitations)",
+        "src/financial_brain/agents/evidence_graph.py (typed graph nodes, temporal edge gate, immutable chained events, corrections, tamper verification)",
+        "tests/test_agent_evidence_graph.py (5 graph contract/tamper tests)",
+        "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json (source hashes, 59 adjacent regression tests, limits)"
+      ],
+      "blocker": "Graph is an evidence-lineage component only; complete per-agent belief/checkpoint memory, external source authentication, prospective calibration, and production linkage remain absent.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": null,
+      "artifact_hash": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08",
+      "artifact_sha256": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08"
     },
     {
       "id": "SL-27-12",
       "text": "Enable automated literature comparison via safely obtained public references; literature popularity does not confer alpha.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "NOT_STARTED",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (source review found no sufficient implementation in audited modules)"
+      ],
+      "blocker": "Capability has no implementation sufficient to claim progress; source audit lists required engineering work.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc",
+      "artifact_hash": "bd13ff7d25c548837288a8c478e33396d265a0b362fcc26ccf7058fe2fec3bc7",
+      "artifact_sha256": "bd13ff7d25c548837288a8c478e33396d265a0b362fcc26ccf7058fe2fec3bc7"
     },
     {
       "id": "SL-27-13",
       "text": "Publish critique coverage: number of detected defects by source family and false approval rate on injected cheating examples.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "NOT_STARTED",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (source review found no sufficient implementation in audited modules)"
+      ],
+      "blocker": "Capability has no implementation sufficient to claim progress; source audit lists required engineering work.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc",
+      "artifact_hash": "bd13ff7d25c548837288a8c478e33396d265a0b362fcc26ccf7058fe2fec3bc7",
+      "artifact_sha256": "bd13ff7d25c548837288a8c478e33396d265a0b362fcc26ccf7058fe2fec3bc7"
     },
     {
       "id": "SL-27-14",
       "text": "Create human-readable causal evidence report distinguishing backtest association from observed economic mechanism.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
+        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
+        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
+        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
+        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
+        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+      ],
+      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc"
     },
     {
       "id": "SL-27-15",
       "text": "Detect and flag majority-vote hallucination: five agents agreeing without any additional market data remains zero empirical evidence.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
+        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
+        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
+        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
+        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
+        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+      ],
+      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc"
     },
     {
       "id": "SL-27-16",
       "text": "Create privacy/security controls for financial account holdings and broker credentials in logs and agent prompts.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
+        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
+        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
+        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
+        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
+        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+      ],
+      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc"
     },
     {
       "id": "SL-27-17",
       "text": "Implement source rights separation for proprietary reports and model weights; no covert redistribution.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/edge-program/SL-27-source-audit-2026-12-01.md (repository evidence and item-specific gaps)",
+        "src/financial_brain/agents/research_campaign.py (fixture-only event chain and protocol critique)",
+        "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
+        "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
+        "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
+        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+      ],
+      "blocker": "Only supporting infrastructure exists. The broader capability, full provenance, or independent prospective validation specified by this item is absent; see the item-specific gap in SL-27-source-audit-2026-12-01.md.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "4054d8bc"
     },
     {
       "id": "SL-27-18",
       "text": "Preserve a historical audit of what each agent believed before seeing outcomes for prospective assessment.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/research/agent-evidence-graph-v1.md (node and edge contract, append-only storage, correction links, limitations)",
+        "src/financial_brain/agents/evidence_graph.py (typed graph nodes, temporal edge gate, immutable chained events, corrections, tamper verification)",
+        "tests/test_agent_evidence_graph.py (5 graph contract/tamper tests)",
+        "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json (source hashes, 59 adjacent regression tests, limits)"
+      ],
+      "blocker": "Graph is an evidence-lineage component only; complete per-agent belief/checkpoint memory, external source authentication, prospective calibration, and production linkage remain absent.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": null,
+      "artifact_hash": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08",
+      "artifact_sha256": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08"
     },
     {
       "id": "SL-28-01",
@@ -27744,15 +27858,33 @@
       "SL-26-18",
       "SL-26-19",
       "SL-26-20",
+      "SL-27-01",
+      "SL-27-02",
+      "SL-27-03",
+      "SL-27-04",
+      "SL-27-05",
+      "SL-27-06",
+      "SL-27-07",
+      "SL-27-08",
+      "SL-27-09",
+      "SL-27-10",
+      "SL-27-11",
+      "SL-27-12",
+      "SL-27-13",
+      "SL-27-14",
+      "SL-27-15",
+      "SL-27-16",
+      "SL-27-17",
+      "SL-27-18",
       "SL-34-12"
     ],
-    "audited_count": 1221,
+    "audited_count": 1239,
     "status_counts": {
       "COMPLETE": 205,
-      "PARTIAL": 1005,
+      "PARTIAL": 1019,
       "EXTERNAL_BLOCKED": 7,
-      "NOT_STARTED": 4,
-      "UNASSESSED": 157
+      "NOT_STARTED": 8,
+      "UNASSESSED": 139
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -28005,16 +28137,20 @@
       "docs/edge-program/PA-19-15-owner-economic-report-acceptance-2026-12-01.json",
       "docs/research/owner-economic-report-v1.md",
       "src/financial_brain/forward_edge/owner_economic_report.py",
-      "tests/test_owner_economic_report.py"
+      "tests/test_owner_economic_report.py",
+      "docs/edge-program/PA-19-15-owner-economic-report-acceptance-2026-12-01.json",
+      "docs/edge-program/SL-27-source-audit-2026-12-01.md",
+      "docs/edge-program/SL-27-source-audit-2026-12-01.md",
+      "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json"
     ],
-    "evidence_update": "Current snapshot: 1221 of 1378 assessed; 205 COMPLETE, 1005 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 157 UNASSESSED."
+    "evidence_update": "Current snapshot: 1239 of 1378 assessed; 205 COMPLETE, 1019 PARTIAL, 8 NOT_STARTED, 7 EXTERNAL_BLOCKED, 139 UNASSESSED."
   },
   "counts_by_status": {
     "COMPLETE": 205,
-    "PARTIAL": 1005,
+    "PARTIAL": 1019,
     "EXTERNAL_BLOCKED": 7,
-    "NOT_STARTED": 4,
-    "UNASSESSED": 157
+    "NOT_STARTED": 8,
+    "UNASSESSED": 139
   },
-  "evidence_update": "Current snapshot: 1221 of 1378 assessed; 205 COMPLETE, 1005 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 157 UNASSESSED."
+  "evidence_update": "Current snapshot: 1239 of 1378 assessed; 205 COMPLETE, 1019 PARTIAL, 8 NOT_STARTED, 7 EXTERNAL_BLOCKED, 139 UNASSESSED."
 }
