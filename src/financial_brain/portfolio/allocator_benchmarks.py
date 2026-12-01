@@ -12,6 +12,15 @@ from statistics import stdev
 from types import MappingProxyType
 from typing import Mapping
 
+import numpy as np
+from scipy.optimize import minimize
+
+from financial_brain.learning.risk_baselines import (
+    RiskBaselineConfig,
+    RiskBaselineSnapshot,
+    evaluate_risk_baseline_suite,
+)
+
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _REQUIRED_METHODS = frozenset({
@@ -193,5 +202,120 @@ def compare_allocation_methods(*, policies: tuple[FrozenAllocationPolicy, ...],
                                     _hash(report_body))
 
 
+def build_frozen_allocation_policy_suite(
+    snapshot: RiskBaselineSnapshot, *, frozen_at: datetime, training_window_end: datetime,
+    policy_version: str, reinforcement_learning_weights: Mapping[str, float],
+    reinforcement_learning_parameters_sha256: str,
+    config: RiskBaselineConfig = RiskBaselineConfig(),
+) -> tuple[FrozenAllocationPolicy, ...]:
+    """Generate four deterministic baselines and bind one frozen RL challenger.
+
+    All non-RL policies are generated from the same validated training snapshot and
+    risk-baseline configuration. The RL weights and parameter digest must be supplied
+    by an already frozen policy; this builder does not train RL or use evaluation data.
+    """
+    if not policy_version.strip():
+        raise AllocationBenchmarkError("policy version is required")
+    frozen = _utc(frozen_at, "frozen_at")
+    training_end = _utc(training_window_end, "training_window_end")
+    if training_end > frozen:
+        raise AllocationBenchmarkError("policy cannot be frozen before its training window ends")
+    _check_hash(reinforcement_learning_parameters_sha256, "RL parameter hash")
+    candidates = tuple(snapshot.asset_ids)
+    if set(reinforcement_learning_weights) != set(candidates):
+        raise AllocationBenchmarkError("RL weights must exactly match the frozen training candidate set")
+    rl_weights = {name: float(reinforcement_learning_weights[name]) for name in candidates}
+    if any(not math.isfinite(value) or value < 0 or value > config.maximum_name_fraction
+           for value in rl_weights.values()):
+        raise AllocationBenchmarkError("RL weights must be finite and within the per-name cap")
+    if sum(rl_weights.values()) > config.maximum_invested_fraction + 1e-9:
+        raise AllocationBenchmarkError("RL weights exceed the shared invested-capital budget")
+
+    baselines = evaluate_risk_baseline_suite(snapshot, config=config)
+    target_invested = min(config.maximum_invested_fraction,
+                          len(candidates) * config.maximum_name_fraction)
+    equal_weights = {name: target_invested / len(candidates) for name in candidates}
+    equal_risk_weights = _equal_risk_weights(
+        snapshot.covariance, invested_budget=target_invested,
+        per_name_cap=config.maximum_name_fraction,
+    )
+    by_id = {decision.baseline_id: dict(decision.weights) for decision in baselines}
+    generated: dict[AllocationMethod, Mapping[str, float]] = {
+        AllocationMethod.EQUAL_RISK: dict(zip(candidates, equal_risk_weights, strict=True)),
+        AllocationMethod.EQUAL_WEIGHT: equal_weights,
+        AllocationMethod.VOLATILITY_TARGETED: by_id["VOLATILITY_TARGETED"],
+        AllocationMethod.ROBUST_MEAN_VARIANCE: by_id["ROBUST_MEAN_VARIANCE"],
+        AllocationMethod.REINFORCEMENT_LEARNING: rl_weights,
+    }
+    parameter_hashes = {
+        AllocationMethod.EQUAL_RISK: _hash({"optimizer": "SLSQP_EQUAL_RISK_CONTRIBUTION",
+                                            "risk_config": _risk_config_body(config)}),
+        AllocationMethod.EQUAL_WEIGHT: _hash({"generator": "CAPPED_EQUAL_WEIGHT",
+                                              "risk_config": _risk_config_body(config)}),
+        AllocationMethod.VOLATILITY_TARGETED: _hash({"generator": "INVERSE_VOL_TARGETED",
+                                                     "risk_config": _risk_config_body(config)}),
+        AllocationMethod.ROBUST_MEAN_VARIANCE: _hash({"generator": "ROBUST_MEAN_VARIANCE",
+                                                      "risk_config": _risk_config_body(config)}),
+        AllocationMethod.REINFORCEMENT_LEARNING: reinforcement_learning_parameters_sha256,
+    }
+    return tuple(FrozenAllocationPolicy(
+        method=method, policy_version=policy_version, frozen_at=frozen,
+        training_window_end=training_end, training_data_sha256=snapshot.dataset_sha256,
+        parameters_sha256=parameter_hashes[method], weights=generated[method],
+    ) for method in AllocationMethod)
+
+
+def _risk_config_body(config: RiskBaselineConfig) -> dict[str, float | int]:
+    return {"maximum_invested_fraction": config.maximum_invested_fraction,
+            "maximum_name_fraction": config.maximum_name_fraction,
+            "target_volatility": config.target_volatility,
+            "risk_aversion": config.risk_aversion,
+            "uncertainty_multiplier": config.uncertainty_multiplier,
+            "iterations": config.iterations}
+
+
+def _equal_risk_weights(covariance: tuple[tuple[float, ...], ...], *, invested_budget: float,
+                        per_name_cap: float) -> tuple[float, ...]:
+    matrix = np.asarray(covariance, dtype=np.float64)
+    if matrix.ndim != 2:
+        raise AllocationBenchmarkError("equal-risk covariance must be a square matrix")
+    count = matrix.shape[0]
+    if (matrix.ndim != 2 or matrix.shape[1] != count or count == 0
+            or not np.isfinite(matrix).all() or not np.allclose(matrix, matrix.T, atol=1e-10)
+            or invested_budget < 0 or per_name_cap <= 0
+            or invested_budget > count * per_name_cap + 1e-10):
+        raise AllocationBenchmarkError("equal-risk covariance or exposure limits are invalid")
+    if invested_budget == 0:
+        return tuple(0.0 for _ in range(count))
+    diagonal = np.diag(matrix)
+    if np.any(diagonal <= 0):
+        raise AllocationBenchmarkError("equal-risk covariance must have positive asset variances")
+    start = np.full(count, invested_budget / count, dtype=np.float64)
+
+    def objective(weights: np.ndarray) -> float:
+        variance = float(weights @ matrix @ weights)
+        if not math.isfinite(variance) or variance <= 1e-16:
+            return 1e6
+        contributions = weights * (matrix @ weights)
+        if np.any(contributions <= 0):
+            return 1e6 + float(np.square(np.minimum(contributions, 0.0)).sum())
+        shares = contributions / variance
+        return float(np.square(shares - (1.0 / count)).sum())
+
+    result = minimize(
+        objective, start, method="SLSQP",
+        bounds=[(1e-12, per_name_cap)] * count,
+        constraints=({"type": "eq", "fun": lambda weights: float(weights.sum() - invested_budget)},),
+        options={"ftol": 1e-12, "maxiter": 500, "disp": False},
+    )
+    weights = np.asarray(result.x, dtype=np.float64)
+    if (not result.success or not np.isfinite(weights).all()
+            or abs(float(weights.sum()) - invested_budget) > 1e-7
+            or np.any(weights < 0) or np.any(weights > per_name_cap + 1e-8)):
+        raise AllocationBenchmarkError(f"equal-risk optimizer failed: {result.message}")
+    return tuple(float(value) for value in weights)
+
+
 __all__ = ["AllocationBenchmarkError", "AllocationBenchmarkReport", "AllocationEvaluationSession",
-           "AllocationMethod", "FrozenAllocationPolicy", "compare_allocation_methods"]
+           "AllocationMethod", "FrozenAllocationPolicy", "build_frozen_allocation_policy_suite",
+           "compare_allocation_methods"]

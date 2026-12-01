@@ -1,0 +1,23 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-22-12",
+  "status": "PARTIAL",
+  "scope": "Generate pre-frozen deterministic allocation baselines and bind a frozen RL challenger for same-cohort paper research comparison.",
+  "implementation": [
+    "Adds a deterministic builder for equal-risk contribution, capped equal-weight, volatility-targeted and robust mean-variance allocations from one validated RiskBaselineSnapshot.",
+    "Binds every policy to the same training-data hash, training-window end, freeze time, version and parameter hash; equal-risk weights use constrained SLSQP risk-contribution balancing.",
+    "Requires an explicitly supplied frozen RL weight vector and parameter digest over the same candidate set and capital/name caps; the builder does not train RL or inspect evaluation observations.",
+    "The resulting five policies feed the existing identical-session net-return/cash comparator, which reports reproducible method metrics and never authorizes promotion."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_portfolio_allocator_benchmarks.py tests/test_risk_baselines.py -q --basetemp=.pytest-sl2212-builder",
+    "result": "14 passed",
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "limitations": [
+    "RL training and independent validation remain absent; RL weights must be supplied as an already frozen policy.",
+    "Evaluation session returns and cash returns remain caller supplied and are not bound to source-backed costs, canonical paper books or the OMS.",
+    "No prospective matched cohort exists; SL-22-12 remains PARTIAL."
+  ]
+}

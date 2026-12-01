@@ -4,8 +4,8 @@
   "as_of_utc": "2026-12-01T04:26:51Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "64d89989ae86be2aaa0585e3eec11b0f71519c19c876fa07c25e955efd6b07d0",
-  "status_ledger_sha256": "8f1f349d54014e4970c386c4c9ff9dc885ddde4e4755de03b224bbcd9a77215a",
-  "audit_export_sha256": "628b09ac44f0e997b4bafde6832145d6001338d15ff38ee1a04f88c43592a0dd",
+  "status_ledger_sha256": "78af1339319fbd01bef809ed123941f4b29208febf2b9cc53ba29e7701b93b39",
+  "audit_export_sha256": "0670446016f5663b17940e618fced983138177e056b15544c6889251cf414f3d",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 205,
@@ -2004,17 +2004,18 @@
             "path": "docs/edge-program/Financial_Brain_Unified_Master_Checklist_v3_0.md",
             "text": "Compare equal-risk, equal-weight, volatility-targeted, robust mean-variance and RL allocation on identical data."
           },
-          "commit": "307b2ec5",
-          "blocker": "Allocation weight generation remains caller-supplied: equal-risk, volatility-targeted and robust mean-variance implementations are not orchestrated here, and the RL artifact is not independently trained or evaluated. This benchmark is not connected to source-backed costs, the paper OMS/shared books or prospective same-data cohorts.",
+          "commit": "PENDING",
+          "blocker": "RL weights are supplied as an already frozen policy; RL training/independent evaluation remain absent. Evaluation returns and cash are caller supplied and not tied to permissioned costs, canonical paper books or OMS. No prospective matched cohort exists.",
           "evidence": [
             "`portfolio.allocator_benchmarks.compare_allocation_methods` compares frozen EQUAL_RISK, EQUAL_WEIGHT, VOLATILITY_TARGETED, ROBUST_MEAN_VARIANCE and REINFORCEMENT_LEARNING allocations over one exact session panel of net-of-cost returns and cash outcomes.",
             "It requires every method, the same candidate set and training-data hash, pre-evaluation policy freezes, unique chronological sessions and explicit version/parameter hashes. It reports total net return, annualized volatility, maximum drawdown and excess-over-cash metrics with a reproducible digest; it never promotes a policy.",
-            "Three focused tests pass, covering same-cohort metrics, missing methods/training mismatch and freeze/capital constraints; Ruff and targeted mypy are clean."
+            "`build_frozen_allocation_policy_suite` now generates equal-risk, equal-weight, volatility-targeted and robust mean-variance weights from a single validated training snapshot, while binding caller-provided frozen RL weights to the same universe/caps and common training hash.",
+            "Acceptance artifact: `docs/edge-program/SL-22-12-frozen-allocation-policy-builder-acceptance-2026-12-01.json` (SHA-256 1784f51c8d2feab1df8fdfb6967b2fb49a7ad9ae90d8c64ae752ae126c08b67b)."
           ],
           "tests": [
-            "python -m pytest tests/test_portfolio_allocator_benchmarks.py -q: 3 passed.",
-            "ruff check src/financial_brain/portfolio/allocator_benchmarks.py tests/test_portfolio_allocator_benchmarks.py: passed.",
-            "python -m mypy src/financial_brain/portfolio/allocator_benchmarks.py: no issues found."
+            "`python -m pytest tests/test_portfolio_allocator_benchmarks.py tests/test_risk_baselines.py -q --basetemp=.pytest-sl2212-builder`: 14 passed.",
+            "`ruff check src/financial_brain/portfolio/allocator_benchmarks.py tests/test_portfolio_allocator_benchmarks.py`: passed.",
+            "`mypy src/financial_brain/portfolio/allocator_benchmarks.py`: passed."
           ]
         },
         {
@@ -3727,5 +3728,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "2b0068b02ca751239622a303739c1e16d6ce3e46490f5fe9fd916f20fb6e65ef"
+  "report_sha256": "e516c0b41c0f9f28e76fe730f4387b4843885f6c5ef11446f5015ea919ec6804"
 }

@@ -15408,10 +15408,13 @@
         "dataclasses",
         "datetime",
         "enum",
+        "financial_brain.learning.risk_baselines",
         "hashlib",
         "json",
         "math",
+        "numpy",
         "re",
+        "scipy.optimize",
         "statistics",
         "types",
         "typing"
@@ -15420,7 +15423,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/allocator_benchmarks.py",
-      "source_sha256": "1714834dad5100b832c6bc6a5e01d699cef9be7e432c9b6099755b113cc63ca0",
+      "source_sha256": "619d619a981e7f637a1d10b7cfea441e0ecb561f2294ce78724cc49b7ac6d83b",
       "test_paths": []
     },
     {
