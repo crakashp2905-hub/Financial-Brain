@@ -1,0 +1,35 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "checklist_id": "SL-21-11",
+  "status": "PARTIAL",
+  "recorded_at_utc": "2026-12-01T02:32:44Z",
+  "implementation": [
+    "src/financial_brain/learning/cross_desk_rl_gate.py",
+    "src/financial_brain/portfolio/canonical_ledger.py",
+    "tests/test_cross_desk_rl_gate.py",
+    "tests/test_canonical_portfolio_ledger.py",
+    "docs/research/cross-desk-rl-readiness-gate-v1.md",
+    "docs/edge-program/V3.0_PROGRESS.md"
+  ],
+  "validation": {
+    "pytest": "30 passed (cross-desk gate plus canonical-ledger suites)",
+    "ruff": "passed",
+    "mypy": "passed",
+    "reward_unit": "AFTER_COST_RISK_CAPITAL_BPS",
+    "ledger": "canonical shared INR ledger integrity, opening balance, projection and all five sleeves required",
+    "permission": "research only; no promotion, broker orders, or live capital"
+  },
+  "limitations": [
+    "Caller-supplied episodes are not independently origin-attested.",
+    "No cross-desk RL trainer or production policy invokes the gate.",
+    "No prospective learner validation or training sample sufficiency result is established."
+  ],
+  "artifact_sha256": {
+    "src/financial_brain/learning/cross_desk_rl_gate.py": "09d70741ab1e18511a8fbee6c3bf80b23f97f7df87656e70f5f4c58d65c5d0e5",
+    "src/financial_brain/portfolio/canonical_ledger.py": "9679e7497540794fb00eed31a40d93918653b676c38bd377aa6137c88c10d54f",
+    "tests/test_cross_desk_rl_gate.py": "b6ea01acffb98e7a42cba412b3a018368fcf2d07f491e68580efb716db3d554f",
+    "tests/test_canonical_portfolio_ledger.py": "cb941df448754a313edc75ca40b23cf67a80bdc2c972959a8cdfe98e0f391524",
+    "docs/research/cross-desk-rl-readiness-gate-v1.md": "4e7519049dae3aef6649728ff929457e4686971f1d33acb29fb962119e8d0f84",
+    "docs/edge-program/V3.0_PROGRESS.md": "5aa4f6b0dbb0cb40763b6fee4cb803422e58dbf7e9fcb81659883647d70b7daf"
+  }
+}

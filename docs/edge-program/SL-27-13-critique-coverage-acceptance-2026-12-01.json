@@ -47,7 +47,7 @@
     "tests/test_independent_reproduction.py": "e21b4072e96348e3fd2c8ea737b4f60df057195e8a40f89abc46e95d1f03fcd6",
     "docs/research/agent-critique-coverage-v1.md": "5eb19e50744949be472122a51b4b96df2ed34eeebfc5180e70347d5eff6a6593",
     "docs/edge-program/SL-27-source-audit-2026-12-01.md": "531517449f81b8aeeb0fe4c29b5d7756af4a7667b012571b956d2c2b106c195e",
-    "docs/edge-program/V3.0_PROGRESS.md": "4014bfd7cba65068b0a9d8d5c5a814e2eae1f740f4cf71d3fe3bbfc966374c67",
+    "docs/edge-program/V3.0_PROGRESS.md": "5aa4f6b0dbb0cb40763b6fee4cb803422e58dbf7e9fcb81659883647d70b7daf",
     "docs/edge-program/SL-27-13-critique-coverage-report.json": "57ca820b58045084c695fd7b0e444f7d5b383e9c2a673105a46ddc125fe407c9"
   },
   "source_sha256": "531517449f81b8aeeb0fe4c29b5d7756af4a7667b012571b956d2c2b106c195e"

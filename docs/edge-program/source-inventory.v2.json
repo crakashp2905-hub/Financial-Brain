@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1018,
+  "source_count": 1019,
   "sources": [
     {
       "capability_ids": [],
@@ -11718,6 +11718,27 @@
         "__future__",
         "dataclasses",
         "decimal",
+        "enum",
+        "financial_brain.portfolio.canonical_ledger",
+        "hashlib",
+        "json",
+        "re",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/learning/cross_desk_rl_gate.py",
+      "source_sha256": "09d70741ab1e18511a8fbee6c3bf80b23f97f7df87656e70f5f4c58d65c5d0e5",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "decimal",
         "financial_brain.learning.outcome_vector",
         "hashlib",
         "json",
@@ -15333,7 +15354,7 @@
       "owner_role_hint": "Unassigned",
       "parse_status": "ok",
       "source": "src/financial_brain/portfolio/canonical_ledger.py",
-      "source_sha256": "6dcb0487075ff8dc9b7114116010aa95006a361a9b3ae22768f7ac606dfa3bd9",
+      "source_sha256": "e6e4d38c3e8461985492b10c69f2d518404493d28e3c77ade899e43acafcbcab",
       "test_paths": []
     },
     {
@@ -18937,6 +18958,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 983,
-  "unassigned_role_count": 602
+  "unassessed_count": 984,
+  "unassigned_role_count": 603
 }

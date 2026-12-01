@@ -3272,6 +3272,12 @@
       "module_owner": "src/financial_brain/learning/cost_dominance.py"
     },
     {
+      "capability_id": "module:src/financial_brain/learning/cross_desk_rl_gate.py",
+      "path": "src/financial_brain/learning/cross_desk_rl_gate.py",
+      "module_role": "offline_learning_or_bandit",
+      "module_owner": "src/financial_brain/learning/cross_desk_rl_gate.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/learning/cumulative_utility.py",
       "path": "src/financial_brain/learning/cumulative_utility.py",
       "module_role": "offline_learning_or_bandit",

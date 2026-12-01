@@ -539,6 +539,41 @@ class CanonicalPortfolioLedger:
         with self._connection() as con:
             return int(con.execute("SELECT COUNT(*) FROM portfolio_events").fetchone()[0])
 
+    def integrity_report(self, account_id: str | None = None) -> dict[str, object]:
+        """Verify stored canonical event payload hashes before a projection is trusted."""
+        sql = "SELECT sequence, account_id, payload_sha256, event_json FROM portfolio_events"
+        args: tuple[object, ...] = ()
+        if account_id is not None:
+            if not isinstance(account_id, str) or not account_id.strip():
+                raise CanonicalLedgerError("account_id must be nonempty when supplied")
+            sql += " WHERE account_id=?"
+            args = (account_id,)
+        sql += " ORDER BY sequence"
+        invalid: list[int] = []
+        digest_rows: list[dict[str, object]] = []
+        with self._connection() as con:
+            rows = con.execute(sql, args).fetchall()
+        for row in rows:
+            sequence = int(row["sequence"])
+            try:
+                payload = json.loads(str(row["event_json"]))
+                if not isinstance(payload, dict) or payload.get("account_id") != row["account_id"]:
+                    raise ValueError("event identity mismatch")
+                canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+                actual_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+                if actual_hash != row["payload_sha256"]:
+                    raise ValueError("payload hash mismatch")
+                digest_rows.append({"sequence": sequence, "account_id": row["account_id"],
+                                    "payload_sha256": actual_hash})
+            except (TypeError, ValueError, json.JSONDecodeError):
+                invalid.append(sequence)
+        report_body: dict[str, object] = {"account_id": account_id, "event_count": len(rows),
+                                          "valid_count": len(digest_rows), "invalid_sequences": invalid,
+                                          "events": digest_rows}
+        report_body["report_sha256"] = hashlib.sha256(json.dumps(
+            report_body, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+        return report_body
+
     def snapshot(self, account_id: str, *, as_of: str | None = None) -> dict[str, Any]:
         """Project cash, positions and unresolved legacy rows; no values are backfilled or inferred."""
         events = self.events(account_id, as_of=as_of)
