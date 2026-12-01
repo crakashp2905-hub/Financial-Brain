@@ -567,6 +567,6 @@
     "financial_brain.forward_edge.quote_archive",
     "financial_brain.kernel.units"
   ],
-  "source_count": 1003,
-  "source_tree_sha256": "46ceb167aea28162c01c0d67d397e818fb1f137b459f0bf326570db95d21afed"
+  "source_count": 1004,
+  "source_tree_sha256": "bc1e4057227e12b13453f2146d075335753d6185d127e8713346385aa5ba8299"
 }

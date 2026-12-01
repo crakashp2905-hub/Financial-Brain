@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1003,
+  "source_count": 1004,
   "sources": [
     {
       "capability_ids": [],
@@ -2503,6 +2503,25 @@
         "tests/test_decision_manifest.py",
         "tests/test_prospective_champion.py"
       ]
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "math",
+        "re"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Research",
+      "parse_status": "ok",
+      "source": "src/financial_brain/evaluation/regime_calendar_performance.py",
+      "source_sha256": "a351626e02e7a233a9929eb0188e45a938ecb8e82b2d73d7358141bf468f6f50",
+      "test_paths": []
     },
     {
       "capability_ids": [],
@@ -18643,6 +18662,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 968,
+  "unassessed_count": 969,
   "unassigned_role_count": 598
 }

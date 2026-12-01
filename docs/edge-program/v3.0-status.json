@@ -13748,12 +13748,28 @@
     {
       "id": "PA-19-09",
       "text": "Compare profit across market regimes and independent calendar blocks; a gain concentrated in one event or one day is insufficient.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "New frozen regime/calendar evaluator uses exact preregistered sessions, a pinned regime-classifier and market-calendar identity, date-based non-overlapping blocks, after-cost returns, per-regime sample support, and day/block concentration limits.",
+        "Missing/extra dates, duplicates, mismatched labels, underpowered regimes/blocks, nonpositive regimes and concentrated returns cannot receive a distributed-profit result; report is descriptive and promotion_authorized=false.",
+        "Acceptance artifact: docs/edge-program/PA-19-09-regime-calendar-acceptance-2026-12-01.json (SHA-256 fd0c1445647e5571d4d9fd56e029abcd1753775227e243d701bf1881775ef9e1)."
+      ],
+      "blocker": "Partial: return rows, regime labels, session calendar and source hashes remain caller supplied and unauthenticated. The evaluator is not wired to the reconciled prospective paper ledger or live capital gate.",
+      "last_audited_at_utc": "2026-12-01T00:24:02Z",
+      "commit": "31ed8bef",
+      "test_evidence": [
+        "python -m pytest tests/test_regime_calendar_performance.py -q --basetemp .pytest-pa1909-final2: 6 passed.",
+        "Ruff and mypy on the new evaluator and tests: passed."
+      ],
+      "test_result": "6 focused tests passed for distributed results, day concentration, weak regimes, underpowered groups, frozen session coverage and label/data validation.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-19-09-regime-calendar-acceptance-2026-12-01.json",
+          "sha256": "fd0c1445647e5571d4d9fd56e029abcd1753775227e243d701bf1881775ef9e1"
+        }
+      ],
+      "artifact_hash": "fd0c1445647e5571d4d9fd56e029abcd1753775227e243d701bf1881775ef9e1"
     },
     {
       "id": "PA-19-10",
@@ -27172,6 +27188,7 @@
       "PA-19-06",
       "PA-19-07",
       "PA-19-08",
+      "PA-19-09",
       "PA-19-13",
       "PA-19-14",
       "SL-00-01",
@@ -27670,13 +27687,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1216,
+    "audited_count": 1217,
     "status_counts": {
       "COMPLETE": 205,
-      "PARTIAL": 1000,
+      "PARTIAL": 1001,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "UNASSESSED": 162
+      "UNASSESSED": 161
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27931,10 +27948,10 @@
   },
   "counts_by_status": {
     "COMPLETE": 205,
-    "PARTIAL": 1000,
+    "PARTIAL": 1001,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "UNASSESSED": 162
+    "UNASSESSED": 161
   },
-  "evidence_update": "Current snapshot: 1216 of 1378 assessed; 205 COMPLETE, 1000 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 162 UNASSESSED."
+  "evidence_update": "Current snapshot: 1217 of 1378 assessed; 205 COMPLETE, 1001 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 161 UNASSESSED."
 }

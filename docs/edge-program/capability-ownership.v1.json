@@ -1334,6 +1334,12 @@
       "module_owner": "src/financial_brain/evaluation/prospective.py"
     },
     {
+      "capability_id": "module:src/financial_brain/evaluation/regime_calendar_performance.py",
+      "path": "src/financial_brain/evaluation/regime_calendar_performance.py",
+      "module_role": "strategy_research_or_evaluation",
+      "module_owner": "src/financial_brain/evaluation/regime_calendar_performance.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/evaluation/registry.py",
       "path": "src/financial_brain/evaluation/registry.py",
       "module_role": "strategy_research_or_evaluation",

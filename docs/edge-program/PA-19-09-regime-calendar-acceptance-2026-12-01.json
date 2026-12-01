@@ -1,0 +1,47 @@
+{
+  "schema": "fb.acceptance.checklist_item.v1",
+  "requirement_id": "PA-19-09",
+  "title": "Compare profits across frozen market regimes and independent calendar blocks",
+  "status": "PARTIAL",
+  "owner": "Financial-Brain engineering",
+  "verified_at_utc": "2026-12-01T00:24:02Z",
+  "implementation_commit": "31ed8bef",
+  "source_sha256": {
+    "src/financial_brain/evaluation/regime_calendar_performance.py": "a351626e02e7a233a9929eb0188e45a938ecb8e82b2d73d7358141bf468f6f50",
+    "tests/test_regime_calendar_performance.py": "3e918ddf6ae7842992fdd22209f66b58643a4de462123d06e5d19ce872689db6",
+    "docs/research/regime-calendar-profit-comparison-v1.md": "8a2b1829a56c6d43fd112c71f702dc743351b1af6e2ca6666f58067a7c8e4232"
+  },
+  "acceptance": [
+    "A preregistered policy fixes the exact session dates, market-calendar hash, regime catalog and classifier hash before the first eligible session.",
+    "The evaluator requires one net-of-cost return for every frozen session and rejects missing/extra dates, duplicate sessions and mismatched regime classifiers.",
+    "It reports compounded net performance and sample support by expected regime and non-overlapping calendar block, plus single-session and block positive-P&L concentration.",
+    "Underpowered regimes/blocks, nonpositive net results, nonpositive regimes, and excessive daily or block concentration cannot receive the distributed-profit result; the report never authorizes promotion."
+  ],
+  "verification": [
+    {
+      "command": "python -m pytest tests/test_regime_calendar_performance.py -q --basetemp .pytest-pa1909-final2",
+      "exit_code": 0,
+      "result": "6 passed."
+    },
+    {
+      "command": "ruff check src/financial_brain/evaluation/regime_calendar_performance.py tests/test_regime_calendar_performance.py",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "command": "mypy src/financial_brain/evaluation/regime_calendar_performance.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1 source file."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Passed."
+    }
+  ],
+  "limitations": [
+    "Session returns, source hashes, regime labels and the calendar are supplied by the caller; their custody, freshness, completeness, and point-in-time availability are not independently verified.",
+    "The evaluator is not yet populated from authenticated paper fills, accounting ledgers, or the production regime classifier and does not enforce a live capital gate.",
+    "This is a conservative comparison/readiness report, not proof of profitable edge; item remains PARTIAL."
+  ]
+}
