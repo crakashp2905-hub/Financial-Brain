@@ -13774,12 +13774,28 @@
     {
       "id": "PA-19-10",
       "text": "Publish raw equity series, all fee lines, all trades, rejected opportunities, open marks, dated data-source access and source hashes for reproducibility.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "The new economic evidence exporter requires raw equity, itemized cost lines, all trade/order outcomes, rejected opportunities, open-position marks, and dated source-access/permission records.",
+        "Daily costs and equity movements are reconciled before canonical JSONL and manifest files are passed to the deterministic hash-verifying evidence ZIP.",
+        "Acceptance artifact: docs/edge-program/PA-19-10-economic-evidence-package-acceptance-2026-12-01.json (SHA-256 6f6c5fca0e6debb084c75f9b0c8f86ae37efc214435504a56fd97fa487598fde)."
+      ],
+      "blocker": "Partial: rows and source hashes are caller supplied, completeness is not checked against a frozen authoritative manifest, and the production paper runner does not yet populate the exporter from durable accounting/order ledgers.",
+      "last_audited_at_utc": "2026-12-01T00:31:47Z",
+      "commit": "272a9518",
+      "test_evidence": [
+        "python -m pytest tests/test_economic_evidence_package.py -q --basetemp .pytest-pa1910-final2: 5 passed.",
+        "Ruff and mypy on the exporter and focused tests: passed."
+      ],
+      "test_result": "5 focused tests passed for deterministic payloads, ZIP verification, equity/cost reconciliation, required datasets and point-in-time permission/mark timestamps.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-19-10-economic-evidence-package-acceptance-2026-12-01.json",
+          "sha256": "6f6c5fca0e6debb084c75f9b0c8f86ae37efc214435504a56fd97fa487598fde"
+        }
+      ],
+      "artifact_hash": "6f6c5fca0e6debb084c75f9b0c8f86ae37efc214435504a56fd97fa487598fde"
     },
     {
       "id": "PA-19-11",
@@ -27189,6 +27205,7 @@
       "PA-19-07",
       "PA-19-08",
       "PA-19-09",
+      "PA-19-10",
       "PA-19-13",
       "PA-19-14",
       "SL-00-01",
@@ -27687,13 +27704,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1217,
+    "audited_count": 1218,
     "status_counts": {
       "COMPLETE": 205,
-      "PARTIAL": 1001,
+      "PARTIAL": 1002,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "UNASSESSED": 161
+      "UNASSESSED": 160
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27948,10 +27965,10 @@
   },
   "counts_by_status": {
     "COMPLETE": 205,
-    "PARTIAL": 1001,
+    "PARTIAL": 1002,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "UNASSESSED": 161
+    "UNASSESSED": 160
   },
-  "evidence_update": "Current snapshot: 1217 of 1378 assessed; 205 COMPLETE, 1001 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 161 UNASSESSED."
+  "evidence_update": "Current snapshot: 1218 of 1378 assessed; 205 COMPLETE, 1002 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 160 UNASSESSED."
 }

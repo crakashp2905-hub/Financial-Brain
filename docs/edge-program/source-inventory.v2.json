@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1004,
+  "source_count": 1005,
   "sources": [
     {
       "capability_ids": [],
@@ -5561,6 +5561,29 @@
       "parse_status": "ok",
       "source": "src/financial_brain/forward_edge/economic_degradation.py",
       "source_sha256": "cb99542413fe5ed6ca5a0e4fe32acf4f3835d7aad5b6f5903a13fbd633fb3efe",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
+        "collections",
+        "collections.abc",
+        "dataclasses",
+        "datetime",
+        "evidence_bundle",
+        "hashlib",
+        "json",
+        "math",
+        "pathlib",
+        "tempfile"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/forward_edge/economic_evidence_package.py",
+      "source_sha256": "f7c9724559951c63cad1d21f4586a43e045dc54abd8815be17059333fcdcbea0",
       "test_paths": []
     },
     {
@@ -18662,6 +18685,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 969,
-  "unassigned_role_count": 598
+  "unassessed_count": 970,
+  "unassigned_role_count": 599
 }
