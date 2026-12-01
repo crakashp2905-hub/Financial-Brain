@@ -1,0 +1,23 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-21-17",
+  "status": "PARTIAL",
+  "scope": "Deterministic per-desk paper-account audit contract for cash, NAV, settled units, positions/exposures, pending instructions and after-flow net returns.",
+  "implementation": [
+    "Adds a strict, typed per-desk report builder with a common as-of cut and one isolated paper account per desk.",
+    "Reconciles cash plus signed marked positions to NAV; computes net P&L and return after declared external flows; hashes the rendered report.",
+    "Includes explicitly sourced settled-unit balances, position records and pending instructions. Missing unit/order sources produce visible completeness gaps instead of empty/zero claims.",
+    "Rejects non-INR accounts, duplicate desk/account/position/instruction identities, invalid hashes, non-finite values, and unreconciled NAV."
+  ],
+  "verification": {
+    "command": "python -m pytest -q tests/test_desk_account_audit.py",
+    "result": "5 passed",
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "limitations": [
+    "The report consumes frozen caller-supplied rows; it is not yet wired to the canonical paper ledger, MF settlement journal or OMS instruction stream.",
+    "Source hashes are checked for shape and locally bound but not independently authenticated; all-desk completeness and prospective net returns remain unverified.",
+    "SL-21-17 remains PARTIAL until source adapters reconcile actual paper cash, settled units, pending instructions, exposures and net return for every desk."
+  ]
+}

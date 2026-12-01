@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import hashlib
+from dataclasses import replace
+
+import pytest
+
+from financial_brain.forward_edge.desk_account_audit import (
+    DeskAccountAuditError,
+    DeskAccountSnapshot,
+    DeskPosition,
+    PendingInstruction,
+    build_desk_account_audit,
+)
+
+
+SHA = hashlib.sha256(b"frozen fixture source").hexdigest()
+
+
+def _snapshot(*, desk="equity", account="paper-equity", settled=(('INF0001', "12.5"),), pending=()):
+    return DeskAccountSnapshot(
+        desk_id=desk, account_id=account, as_of="2026-12-01", currency="INR",
+        cash="400", nav="1000", opening_nav="950", external_flows="0",
+        settled_units=settled,
+        positions=(DeskPosition("pos-1", "NSE:INFY", "EQUITY", "6", "100", "1", "600",
+                                "ledger:pos-1", SHA),),
+        pending_instructions=pending, source_ref="ledger:paper-equity", source_sha256=SHA,
+    )
+
+
+def test_desk_audit_reconciles_net_return_positions_units_pending_and_hash():
+    report = build_desk_account_audit(report_id="daily-2026-12-01", snapshots=(
+        _snapshot(pending=(PendingInstruction("order-1", "OPEN", "oms:order-1", SHA),)),))
+    row = report["desks"][0]
+    assert report["completeness"] == "COMPLETE"
+    assert row["cash_inr"] == "400"
+    assert row["nav_inr"] == "1000"
+    assert row["net_pnl_inr"] == "50"
+    assert row["net_return"] == "0.05263157894736842105263157895"
+    assert row["settled_units"] == {"INF0001": "12.5"}
+    assert row["pending_instructions"][0]["instruction_id"] == "order-1"
+    assert len(report["report_sha256"]) == 64
+
+
+def test_unknown_pending_and_settled_sources_are_gaps_not_zero():
+    report = build_desk_account_audit(report_id="daily", snapshots=(
+        _snapshot(settled=None, pending=None),))
+    assert report["completeness"] == "INCOMPLETE"
+    assert report["desks"][0]["settled_units"] is None
+    assert report["desks"][0]["pending_instructions"] is None
+    assert {row["gap"] for row in report["gaps"]} == {
+        "SETTLED_UNIT_SOURCE_MISSING", "PENDING_INSTRUCTION_SOURCE_MISSING"}
+
+
+def test_zero_units_and_empty_pending_are_explicit_complete_values():
+    report = build_desk_account_audit(report_id="daily", snapshots=(
+        _snapshot(settled=(), pending=()),))
+    assert report["completeness"] == "COMPLETE"
+    assert report["desks"][0]["settled_units"] == {}
+    assert report["desks"][0]["pending_instructions"] == []
+
+
+def test_audit_fails_closed_on_nav_mismatch_and_duplicate_account():
+    bad = _snapshot()
+    with pytest.raises(DeskAccountAuditError, match="does not reconcile"):
+        build_desk_account_audit(report_id="daily", snapshots=(
+            replace(bad, nav="1001"),))
+    with pytest.raises(DeskAccountAuditError, match="unique"):
+        build_desk_account_audit(report_id="daily", snapshots=(bad, _snapshot(desk="options")))
+
+
+def test_audit_requires_same_asof_and_valid_source_hashes():
+    first = _snapshot(pending=())
+    later = replace(first, desk_id="futures", account_id="paper-futures", as_of="2026-12-02")
+    with pytest.raises(DeskAccountAuditError, match="as-of"):
+        build_desk_account_audit(report_id="daily", snapshots=(first, later))
+    invalid = DeskPosition("pos", "NSE:INFY", "EQUITY", 1, 10, 1, 10, "fixture", "bad")
+    with pytest.raises(DeskAccountAuditError, match="SHA-256"):
+        invalid.normalized()
