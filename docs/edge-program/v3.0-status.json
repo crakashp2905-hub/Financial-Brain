@@ -5949,7 +5949,7 @@
       ],
       "blocker": "Durable mode is opt-in and only persists batches once the caller drains the bounded volatile queue; pre-drain crash recovery, default ForwardSessionRunner integration, continuous prospective index sessions, authenticated live access, and prospective source-clock evidence remain unverified.",
       "last_audited_at_utc": "2026-12-01T00:00:00Z",
-      "commit": "PENDING",
+      "commit": "9fe1a53489bd2d7122b41f4c17805f62459f41b8",
       "test_evidence": [
         "python -m pytest tests/test_kite_stream.py tests/test_forecasting_index_market.py -q: 31 passed, including local SQLite close/reopen, tamper detection, transaction rollback, and Kite stream recovery integration.",
         "python -m ruff check src/financial_brain/providers/kite_stream.py src/financial_brain/forecasting/index_market.py tests/test_kite_stream.py tests/test_forecasting_index_market.py: passed.",
