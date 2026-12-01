@@ -14385,7 +14385,7 @@
         "CI step: .github/workflows/ci.yml (bundle freshness verification)",
         "Bundle scope is frozen through SL-00-17; hashes are local integrity checks, not independent timestamps or external attestation",
         "docs/edge-program/SL-00-18-release-evidence-bundle-acceptance-2026-11-28.json (test-backed acceptance snapshot; SHA-256 6ef013d5ef059163dc1030534d4d20465af97a34e8f34543dff97b71711b4a6a)",
-        "Refreshed local evidence archive SHA-256: ca1ce5f209a8b43e777f6281ea7ca91b57c508d3806a7a1ff547a3d70bb8ab33; source snapshot remains pinned at c0fbd419."
+        "Refreshed local evidence archive SHA-256: c85e6a7ce8cb0181136d8ec1c7b925b7d00e588a859944b0b0ce4d79b2e315a4; source snapshot remains pinned at c0fbd419."
       ],
       "blocker": null,
       "last_audited_at_utc": "2026-12-01T04:35:20Z",
@@ -14394,8 +14394,8 @@
         "tests/test_checklist_evidence_bundle.py",
         "tests/test_forward_edge_evidence_bundle.py"
       ],
-      "artifact_sha256": "ca1ce5f209a8b43e777f6281ea7ca91b57c508d3806a7a1ff547a3d70bb8ab33",
-      "test_result": "The deterministic frozen source archive now includes the per-desk audit to capital-allocation bridge; scripts/build_checklist_evidence_bundle.py --check reproduces SHA-256 ca1ce5f209a8b43e777f6281ea7ca91b57c508d3806a7a1ff547a3d70bb8ab33. Source remains pinned at c0fbd419; hashes are local integrity only.",
+      "artifact_sha256": "c85e6a7ce8cb0181136d8ec1c7b925b7d00e588a859944b0b0ce4d79b2e315a4",
+      "test_result": "The frozen source archive includes the updated desk-account and uncertainty-aware risk-budget packages; scripts/build_checklist_evidence_bundle.py --check reproduces SHA-256 c85e6a7ce8cb0181136d8ec1c7b925b7d00e588a859944b0b0ce4d79b2e315a4. Source remains pinned at c0fbd419; hashes are local integrity only.",
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/SL-00-18-release-evidence-bundle-acceptance-2026-11-28.json",
@@ -23160,15 +23160,27 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "`portfolio/optimizer.py` optimizes expected return, shrunk covariance risk and turnover costs under long-only budget/position limits; it lacks uncertainty-adjusted net expected return and a hard portfolio risk-budget constraint."
+        "Added src/financial_brain/portfolio/risk_budget_optimizer.py: lower-confidence expected excess is optimized against covariance risk, turnover costs, gross exposure, per-name caps and a hard volatility budget.",
+        "The optimizer fails closed on non-finite/dimension-mismatched inputs, negative standard errors, asymmetric/indefinite covariance and numerical failure. Horizon alignment is an explicit input contract.",
+        "Documentation: docs/research/uncertainty-aware-risk-budget-optimizer-v1.md. No strategy profitability claim or execution authorization is made.",
+        "Acceptance artifact docs/edge-program/SL-22-02-risk-budget-optimizer-acceptance-2026-12-01.json; SHA-256 ad07b7b325d99e8805ba14481220b1f08a860cd551debb1007f8b41f2cf36eb0."
       ],
-      "blocker": "No single target-weight optimizer combines net alpha, covariance uncertainty and a fixed risk budget.",
-      "last_audited_at_utc": "2026-11-24T18:41:44Z",
-      "commit": "013b0640",
+      "blocker": "Input return estimates, standard errors, covariance, cost curves and risk budget are not calibrated or sourced through one governed production contract; prospective paper cohorts, baseline ablations and cross-desk orchestration are not connected.",
+      "last_audited_at_utc": "2026-12-01T05:35:00Z",
+      "commit": "f5f419fa",
       "test_evidence": [
-        "Portfolio allocation verification: 33 passed across tests/test_portfolio_constraints.py, test_phase5_risk_controls.py, test_capital_allocator.py, test_forward_edge_capital_allocation.py and test_portfolio_stress.py; Ruff and mypy passed for portfolio/constraints.py."
+        "python -m pytest -q tests/test_risk_budget_optimizer.py --basetemp .pytest-risk-budget: 6 passed, including hard-risk-bound behavior, confidence haircut, turnover cost, invalid covariance and input rejection.",
+        "ruff check src/financial_brain/portfolio/risk_budget_optimizer.py tests/test_risk_budget_optimizer.py: passed.",
+        "mypy src/financial_brain/portfolio/risk_budget_optimizer.py: passed."
       ],
-      "test_result": "Portfolio controls suite: 33 passed; Ruff and targeted mypy passed for the new projection."
+      "test_result": "The numerical allocation primitive and hard constraints pass focused tests/static checks. Estimate calibration, matched allocator comparisons and prospective portfolio outcomes remain unverified.",
+      "artifact_hash": "ad07b7b325d99e8805ba14481220b1f08a860cd551debb1007f8b41f2cf36eb0",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-22-02-risk-budget-optimizer-acceptance-2026-12-01.json",
+          "sha256": "ad07b7b325d99e8805ba14481220b1f08a860cd551debb1007f8b41f2cf36eb0"
+        }
+      ]
     },
     {
       "id": "SL-22-03",

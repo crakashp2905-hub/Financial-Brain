@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1025,
+  "source_count": 1026,
   "sources": [
     {
       "capability_ids": [],
@@ -15978,6 +15978,22 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "math",
+        "numpy",
+        "scipy.optimize"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/portfolio/risk_budget_optimizer.py",
+      "source_sha256": "f97a839d84add81980c81b43debfcce48a5f76044bf0f0d45d13668a7b476652",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
         "dataclasses",
         "datetime",
         "enum",
@@ -19083,6 +19099,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 990,
-  "unassigned_role_count": 606
+  "unassessed_count": 991,
+  "unassigned_role_count": 607
 }

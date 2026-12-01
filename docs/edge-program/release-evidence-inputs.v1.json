@@ -72,6 +72,10 @@
     "src/financial_brain/portfolio/capital_allocation_report.py",
     "tests/test_capital_allocation_report.py",
     "docs/research/combined-capital-allocation-report-v1.md",
-    "docs/edge-program/SL-21-18-combined-capital-allocation-acceptance-2026-11-29.json"
+    "docs/edge-program/SL-21-18-combined-capital-allocation-acceptance-2026-11-29.json",
+    "src/financial_brain/portfolio/risk_budget_optimizer.py",
+    "tests/test_risk_budget_optimizer.py",
+    "docs/research/uncertainty-aware-risk-budget-optimizer-v1.md",
+    "docs/edge-program/SL-22-02-risk-budget-optimizer-acceptance-2026-12-01.json"
   ]
 }
