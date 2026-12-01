@@ -13800,12 +13800,28 @@
     {
       "id": "PA-19-11",
       "text": "Create a 'decision audit' explaining why the same candidate would or would not be recommended with only data available at that exact time.",
-      "source_checked": false,
-      "status": "UNASSESSED",
-      "evidence": [],
-      "blocker": null,
-      "last_audited_at_utc": null,
-      "commit": null
+      "source_checked": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "Added a point-in-time replay audit that binds the candidate, decision timestamp, strategy/model/configuration/risk-policy IDs, and canonical input manifest.",
+        "Future inputs and duplicate IDs are rejected; exact matching inputs/policy permit replay, and the audit records reproduced, mismatched, or changed recommendations without authorizing a trade.",
+        "Acceptance artifact: docs/edge-program/PA-19-11-point-in-time-decision-audit-acceptance-2026-12-01.json (SHA-256 e68a59d7f1885aa83b9f9cad97efb73592efe002ea06017a6e643c766d18e134)."
+      ],
+      "blocker": "Partial: receipts and replay evaluator identities are locally checksummed but not independently anchored, and the production decision journal does not yet populate/replay these records from complete authenticated source snapshots.",
+      "last_audited_at_utc": "2026-12-01T00:37:46Z",
+      "commit": "7b709eac",
+      "test_evidence": [
+        "python -m pytest tests/test_decision_audit.py -q --basetemp .pytest-pa1911-final2: 5 passed.",
+        "Ruff and mypy on the replay evaluator and focused tests: passed."
+      ],
+      "test_result": "5 focused tests passed for exact replay, lookahead rejection, frozen-input/model mismatch, changed recommendation, and tampered/duplicate evidence.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/PA-19-11-point-in-time-decision-audit-acceptance-2026-12-01.json",
+          "sha256": "e68a59d7f1885aa83b9f9cad97efb73592efe002ea06017a6e643c766d18e134"
+        }
+      ],
+      "artifact_hash": "e68a59d7f1885aa83b9f9cad97efb73592efe002ea06017a6e643c766d18e134"
     },
     {
       "id": "PA-19-12",
@@ -27206,6 +27222,7 @@
       "PA-19-08",
       "PA-19-09",
       "PA-19-10",
+      "PA-19-11",
       "PA-19-13",
       "PA-19-14",
       "SL-00-01",
@@ -27704,13 +27721,13 @@
       "SL-26-20",
       "SL-34-12"
     ],
-    "audited_count": 1218,
+    "audited_count": 1219,
     "status_counts": {
       "COMPLETE": 205,
-      "PARTIAL": 1002,
+      "PARTIAL": 1003,
       "EXTERNAL_BLOCKED": 7,
       "NOT_STARTED": 4,
-      "UNASSESSED": 160
+      "UNASSESSED": 159
     },
     "verified_complete_count": 205,
     "method": "Repository source, hostile-test, static-path, and artifact-hash review; completion status is not inferred from a checklist declaration.",
@@ -27965,10 +27982,10 @@
   },
   "counts_by_status": {
     "COMPLETE": 205,
-    "PARTIAL": 1002,
+    "PARTIAL": 1003,
     "EXTERNAL_BLOCKED": 7,
     "NOT_STARTED": 4,
-    "UNASSESSED": 160
+    "UNASSESSED": 159
   },
-  "evidence_update": "Current snapshot: 1218 of 1378 assessed; 205 COMPLETE, 1002 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 160 UNASSESSED."
+  "evidence_update": "Current snapshot: 1219 of 1378 assessed; 205 COMPLETE, 1003 PARTIAL, 4 NOT_STARTED, 7 EXTERNAL_BLOCKED, 159 UNASSESSED."
 }

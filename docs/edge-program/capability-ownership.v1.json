@@ -1976,6 +1976,12 @@
       "module_owner": "src/financial_brain/forward_edge/data_profiles.py"
     },
     {
+      "capability_id": "module:src/financial_brain/forward_edge/decision_audit.py",
+      "path": "src/financial_brain/forward_edge/decision_audit.py",
+      "module_role": "forward_trading_contract_or_support",
+      "module_owner": "src/financial_brain/forward_edge/decision_audit.py"
+    },
+    {
       "capability_id": "module:src/financial_brain/forward_edge/decision_custody.py",
       "path": "src/financial_brain/forward_edge/decision_custody.py",
       "module_role": "forward_trading_contract_or_support",
