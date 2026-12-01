@@ -1,7 +1,7 @@
 {
   "schema": "fb.source-inventory.v2",
   "scope": "Python source only; role hints are not owner assignments",
-  "source_count": 1026,
+  "source_count": 1027,
   "sources": [
     {
       "capability_ids": [],
@@ -15466,6 +15466,24 @@
       "human_owner": null,
       "imports": [
         "__future__",
+        "datetime",
+        "hashlib",
+        "json",
+        "sqlite3",
+        "typing"
+      ],
+      "maturity": "unassessed",
+      "owner_role_hint": "Unassigned",
+      "parse_status": "ok",
+      "source": "src/financial_brain/portfolio/cadence_journal.py",
+      "source_sha256": "698333149f51b3d9c825d59a53d7e3ba046a6fa44a4c41d07a8aad72578eab35",
+      "test_paths": []
+    },
+    {
+      "capability_ids": [],
+      "human_owner": null,
+      "imports": [
+        "__future__",
         "contextlib",
         "dataclasses",
         "datetime",
@@ -19105,6 +19123,6 @@
       "test_paths": []
     }
   ],
-  "unassessed_count": 991,
-  "unassigned_role_count": 607
+  "unassessed_count": 992,
+  "unassigned_role_count": 608
 }

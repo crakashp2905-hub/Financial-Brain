@@ -23434,17 +23434,25 @@
       "evidence": [
         "`portfolio.cadence.evaluate_cadence` joins a frozen, source-hashed schedule with previously emitted typed `EmittedExitEvent` risk exits, preserving observed-trigger/event timestamps, position and source identity, and idempotency keys in a deterministic audit digest.",
         "Four focused tests cover event priority at a scheduled slot, cursor-based duplicate suppression, duplicate/future event rejection, schedule validation and timezone/cursor gates; Ruff and targeted mypy pass.",
-        "`docs/edge-program/portfolio-cadence-audit-2026-11-25.md` records scope and remaining integration gaps."
+        "`docs/edge-program/portfolio-cadence-audit-2026-11-25.md` records scope and remaining integration gaps.",
+        "`portfolio.cadence_journal.CadenceJournal` atomically persists cadence actions and as-of cursor in a SQLite append-only hash chain; exact replay is idempotent, backward cursors and digest mismatch fail, and ordinary updates/deletes/tampering are detected.",
+        "Acceptance artifact: `docs/edge-program/SL-22-14-durable-cadence-journal-acceptance-2026-12-01.json` (SHA-256 872771262a7b1bdf0f8e61165569187ac89394e010868b9de964325f92e3a6b6)."
       ],
-      "blocker": "Exchange-session schedule sourcing, durable cursor persistence, portfolio runner/OMS dispatch, missed-exit escalation, event-to-risk policy evaluation, shared book closure and prospective operation remain unwired.",
-      "last_audited_at_utc": "2026-11-25T02:07:00Z",
-      "commit": "2535ae14",
+      "blocker": "Exchange-session schedule sourcing, portfolio runner/OMS dispatch, missed-exit escalation, event-to-risk policy evaluation, shared book closure and prospective operation remain unwired; the local SQLite chain is not privileged-owner resistant.",
+      "last_audited_at_utc": "2026-12-01T00:00:00Z",
+      "commit": "PENDING",
       "test_evidence": [
-        "python -m pytest tests/test_portfolio_cadence.py -q: 4 passed.",
-        "python -m ruff check src/financial_brain/portfolio/cadence.py tests/test_portfolio_cadence.py: passed.",
-        "python -m mypy src/financial_brain/portfolio/cadence.py: no issues found."
+        "python -m pytest tests/test_portfolio_cadence.py tests/test_portfolio_cadence_journal.py -q --basetemp=.pytest-sl2214-journal: 8 passed.",
+        "python -m ruff check src/financial_brain/portfolio/cadence_journal.py tests/test_portfolio_cadence_journal.py: passed.",
+        "python -m mypy src/financial_brain/portfolio/cadence_journal.py: no issues found."
       ],
-      "test_result": "A frozen review schedule and emitted risk exits receive timestamped, prioritized, idempotent audit decisions; durable scheduling, runner/OMS dispatch and operational risk evaluation remain missing."
+      "test_result": "Cadence decisions and completed evaluation cursors persist atomically across database reopen; exact replay adds no rows and corrupted chains fail closed. Exchange-calendar sourcing and runner/OMS dispatch remain open.",
+      "acceptance_artifacts": [
+        {
+          "path": "docs/edge-program/SL-22-14-durable-cadence-journal-acceptance-2026-12-01.json",
+          "sha256": "872771262a7b1bdf0f8e61165569187ac89394e010868b9de964325f92e3a6b6"
+        }
+      ]
     },
     {
       "id": "SL-22-15",

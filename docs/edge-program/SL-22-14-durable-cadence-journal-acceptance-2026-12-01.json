@@ -1,0 +1,21 @@
+{
+  "schema": "fb.edge-program.checklist-acceptance.v1",
+  "checklist_item": "SL-22-14",
+  "status": "PARTIAL",
+  "scope": "Persist frozen cadence decisions and review cursors across process restarts without duplicate actions or lost checkpoints.",
+  "implementation": [
+    "Adds a SQLite append-only hash-chained journal for scheduled rebalance and emitted risk-exit decisions, scoped by paper account and frozen policy digest.",
+    "Commits action rows and the completed as-of cursor atomically under BEGIN IMMEDIATE; exact replays are idempotent and checkpoints cannot move backwards.",
+    "Verifies the audit digest and existing chain before persistence or cursor reads; ordinary SQL updates/deletes are rejected and chain tampering is detected."
+  ],
+  "verification": {
+    "command": "python -m pytest tests/test_portfolio_cadence.py tests/test_portfolio_cadence_journal.py -q --basetemp=.pytest-sl2214-journal",
+    "result": "8 passed",
+    "ruff": "passed",
+    "mypy": "passed"
+  },
+  "limitations": [
+    "Exchange-session schedule sourcing, portfolio runner/OMS dispatch, missed-exit escalation, event-to-risk policy evaluation and shared-book closure remain unwired.",
+    "The SQLite journal is not protected from a privileged owner who can replace the database/schema; prospective operation is absent. SL-22-14 remains PARTIAL."
+  ]
+}

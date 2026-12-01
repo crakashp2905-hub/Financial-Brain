@@ -4,8 +4,8 @@
   "as_of_utc": "2026-12-01T04:26:51Z",
   "checklist": "Financial_Brain_Unified_Master_Checklist_v3_0.md",
   "checklist_source_sha256": "64d89989ae86be2aaa0585e3eec11b0f71519c19c876fa07c25e955efd6b07d0",
-  "status_ledger_sha256": "64b53900c9e47a95e3ccbb1aecdc720f23e7f3d885db778501fe5ba52d1a1dc8",
-  "audit_export_sha256": "847088f16384bf853b55460da673e610f2f2cc0c33e361b2372bd960b46f59d8",
+  "status_ledger_sha256": "7df85d1c67cdd42b560c1a0bf8f0e2e4d213a8c5fd78619422e74b39d6ab2588",
+  "audit_export_sha256": "25cae7ac73de37e9b7a39c3e15d593b9a44caa9024b61067149aabb7d7ed7f73",
   "total_items": 1378,
   "counts_by_status": {
     "COMPLETE": 205,
@@ -2049,17 +2049,19 @@
             "path": "docs/edge-program/Financial_Brain_Unified_Master_Checklist_v3_0.md",
             "text": "Add periodic rebalancing cadence and event-triggered risk exits with timestamp audit."
           },
-          "commit": "2535ae14",
-          "blocker": "Exchange-session schedule sourcing, durable cursor persistence, portfolio runner/OMS dispatch, missed-exit escalation, event-to-risk policy evaluation, shared book closure and prospective operation remain unwired.",
+          "commit": "PENDING",
+          "blocker": "Exchange-session schedule sourcing, portfolio runner/OMS dispatch, missed-exit escalation, event-to-risk policy evaluation, shared book closure and prospective operation remain unwired; the local SQLite chain is not privileged-owner resistant.",
           "evidence": [
             "`portfolio.cadence.evaluate_cadence` joins a frozen, source-hashed schedule with previously emitted typed `EmittedExitEvent` risk exits, preserving observed-trigger/event timestamps, position and source identity, and idempotency keys in a deterministic audit digest.",
             "Four focused tests cover event priority at a scheduled slot, cursor-based duplicate suppression, duplicate/future event rejection, schedule validation and timezone/cursor gates; Ruff and targeted mypy pass.",
-            "`docs/edge-program/portfolio-cadence-audit-2026-11-25.md` records scope and remaining integration gaps."
+            "`docs/edge-program/portfolio-cadence-audit-2026-11-25.md` records scope and remaining integration gaps.",
+            "`portfolio.cadence_journal.CadenceJournal` atomically persists cadence actions and as-of cursor in a SQLite append-only hash chain; exact replay is idempotent, backward cursors and digest mismatch fail, and ordinary updates/deletes/tampering are detected.",
+            "Acceptance artifact: `docs/edge-program/SL-22-14-durable-cadence-journal-acceptance-2026-12-01.json` (SHA-256 872771262a7b1bdf0f8e61165569187ac89394e010868b9de964325f92e3a6b6)."
           ],
           "tests": [
-            "python -m pytest tests/test_portfolio_cadence.py -q: 4 passed.",
-            "python -m ruff check src/financial_brain/portfolio/cadence.py tests/test_portfolio_cadence.py: passed.",
-            "python -m mypy src/financial_brain/portfolio/cadence.py: no issues found."
+            "python -m pytest tests/test_portfolio_cadence.py tests/test_portfolio_cadence_journal.py -q --basetemp=.pytest-sl2214-journal: 8 passed.",
+            "python -m ruff check src/financial_brain/portfolio/cadence_journal.py tests/test_portfolio_cadence_journal.py: passed.",
+            "python -m mypy src/financial_brain/portfolio/cadence_journal.py: no issues found."
           ]
         },
         {
@@ -3730,5 +3732,5 @@
     "live_trading_authorized": false,
     "reason": "A readiness report does not grant broker, compliance, or live-capital authorization."
   },
-  "report_sha256": "846a29ee2886f4fb4d8d5f71798bb22b2c3e1e701dbb84813c32cea4b5d7fcb5"
+  "report_sha256": "ce7d71cfa40621bedf5f923d7be2f0d880cbcb38816cf0a60a1e9112760dd867"
 }
