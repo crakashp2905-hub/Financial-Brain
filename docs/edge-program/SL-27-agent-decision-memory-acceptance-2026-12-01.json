@@ -1,0 +1,33 @@
+{
+  "schema": "fb.checklist.acceptance.v1",
+  "package": "SL-27-agent-decision-memory",
+  "status": "PARTIAL",
+  "recorded_at_utc": "2026-12-01T00:00:00Z",
+  "implementation": [
+    "src/financial_brain/agents/decision_memory.py",
+    "tests/test_agent_decision_memory.py",
+    "docs/research/agent-decision-memory-v1.md"
+  ],
+  "sha256": {
+    "src/financial_brain/agents/decision_memory.py": "49f1f6eceee715a1ab24a78648909ec020c9179c24b617cb2b03fe0162c3bc92",
+    "tests/test_agent_decision_memory.py": "f1b62d768b7a5a3d084bb4dd90e114c67d9974d61cf46ca5321b8f2252828ea7",
+    "docs/research/agent-decision-memory-v1.md": "f10dde4fadb1a8de90fbc2b3efbc2628b5241ec5639a47d85257dabd692b365a"
+  },
+  "checklist_items": {
+    "SL-27-03": "Durable per-agent pre-outcome snapshots bind agent/model/checkpoint/input, known-as-of, belief, uncertainty and contradictions. Not all agents are wired; timestamps are not independently attested; outcomes are not yet joined for prospective calibration.",
+    "SL-27-11": "Same-agent/model/hypothesis corrections append immutable linked records. Cross-store correction protocol remains absent.",
+    "SL-27-18": "Per-agent pre-outcome beliefs are durably hashed. Independent timestamp custody and prospective calibration against matured outcomes remain absent."
+  },
+  "validation": {
+    "focused_tests": "5 passed",
+    "ruff": "passed",
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "limits": [
+    "local hash chain is not independent custody",
+    "model/input digests do not authenticate source/checkpoint contents",
+    "no production agent or session-runner integration",
+    "no prospective belief calibration report"
+  ]
+}

@@ -25000,16 +25000,16 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "docs/research/agent-evidence-graph-v1.md (node and edge contract, append-only storage, correction links, limitations)",
-        "src/financial_brain/agents/evidence_graph.py (typed graph nodes, temporal edge gate, immutable chained events, corrections, tamper verification)",
-        "tests/test_agent_evidence_graph.py (5 graph contract/tamper tests)",
-        "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json (source hashes, 59 adjacent regression tests, limits)"
+        "docs/research/agent-decision-memory-v1.md (record schema, correction model, integration and custody limits)",
+        "src/financial_brain/agents/decision_memory.py (append-only pre-outcome belief records with model/checkpoint/input identity, uncertainty, contradictions and corrections)",
+        "tests/test_agent_decision_memory.py (5 pre-outcome, idempotency, correction and tamper tests)",
+        "docs/edge-program/SL-27-agent-decision-memory-acceptance-2026-12-01.json (source hashes and validation)"
       ],
-      "blocker": "Graph is an evidence-lineage component only; complete per-agent belief/checkpoint memory, external source authentication, prospective calibration, and production linkage remain absent.",
+      "blocker": "Local hashed journal is not independently time-attested, wired to all agents/session runner, or calibrated prospectively against matured outcomes; see acceptance artifact.",
       "last_audited_at_utc": "2026-12-01T00:00:00Z",
       "commit": null,
-      "artifact_hash": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08",
-      "artifact_sha256": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08"
+      "artifact_hash": "251b15a51a137a6a7f895a3df126a136cf2275973f8fd47df4703c71ba6dbaa6",
+      "artifact_sha256": "251b15a51a137a6a7f895a3df126a136cf2275973f8fd47df4703c71ba6dbaa6"
     },
     {
       "id": "SL-27-04",
@@ -25133,16 +25133,16 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "docs/research/agent-evidence-graph-v1.md (node and edge contract, append-only storage, correction links, limitations)",
-        "src/financial_brain/agents/evidence_graph.py (typed graph nodes, temporal edge gate, immutable chained events, corrections, tamper verification)",
-        "tests/test_agent_evidence_graph.py (5 graph contract/tamper tests)",
-        "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json (source hashes, 59 adjacent regression tests, limits)"
+        "docs/research/agent-decision-memory-v1.md (record schema, correction model, integration and custody limits)",
+        "src/financial_brain/agents/decision_memory.py (append-only pre-outcome belief records with model/checkpoint/input identity, uncertainty, contradictions and corrections)",
+        "tests/test_agent_decision_memory.py (5 pre-outcome, idempotency, correction and tamper tests)",
+        "docs/edge-program/SL-27-agent-decision-memory-acceptance-2026-12-01.json (source hashes and validation)"
       ],
-      "blocker": "Graph is an evidence-lineage component only; complete per-agent belief/checkpoint memory, external source authentication, prospective calibration, and production linkage remain absent.",
+      "blocker": "Local hashed journal is not independently time-attested, wired to all agents/session runner, or calibrated prospectively against matured outcomes; see acceptance artifact.",
       "last_audited_at_utc": "2026-12-01T00:00:00Z",
       "commit": null,
-      "artifact_hash": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08",
-      "artifact_sha256": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08"
+      "artifact_hash": "251b15a51a137a6a7f895a3df126a136cf2275973f8fd47df4703c71ba6dbaa6",
+      "artifact_sha256": "251b15a51a137a6a7f895a3df126a136cf2275973f8fd47df4703c71ba6dbaa6"
     },
     {
       "id": "SL-27-12",
@@ -25246,16 +25246,16 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "docs/research/agent-evidence-graph-v1.md (node and edge contract, append-only storage, correction links, limitations)",
-        "src/financial_brain/agents/evidence_graph.py (typed graph nodes, temporal edge gate, immutable chained events, corrections, tamper verification)",
-        "tests/test_agent_evidence_graph.py (5 graph contract/tamper tests)",
-        "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json (source hashes, 59 adjacent regression tests, limits)"
+        "docs/research/agent-decision-memory-v1.md (record schema, correction model, integration and custody limits)",
+        "src/financial_brain/agents/decision_memory.py (append-only pre-outcome belief records with model/checkpoint/input identity, uncertainty, contradictions and corrections)",
+        "tests/test_agent_decision_memory.py (5 pre-outcome, idempotency, correction and tamper tests)",
+        "docs/edge-program/SL-27-agent-decision-memory-acceptance-2026-12-01.json (source hashes and validation)"
       ],
-      "blocker": "Graph is an evidence-lineage component only; complete per-agent belief/checkpoint memory, external source authentication, prospective calibration, and production linkage remain absent.",
+      "blocker": "Local hashed journal is not independently time-attested, wired to all agents/session runner, or calibrated prospectively against matured outcomes; see acceptance artifact.",
       "last_audited_at_utc": "2026-12-01T00:00:00Z",
       "commit": null,
-      "artifact_hash": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08",
-      "artifact_sha256": "0af786a1e71cf6d1a35391bb5b6dce2f1db51fd2996e7231fea4793fd8c17a08"
+      "artifact_hash": "251b15a51a137a6a7f895a3df126a136cf2275973f8fd47df4703c71ba6dbaa6",
+      "artifact_sha256": "251b15a51a137a6a7f895a3df126a136cf2275973f8fd47df4703c71ba6dbaa6"
     },
     {
       "id": "SL-28-01",
@@ -28141,7 +28141,8 @@
       "docs/edge-program/PA-19-15-owner-economic-report-acceptance-2026-12-01.json",
       "docs/edge-program/SL-27-source-audit-2026-12-01.md",
       "docs/edge-program/SL-27-source-audit-2026-12-01.md",
-      "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json"
+      "docs/edge-program/SL-27-agent-evidence-graph-acceptance-2026-12-01.json",
+      "docs/edge-program/SL-27-agent-decision-memory-acceptance-2026-12-01.json"
     ],
     "evidence_update": "Current snapshot: 1239 of 1378 assessed; 205 COMPLETE, 1019 PARTIAL, 8 NOT_STARTED, 7 EXTERNAL_BLOCKED, 139 UNASSESSED."
   },
