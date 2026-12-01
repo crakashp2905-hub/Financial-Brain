@@ -16360,7 +16360,7 @@
       "owner_role_hint": "Integration",
       "parse_status": "ok",
       "source": "src/financial_brain/providers/kite_stream.py",
-      "source_sha256": "7ef4628f56ef073bdec8c4cde7e3922f156943b234e6437dff88765f68ec40b8",
+      "source_sha256": "250ab710bea5e3894ff69b3ce42b75345f01e5aafb251a69d9dbeb5477d2d76b",
       "test_paths": []
     },
     {

@@ -5943,7 +5943,7 @@
         "New complete 15-minute index OHLC primitive; Kite provider still implements daily historical candles, and live index quote ingestion is not wired.",
         "src/financial_brain/forecasting/index_market.py: point-in-time `IndexCatalogue`, separate effective-dated optionability records, complete availability-gated 15-minute OHLC builder without equity volume/depth, same-session 15/30/60-minute realized-return labels, and frozen-threshold UP/DOWN/FLAT categorizer.",
         "`KiteTickerStream` now routes explicitly declared index tokens through a distinct INR-validated tick adapter; it preserves exchange and local receipt/availability clocks without requiring/fabricating equity depth or volume.",
-        "Acceptance artifact: `docs/edge-program/FB-2403-kite-index-tick-ingress-acceptance-2026-12-01.json` (SHA-256 56f3591927e034a565aa406b2a32d594db817e641eacec9b1b5e3de756b1b23b)."
+        "Acceptance artifact: `docs/edge-program/FB-2403-kite-index-tick-ingress-acceptance-2026-12-01.json` (SHA-256 6506f534a7e679472dcea3753ac6670f3829da437e0089ab588848a9adee4a08)."
       ],
       "blocker": "No live index-tick to 15-minute aggregation path or prospective source-clock evidence is wired. Provider permission/account access must remain separately authenticated.",
       "last_audited_at_utc": "2026-12-01T00:00:00Z",
@@ -5957,7 +5957,7 @@
       "acceptance_artifacts": [
         {
           "path": "docs/edge-program/FB-2403-kite-index-tick-ingress-acceptance-2026-12-01.json",
-          "sha256": "56f3591927e034a565aa406b2a32d594db817e641eacec9b1b5e3de756b1b23b"
+          "sha256": "6506f534a7e679472dcea3753ac6670f3829da437e0089ab588848a9adee4a08"
         }
       ]
     },

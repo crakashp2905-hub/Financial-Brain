@@ -93,8 +93,12 @@ def event_from_kite_tick(tick: dict[str, Any], *, token_to_instrument: dict[int,
                                "event_time": timestamp.isoformat(), "payload": payload},
                               sort_keys=True, separators=(",", ":"), allow_nan=False)
         event_id = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+        packet_evidence = hashlib.sha256(json.dumps(
+            tick, sort_keys=True, separators=(",", ":"), default=str, allow_nan=False
+        ).encode("utf-8")).hexdigest()
         return MarketEvent(event_id, EventKind.TICK, exchange, instrument, timestamp,
-                           received_at, received_at, payload, SOURCE_ID)
+                           received_at, received_at, payload, SOURCE_ID,
+                           evidence_id=packet_evidence, source_at=timestamp, exchange_at=timestamp)
     quote = {
         "timestamp": timestamp,
         "last_price": tick.get("last_price"),

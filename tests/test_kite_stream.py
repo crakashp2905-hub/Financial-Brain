@@ -100,7 +100,9 @@ def test_kite_index_tick_needs_no_equity_volume_or_depth_and_preserves_clocks():
     assert event.kind is EventKind.TICK
     assert event.instrument_id == "NSE:NIFTY 50"
     assert event.event_time == NOW
+    assert event.source_at == event.exchange_at == NOW
     assert event.received_at == event.available_at == received
+    assert event.evidence_id and len(event.evidence_id) == 64
     assert event.payload["price"] == 25123.4
     assert event.payload["session_ohlc"] == {
         "open": 25000.0, "high": 25200.0, "low": 24900.0, "close": 25100.0,
