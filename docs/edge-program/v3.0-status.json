@@ -25063,7 +25063,8 @@
         "src/financial_brain/agents/research_outcome_archive.py (append-only terminal outcomes)",
         "src/financial_brain/agents/reproducibility.py (code/data/protocol/environment fingerprints)",
         "src/financial_brain/research/failure_memory.py (limited exact-variant failure records)",
-        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)"
+        "src/financial_brain/forward_edge/manual_paper_decisions.py (immutable paper decision journal)",
+        "src/financial_brain/agents/research_campaign.py::critique and docs/edge-program/SL-27-13-critique-coverage-report.json (structured six-family seeded defects detected; independent critic roles remain unverified)"
       ],
       "blocker": "Caller-supplied hashes, assumptions, and diagnostics are not authenticated or custody-bound; no production evaluation-cohort integration or independent causal review exists. See the item-specific gap in SL-27-source-audit-2026-12-01.md.",
       "last_audited_at_utc": "2026-12-01T01:45:33Z",
@@ -25174,15 +25175,15 @@
       "source_checked": true,
       "status": "PARTIAL",
       "evidence": [
-        "src/financial_brain/agents/critique_coverage.py (deterministic six-family injected-cheating benchmark and false-approval rate)",
-        "tests/test_agent_critique_coverage.py and tests/test_research_campaign.py (16 focused tests pass)",
-        "docs/research/agent-critique-coverage-v1.md (measured 0/6 detections and 6/6 false approvals; limitations)",
-        "docs/edge-program/SL-27-13-critique-coverage-acceptance-2026-12-01.json (reproducible benchmark result and hashes)",
+        "src/financial_brain/agents/critique_coverage.py (deterministic six-family injected-cheating benchmark; reports per-family detection and false approval)",
+        "tests/test_agent_critique_coverage.py and tests/test_research_campaign.py (37 focused campaign, benchmark, archive and reproduction tests pass)",
+        "docs/research/agent-critique-coverage-v1.md (keyword-only baseline 0/6 and 6/6 false approvals; improved detector 6/6 and 0/6; limitations)",
+        "docs/edge-program/SL-27-13-critique-coverage-acceptance-2026-12-01.json (reproducible benchmark result, source hashes, validation and scope limits)",
         "docs/edge-program/SL-27-source-audit-2026-12-01.md (updated source assessment)",
-        "docs/edge-program/SL-27-13-critique-coverage-report.json (deterministic benchmark: 0/6 injected defects detected; 6/6 false approvals)"
+        "docs/edge-program/SL-27-13-critique-coverage-report.json (6/6 injected defects detected; 0/6 false approvals; baseline 0/6 and 6/6)"
       ],
-      "blocker": "Current critique detects none of the six seeded cheating cases. The benchmark reveals the missing structured-contract critique; a detector must pass expanded adversarial cases and production integration before completion.",
-      "last_audited_at_utc": "2026-12-01T02:00:48Z",
+      "blocker": "Six synthetic cases pass, but independent critic roles, broader adversarial coverage, production workflow integration, and real-world false-approval estimates remain absent.",
+      "last_audited_at_utc": "2026-12-01T02:14:01Z",
       "commit": "pending"
     },
     {

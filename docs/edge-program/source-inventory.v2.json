@@ -87,7 +87,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/critique_coverage.py",
-      "source_sha256": "e614c6d43b264c2fec62fd6b10ff777833855e1c954446aeb052d6abb75c389e",
+      "source_sha256": "6af94d49891f69cb2b453f63bfe4bf8b2b21756e91d9c7a40f7ae0721ad4df8f",
       "test_paths": []
     },
     {
@@ -375,6 +375,7 @@
         "json",
         "learning.forward_edge_adapter",
         "learning.lifecycle",
+        "math",
         "outcomes",
         "pathlib",
         "rejections",
@@ -385,7 +386,7 @@
       "owner_role_hint": "Research",
       "parse_status": "ok",
       "source": "src/financial_brain/agents/research_campaign.py",
-      "source_sha256": "722ee386a2e8f3c072142b1feb8532f932bb6765a7f296468a2b3b31324947b3",
+      "source_sha256": "77eb7d81a826d0c8e4b9fde7a088c039e28a29e49db14efef083050841fc5f40",
       "test_paths": []
     },
     {

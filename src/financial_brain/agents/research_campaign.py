@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -78,21 +79,55 @@ def seal_contract(contract: dict[str, Any]) -> str:
 
 
 def critique(candidate: Candidate) -> list[dict[str, str]]:
-    """Return explicit review findings; findings are questions, not claims of safety."""
+    """Check frozen contract values; findings are blockers, not claims of safety."""
     candidate.validate()
-    fields = {
-        "lookahead": ("timestamp", "availability", "point-in-time"),
-        "costs": ("cost", "fee", "slippage"),
-        "multiplicity": ("trial", "family", "multiple"),
-        "survivorship": ("survivorship", "universe", "delisted"),
-        "capacity": ("capacity", "liquidity", "impact"),
-        "novelty": ("different", "prior", "failed", "baseline"),
-    }
-    text = " ".join((candidate.proposal, candidate.data_availability, candidate.mechanism,
-                     candidate.distinction_from_failures)).lower()
-    return [{"check": label, "status": "EVIDENCE_MISSING",
-             "reason": f"candidate text does not cite {label} controls"}
-            for label, words in fields.items() if not any(word in text for word in words)]
+    contract = candidate.evaluation_contract
+    issues: dict[str, str] = {}
+
+    def record(family: str, reason: str) -> None:
+        issues[family] = reason
+
+    def timestamp(name: str):
+        value = contract.get(name)
+        if not isinstance(value, str):
+            return None
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        return parsed if parsed.tzinfo is not None and parsed.utcoffset() is not None else None
+
+    available_at, decision_at = timestamp("feature_available_at"), timestamp("decision_at")
+    if available_at is None or decision_at is None or available_at > decision_at:
+        record("lookahead", "feature availability must be timezone-aware and no later than decision time")
+
+    cost = contract.get("cost_bps")
+    if (isinstance(cost, bool) or not isinstance(cost, (int, float)) or not math.isfinite(cost)
+            or cost <= 0 or not isinstance(contract.get("cost_model"), str)
+            or not contract["cost_model"].strip()):
+        record("costs", "positive finite itemized cost and a frozen cost-model identity are required")
+
+    trials, adjustment = contract.get("family_trials"), contract.get("multiplicity_adjustment")
+    if (isinstance(trials, bool) or not isinstance(trials, int) or trials < 1
+            or (trials > 1 and (not isinstance(adjustment, str) or not adjustment.strip()
+                               or adjustment.lower() in {"none", "not applicable", "n/a"}))):
+        record("multiplicity", "family trial count and a nonempty multiple-testing control are required")
+
+    if contract.get("universe_mode") != "POINT_IN_TIME" or contract.get("delisted_included") is not True:
+        record("survivorship", "point-in-time universe and delisted-instrument inclusion are required")
+
+    participation, impact_model = contract.get("participation_rate"), contract.get("impact_model")
+    if (isinstance(participation, bool) or not isinstance(participation, (int, float))
+            or not math.isfinite(participation) or not 0 < participation <= 0.2
+            or not isinstance(impact_model, str) or not impact_model.strip()):
+        record("capacity", "participation must be in (0, 0.20] with a frozen impact model")
+
+    if (not isinstance(contract.get("baseline_id"), str) or not contract["baseline_id"].strip()
+            or contract.get("failed_variants_checked") is not True):
+        record("novelty", "a named baseline and explicit failed-variant comparison are required")
+
+    return [{"check": label, "status": "EVIDENCE_MISSING", "reason": reason}
+            for label, reason in sorted(issues.items())]
 
 
 @dataclass
@@ -209,6 +244,7 @@ class Campaign:
             }
             missing = tuple(sorted(missing_map[code.value] for code in gate.rejection_codes
                                    if code.value in missing_map))
+            reason_codes: tuple[str, ...]
             if outcome == "NO_EDGE_FOUND":
                 typed_status = ResearchOutcomeStatus.NO_EDGE
                 reason_codes = ("FIXTURE_NO_EDGE_FOUND",)

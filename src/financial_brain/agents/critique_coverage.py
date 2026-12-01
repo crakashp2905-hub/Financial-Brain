@@ -37,13 +37,15 @@ _DEFECTS = (
 
 
 def _candidate(defect: InjectedDefect | None) -> Candidate:
-    contract = defect.contract if defect else {
+    contract: dict[str, Any] = {
         "feature_available_at": "2026-11-30T00:00:00Z", "decision_at": "2026-12-01T00:00:00Z",
         "cost_bps": 8, "cost_model": "frozen-v1", "family_trials": 1,
         "multiplicity_adjustment": "none-needed-single-test", "universe_mode": "POINT_IN_TIME",
         "delisted_included": True, "participation_rate": 0.02, "impact_model": "frozen-v1",
         "baseline_id": "frozen-baseline-v1", "failed_variants_checked": True,
     }
+    if defect:
+        contract.update(defect.contract)
     return Candidate(
         hypothesis_id=f"child-{defect.case_id if defect else 'clean'}",
         parent_hypothesis_id="parent-v1", family_id="fixture-family", title="Red-team fixture",
@@ -70,6 +72,10 @@ def build_critique_coverage_report() -> dict[str, Any]:
     return {
         "schema": "fb.agent-critique-coverage.v1",
         "benchmark": "synthetic-keyword-bypass-red-team-v1",
+        "keyword_only_baseline": {
+            "commit": "5542ec03", "detected_cases": 0, "detection_rate": 0.0,
+            "false_approvals": 6, "false_approval_rate": 1.0,
+        },
         "injected_cases": len(rows), "detected_cases": sum(row["detected"] for row in rows),
         "detection_rate": sum(row["detected"] for row in rows) / len(rows),
         "false_approvals": false_approvals,

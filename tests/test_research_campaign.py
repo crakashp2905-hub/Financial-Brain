@@ -41,7 +41,14 @@ def candidate() -> Candidate:
         data_availability="Point-in-time availability timestamps are required.",
         mechanism="Momentum persistence after costs and market impact.",
         distinction_from_failures="Different from prior failed baseline by holding horizon.",
-        evaluation_contract={"dataset": "fixture-v1", "cost_model": "fees-slippage-v1", "split": "fixed"},
+        evaluation_contract={
+            "dataset": "fixture-v1", "cost_model": "fees-slippage-v1", "split": "fixed",
+            "feature_available_at": "2026-11-30T00:00:00Z", "decision_at": "2026-12-01T00:00:00Z",
+            "cost_bps": 8, "family_trials": 1, "multiplicity_adjustment": "none-needed-single-test",
+            "universe_mode": "POINT_IN_TIME", "delisted_included": True,
+            "participation_rate": 0.02, "impact_model": "frozen-impact-v1",
+            "baseline_id": "frozen-baseline-v1", "failed_variants_checked": True,
+        },
     )
 
 
@@ -201,7 +208,8 @@ def test_missing_critique_controls_are_reported() -> None:
     c = candidate()
     incomplete = Candidate(**{**c.__dict__, "proposal": "Buy when RSI is low.",
                               "data_availability": "daily data", "mechanism": "RSI rule",
-                              "distinction_from_failures": "new RSI version"})
+                              "distinction_from_failures": "new RSI version",
+                              "evaluation_contract": {"dataset": "fixture-v1"}})
     assert {finding["check"] for finding in critique(incomplete)} == {
         "lookahead", "costs", "multiplicity", "survivorship", "capacity", "novelty"
     }
